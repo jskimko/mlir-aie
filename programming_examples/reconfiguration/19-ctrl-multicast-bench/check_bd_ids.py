@@ -11,8 +11,9 @@
 # For every config i, walks its shipped control payload
 # (full_elf_main_config_<i>.ctrlpkt.bin) packet by packet -- header word
 # pkt_id[4:0], then a control header whose beats-1 is [21:20], then the data
-# beats -- and overlays the [offset, len) windows of the bd_chains config i
-# starts (ctrlpkt_to_dma.mlir).
+# beats -- and overlays the [offset, len) window of every control transfer
+# config i issues (ctrlpkt_to_dma.mlir): the BDs of its bd_chains under
+# shim-parallel delivery, its dma_memcpy_nd transfers under serial delivery.
 #
 #   python3 check_bd_ids.py <overlay .prj dir> [...]
 #
@@ -30,6 +31,12 @@ def check(prj, i, txt):
         bds += [
             (int(o), int(n)) for o, n in re.findall(r"offset = (\d+) len = (\d+)", body)
         ]
+    bds += [
+        (int(o), int(n))
+        for o, n in re.findall(
+            r"dma_memcpy_nd\(%arg\d+\[0, 0, 0, (\d+)\]\[1, 1, 1, (\d+)\]", seq
+        )
+    ]
 
     raw = open(f"{prj}/full_elf_main_config_{i}.ctrlpkt.bin", "rb").read()
     words = struct.unpack(f"<{len(raw) // 4}I", raw)

@@ -1168,10 +1168,11 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // AIECtrlPacketDedupMulticast pass IMMEDIATELY AFTER the tile-sort pass, at
 // this shared producer, so the deduped control-packet stream (common block once
 // on the multicast id + per-tile routing residual on native ids) is what BOTH
-// the ctrlpkt payload translation AND the DMA-offset builder see. Only
-// meaningful under `ctrlPkt && parallelShims`; the pass is additionally inert
-// unless the overlay stamped `ctrl_pkt_mcast_group`, so `off` is
-// byte-identical.
+// the ctrlpkt payload translation AND the DMA-offset builder see. The dedup
+// needs the sort's contiguous per-tile blocks, so `column` runs the sort under
+// either schedule (serial or shim-parallel). Only meaningful under `ctrlPkt`;
+// the pass is additionally inert unless the overlay stamped
+// `ctrl_pkt_mcast_group`, so `off` is byte-identical.
 inline std::unique_ptr<mlir::PassManager>
 getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
                          bool resetFree = false, bool selfClear = false,
@@ -1192,7 +1193,8 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
   if (ctrlPkt && !resetFree)
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIELegalizeControlPacketPass());
-  if (ctrlPkt && parallelShims) {
+  const bool multicast = ctrlpktMulticast == "column";
+  if (ctrlPkt && (parallelShims || multicast)) {
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIESortControlPacketsByTilePass());
     // Collapse each column multicast group's N identical common config
@@ -1202,7 +1204,7 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
     // before the module splits into the payload/DMA consumers. No-op unless
     // the overlay ran with multicast=column (guarded here so the
     // default is byte-identical, and inert anyway without the mcast stamps).
-    if (ctrlpktMulticast == "column") {
+    if (multicast) {
       // max-prefix caps what rides the multicast; 0 = uncapped (the maximal
       // common prefix, the default and the shape the ceiling was measured on).
       std::string dedupPipeline =

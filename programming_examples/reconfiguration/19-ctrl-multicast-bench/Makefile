@@ -38,6 +38,9 @@ CTRL_MCAST ?= column
 # stall (a multi-fork trunk carries a bounded payload, then wedges) from a
 # structural one (it wedges even at N=1).
 MCAST_MAX_PREFIX ?= 0
+# Delivery schedule: 1 (default) = shim-parallel, 0 = serial
+# (--ctrlpkt-parallel-shims=false). Multicast works under both.
+PARALLEL_SHIMS ?= 1
 # Reconfiguration class config i varies (gen.py --class): core (default; the
 # add constant), dma (every core's output gather order, rung 03's patterns on a
 # 16-element slice), switch (which input slice's route reaches which core) or
@@ -82,12 +85,14 @@ sweep_desc = N (= NUM) $(SWEEP)  ctrl-multicast configs, fanout=$(FANOUT) mcast=
 mcast_on    := $(if $(filter ctrlpkt,$(METHOD)),$(filter column,$(CTRL_MCAST)))
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-multicast=$(CTRL_MCAST) \
-	       --ctrlpkt-multicast-max-prefix=$(MCAST_MAX_PREFIX))
+	       --ctrlpkt-multicast-max-prefix=$(MCAST_MAX_PREFIX) \
+	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
 mcast_tag   := $(if $(mcast_on),_mcast)
 class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
-elf_tag     := $(tag)$(class_tag)$(mcast_tag)
+ser_tag     := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))
+elf_tag     := $(tag)$(class_tag)$(mcast_tag)$(ser_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 

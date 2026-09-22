@@ -227,6 +227,7 @@ struct AIECtrlPacketToDmaPass
           std::string shimDmaAllocName;
           int shimChan;
           Operation *first;
+          int mcastId;
         };
         std::vector<BatchInfo> batches;
 
@@ -246,10 +247,20 @@ struct AIECtrlPacketToDmaPass
           int row = ctrlPktOp.getRowFromAddr();
 
           int64_t ctrlPktSize = ctrlPacketSize(ctrlPktOp);
+          // Routing id of this packet: the multicast id for a column-multicast
+          // common packet, else -1 (the tile's own controller id). A batch is
+          // one TLAST-delimited transfer routed by its first header, so it must
+          // hold one destination: the same tile AND the same routing id, as
+          // in the shim-parallel path's buildGroups.
+          int mcastId = -1;
+          if (auto mc =
+                  ctrlPktOp->getAttrOfType<mlir::IntegerAttr>("mcast_pkt_id"))
+            mcastId = (int)mc.getUInt();
 
           // Check if we can batch with the previous packet
           if (targetModel.getTargetArch() == AIEArch::AIE2p && !new_batch &&
-              batches.back().tileId == TileID{col, row}) {
+              batches.back().tileId == TileID{col, row} &&
+              batches.back().mcastId == mcastId) {
             // Add to existing batch
             batches.back().totalSize += ctrlPktSize;
           } else {
@@ -257,7 +268,7 @@ struct AIECtrlPacketToDmaPass
             // to (shared with the shim-parallel path).
             auto [shimChan, shimDmaAllocName] = resolveShimAlloc(col);
             batches.push_back({TileID{col, row}, ddrOffset, ctrlPktSize,
-                               shimDmaAllocName, shimChan, &o});
+                               shimDmaAllocName, shimChan, &o, mcastId});
             new_batch = false;
           }
           ddrOffset += ctrlPktSize;

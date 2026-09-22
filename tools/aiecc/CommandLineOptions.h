@@ -168,7 +168,7 @@ inline cl::opt<bool> loadPdiToCtrlPkt(
 // control packet_flow (a vertical multicast spine) and shares their common
 // control packets on it. Only the MM2S/ingress delivery leg is folded;
 // shim/memtile control and the S2MM/TCT completion leg stay per-tile. Requires
-// --reconfig-method=ctrlpkt with --ctrlpkt-parallel-shims (checked in main).
+// --reconfig-method=ctrlpkt (checked in main), under either schedule.
 enum class CtrlpktMulticast { Off, Column };
 inline llvm::StringLiteral ctrlpktMulticastName(CtrlpktMulticast m) {
   if (m == CtrlpktMulticast::Column)

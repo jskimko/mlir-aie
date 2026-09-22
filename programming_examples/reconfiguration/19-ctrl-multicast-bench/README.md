@@ -126,6 +126,20 @@ state after three others; every `full` config changes the add, the layout and
 the source row at once, so a config applied only in part reads as a wrong value.
 `make bdcheck` checks every config of the overlay (8 x 24, 0 violations).
 
+**Serial delivery (`PARALLEL_SHIMS=0`, NUM=8).** Multicast now also works with
+`--ctrlpkt-parallel-shims=false`. All 24 arms deliver on all 8 configs, every
+row, `xrt-smi validate` before and after. With multicast on, the serial and
+shim-parallel payloads are byte-identical (96 of 96 configs), so the saving is
+the same. Two changes made this work. The per-tile sort and the dedup now run
+whenever multicast is on, not only under shim-parallel delivery; before, serial
+delivery built the multicast routes but shipped the full per-tile payload. And
+the serial lowering batches control packets on the tile AND the routing id, as
+the shim-parallel lowering's BD key already did. Without the second change the
+serial path fuses the representative's 295-word multicast run with its 24-word
+residual into one 319-word transfer -- the same fusion that wedged fanout >= 3
+in the shim-parallel path -- which `make bdcheck` flags (it reads serial
+`dma_memcpy_nd` transfers as well as BD chains).
+
 **Saving and shape** (config 1; every config is the same size):
 
 | class | fanout | payload off -> mcast | prefix / member | where the per-config delta lives |

@@ -2353,14 +2353,13 @@ int main(int argc, char **argv) {
   }
 
   // --ctrlpkt-multicast=column shares a column's common control packets on one
-  // multicast id. The dedup that does the sharing runs only in the ctrlpkt
-  // method's shim-parallel lowering (it needs that lowering's per-tile sort),
-  // so any other combination would build the multicast routes yet ship the
-  // full per-tile payload. Reject it rather than silently save nothing.
+  // multicast id, which only the ctrlpkt method delivers; under any other
+  // method the overlay would carry the multicast routes and nothing would use
+  // them. Reject it rather than silently save nothing.
   if (ctrlpktMulticast == CtrlpktMulticast::Column &&
-      (reconfigMethod != ReconfigMethod::Ctrlpkt || !parallelShims)) {
+      reconfigMethod != ReconfigMethod::Ctrlpkt) {
     llvm::errs() << "aiecc: --ctrlpkt-multicast=column requires "
-                    "--reconfig-method=ctrlpkt with --ctrlpkt-parallel-shims\n";
+                    "--reconfig-method=ctrlpkt\n";
     return 1;
   }
 

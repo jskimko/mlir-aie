@@ -82,8 +82,8 @@ Control-packet multicast grouping.
   `packet_flow` on a spare packet id. `aie-ctrlpkt-dedup-multicast` sends their
   common control packets once on it and keeps each tile's residual (its
   stream-switch routing) per-tile on its own id. Requires
-  `--reconfig-method=ctrlpkt` with `--ctrlpkt-parallel-shims`; aiecc rejects
-  any other combination.
+  `--reconfig-method=ctrlpkt` (aiecc rejects any other method) and works under
+  either `--ctrlpkt-parallel-shims` setting.
 
 `--ctrlpkt-multicast-max-prefix=N` caps how many packets ride the multicast (0,
 the default, is uncapped); an ablation knob. Device results:
