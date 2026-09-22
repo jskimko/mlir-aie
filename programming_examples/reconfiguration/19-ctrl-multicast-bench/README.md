@@ -115,6 +115,12 @@ shape and not a lost routing fork; what changes past fanout 2 is only the number
 of destinations the control trunk must serve. NUM=2 doubles both arms exactly, so
 the per-config saving holds across configs.
 
+The durable record for this line -- the standing verdict, the per-entry history
+and the mechanism's rationale -- is the vault lab note `lab-ctrl-multicast-microbench`
+(topic `topic-control-broadcast`, hub `reconfiguration`). This README stays the
+engineering tracker: what the rung is, how to build and run it, and what the runs
+returned.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST
