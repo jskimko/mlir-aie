@@ -77,26 +77,23 @@ state aborts the process. `test.cpp` catches the throw and deliberately leaks th
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
 
-## Result (2026-09-22, npu2, ctrlpkt; reconfirmed on XRT 2.25.0, root-caused below)
+## Result (2026-09-22, npu2, ctrlpkt) — DELIVERS AT EVERY FANOUT
 
-| fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` (per-tile baseline) |
-|---|---|---|---|
-| 2 | 1 | 2/2 DELIVERED | 2/2 DELIVERED |
-| 2 | 2 | 2/2 on BOTH configs | -- |
-| 3 | 1 | **0/3 -- every row POISON, dispatch wedged** | 3/3 DELIVERED |
-| 4 | 1 | **0/4 -- every row POISON, dispatch wedged** | 4/4 DELIVERED |
+| fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` | payload off -> bcast |
+|---|---|---|---|---|
+| 2 | 1 | 2/2 DELIVERED | 2/2 DELIVERED | 4328 -> 3136 (-27.5%) |
+| 3 | 1 | 3/3 DELIVERED | 3/3 DELIVERED | 6432 -> 4048 (-37.1%) |
+| 4 | 1 | 4/4 DELIVERED | 4/4 DELIVERED | 8632 -> 5056 (-41.4%) |
+| 4 | 2 | 4/4 on BOTH configs | -- | (doubles exactly) |
 
-So the within-column control broadcast **delivers at fanout 2 and survives
-multiple configs** (config 2 genuinely reprograms both rows to `out=in+22`; a
-stale config 1 would read as a mismatch against the re-armed sentinel), and
-**wedges at fanout >= 3**: `main:init` completes, `main:config_1` never does, and
-EVERY row stays POISON -- the reconfigure reaches no core at all, not a partial
-or crossed delivery. The same design delivers per-tile at every fanout, so the
-failure is in the BROADCAST, not the 3-/4-core geometry. Device health was
-re-verified with the `off` arm after each wedge.
+Within-column control multicast now covers **all four** of npu2's core rows, across
+multiple configs, and the payload saving the mechanism exists for is realizable at
+every fanout. The `off` baseline is byte-identical to before this fix.
 
-This supersedes the 2026-09-17 entry (multicast wedged at fanout 2, `0/2`): the
-common-positional-prefix dedup fixed that case, and the wall moved to fanout 3.
+**The wall was ours, in the BD layer.** Everything below this line up to the root
+cause section is the investigation that got there; the fanout>=3 wedge it describes
+is FIXED and those intermediate verdicts are superseded. See
+"Root cause: BD boundary must follow the ROUTING ID" below.
 
 ### The emission is shape-correct at every fanout
 
@@ -124,6 +121,10 @@ engineering tracker: what the rung is, how to build and run it, and what the run
 returned.
 
 ### The ceiling is not a driver-stack artifact (XRT 2.25.0 re-run)
+
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
 
 The whole table above was taken on the pre-2.25.0 stack, and the named suspect --
 completion/TCT accounting -- lives in exactly the layer that then changed. So the
@@ -166,6 +167,10 @@ runtime's own verdict on the command, and that is the cheapest next probe.
 
 ### Root cause: the trunk supports exactly ONE fork point
 
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
+
 "Fanout 2" was never the real variable. On contiguous rows the destination count,
 the fork count, the highest row touched and the trunk depth all move together --
 in a linear column a multicast's fork count is always `dests - 1` -- so every
@@ -206,6 +211,10 @@ Reproduce: `make FANOUT=2 DEPTH=4 run` (delivers, rows 2 and 5) against
 `make FANOUT=3 DEPTH=4 run` (wedges, rows 2, 3 and 5).
 
 ### The ceiling is STRUCTURAL, not flow control
+
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
 
 The natural reading of a stalled fork chain is backpressure: a switchbox cannot
 release a multicast packet until every master in the set accepts it, so a stalled
@@ -249,6 +258,10 @@ What remains unseparated, and would need switchbox register-level visibility tha
 one fork per trunk, and cover a column with several trunks.
 
 ### The deadlock model, and what the broadcast assumed
+
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
 
 Four facts about the control-packet substrate, from the toolchain's own sources,
 govern what a broadcast can do here:
@@ -300,6 +313,10 @@ device-proven.
 
 ### Round-trip decode: the registers are correct; the arbiter split is the difference
 
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
+
 Two more hypotheses died here, and the survivor gained register-level support.
 
 **The spare id was outside the vetted space (fixed; not the cause).**
@@ -340,6 +357,10 @@ That is the oversubscribed-arbiter regime, confirmed at register level.
 
 ### The surviving hypothesis: arbiter grant held until TLAST
 
+> **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
+> investigation record: what it eliminated still holds, its verdict does not.
+
+
 Upstream PR #3702, "Avoid sharing a stream-switch arbiter between packet flows
 that can deadlock" (merged 2026-09-10), is **absent from this tree** (no
 `test/create-packet-flows/arbiter_*.mlir`, no hazard analysis in
@@ -364,6 +385,57 @@ port on first claim. At a fork the multicast necessarily shares `TileControl:0`
 with that row's residual and `North:k` with the transit residuals, so port sharing
 forces the arbiter. Testing the hypothesis therefore requires the compiler fix,
 not a local knob.
+
+### Root cause: BD boundary must follow the ROUTING ID, not just the address
+
+The ctrlpkt path already documents a hardware routing REQUIREMENT in
+`AIECtrlPacketToDma.cpp`: a shim control BD is ONE TLAST-delimited AXI-stream
+packet, and the stream switch routes all of it "to a single tile by the first
+header after the preceding TLAST" (AIE2P ArchSpec 4.3.2 / 3.7.5 / 4.3.3). Hence
+one BD per tile -- "merging even 2 tiles/BD fails" -- and the stated invariant
+that **per-tile BD boundaries align exactly with the pkt_id boundaries**.
+
+Control broadcast silently broke that invariant. `buildGroups` keys BD merging on
+the packet's ADDRESS `(col,row)`, while the dedup retags a common packet's
+`mcast_pkt_id` to the group's spare id and leaves its address on the
+representative tile. So the representative's block is:
+
+```
+tile(0,2)  MCAST-28  x68     <- broadcast prefix, spare multicast id
+tile(0,2)  native    x12     <- the representative's OWN residual, native id
+```
+
+Same address, different destination SET -- and they coalesced into ONE 331-word
+BD. Routed by its first header, that BD delivers the representative's residual to
+EVERY member of the multicast group, cross-writing each one's stream-switch
+routing with tile (0,2)'s.
+
+The fix is to make the routing id part of the BD key, for exactly the reason the
+tile is: packets sharing a BD must share a destination.
+
+```
+ if (arch == AIE2p && !cur.empty() &&
+     cur.back().col == col && cur.back().row == row &&
+     cur.back().mcastId == mcastId)      // <-- added
+```
+
+That 331-word BD now splits into 295 (multicast) + 36 (native), exactly at the id
+boundary, and every BD again holds a single `(tile, id)` run. Without a multicast
+every id is -1, the condition is unchanged, and the p2p path is byte-identical --
+verified against the pre-fix `off` build.
+
+**Why fanout 2 masked it.** The cross-written residual is the representative's
+switchbox routing. At fanout 2 the single other member receives its own residual
+immediately afterwards and overwrites the damage before anything needs the trunk
+again. At fanout 3+ the clobber lands on tiles whose own residuals still have to
+traverse a trunk that was just reconfigured underneath them, so delivery stops and
+the column never drains -- the ~4.1 s TDR with every row still POISON.
+
+This also explains every earlier negative result: payload size was irrelevant
+(a scope error, not congestion), the emitted routing and the programmed registers
+were correct (the error is which stream carries them), it survived the XRT/driver/
+firmware swap (it is in what we emit), and the `off` arm was always fine (no
+multicast id, so the boundaries never diverged).
 
 ## Offline multicast masterset check (independent)
 

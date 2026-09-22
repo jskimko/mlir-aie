@@ -394,6 +394,10 @@ struct AIECtrlPacketToDmaPass
           int64_t totalSize;
           int shimChan;
           std::string allocName;
+          // Effective ROUTING id of this BD's packets: the within-col multicast
+          // spare id when the dedup retagged them, else -1 for a tile's native
+          // controller id. Part of the BD key, not decoration -- see the merge.
+          int mcastId;
         };
         std::vector<TileGroup> configGroups, enableGroups;
         int64_t ddrOffset = 0;
@@ -418,6 +422,13 @@ struct AIECtrlPacketToDmaPass
             int64_t sz = ctrlPacketSize(cp);
             auto [shimChan, allocName] = resolveShimAlloc(col);
 
+            // Effective routing id: the dedup retags a COMMON packet with the
+            // group's spare multicast id while leaving its ADDRESS on the
+            // representative tile, so address and routing id no longer agree.
+            int mcastId = -1;
+            if (auto mc = cp->getAttrOfType<mlir::IntegerAttr>("mcast_pkt_id"))
+              mcastId = (int)mc.getUInt();
+
             // Merge only CONTIGUOUS same-tile packets into one linear BD, and
             // only on AIE2P: same-tile packing rides AIE2P TLAST_Suppress
             // (ArchSpec 3.7.5), which AIE2/npu1 lacks, so the serial path gates
@@ -425,11 +436,26 @@ struct AIECtrlPacketToDmaPass
             // and npu1 keeps one BD per packet. Any change of tile (or a re-
             // appearance after another tile) opens a new per-tile BD. No
             // column-contiguity is assumed, so no sort is needed.
+            //
+            // The routing id is part of the key for the same reason the tile
+            // is. A BD is ONE TLAST-delimited packet and the switch routes all
+            // of it by the FIRST header after the preceding TLAST, so packets
+            // sharing a BD must share a destination. Under control-broadcast
+            // the representative tile's block is [common packets on the spare
+            // MULTICAST id] followed by [its own residual on its NATIVE id] --
+            // same address, different destination SET. Merging those on the
+            // tile alone would put the residual behind a multicast header and
+            // cross-write it to every member of the group. Splitting on the id
+            // restores `BD boundary == pkt_id boundary`, the invariant the
+            // per-tile rule above rests on. Without a multicast (every id -1)
+            // the condition is unchanged, so the p2p path stays byte-identical.
             if (targetModel.getTargetArch() == AIEArch::AIE2p && !cur.empty() &&
-                cur.back().col == col && cur.back().row == row)
+                cur.back().col == col && cur.back().row == row &&
+                cur.back().mcastId == mcastId)
               cur.back().totalSize += sz;
             else
-              cur.push_back({col, row, ddrOffset, sz, shimChan, allocName});
+              cur.push_back(
+                  {col, row, ddrOffset, sz, shimChan, allocName, mcastId});
             ddrOffset += sz;
           }
         };
