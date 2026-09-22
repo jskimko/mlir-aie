@@ -65,3 +65,7 @@ runtime_lib/xaiengine/src
 
 # Local Claude Code tooling/settings
 /.claude/
+
+# Driver source tree cloned into the repo root by utils/build_drivers.sh
+# (removed and re-cloned on every run, so it is build output, not a checkout)
+/xdna-driver/
