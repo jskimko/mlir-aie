@@ -69,10 +69,12 @@ rides an auto-packetized data leg.
 | `off` | yes | 4 / 3 | 35220 B | PASS |
 | `column` | yes | 4 / 4 | 14916 B (-57.6%) | PASS |
 | `array` | no: a slave port needs 5 rules | - | - | - |
-| `span` (routing only) | yes | 4 / 4 | 35220 B | PASS |
+| `span` (routing only, before the prefix phase) | yes | 4 / 4 | 35220 B | PASS |
+| `span` | yes | - | 11532 B (-67.3%) | PASS |
 
 PASS means every element of C matched the host reference. The per-tile build
 already needs 4 rules at memtile (1,1), where control shares a port with the
 packetized data leg. `span`'s cross-column net climbs column 0, crosses East at
 row 5 and descends column 1. It does not run along the shim row, because data
-holds those channels.
+holds those channels. With its prefix phase (rung 19 README, step 3) `span`
+multicasts across both columns, 22.7% below `column`.

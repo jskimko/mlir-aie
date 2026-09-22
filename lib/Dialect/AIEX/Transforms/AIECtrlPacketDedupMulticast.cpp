@@ -182,18 +182,26 @@ struct AIECtrlPacketDedupMulticastPass
     // -> member tiles. A tile is a member iff it carries ctrl_pkt_mcast_group =
     // spareId. The overlay stamps this only on real folds (size > 1), so
     // absence => no-op. The source column is the column whose shim issues the
-    // tile's packets (kCtrlPktSrcColAttr, else its own): a column multicast
-    // picks its spare per column, so two columns may share a spare id and
-    // stay separate groups, while an array multicast's members span columns
-    // under one source shim.
+    // tile's packets (kCtrlPktSrcColAttr), else the column that sources the
+    // group's prefix (kCtrlPktMcastSrcColAttr, multicast=span), else its own:
+    // a column multicast picks its spare per column, so two columns may share
+    // a spare id and stay separate groups, while an array or span multicast's
+    // members span columns under one source shim.
     std::map<std::pair<int, uint32_t>, SmallVector<AIE::TileID>> groups;
+    // Per group: the columns whose shims issue its members' residuals.
+    std::map<std::pair<int, uint32_t>, std::set<int>> issueCols;
     for (auto tile : device.getOps<AIE::TileOp>())
       if (auto a = tile->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group")) {
         int src = tile.getCol();
+        int issue = tile.getCol();
         if (auto s = tile->getAttrOfType<IntegerAttr>(AIE::kCtrlPktSrcColAttr))
-          src = (int)s.getInt();
+          src = issue = (int)s.getInt();
+        else if (auto m = tile->getAttrOfType<IntegerAttr>(
+                     AIE::kCtrlPktMcastSrcColAttr))
+          src = (int)m.getInt();
         groups[{src, (uint32_t)a.getInt()}].push_back(
             {tile.getCol(), tile.getRow()});
+        issueCols[{src, (uint32_t)a.getInt()}].insert(issue);
       }
     if (groups.empty())
       return;
@@ -243,6 +251,21 @@ struct AIECtrlPacketDedupMulticastPass
         if (failed(dedupPhase(cfg, spareId, tm, db, b)) ||
             failed(dedupPhase(ena, spareId, tm, db, b)))
           return signalPassFailure();
+
+        // A group whose members' residuals come from more than one shim --
+        // span: each from its own column -- has a prefix that must land before
+        // those residuals, but order holds only within one shim's stream. Tag
+        // the prefix (the representative's retagged packets) so the lowering
+        // drains it in a phase of its own. A group issued from one shim
+        // (column, array) needs no tag: its prefix already precedes every
+        // residual.
+        if (issueCols[key].size() > 1)
+          for (auto &phase : {std::cref(cfg), std::cref(ena)})
+            if (!phase.get().empty())
+              for (NpuControlPacketOp cp : phase.get().front())
+                if (auto mc = cp->getAttrOfType<IntegerAttr>("mcast_pkt_id");
+                    mc && mc.getUInt() == spareId)
+                  cp->setAttr(AIE::kCtrlPktXcolPrefixAttr, b.getUnitAttr());
       }
     }
   }

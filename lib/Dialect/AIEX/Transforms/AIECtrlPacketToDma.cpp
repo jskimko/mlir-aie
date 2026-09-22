@@ -424,6 +424,10 @@ struct AIECtrlPacketToDmaPass
           // spare id when the dedup retagged them, else -1 for a tile's native
           // controller id. Part of the BD key, not decoration -- see the merge.
           int mcastId;
+          // The BD carries a cross-column multicast group's common prefix
+          // (kCtrlPktXcolPrefixAttr), delivered in its own phase; see
+          // emitPhase.
+          bool xcolPrefix;
         };
         std::vector<TileGroup> configGroups, enableGroups;
         int64_t ddrOffset = 0;
@@ -455,6 +459,7 @@ struct AIECtrlPacketToDmaPass
             int mcastId = -1;
             if (auto mc = cp->getAttrOfType<mlir::IntegerAttr>("mcast_pkt_id"))
               mcastId = (int)mc.getUInt();
+            bool xcolPrefix = cp->hasAttr(AIE::kCtrlPktXcolPrefixAttr);
 
             // Merge only CONTIGUOUS same-tile packets into one linear BD, and
             // only on AIE2P: same-tile packing rides AIE2P TLAST_Suppress
@@ -478,11 +483,12 @@ struct AIECtrlPacketToDmaPass
             // the condition is unchanged, so the p2p path stays byte-identical.
             if (targetModel.getTargetArch() == AIEArch::AIE2p && !cur.empty() &&
                 cur.back().col == col && cur.back().row == row &&
-                cur.back().mcastId == mcastId)
+                cur.back().mcastId == mcastId &&
+                cur.back().xcolPrefix == xcolPrefix)
               cur.back().totalSize += sz;
             else
-              cur.push_back(
-                  {col, row, src, ddrOffset, sz, shimChan, allocName, mcastId});
+              cur.push_back({col, row, src, ddrOffset, sz, shimChan, allocName,
+                             mcastId, xcolPrefix});
             ddrOffset += sz;
           }
         };
@@ -576,10 +582,28 @@ struct AIECtrlPacketToDmaPass
 
         // One phase: push every column's chain (issue_token) then defer all
         // awaits, so independent per-column shim MM2S channels overlap.
-        auto emitPhase = [&](std::vector<TileGroup> &groups) {
+        auto emitOne = [&](std::vector<TileGroup> &groups) {
           SmallVector<Value> tasks = pushColumnChains(groups);
           for (Value t : tasks)
             AIEX::DMAAwaitTaskOp::create(builder, loc, t);
+        };
+        // A cross-column multicast prefix (xcolPrefix) comes from one shim
+        // while its members' residuals come from their own columns' shims, and
+        // order holds only within one shim's stream. So a phase that carries
+        // any prefix is delivered in two: every prefix BD first, drained, then
+        // the rest. The split keeps each BD's DDR offset; only issue order and
+        // chaining change. A phase without one is emitted exactly as before.
+        auto emitPhase = [&](std::vector<TileGroup> &groups) {
+          if (llvm::none_of(groups,
+                            [](const TileGroup &g) { return g.xcolPrefix; })) {
+            emitOne(groups);
+            return;
+          }
+          std::vector<TileGroup> prefix, rest;
+          for (auto &g : groups)
+            (g.xcolPrefix ? prefix : rest).push_back(g);
+          emitOne(prefix);
+          emitOne(rest);
         };
 
         // Two-phase per-column chained emission. Config first, fully drained,

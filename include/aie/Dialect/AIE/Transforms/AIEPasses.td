@@ -619,10 +619,9 @@ def AIEGenerateColumnControlOverlay
            "that column's shim, each on a fresh controller id. 'array' "
            "(experimental) does the same sourcing and folds every controlled "
            "compute tile, across columns, onto ONE multi-dest flow from that "
-           "shim. 'span' (experimental, routing only) routes that one "
-           "cross-column multicast flow while every tile keeps its residual "
-           "on its own column's trunk and native id. Any other value is an "
-           "error.">,
+           "shim. 'span' (experimental) routes that one cross-column "
+           "multicast flow while every tile keeps its residual on its own "
+           "column's trunk and native id. Any other value is an error.">,
   ];
 }
 

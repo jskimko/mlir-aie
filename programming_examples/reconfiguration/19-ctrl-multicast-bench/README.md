@@ -671,41 +671,53 @@ make COLS=2 CTRL_MCAST=array NUM=2 bdcheck run
 make COLS=2 CTRL_MCAST=array NUM=2 PARALLEL_SHIMS=0 run
 ```
 
-## Cross-column control, step 3 (2026-09-22, offline, routing only) — ONE NET, PER-COLUMN RESIDUALS
+## Cross-column control, step 3 (2026-09-22, npu2, ctrlpkt) — ONE NET, PER-COLUMN RESIDUALS, A PREFIX PHASE
 
 A single trunk cannot scale: every id on it must be distinct, and 5 bits leave
 about 25 usable ids for a whole array. `CTRL_MCAST=span` (experimental) keeps each
-tile's residual on its own column's trunk with its native id, and routes only the
-multicast flow across columns, from the lowest core column's shim on the trunk
-channel control already uses. It is ROUTING ONLY: the dedup does not run, so no
-packet rides the multicast yet. The prefix needs its own phase from the source
-shim before the residuals, and the lowering does not emit that phase yet. Do not
-run it expecting a multicast.
+tile's residual on its own column's trunk with its native id, and sends only the
+common prefix across columns, as ONE multicast flow from the lowest core column's
+shim on the trunk channel control already uses.
 
-| shape | routes? | max rules on a port | control channels vs `off` |
+- **The dedup** groups members by the column that sources the prefix
+  (`ctrl_pkt_mcast_src_col`), and tags a group's prefix packets
+  (`ctrl_pkt_xcol_prefix`) when its residuals come from more than one shim.
+- **The shim-parallel lowering** delivers a tagged phase in two: every prefix BD,
+  drained, then the rest (then enable). Order holds only within one shim's
+  stream, and the prefix leaves a different shim than most residuals. Serial
+  delivery needs no change: it awaits every transfer in program order, and the
+  sort puts the source column first.
+
+| shape | control payload (`off` / `column` / `span`) | max rules on a port | device |
 |---|---|---|---|
-| 2 columns x 2 cores | yes | 4 (column 0 row 2 input) | +1 East, +1 South |
-| 1 core in each of 4 columns | yes | 4 (column 0 row 2 input) | +3 East |
-| 1 core in each of 5 columns | yes | 4 (shim (0,0) DMA input and column 0 row 2 input) | +4 East, **+8 North** |
+| 2 columns x 2 cores | 8440 / 6056 / **4864 B** | 4 | PASS, both schedules |
+| 1 core in each of 4 columns | 8440 / - / **4864 B** | 4 | PASS |
+| 1 core in each of 5 columns | 10640 / - / **5968 B** | 4 | PASS |
 
-- Native ids and the default spare id, in every shape, including the 4x1 arm
-  `array` overflows and the 5-column arm its id table cannot express.
-- For 5 columns the router chose the shim-row bus by itself: East along row 0,
-  forking North at each column's shim. But in every column it opened a second
-  North channel beside that column's trunk instead of riding it. The pathfinder
-  lets flows share a channel only within one packet group, and a flow joins the
-  first group it overlaps. The multicast shares its source with column 0's trunk,
-  so it can never share column c's trunk channels.
-- Four rules is the limit reached, not exceeded. The spare (28) splits column 0's
-  `{29,30,31}` into two rules there.
+- These shapes use native ids and the default spare picker.
+- The 4x1 arm is one that `array` overflows. The 5-column arm is one that
+  `array`'s id table cannot express at all.
+- `bdcheck` passes on each arm, and every serial transfer awaits the column it
+  was issued from.
+- `off`, `column`, `xroute` and `array` stay byte-identical (every `.bin` file of
+  six arms).
 
-The control payload keeps its size and packet count against `off`. It differs only
-in stream-switch port configuration writes, because the net occupies channels
-the configurations' data routes then avoid. Every other mode stays byte-identical
-(all `.bin` files of six arms).
+**The net is whatever the router finds free.** In these near-empty arrays it runs
+along the members' row, or along the shim row for 5 columns, but opens its own
+vertical channels beside the other columns' trunks. It shares every hop with
+column 0's trunk, because the router merges all flows from one source port into
+one routing tree. So at column 0 the spare id sits in the same slave port as the
+trunk's ids: 4 rules there, no headroom. Giving the prefix its own channels from
+the same shim DMA channel means keying the router's trees by (source, class),
+not by source alone.
+
+On a congested real workload (rung 17, the whole-array matmul), `span` also
+delivers a correct C at 11532 B, against 14916 B for `column` and 35220 B for
+`off`.
 
 ```sh
-make COLS=4 FANOUT=1 CTRL_MCAST=span NUM=2   # offline; inspect the .prj
+make COLS=4 FANOUT=1 CTRL_MCAST=span NUM=2 bdcheck run
+make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 ```
 
 ## Offline multicast masterset check (independent)

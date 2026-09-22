@@ -1192,8 +1192,9 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
   if (ctrlPkt && !resetFree)
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIELegalizeControlPacketPass());
-  const bool multicast =
-      ctrlpktMulticast == "column" || ctrlpktMulticast == "array";
+  const bool multicast = ctrlpktMulticast == "column" ||
+                         ctrlpktMulticast == "array" ||
+                         ctrlpktMulticast == "span";
   if (ctrlPkt && (parallelShims || multicast)) {
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIESortControlPacketsByTilePass());
@@ -1202,7 +1203,7 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
     // residual on native ids. Immediately after the sort pass (its contiguous,
     // identically-ordered per-tile blocks are the alignment precondition) and
     // before the module splits into the payload/DMA consumers. No-op unless
-    // the overlay ran with multicast=column|array (guarded here so the
+    // the overlay ran with multicast=column|array|span (guarded here so the
     // default is byte-identical, and inert anyway without the mcast stamps).
     if (multicast)
       pm->nest<xilinx::AIE::DeviceOp>().addPass(

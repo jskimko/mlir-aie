@@ -172,10 +172,10 @@ inline cl::opt<bool> loadPdiToCtrlPkt(
 // tile but sources every controlled compute tile outside the lowest such column
 // from that column's shim. `array` (experimental) does the same sourcing and
 // folds every controlled compute tile, across columns, onto ONE multicast flow
-// from that shim. `span` (experimental, routing only) routes one multicast
-// flow across columns while each tile keeps its residual on its own column's
-// trunk; the dedup does not run for it, so no packet rides the multicast yet
-// (its prefix would need its own phase from the source shim). Requires
+// from that shim. `span` (experimental) multicasts across columns from that
+// shim while each tile keeps its residual on its own column's trunk; the
+// shared prefix is delivered in its own phase, drained before the residuals.
+// Requires
 // --reconfig-method=ctrlpkt (checked in main), under either schedule.
 enum class CtrlpktMulticast { Off, Column, Xroute, Array, Span };
 inline llvm::StringLiteral ctrlpktMulticastName(CtrlpktMulticast m) {
@@ -203,9 +203,8 @@ inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
                           "Experimental: multicast every controlled compute "
                           "tile, across columns, from that shim"),
                clEnumValN(CtrlpktMulticast::Span, "span",
-                          "Experimental, routing only: route one multicast "
-                          "across columns, residuals on each column's own "
-                          "trunk; nothing is multicast yet")),
+                          "Experimental: one multicast across columns, "
+                          "residuals on each column's own trunk")),
     cl::init(CtrlpktMulticast::Off));
 inline cl::opt<bool> xchesscc(
     "xchesscc",

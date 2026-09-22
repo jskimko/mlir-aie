@@ -47,6 +47,20 @@ constexpr llvm::StringLiteral kHasCtrlPktOverlayAttr = "has_ctrl_pkt_overlay";
 // that tile's packets from this column's shim instead of the column in their
 // address. Absent => the tile's own column.
 constexpr llvm::StringLiteral kCtrlPktSrcColAttr = "ctrl_pkt_src_col";
+// Column whose shim sources a control-multicast group's common prefix, when the
+// group spans columns but each member's residual stays on its own column's
+// trunk (multicast=span). Stamped by AIEGenerateColumnControlOverlay on every
+// member; AIECtrlPacketDedupMulticast groups on it. It does not move a tile's
+// packets: unlike kCtrlPktSrcColAttr, the residual is issued from the tile's
+// own column.
+constexpr llvm::StringLiteral kCtrlPktMcastSrcColAttr =
+    "ctrl_pkt_mcast_src_col";
+// Unit attribute on a control packet that carries a cross-column multicast
+// group's common prefix (AIECtrlPacketDedupMulticast). Its members' residuals
+// come from other shims, so AIECtrlPacketToDma issues these packets in their
+// own phase, drained before the residuals, because order holds only within one
+// shim's stream.
+constexpr llvm::StringLiteral kCtrlPktXcolPrefixAttr = "ctrl_pkt_xcol_prefix";
 
 // Check that the given DMA-like op (e.g. MemOp, ShimDMAOp)
 // has valid BDs.

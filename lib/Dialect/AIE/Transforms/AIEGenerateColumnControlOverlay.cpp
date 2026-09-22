@@ -1071,9 +1071,15 @@ struct AIEGenerateColumnControlOverlayPass
         // Only the folded group (size > 1) is a real multicast;
         // identity/residual groups (size 1) carry no stamp.
         if (group.size() > 1)
-          for (auto ct : group)
+          for (auto ct : group) {
             ct->setAttr("ctrl_pkt_mcast_group",
                         builder.getI32IntegerAttr(ctrlPktFlowID));
+            // multicast=span: record the group's source column so the dedup
+            // groups members across columns (their residuals stay home).
+            if (spanSrcCol >= 0)
+              ct->setAttr(kCtrlPktMcastSrcColAttr,
+                          builder.getI32IntegerAttr(spanSrcCol));
+          }
       } else {
         chosenChan = rowToShimChanMap[tOp.rowIndex()];
         if (!llvm::is_contained(availableShimChans, chosenChan) &&
