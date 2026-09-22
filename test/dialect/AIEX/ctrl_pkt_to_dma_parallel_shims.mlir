@@ -1,14 +1,14 @@
-//===- ctrl_pkt_to_dma_parallel_columns.mlir ----------------------------===//
+//===- ctrl_pkt_to_dma_parallel_shims.mlir ----------------------------===//
 //
 // Copyright (C) 2026 Advanced Micro Devices, Inc.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
 
-// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-columns=true" --split-input-file | FileCheck %s
+// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" --split-input-file | FileCheck %s
 
-// Overlay-gated parallel-columns delivery, chained form (opt-in
-// `parallel-columns=true`, requires `has_ctrl_pkt_overlay`). Each column's
+// Overlay-gated parallel-shims delivery, chained form (opt-in
+// `parallel-shims=true`, requires `has_ctrl_pkt_overlay`). Each column's
 // per-tile control BDs are delivered as ONE `next_bd`-chained transfer: one
 // `aie.bd_chain` (one linear `aie.dma_bd` per controlled TILE -- a shim
 // control BD carries one packet-id/tile -- `aie.next_bd`-linked), one
@@ -17,7 +17,7 @@
 // pushed for ALL columns before ANY await (independent per-column shim MM2S
 // channels overlap), then a join barrier of the config awaits, then the enable
 // chains the same way (enable-last). Trailing teardown control packets are
-// delivered the same chained, column-parallel way -- a single phase (no
+// delivered the same chained, shim-parallel way -- a single phase (no
 // enable partition), emitted IN PLACE at their original position so any op
 // that follows the teardown (e.g. a dma_free_task) keeps its position. No
 // column sort and no cross-tile merge: the payload order (offsets) is
@@ -39,7 +39,7 @@
 //   col1/row2 config: start=6  size=3    col1/row3 config: start=9  size=3
 //   col0/row2 enable: start=12 size=3    col1/row2 enable: start=15 size=3
 //   col0/row2 teardown: start=18 size=3  col1/row2 teardown: start=21 size=3
-//   -- chained + column-parallel, emitted in place after the app op.
+//   -- chained + shim-parallel, emitted in place after the app op.
 
 // Config chain defs: col0 (rows 2,3) chained; col1 (rows 2,3) chained.
 // CHECK: aie.bd_chain @{{.*}}(%{{.*}}: memref<?xi32>) {
@@ -94,7 +94,7 @@
 // CHECK-NOT: npu.dma_memcpy_nd
 // Trailing non-control op survives, cloned.
 // CHECK: arith.constant 42
-// Teardown is now chained + column-parallel (mirrors config): one bd_chain per
+// Teardown is now chained + shim-parallel (mirrors config): one bd_chain per
 // column (defs above, at device scope), both pushed with issue_token before
 // either await, no serial memcpy.
 // CHECK-NOT: npu.dma_memcpy_nd

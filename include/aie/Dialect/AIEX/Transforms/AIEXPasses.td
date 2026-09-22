@@ -362,7 +362,7 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
     "xilinx::AIEX::AIEXDialect",
   ];
   let options = [
-    Option<"clParallelColumns", "parallel-columns", "bool", /*default=*/"false",
+    Option<"clParallelShims", "parallel-shims", "bool", /*default=*/"false",
            "Schedule the leading-run per-tile control DMAs as two phases "
            "(issue all config BDs, one join barrier, then the enable BDs) so "
            "independent per-column shim channels overlap (requires the "
@@ -393,7 +393,7 @@ def AIESortControlPacketsByTile
 
 def AIECtrlPacketDedupMulticast
     : Pass<"aie-ctrlpkt-dedup-multicast", "AIE::DeviceOp"> {
-  let summary = "Collapse a within-col control-multicast group's COMMON control "
+  let summary = "Collapse a column control-multicast group's COMMON control "
                 "packets to one multicast-id packet; keep per-tile routing "
                 "residuals.";
   let description = [{
@@ -414,7 +414,7 @@ def AIECtrlPacketDedupMulticast
     fails loud, as does any non-alignable block (differing offset sequence).
     A single forward walk (delete + tag only, never reorder) preserves program
     order and the config/enable phase boundary. No-op unless the overlay stamped
-    a group (i.e. under `control-broadcast=within-col`).
+    a group (i.e. under `multicast=column`).
   }];
   let constructor = "xilinx::AIEX::createAIECtrlPacketDedupMulticastPass()";
   let dependentDialects = [
@@ -423,7 +423,7 @@ def AIECtrlPacketDedupMulticast
   ];
   let options =
       [Option<"clMaxPrefix", "max-prefix", "unsigned", /*default=*/"0",
-              "Cap the broadcast positional prefix at this many packets (0 = "
+              "Cap the multicast positional prefix at this many packets (0 = "
               "uncapped, the maximal common prefix). Positions past the cap "
               "stay per-tile on their native ids, exactly as a divergent "
               "position would, so the invariant gate still holds and the only "

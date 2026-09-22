@@ -5,7 +5,7 @@
 # Offline check of the ctrlpkt BD invariant on a built overlay: a shim control
 # BD is ONE TLAST-delimited stream packet routed by its first header, so every
 # BD must start on a control-packet boundary and carry packets of ONE packet id
-# (AIECtrlPacketToDma's "BD boundary == pkt_id boundary"). Broadcast broke this
+# (AIECtrlPacketToDma's "BD boundary == pkt_id boundary"). Multicast broke this
 # once by fusing a multicast run with the representative's native residual.
 #
 # For every config i, walks its shipped control payload

@@ -3,9 +3,9 @@ Copyright (C) 2026 Advanced Micro Devices, Inc.
 SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -->
 
-# Rung 19 -- within-column control-multicast device make-or-break
+# Rung 19 -- column control-multicast device make-or-break
 
-The DEVICE make-or-break (P28 gating) for **within-column control multicast** on
+The DEVICE make-or-break (P28 gating) for **column control multicast** on
 npu2 (AIE2P): can a real overlay whose control DELIVERY leg multicasts the
 reconfigure to N core tiles in one column actually DELIVER the control payload to
 all N rows? A refutation (it does not deliver / it wedges) is a first-class
@@ -33,17 +33,17 @@ core rows, so N in 1..4). npu2 is row 0 shim, row 1 memtile, rows 2..5 cores.
 
 ## The flag and how it is wired
 
-`CTRL_BCAST=within-col` (default) makes `aiecc` thread Task 4's
-`--control-broadcast=within-col` into the `AIEGenerateColumnControlOverlay` pass,
+`CTRL_MCAST=column` (default) makes `aiecc` thread Task 4's
+`--ctrlpkt-multicast=column` into the `AIEGenerateColumnControlOverlay` pass,
 so the column's control delivery leg (shim MM2S -> TileControl) collapses to ONE
-multi-dest `packet_flow` (a within-column vertical multicast spine).
-`CTRL_BCAST=off` is the byte-identical per-tile single-dest baseline.
+multi-dest `packet_flow` (a column vertical multicast spine).
+`CTRL_MCAST=off` is the byte-identical per-tile single-dest baseline.
 
 `aiecc` did not forward this option before (its overlay-pass pipeline string is
 hardcoded in `tools/aiecc/IRTransforms.h`); this rung's task added the
-`--control-broadcast` aiecc flag (`tools/aiecc/CommandLineOptions.h`) plus a fix
+`--ctrlpkt-multicast` aiecc flag (`tools/aiecc/CommandLineOptions.h`) plus a fix
 so `AIEGenerateColumnControlOverlay` stamps the trunk shim channel on EVERY
-multicast-group tile (not just the representative) -- without which the within-col
+multicast-group tile (not just the representative) -- without which the column
 build fails downstream in `AIECtrlPacketToDma` (`column resolves to multiple shim
 channels`).
 
@@ -55,8 +55,16 @@ make -C programming_examples/reconfiguration/19-ctrl-multicast-bench METHOD=ctrl
 make -C programming_examples/reconfiguration/19-ctrl-multicast-bench run   # health-gate first!
 
 # the per-tile single-dest control BASELINE (proves the design/geometry deliver)
-make -C programming_examples/reconfiguration/19-ctrl-multicast-bench CTRL_BCAST=off run
+make -C programming_examples/reconfiguration/19-ctrl-multicast-bench CTRL_MCAST=off run
 ```
+
+The interface was renamed on 2026-09-22 to call the mechanism by what it is, a
+multicast (one stream to a selected subset of tiles): `--control-broadcast=within-col`
+is now `--ctrlpkt-multicast=column`, `--control-broadcast-max-prefix` is
+`--ctrlpkt-multicast-max-prefix`, `--ctrlpkt-parallel-columns` is
+`--ctrlpkt-parallel-shims`, and this rung's `CTRL_BCAST`/`BCAST_MAX_PREFIX` are
+`CTRL_MCAST`/`MCAST_MAX_PREFIX` (artifacts tagged `_mcast`). Sections below use
+the new names throughout, including for runs taken before the rename.
 
 `CLASS=dma|switch` reconfigures a different class on the same design (see
 "Class coverage" below); `make bdcheck` is the free offline BD check.
@@ -70,7 +78,7 @@ the first failing config STOPS the run -- no retry (no `xrt-smi reset` on this
 box). `xrt-smi validate` is the device-liveness health gate and WORKS on this box as of
 XRT 2.25.0 (it needed a validation archive the box lacked on the earlier stack).
 It is independent of this design, so it separates "the whole NPU is wedged" from
-"this column is wedged" -- which the `off` arm cannot. The `CTRL_BCAST=off` arm on
+"this column is wedged" -- which the `off` arm cannot. The `CTRL_MCAST=off` arm on
 the same design remains the stronger control for the resource actually under
 suspicion: same column, same shim channel, same overlay machinery. Use both.
 
@@ -99,10 +107,10 @@ byte-identical designs to the pre-knob generator (fanout 2 and 4, configs 1-2).
 
 ```sh
 make CLASS=dma FANOUT=4 NUM=4 bdcheck run
-make CLASS=dma FANOUT=4 NUM=4 CTRL_BCAST=off run
+make CLASS=dma FANOUT=4 NUM=4 CTRL_MCAST=off run
 ```
 
-**Delivery (NUM=4).** All 18 arms (3 classes x fanout 2/3/4 x `within-col`/`off`) deliver
+**Delivery (NUM=4).** All 18 arms (3 classes x fanout 2/3/4 x `column`/`off`) deliver
 on all 4 configs, every row, one dispatch per config. Adjacent configs produce
 different outputs on every row (the DMA arms cycle identity / 4x4 / 2x8 / 8x2
 transposes, the switch arms rotate which row's input each core reads), so a
@@ -110,7 +118,7 @@ stale config reads as MIS-DELIVERY rather than passing. `xrt-smi validate`
 passed before and after.
 
 **Composition and repeated reconfiguration (NUM=8).** All 24 arms (`core`,
-`dma`, `switch`, `full` x fanout 2/3/4 x `within-col`/`off`) deliver on all 8
+`dma`, `switch`, `full` x fanout 2/3/4 x `column`/`off`) deliver on all 8
 configs, every row; `xrt-smi validate` passed before and after. Eight configs
 cycle the DMA patterns and the switch rotation past their period, so config 5
 returns every `dma` arm and the fanout-2/4 `switch` arms to config 1's exact
@@ -120,16 +128,16 @@ the source row at once, so a config applied only in part reads as a wrong value.
 
 **Saving and shape** (config 1; every config is the same size):
 
-| class | fanout | payload off -> bcast | prefix / member | where the per-config delta lives |
+| class | fanout | payload off -> mcast | prefix / member | where the per-config delta lives |
 |---|---|---|---|---|
 | core | 2 / 3 / 4 | 4328->3136 (-27.5%) / 6432->4048 (-37.1%) / 8632->5056 (-41.4%) | 69 | core program memory -- in the prefix |
 | dma | 2 / 3 / 4 | 5144->3544 (-31.1%) / 7656->4456 (-41.8%) / 10264->5464 (-46.8%) | 86 | core-tile DMA BDs -- in the prefix |
 | switch | 2 / 3 / 4 | identical to core | 69 | core-tile stream-switch registers -- in the residual |
 
-`class_shape.py <off.prj> <within-col.prj> NUM` produces the attribution. In
+`class_shape.py <off.prj> <column.prj> NUM` produces the attribution. In
 every class the residual is ONLY core-row stream-switch writes (24 / 48 / 80
 packets at fanout 2 / 3 / 4); program memory, locks, core control and DMA BDs
-are identical across members and broadcast.
+are identical across members and multicast.
 
 * **DMA is not per-tile.** Every member runs the same pattern with the same
   buffer addresses and locks, so its BD writes are byte-identical across tiles
@@ -139,7 +147,7 @@ are identical across members and broadcast.
 * **Switch deltas stay per-tile.** A reroute rewrites which switch registers each
   core writes (58 of 64 differing writes at fanout 4 are a different register in
   the same position) without changing how many, so the prefix is untouched and
-  the saving equals core's. The broadcast never carries the switch delta itself.
+  the saving equals core's. The multicast never carries the switch delta itself.
 
 **BD invariant.** `make bdcheck` (`check_bd_ids.py`) walks each config's shipped
 payload packet by packet and asserts every BD starts on a packet boundary and
@@ -149,7 +157,7 @@ BD merged with the representative's 36-word native residual -- is injected.
 
 ## Result (2026-09-22, npu2, ctrlpkt) — DELIVERS AT EVERY FANOUT
 
-| fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` | payload off -> bcast |
+| fanout | configs | `CTRL_MCAST=column` | `CTRL_MCAST=off` | payload off -> mcast |
 |---|---|---|---|---|
 | 2 | 1 | 2/2 DELIVERED | 2/2 DELIVERED | 4328 -> 3136 (-27.5%) |
 | 3 | 1 | 3/3 DELIVERED | 3/3 DELIVERED | 6432 -> 4048 (-37.1%) |
@@ -170,13 +178,13 @@ is FIXED and those intermediate verdicts are superseded. See
 Offline, from `ctrlpkt_expanded_seq_main_config_1.mlir` and the shipped
 `full_elf_main_config_1.ctrlpkt.bin`:
 
-| fanout | ctrl packets (off) | (bcast) | broadcast prefix | per-tile residual | payload bytes off -> bcast |
+| fanout | ctrl packets (off) | (mcast) | multicast prefix | per-tile residual | payload bytes off -> mcast |
 |---|---|---|---|---|---|
 | 2 | 268 | 199 | 69 | 130 (65/member) | 4328 -> 3136 (-27.5%) |
 | 3 | 397 | 259 | 69 | 190 (63/member) | 6432 -> 4048 (-37.1%) |
 | 4 | 534 | 327 | 69 | 258 (65/member) | 8632 -> 5056 (-41.4%) |
 
-The broadcast prefix is a CONSTANT 69 packets and the residual is ~64 packets per
+The multicast prefix is a CONSTANT 69 packets and the residual is ~64 packets per
 member at every fanout -- the same shape that works at fanout 2 -- and the routed
 overlay forks the spare multicast id to TileControl and North at every
 intermediate row (`ctrlpkt_npu_lowered.mlir`). So the wedge is not the dedup's
@@ -208,7 +216,7 @@ control packets and 3136/4328, 4048/6432, 5056/8632 payload bytes at fanout
 2/3/4 -- so the design is byte-for-byte the one that produced the table and the
 stack is the only variable that moved.
 
-| fanout | configs | `within-col` | `off` | vs. old stack |
+| fanout | configs | `column` | `off` | vs. old stack |
 |---|---|---|---|---|
 | 2 | 1 | 2/2 DELIVERED | -- | same |
 | 2 | 2 | 2/2 on BOTH configs | -- | same |
@@ -291,8 +299,8 @@ release a multicast packet until every master in the set accepts it, so a stalle
 second fork would throttle the first and the trunk would seize once enough
 packets were in flight. That predicts a payload threshold. There is none.
 
-`--control-broadcast-max-prefix=N` (Makefile `BCAST_MAX_PREFIX`) caps the
-broadcast positional prefix at N packets per aligned block; positions past the
+`--ctrlpkt-multicast-max-prefix=N` (Makefile `MCAST_MAX_PREFIX`) caps the
+multicast positional prefix at N packets per aligned block; positions past the
 cap stay per-tile on their native ids, byte-wise indistinguishable from a
 divergent position, so every member's applied stream is unchanged and only the
 multicast payload shrinks. `N=0` is uncapped and verified byte-identical to the
@@ -327,14 +335,14 @@ What remains unseparated, and would need switchbox register-level visibility tha
 (3) is the cheapest next probe. None of them change the engineering conclusion:
 one fork per trunk, and cover a column with several trunks.
 
-### The deadlock model, and what the broadcast assumed
+### The deadlock model, and what the multicast assumed
 
 > **SUPERSEDED** by the root cause below (BD/routing-id boundary). Kept as the
 > investigation record: what it eliminated still holds, its verdict does not.
 
 
 Four facts about the control-packet substrate, from the toolchain's own sources,
-govern what a broadcast can do here:
+govern what a multicast can do here:
 
 * **Ids are tile ADDRESSES.** `AIEAssignTileCtrlIDs` gives each controlled tile a
   5-bit controller id and a control packet's routing id IS that id; the overlay
@@ -366,7 +374,7 @@ there precedent elsewhere: every multi-dest TileControl `packet_flow` in this
 tree is a compile-time test or this rung's own build output, so there was no
 working reference to strip down from.
 
-**Which reframes the question.** The broadcast rides a SPARE id chosen to address
+**Which reframes the question.** The multicast rides a SPARE id chosen to address
 no tile (so a member's residual is not absorbed into the multicast masterset and
 cross-written), which means every destination must accept a packet it is not
 addressed to. That assumption carries the whole mechanism and is verified nowhere
@@ -465,13 +473,13 @@ header after the preceding TLAST" (AIE2P ArchSpec 4.3.2 / 3.7.5 / 4.3.3). Hence
 one BD per tile -- "merging even 2 tiles/BD fails" -- and the stated invariant
 that **per-tile BD boundaries align exactly with the pkt_id boundaries**.
 
-Control broadcast silently broke that invariant. `buildGroups` keys BD merging on
+Control multicast silently broke that invariant. `buildGroups` keys BD merging on
 the packet's ADDRESS `(col,row)`, while the dedup retags a common packet's
 `mcast_pkt_id` to the group's spare id and leaves its address on the
 representative tile. So the representative's block is:
 
 ```
-tile(0,2)  MCAST-28  x68     <- broadcast prefix, spare multicast id
+tile(0,2)  MCAST-28  x68     <- multicast prefix, spare multicast id
 tile(0,2)  native    x12     <- the representative's OWN residual, native id
 ```
 

@@ -778,7 +778,7 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool dynamicObjFifos, bool packetSwObjFifos, bool ctrlPktOverlay,
     bool bf16Emulation, bool loadPdiToCtrlPkt = false,
     bool skipObjectFifoVerify = false, bool autoPacketizeControlIngress = false,
-    bool dmaFenceSharedMem = false, llvm::StringRef controlBroadcast = "off") {
+    bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off") {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -856,8 +856,8 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     if (mlir::failed(mlir::parsePassPipeline(
             llvm::formatv(
                 "aie-generate-column-control-overlay{{route-shim-to-tile-ctrl="
-                "true emit-standalone-overlay={0} control-broadcast={1}}",
-                loadPdiToCtrlPkt, controlBroadcast)
+                "true emit-standalone-overlay={0} multicast={1}}",
+                loadPdiToCtrlPkt, ctrlpktMulticast)
                 .str(),
             *pm)))
       return nullptr;
@@ -1155,7 +1155,7 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // `resetFree`: false (default) skips the @empty init preload entirely
 // (reset-free, no load_pdi anywhere); true restores it (the always-init
 // behavior). A no-op under `ctrlPkt`/plain write32, which always
-// init. `parallelColumns` is only meaningful under `ctrlPkt`: it appends the
+// init. `parallelShims` is only meaningful under `ctrlPkt`: it appends the
 // tile-sort pass (aie-sort-control-packets-by-tile) after control-packet
 // legalization, at this shared producer of the control-packet module so BOTH
 // the emitted ctrlpkt payload and the DMA offsets (getCtrlPktToDmaPipeline)
@@ -1163,21 +1163,21 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // per-tile DMAs pack into fewer, longer linear transfers. A no-op outside
 // `ctrlPkt`.
 //
-// `controlBroadcast` (default "off") mirrors the overlay threading
-// (getInputWithAddressesPipeline): under `within-col` it appends the
+// `ctrlpktMulticast` (default "off") mirrors the overlay threading
+// (getInputWithAddressesPipeline): under `column` it appends the
 // AIECtrlPacketDedupMulticast pass IMMEDIATELY AFTER the tile-sort pass, at
 // this shared producer, so the deduped control-packet stream (common block once
 // on the multicast id + per-tile routing residual on native ids) is what BOTH
 // the ctrlpkt payload translation AND the DMA-offset builder see. Only
-// meaningful under `ctrlPkt && parallelColumns`; the pass is additionally inert
+// meaningful under `ctrlPkt && parallelShims`; the pass is additionally inert
 // unless the overlay stamped `ctrl_pkt_mcast_group`, so `off` is
 // byte-identical.
 inline std::unique_ptr<mlir::PassManager>
 getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
                          bool resetFree = false, bool selfClear = false,
-                         bool withReset = false, bool parallelColumns = false,
-                         llvm::StringRef controlBroadcast = "off",
-                         unsigned controlBroadcastMaxPrefix = 0) {
+                         bool withReset = false, bool parallelShims = false,
+                         llvm::StringRef ctrlpktMulticast = "off",
+                         unsigned ctrlpktMulticastMaxPrefix = 0) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline = std::string("aie-expand-load-pdi{ctrl-pkt=") +
                                (ctrlPkt ? "true" : "false") +
@@ -1192,22 +1192,22 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
   if (ctrlPkt && !resetFree)
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIELegalizeControlPacketPass());
-  if (ctrlPkt && parallelColumns) {
+  if (ctrlPkt && parallelShims) {
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIESortControlPacketsByTilePass());
-    // Collapse each within-col multicast group's N identical common config
+    // Collapse each column multicast group's N identical common config
     // blocks into ONE packet on the multicast id, keeping per-tile routing
     // residual on native ids. Immediately after the sort pass (its contiguous,
     // identically-ordered per-tile blocks are the alignment precondition) and
     // before the module splits into the payload/DMA consumers. No-op unless
-    // the overlay ran with control-broadcast=within-col (guarded here so the
+    // the overlay ran with multicast=column (guarded here so the
     // default is byte-identical, and inert anyway without the mcast stamps).
-    if (controlBroadcast == "within-col") {
+    if (ctrlpktMulticast == "column") {
       // max-prefix caps what rides the multicast; 0 = uncapped (the maximal
       // common prefix, the default and the shape the ceiling was measured on).
       std::string dedupPipeline =
           std::string("aie-ctrlpkt-dedup-multicast{max-prefix=") +
-          std::to_string(controlBroadcastMaxPrefix) + "}";
+          std::to_string(ctrlpktMulticastMaxPrefix) + "}";
       if (failed(mlir::parsePassPipeline(dedupPipeline,
                                          pm->nest<xilinx::AIE::DeviceOp>())))
         return nullptr;
@@ -1271,17 +1271,17 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 
 // Convert legalized control-packet ops into DMA task ops (device-nested). The
 // subsequent DMA→NPU lowering is done by getPerDeviceDmaLoweringPipeline.
-// `parallelColumns` threads --ctrlpkt-parallel-columns into the pass's
-// `parallel-columns` option: the pass itself re-gates on the device's
+// `parallelShims` threads --ctrlpkt-parallel-shims into the pass's
+// `parallel-shims` option: the pass itself re-gates on the device's
 // `has_ctrl_pkt_overlay` attribute, so passing true here is only ever
 // meaningful under --reconfig-method=ctrlpkt. Returns nullptr on parse
 // failure (mirrors getExpandLoadPdiPipeline's option-string idiom).
 inline std::unique_ptr<mlir::PassManager>
-getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelColumns = false) {
+getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
-      std::string("aie-ctrl-packet-to-dma{parallel-columns=") +
-      (parallelColumns ? "true" : "false") + "}";
+      std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
+      (parallelShims ? "true" : "false") + "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))
     return nullptr;

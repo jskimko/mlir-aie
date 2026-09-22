@@ -5,9 +5,9 @@
 //
 //===----------------------------------------------------------------------===//
 
-// RUN: aie-opt --aie-ctrl-packet-to-dma="parallel-columns=true" %s | FileCheck %s
+// RUN: aie-opt --aie-ctrl-packet-to-dma="parallel-shims=true" %s | FileCheck %s
 
-// Overlay-gated parallel-columns delivery, chained form. Each column's
+// Overlay-gated parallel-shims delivery, chained form. Each column's
 // per-tile control BDs are delivered as ONE `next_bd`-chained transfer: one
 // `aie.bd_chain` (one `aie.dma_bd` per controlled tile, `aie.next_bd` between
 // them), one `aiex.dma_start_bd_chain_for @chain(%payload) for @alloc`

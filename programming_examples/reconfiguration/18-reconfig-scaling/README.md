@@ -32,7 +32,7 @@ usage description, which applies unchanged here):
 | `loadpdi` | `METHOD=loadpdi` | union fold | out-of-band full PDI reload per switch |
 | `write32` | `METHOD=write32` | union overlay | persistent overlay, config via direct register writes |
 | `ctrlpkt` | `METHOD=ctrlpkt` | union overlay | persistent overlay, config as baked control packets |
-| `ctrlpkt` parallel | `METHOD=ctrlpkt PARALLEL=1` | union overlay | `--reconfig-parallel-columns`: overlap per-column shim deliveries (1 BD/tile) |
+| `ctrlpkt` parallel | `METHOD=ctrlpkt PARALLEL=1` | union overlay | `--ctrlpkt-parallel-shims`: overlap per-column shim deliveries (1 BD/tile) |
 | `cold` | `METHOD=cold` | wholectx | N separate full ELFs, a fresh `hw_context` created+destroyed on every switch (whole-context cold-start ceiling) |
 
 `warm`/`warm` blockwrites/`cold` are the "whole-context" baselines (N separate full ELFs, no union

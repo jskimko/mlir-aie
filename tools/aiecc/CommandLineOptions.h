@@ -161,27 +161,35 @@ inline cl::opt<bool> loadPdiToCtrlPkt(
              "the device configuration as control packets (requires a control "
              "overlay; implies --generate-ctrl-pkt-overlay; mutually exclusive "
              "with --expand-load-pdis)"));
-// Overlay control-broadcast grouping (forwarded to the column-control-overlay
-// pass's `control-broadcast` option). Default "off" is the identity grouping
-// (one single-dest control flow per tile, byte-identical to before this flag);
-// "within-col" folds a column's controlled compute tiles onto ONE multi-dest
-// control packet_flow (a within-column vertical multicast spine). Only the
-// MM2S/ingress delivery leg is folded; shim/memtile control and the S2MM/TCT
-// completion leg stay per-tile. No-op outside the ctrl-pkt-overlay flow.
-inline cl::opt<std::string> controlBroadcast(
-    "control-broadcast",
-    cl::desc("Overlay control-broadcast grouping (off|within-col). Default off "
-             "is per-tile single-dest emission; within-col folds a column's "
-             "compute tiles onto one multi-dest control packet_flow."),
-    cl::init("off"));
-// Cap on the control-broadcast positional prefix (forwarded to the dedup pass's
+// Control-packet multicast grouping (forwarded to the column-control-overlay
+// pass's `multicast` option). `off` (default) is the identity grouping, one
+// single-dest control flow per tile, byte-identical to per-tile emission.
+// `column` folds a column's controlled compute tiles onto ONE multi-dest
+// control packet_flow (a vertical multicast spine) and shares their common
+// control packets on it. Only the MM2S/ingress delivery leg is folded;
+// shim/memtile control and the S2MM/TCT completion leg stay per-tile. Requires
+// --reconfig-method=ctrlpkt with --ctrlpkt-parallel-shims (checked in main).
+enum class CtrlpktMulticast { Off, Column };
+inline llvm::StringLiteral ctrlpktMulticastName(CtrlpktMulticast m) {
+  if (m == CtrlpktMulticast::Column)
+    return "column";
+  return "off";
+}
+inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
+    "ctrlpkt-multicast", cl::desc("Control-packet multicast grouping"),
+    cl::values(clEnumValN(CtrlpktMulticast::Off, "off",
+                          "One single-dest control flow per tile (default)"),
+               clEnumValN(CtrlpktMulticast::Column, "column",
+                          "Multicast a column's common control packets to "
+                          "its compute tiles")),
+    cl::init(CtrlpktMulticast::Off));
+// Cap on the control-multicast positional prefix (forwarded to the dedup pass's
 // `max-prefix` option). 0 = uncapped. Positions past the cap stay per-tile, so
 // the applied per-tile streams are unchanged and only the multicast payload
-// shrinks. Bounds what a multi-fork trunk must carry (see the rung-19 ceiling:
-// a trunk with more than one fork point wedges on device).
-inline cl::opt<unsigned> controlBroadcastMaxPrefix(
-    "control-broadcast-max-prefix",
-    cl::desc("Cap the control-broadcast positional prefix at N packets (0 = "
+// shrinks -- an ablation knob for how much rides the multicast.
+inline cl::opt<unsigned> ctrlpktMulticastMaxPrefix(
+    "ctrlpkt-multicast-max-prefix",
+    cl::desc("Cap the control-multicast positional prefix at N packets (0 = "
              "uncapped). Positions past N stay per-tile on their native ids."),
     cl::init(0));
 inline cl::opt<bool> xchesscc(
@@ -399,15 +407,16 @@ inline cl::opt<ReconfigMethod> reconfigMethod(
 // partition on context teardown). Reset is therefore a runtime dispatch
 // decision, not a compile-time flag (there is no --reconfig-with-reset).
 
-// Column-parallel ctrlpkt delivery: collapses each column's control packets
-// into one shim DMA and runs columns in parallel. ON BY DEFAULT; disable with
-// --ctrlpkt-parallel-columns=false. Only engages under
+// Shim-parallel ctrlpkt delivery: each shim channel's control packets are
+// packed into one BD chain per tile and the shim channels run in parallel
+// (config chains, one join barrier, then the enable chains). ON BY DEFAULT;
+// disable with --ctrlpkt-parallel-shims=false. Only engages under
 // --reconfig-method=ctrlpkt (a silent no-op otherwise).
-inline cl::opt<bool> parallelColumns(
-    "ctrlpkt-parallel-columns",
-    cl::desc("Collapse each column's control packets into one shim DMA and run "
-             "columns in parallel (ctrlpkt method only). On by default; "
-             "--ctrlpkt-parallel-columns=false for serial delivery."),
+inline cl::opt<bool> parallelShims(
+    "ctrlpkt-parallel-shims",
+    cl::desc("Deliver each shim channel's control packets as one BD chain and "
+             "run the shim channels in parallel (ctrlpkt method only). On by "
+             "default; --ctrlpkt-parallel-shims=false for serial delivery."),
     cl::init(true));
 
 // Self-clear reconfiguration mechanism for the resident-overlay methods

@@ -31,7 +31,7 @@ change build flags and the (tagged) ELF name — no clean needed.
 | `loadpdi` | `METHOD=loadpdi` | union fold | out-of-band full PDI reload per switch |
 | `write32` | `METHOD=write32` | union overlay | persistent overlay, config via direct register writes |
 | `ctrlpkt` | `METHOD=ctrlpkt` (default) | union overlay | persistent overlay, config as baked control packets |
-| `ctrlpkt` parallel | `METHOD=ctrlpkt PARALLEL=1` | union overlay | `--reconfig-parallel-columns`: overlap per-column shim deliveries (1 BD/tile) |
+| `ctrlpkt` parallel | `METHOD=ctrlpkt PARALLEL=1` | union overlay | `--ctrlpkt-parallel-shims`: overlap per-column shim deliveries (1 BD/tile) |
 | `cold` | `METHOD=cold` | wholectx | N separate full ELFs, create+destroy+run the hw_context per switch |
 | `warm` | `METHOD=warm CAP=32` | wholectx | N separate full ELFs kept resident in a pool (`CAP`), PDI reload per switch |
 | `blockwrites` | `METHOD=warm EXPAND=1 CAP=32` | wholectx | as `warm`, but `--expand-load-pdis` swaps the PDI reload for an `@empty` reset + direct write32/blockwrite (reconf-0 `03`) |
@@ -82,7 +82,7 @@ and vary run-to-run, so treat `warm`/`blockwrites` amortized as ±several ms.
 ### Reading the table
 
 - **Parallel-column ctrlpkt wins on both axes.** Lowest per-switch (253us, beating even the
-  bare-register `write32` at 326us — the packet fabric's column-parallelism beats serial host
+  bare-register `write32` at 326us — the packet fabric's shim-parallelism beats serial host
   register writes) *and* the lowest union init, so it is also the amortized winner (3051us) at every
   realistic `N`. It sits in the bottom-left of the (init, per-switch) plane.
 - **The methods cluster into two delivery tiers ~7× apart:** a PDI-reload tier (`loadpdi` 2209 ≈

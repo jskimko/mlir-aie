@@ -33,7 +33,7 @@ aiecc.py --get-full-elf --reconfig-method=ctrlpkt <inputs...>
 `--get-full-elf` produces the folded full ELF; `--reconfig-method=ctrlpkt`
 selects control-packet delivery. Every correctness default (control-overlay
 pinning, self-clear teardown, shim-ingress auto-packetize) and the performance
-default (column-parallel delivery) is on already, so no other flag is required.
+default (shim-parallel delivery) is on already, so no other flag is required.
 
 ## Command-line options
 
@@ -65,11 +65,29 @@ repoint a resident control master mid-delivery.
 The pass self-gates to a no-op without a control overlay, so plain builds stay
 byte-identical.
 
-### `--ctrlpkt-parallel-columns` (default on)
+### `--ctrlpkt-parallel-shims` (default on)
 
-Collapses each column's control packets into one shim DMA and runs the columns
-in parallel. On by default; pass `--ctrlpkt-parallel-columns=false` for serial
-delivery. Only engages under `--reconfig-method=ctrlpkt`.
+Delivers each shim channel's control packets as one BD chain (one BD per tile)
+and runs the shim channels in parallel: every channel's config chain, one join
+barrier, then the enable chains. On by default; pass
+`--ctrlpkt-parallel-shims=false` for serial delivery. Only engages under
+`--reconfig-method=ctrlpkt`.
+
+### `--ctrlpkt-multicast` (default `off`)
+
+Control-packet multicast grouping.
+
+- `off` — one single-dest control flow per tile.
+- `column` — a column's controlled compute tiles share one multi-dest control
+  `packet_flow` on a spare packet id. `aie-ctrlpkt-dedup-multicast` sends their
+  common control packets once on it and keeps each tile's residual (its
+  stream-switch routing) per-tile on its own id. Requires
+  `--reconfig-method=ctrlpkt` with `--ctrlpkt-parallel-shims`; aiecc rejects
+  any other combination.
+
+`--ctrlpkt-multicast-max-prefix=N` caps how many packets ride the multicast (0,
+the default, is uncapped); an ablation knob. Device results:
+`programming_examples/reconfiguration/19-ctrl-multicast-bench`.
 
 ### `--ctrlpkt-auto-packetize` (default on)
 

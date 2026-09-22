@@ -7,12 +7,12 @@
 
 // RUN: aie-opt %s -aie-ctrlpkt-dedup-multicast --split-input-file --verify-diagnostics | FileCheck %s
 
-// The within-col dedup broadcasts the maximal COMMON POSITIONAL PREFIX of a
+// The column dedup multicasts the maximal COMMON POSITIONAL PREFIX of a
 // group's per-tile config run -- the quiesce+config sequence (reset -> program
 // memory -> DMA/BD), byte-identical in order across members -- and keeps the
 // per-tile residual (stream-switch routing) native. It is POSITIONAL, not an
 // offset set: a member's applied stream must be byte-and-order-IDENTICAL whether
-// a write arrives by broadcast or per-tile, so the collapse can only take a
+// a write arrives by multicast or per-tile, so the collapse can only take a
 // leading run, never reorder a residual. npu2 address = col<<25 | row<<20 | off.
 
 // -----

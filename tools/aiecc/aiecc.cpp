@@ -1068,11 +1068,11 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    // --ctrlpkt-auto-packetize=false).
                    autoPkt = doAutoPacketizeControlIngress,
                    xtileDma = dmaFenceSharedMem.getValue(),
-                   ctrlBcast = controlBroadcast.getValue()](
+                   ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                       mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
-                        skipVerify, autoPkt, xtileDma, ctrlBcast);
+                        skipVerify, autoPkt, xtileDma, ctrlMcast);
                   }});
 
   // Scratchpad run-time parameters sidecar file
@@ -1394,27 +1394,26 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // teardown reset). So write32 is always "with reset" at emit time; ctrlpkt
   // stands up its own init; loadpdi self-resets per config.
   bool withReset = resetFree;
-  // Column-parallel delivery is on by default but only engages under ctrlpkt
+  // Shim-parallel delivery is on by default but only engages under ctrlpkt
   // (the ctrl-packet-to-dma pass runs only there); a silent no-op otherwise.
-  bool parallelColumnsFlag =
-      parallelColumns.getValue() && method == ReconfigMethod::Ctrlpkt;
+  bool parallelShimsFlag =
+      parallelShims.getValue() && method == ReconfigMethod::Ctrlpkt;
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
                 npuMaterialized.map<ModRef>(
                     "npu_expanded.mlir",
-                    PassPipeline{&context,
-                                 [ctrlPkt, resetFree, selfClear, withReset,
-                                  parallelColumnsFlag,
-                                  ctrlBcast = controlBroadcast.getValue(),
-                                  ctrlBcastCap =
-                                      controlBroadcastMaxPrefix.getValue()](
-                                     mlir::MLIRContext *ctx, mlir::ModuleOp) {
-                                   return getExpandLoadPdiPipeline(
-                                       ctx, ctrlPkt, resetFree, selfClear,
-                                       withReset, parallelColumnsFlag,
-                                       ctrlBcast, ctrlBcastCap);
-                                 }}))
+                    PassPipeline{
+                        &context,
+                        [ctrlPkt, resetFree, selfClear, withReset,
+                         parallelShimsFlag,
+                         ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast),
+                         ctrlMcastCap = ctrlpktMulticastMaxPrefix.getValue()](
+                            mlir::MLIRContext *ctx, mlir::ModuleOp) {
+                          return getExpandLoadPdiPipeline(
+                              ctx, ctrlPkt, resetFree, selfClear, withReset,
+                              parallelShimsFlag, ctrlMcast, ctrlMcastCap);
+                        }}))
           : npuMaterialized;
 
   // The default tail unrolls runtime-sequence loops and pools dynamic BDs; the
@@ -1424,7 +1423,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       ctrlPkt ? npuExpanded
                     .map<ModRef>("ctrlpkt_to_dma.mlir",
                                  PassPipeline{getCtrlPktToDmaPipeline(
-                                     &context, parallelColumnsFlag)})
+                                     &context, parallelShimsFlag)})
                     .map<ModRef>(
                         "ctrlpkt_npu_lowered.mlir",
                         PassPipeline{getPerDeviceDmaLoweringPipeline(&context)})
@@ -2353,8 +2352,20 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  // --ctrlpkt-multicast=column shares a column's common control packets on one
+  // multicast id. The dedup that does the sharing runs only in the ctrlpkt
+  // method's shim-parallel lowering (it needs that lowering's per-tile sort),
+  // so any other combination would build the multicast routes yet ship the
+  // full per-tile payload. Reject it rather than silently save nothing.
+  if (ctrlpktMulticast == CtrlpktMulticast::Column &&
+      (reconfigMethod != ReconfigMethod::Ctrlpkt || !parallelShims)) {
+    llvm::errs() << "aiecc: --ctrlpkt-multicast=column requires "
+                    "--reconfig-method=ctrlpkt with --ctrlpkt-parallel-shims\n";
+    return 1;
+  }
+
   // Reset is a runtime dispatch decision (write32 always emits main:init), so
-  // there is no --reconfig-with-reset to gate. --ctrlpkt-parallel-columns is
+  // there is no --reconfig-with-reset to gate. --ctrlpkt-parallel-shims is
   // on by default and guarded to the ctrlpkt method at its read (a silent
   // no-op elsewhere). --ctrlpkt-pinned-overlay / --ctrlpkt-auto-packetize are
   // resolved in resolveOptions() and self-gate to no-ops without an overlay,

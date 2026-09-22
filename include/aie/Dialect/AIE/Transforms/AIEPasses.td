@@ -605,15 +605,15 @@ def AIEGenerateColumnControlOverlay
            "study only: set false to cover just the occupied bounding box, "
            "which reproduces the relay-spill no-route -- may fail to route.">,
        Option<
-           "clControlBroadcast", "control-broadcast", "std::string",
+           "clMulticast", "multicast", "std::string",
            /*default=*/"\"off\"",
-           "Group a column's controlled COMPUTE tiles onto ONE multi-dest "
-           "control packet_flow (a within-column vertical multicast spine) "
-           "instead of one flow per tile. Available options: ['off', "
-           "'within-col']. Default 'off' is byte-identical to per-tile "
-           "emission. 'within-col' folds only the delivery (shim MM2S -> "
-           "TileControl) leg's compute tiles; shim/memtile control and the "
-           "S2MM/TCT completion leg stay per-tile.">,
+           "Control-packet multicast grouping: 'off' (default) or "
+           "'column'. 'off' emits one single-dest control flow per tile. "
+           "'column' groups a column's controlled COMPUTE tiles onto ONE "
+           "multi-dest control packet_flow (a vertical multicast spine) on a "
+           "spare packet id, folding only the delivery (shim MM2S -> "
+           "TileControl) leg; shim/memtile control and the S2MM/TCT "
+           "completion leg stay per-tile. Any other value is an error.">,
   ];
 }
 

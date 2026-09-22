@@ -13,10 +13,10 @@ BUILDDIR ?= build
 # resident reconfigure design -- shim(0,0) -> memtile(0,1) -split-> FANOUT cores
 # (0,2)..(0,1+FANOUT) -join-> memtile -> shim, each core out = in + 11*i (rung
 # 18's oracle, NO external kernel) -- folded into ONE overlay ELF via aiecc
-# --get-full-elf --reconfig-method=ctrlpkt. CTRL_BCAST=within-col (default) makes
-# aiecc thread Task 4's --control-broadcast into the column-control-overlay pass,
+# --get-full-elf --reconfig-method=ctrlpkt. CTRL_MCAST=column (default) makes
+# aiecc thread --ctrlpkt-multicast into the column-control-overlay pass,
 # so the column's control DELIVERY leg collapses to ONE multi-dest packet_flow
-# (a within-column vertical multicast spine). `make run` dispatches each of the
+# (a vertical multicast spine). `make run` dispatches each of the
 # NUM configs once and the host (test.cpp) asserts every core's per-row output
 # sentinel per config: all correct = multicast delivers; still-poison =
 # transport-incomplete (localized); wrong value = mis-delivery. A refutation is
@@ -24,20 +24,20 @@ BUILDDIR ?= build
 # every CLASS -- see the README's result and class-coverage tables.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
-# CTRL_BCAST off | within-col (default) -- overlay control-broadcast grouping.
+# CTRL_MCAST off | column (default) -- overlay control-multicast grouping.
 # FANOUT    number of controlled core tiles in column 0 (rows 2..1+FANOUT); npu2
 #           has 4 core rows (2..5), so FANOUT in 1..4. Start the device run at 2.
 NUM     ?= 1
 FANOUT  ?= 2
 DEPTH   ?= 1
-CTRL_BCAST ?= within-col
-# Cap the broadcast positional prefix at N packets (0 = uncapped, the shape the
+CTRL_MCAST ?= column
+# Cap the multicast positional prefix at N packets (0 = uncapped, the shape the
 # ceiling was measured on). Positions past N stay per-tile, so the applied
 # per-tile streams are unchanged and only the multicast payload shrinks. This
 # is the payload axis of the fork-chain ceiling: it separates a flow-control
 # stall (a multi-fork trunk carries a bounded payload, then wedges) from a
 # structural one (it wedges even at N=1).
-BCAST_MAX_PREFIX ?= 0
+MCAST_MAX_PREFIX ?= 0
 # Reconfiguration class config i varies (gen.py --class): core (default; the
 # add constant), dma (every core's output gather order, rung 03's patterns on a
 # 16-element slice), switch (which input slice's route reaches which core) or
@@ -71,19 +71,23 @@ $(BUILDDIR)/.genflags: force-genflags
 	  printf '%s\n' '$(GEN_FLAGS)' > $@
 
 # `make sweep`/`make stats` (common.mk) description string.
-sweep_desc = N (= NUM) $(SWEEP)  ctrl-multicast configs, fanout=$(FANOUT) bcast=$(CTRL_BCAST) $(arm_desc)
+sweep_desc = N (= NUM) $(SWEEP)  ctrl-multicast configs, fanout=$(FANOUT) mcast=$(CTRL_MCAST) $(arm_desc)
 
 # Overlay build: fold the NUM single-config designs into one overlay ELF and
-# thread Task 4's control-broadcast flag through aiecc (CTRL_BCAST default
-# within-col => the column control-delivery leg is one multi-dest multicast;
-# CTRL_BCAST=off => the byte-identical per-tile single-dest baseline).
-overlay_sel := --get-full-elf --reconfig-method=$(METHOD) --control-broadcast=$(CTRL_BCAST) \
-	       --control-broadcast-max-prefix=$(BCAST_MAX_PREFIX)
-# Artifact name carries method (arm_tag) + broadcast mode so within-col and off
+# pass --ctrlpkt-multicast through aiecc (CTRL_MCAST default column => the
+# column control-delivery leg is one multi-dest multicast; CTRL_MCAST=off =>
+# the byte-identical per-tile single-dest baseline). Multicast is a ctrlpkt
+# delivery mode (aiecc rejects it with any other method), so the multicast
+# flags and tag apply only under METHOD=ctrlpkt.
+mcast_on    := $(if $(filter ctrlpkt,$(METHOD)),$(filter column,$(CTRL_MCAST)))
+overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
+	       $(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-multicast=$(CTRL_MCAST) \
+	       --ctrlpkt-multicast-max-prefix=$(MCAST_MAX_PREFIX))
+# Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
-bcast_tag   := $(if $(filter within-col,$(CTRL_BCAST)),_bcast)
+mcast_tag   := $(if $(mcast_on),_mcast)
 class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
-elf_tag     := $(tag)$(class_tag)$(bcast_tag)
+elf_tag     := $(tag)$(class_tag)$(mcast_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -99,7 +103,7 @@ CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mli
 all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
 $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
-	@echo "==>  aiecc    $@  (METHOD=$(METHOD) fanout=$(FANOUT) bcast=$(CTRL_BCAST))"
+	@echo "==>  aiecc    $@  (METHOD=$(METHOD) fanout=$(FANOUT) mcast=$(CTRL_MCAST))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))

@@ -13,8 +13,8 @@
 # content -- the precondition that makes ONE control-packet MULTICAST (one shim
 # source, FANOUT TileControl dests) a semantically valid delivery vehicle.
 #
-# Built with aiecc --get-full-elf --reconfig-method=ctrlpkt --control-broadcast=
-# within-col (Task 4's overlay flag, threaded through aiecc by this rung), the
+# Built with aiecc --get-full-elf --reconfig-method=ctrlpkt --ctrlpkt-multicast=
+# column (Task 4's overlay flag, threaded through aiecc by this rung), the
 # column's control DELIVERY leg collapses to ONE multi-dest packet_flow. The host
 # (test.cpp) sentinel-prefills each core's output, dispatches once, and asserts
 # every core's output == its expected value -- classifying all-correct (multicast
@@ -37,7 +37,7 @@ from aie.iron.device import Tile
 CHUNK = 4  # elements per core
 
 # npu2 (AIE2P): row 0 shim, row 1 memtile, rows 2..5 the four core rows. A
-# within-column control multicast can therefore reach at most 4 core tiles
+# column control multicast can therefore reach at most 4 core tiles
 # (rows 2..5); a larger --fanout is expected to fail to place in one column.
 FIRST_CORE_ROW = 2
 NUM_CORE_ROWS = 4
@@ -259,7 +259,7 @@ def main():
         "--depth",
         type=int,
         default=1,
-        help="within-column spine depth: stretch the farthest controlled core "
+        help="column spine depth: stretch the farthest controlled core "
         "to row 1+D, leaving the rows below it pass-throughs, so the multicast "
         "spans NON-CONTIGUOUS rows at an unchanged destination count (> fanout "
         "to take effect; default 1 = contiguous rows 2..1+fanout)",

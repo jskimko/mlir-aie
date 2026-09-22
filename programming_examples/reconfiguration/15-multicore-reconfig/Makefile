@@ -15,7 +15,7 @@ name := multicore
 #   METHOD   loadpdi | write32 | ctrlpkt (default)  -- delivery method.
 #   ROWS x COLS  geometry: ROWS=4 COLS=1 = one full column; ROWS=1 COLS=8 = one
 #            full row; ROWS=2 COLS=2 = grid; ROWS=4 COLS=8 = full array (32 cores).
-#   PARALLEL 0 | 1  -- ctrlpkt only: --ctrlpkt-parallel-columns (overlap the
+#   PARALLEL 0 | 1  -- ctrlpkt only: --ctrlpkt-parallel-shims (overlap the
 #            per-column shim deliveries + tile-sort into 1 BD/tile). No-op for
 #            loadpdi/write32.
 #   EXPAND   0 | 1  -- cold/warm (wholectx) only: --expand-load-pdis on the
@@ -70,9 +70,9 @@ geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) TWO_INPUTS=$(TWO_IN
 make_args  += $(geom_args)
 stats_args += $(geom_args)
 
-# --ctrlpkt-parallel-columns is meaningful only under ctrlpkt (a no-op guard in
-# aiecc rejects it otherwise), so gate it on both PARALLEL=1 and METHOD=ctrlpkt.
-par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-parallel-columns=false))
+# --ctrlpkt-parallel-shims is aiecc's default and meaningful only under ctrlpkt,
+# so PARALLEL=0 with METHOD=ctrlpkt passes --ctrlpkt-parallel-shims=false.
+par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-parallel-shims=false))
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(par_flag)
 
 # cold/warm dispatch is whole-context (N separate full ELFs); everything else is
@@ -94,7 +94,7 @@ endif
 # Built from arm_tag (NOT tag): rung 15 never independently sweeps NELEM/PAD
 # (NELEM=ROWS*4 is deterministic; PAD=0), so tag's _n<NELEM>/_pad suffixes would
 # just be clutter here -- keep artifact names clean (e.g. full_c1_cold.elf).
-par_tag  := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_par))
+par_tag  := $(if $(filter 1,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_par))
 elf_tag  := $(arm_tag)$(par_tag)$(bw_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj

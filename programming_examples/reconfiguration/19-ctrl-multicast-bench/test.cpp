@@ -7,7 +7,7 @@
 // (0,2)..(0,1+N) -join-> memtile -> shim, each core out = in + 11*i (config i),
 // folded into ONE overlay ELF via aiecc --get-full-elf
 // --reconfig-method=ctrlpkt
-// --control-broadcast=within-col. With within-col the column's control DELIVERY
+// --ctrlpkt-multicast=column. With column the column's control DELIVERY
 // leg is ONE multi-dest packet_flow (shim -> N TileControl), so ONE control-
 // packet multicast delivers the (identical) reconfigure to all N core tiles.
 //
@@ -153,7 +153,7 @@ int main(int argc, char **argv) {
     for (int e = 0; e < chunk; e++)
       in[row * chunk + e] = (T)(1 + row * 100 + e);
 
-  printf("rung 19 -- within-column control multicast, class=%s, fanout=%d "
+  printf("rung 19 -- column control multicast, class=%s, fanout=%d "
          "(cores rows 2..%d%s), %d config(s), chunk %d, timeout %d ms\n",
          klass.c_str(), fanout, core_row(fanout - 1),
          cfg.depth > fanout ? ", NON-CONTIGUOUS" : "", cfg.num, chunk,
@@ -304,7 +304,7 @@ int main(int argc, char **argv) {
     }
 
     if (all_pass) {
-      printf("\nPASS! within-column control multicast DELIVERS to all %d rows "
+      printf("\nPASS! column control multicast DELIVERS to all %d rows "
              "on all %d config(s)\n",
              fanout, cfg.num);
       return 0;

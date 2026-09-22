@@ -1,16 +1,15 @@
-//===- control_multicast_within_col.mlir --------------------*- MLIR -*-===//
+//===- control_multicast_column.mlir ------------------------*- MLIR -*-===//
 //
 // Copyright (C) 2026 Advanced Micro Devices, Inc.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
 
-// `control-broadcast=within-col` folds a column's REAL reconfiguration cores --
+// `multicast=column` folds a column's REAL reconfiguration cores --
 // core-row tiles that carry an aie.core PROGRAM -- onto ONE multi-dest control
-// packet_flow (a within-column vertical multicast spine, the proven
-// pinned_adapt_coherent topology). This is a PURE broadcast: the same
-// reconfigure content reaches every real core, so all N dests accept the
-// group's one shared flow id.
+// packet_flow (a vertical multicast spine) on a spare packet id, which every
+// group member accepts; each member also keeps its own native-id flow for the
+// per-tile residual the dedup leaves on it.
 //
 // CRUCIAL scoping: the overlay is a UNION that also pads a column with
 // whole-array COVERAGE tile clones -- core-row tiles with NO aie.core (rows 4,5
@@ -22,8 +21,8 @@
 // single-dest IDENTITY control routes and carry NO ctrl_pkt_mcast_group stamp.
 // Shim/memtile control and the S2MM/TCT completion leg also stay per-tile.
 
-// RUN: aie-opt %s -aie-generate-column-control-overlay="route-shim-to-tile-ctrl=true whole-array-control-coverage=false control-broadcast=within-col" | FileCheck %s --check-prefix=OVERLAY
-// RUN: aie-opt %s -aie-generate-column-control-overlay="route-shim-to-tile-ctrl=true whole-array-control-coverage=false control-broadcast=within-col" | aie-opt --aie-pin-control-overlay="mode=adapt" --aie-create-pathfinder-flows | FileCheck %s --check-prefix=LOWERED
+// RUN: aie-opt %s -aie-generate-column-control-overlay="route-shim-to-tile-ctrl=true whole-array-control-coverage=false multicast=column" | FileCheck %s --check-prefix=OVERLAY
+// RUN: aie-opt %s -aie-generate-column-control-overlay="route-shim-to-tile-ctrl=true whole-array-control-coverage=false multicast=column" | aie-opt --aie-pin-control-overlay="mode=adapt" --aie-create-pathfinder-flows | FileCheck %s --check-prefix=LOWERED
 
 // The whole-array COVERAGE core-row tiles (rows 4,5) are NOT real reconfig
 // cores: they are neither multicast-group members nor do they carry any per-

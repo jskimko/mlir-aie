@@ -155,11 +155,11 @@ struct AIEGenerateColumnControlOverlayPass
   // PARTICIPATING config device -- the REAL reconfiguration-with-content cores.
   // The overlay is a UNION that also pads a column with whole-array COVERAGE
   // tile clones (cloneMissingTiles) which have NO core: those are not
-  // reconfigured by a given config and must NOT be folded into the within-col
+  // reconfigured by a given config and must NOT be folded into the column
   // multicast group (else the group's dest set over-delivers config content to
   // idle coverage cores AND the downstream dedup finds nothing common on the
   // shared id -- a coverage member contributes zero packets, so the "present on
-  // ALL members" offset key fails and dedup no-ops). The within-col multicast
+  // ALL members" offset key fails and dedup no-ops). The column multicast
   // group for a column is therefore {that column's control tiles} INTERSECT
   // this set; a core-row tile absent from it stays a single-dest identity
   // route. Built module-wide (union across participating devices, whose own
@@ -172,6 +172,13 @@ struct AIEGenerateColumnControlOverlayPass
   void runOnOperation() override {
     ModuleOp module = getOperation();
     OpBuilder builder(module.getContext());
+
+    if (clMulticast != "off" && clMulticast != "column") {
+      module.emitError("aie-generate-column-control-overlay: unknown multicast "
+                       "mode '")
+          << clMulticast << "' (expected 'off' or 'column')";
+      return signalPassFailure();
+    }
 
     // Gather source devices in module order. Skip a previously-generated
     // overlay device so the pass is idempotent on its own output.
@@ -243,8 +250,8 @@ struct AIEGenerateColumnControlOverlayPass
     // Module-wide set of (col, row) tiles that carry an aie.core PROGRAM on
     // some participating config device -- the real reconfiguration cores,
     // distinct from whole-array coverage tile clones (which have no core). The
-    // within-col multicast fold intersects a column's control tiles with this
-    // set so the broadcast net covers only the tiles actually reconfigured (see
+    // column multicast fold intersects a column's control tiles with this
+    // set so the multicast net covers only the tiles actually reconfigured (see
     // the member's comment). Built here, before any device is touched;
     // cloneMissing- Tiles never adds a core, so the union stays the real cores.
     moduleCoreTiles.clear();
@@ -670,18 +677,19 @@ struct AIEGenerateColumnControlOverlayPass
   // Partition the column's control tiles into multicast groups: every tile in
   // a group shares one control packet flow (one source, looped dests).
   //
-  // Default (`control-broadcast=off`) is the identity grouping -- one tile per
+  // Default (`multicast=off`) is the identity grouping -- one tile per
   // group -- so each group lowers to a single-dest flow, byte-identical to the
   // per-tile emission.
   //
-  // `control-broadcast=within-col` folds a column's REAL reconfiguration cores
+  // `multicast=column` folds a column's REAL reconfiguration cores
   // (core-row tiles that carry an aie.core program on some participating config
   // device -- NOT whole-array coverage tile clones, which have no core) into
   // ONE group, so the delivery leg emits ONE multi-dest control
-  // packet_flow (a within-column vertical multicast spine, exactly the proven
-  // pinned_adapt_coherent topology). This is a PURE broadcast: same
-  // reconfigure content to every core, so all N dests accept the group's one
-  // shared flow id. Only applied to the ingress/MM2S delivery leg
+  // packet_flow (a vertical multicast spine) on a spare packet id, and every
+  // member also keeps its own native-id flow. AIECtrlPacketDedupMulticast then
+  // sends the members' common control packets once on the spare id and each
+  // member's residual on its native id. Only applied to the ingress/MM2S
+  // delivery leg
   // (`isShimMM2S`); shim/memtile control stay identity, and the S2MM/TCT
   // completion leg (isShimMM2S=false) stays per-tile so each row signals its
   // own done. A single-compute-tile column degrades to identity.
@@ -689,12 +697,12 @@ struct AIEGenerateColumnControlOverlayPass
   groupControlTiles(const SmallVector<AIE::TileOp> &ctrlTiles,
                     bool isShimMM2S) {
     SmallVector<SmallVector<AIE::TileOp>> groups;
-    if (clControlBroadcast != "within-col" || !isShimMM2S) {
+    if (clMulticast != "column" || !isShimMM2S) {
       for (auto tOp : ctrlTiles)
         groups.push_back({tOp});
       return groups;
     }
-    // within-col: gather the column's REAL reconfiguration cores into one
+    // column: gather the column's REAL reconfiguration cores into one
     // multicast group; every other control tile stays its own identity group.
     // A tile joins the fold only if it is a core-row tile AND carries an
     // aie.core program on some participating config device (moduleCoreTiles).
@@ -735,7 +743,7 @@ struct AIEGenerateColumnControlOverlayPass
     return groups;
   }
 
-  // within-col multicast: pick a SPARE control-packet id for the folded group's
+  // column multicast: pick a SPARE control-packet id for the folded group's
   // shared flow -- an id in the 5-bit packet-id space NOT used by any
   // controlled tile on this column leg. Reusing a group member's controller_id
   // (the former group.front() id) let that member's per-core residual flow be
@@ -899,17 +907,17 @@ struct AIEGenerateColumnControlOverlayPass
         }
         ctrlPktFlowID = it->second;
       }
-      // within-col multicast: the folded group's shared flow must NOT reuse a
+      // column multicast: the folded group's shared flow must NOT reuse a
       // member's native controller_id (else that member's residual flow is
       // absorbed into the multicast masterset -> cross-write). Swap in a spare
       // id; the dedup pass stamps mcast_pkt_id = this spare on COMMON packets
       // so AITargetNPU bakes it as the routing id. Only the real fold (size >
       // 1) is a multicast; identity/residual groups (size 1) keep their native
-      // id, so control-broadcast=off (all groups size 1) is byte-identical.
+      // id, so multicast=off (all groups size 1) is byte-identical.
       if (isShimMM2S && group.size() > 1) {
         int spare = pickSpareCtrlPktId(device, ctrlTiles, tileIDMap);
         if (spare < 0) {
-          device->emitOpError("within-col control multicast: no spare control-"
+          device->emitOpError("column control multicast: no spare control-"
                               "packet id available on column ")
               << col << " (all 5-bit ids are claimed by controlled tiles); "
               << "cannot route the multicast common leg on a distinct id.";
@@ -935,12 +943,12 @@ struct AIEGenerateColumnControlOverlayPass
         // per-column on the shim tile above (the shimTile ctrl_pkt_shim_chan
         // stamp) and read back per-column by AIECtrlPacketToDma (ctrlChanByCol,
         // keyed by column). Every controlled tile in the column -- including
-        // every within-col multicast dest -- resolves to that single channel,
+        // every column multicast dest -- resolves to that single channel,
         // so no per-controlled-tile ctrl_pkt_shim_chan stamp is needed. (An
         // earlier revision stamped each group member here to defeat a per-row
         // consumer fallback; that fallback was replaced by the per-column
         // resolve, making the per-tile stamp redundant IR.)
-        // Hand the within-col multicast group down to the dedup pass: stamp the
+        // Hand the column multicast group down to the dedup pass: stamp the
         // shared flow id (the SPARE id swapped into ctrlPktFlowID above, NOT
         // any member's controller_id) on EVERY core in the folded group. The
         // dedup pass reads it to recover group membership + shared id, then

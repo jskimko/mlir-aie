@@ -3,16 +3,16 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # Offline shape of a --class build: WHERE the per-config delta lives and how
-# the broadcast splits the stream. Given the CTRL_BCAST=off and =within-col
+# the multicast splits the stream. Given the CTRL_MCAST=off and =column
 # overlay .prj dirs of one class/fanout (built with NUM >= 2), it reports
 #   * the delta: control packets that differ between config 1 and each later
 #     config in the off arm, by tile row and register block ("moved" = the
 #     position holds a different register, i.e. a reordered write);
-#   * the broadcast prefix (mcast_pkt_id packets) and the core-row residual of
-#     config 1 in the within-col arm, by register block.
+#   * the multicast prefix (mcast_pkt_id packets) and the core-row residual of
+#     config 1 in the column arm, by register block.
 # The address field carries the tile: row = addr[24:20], offset = addr[19:0].
 #
-#   python3 class_shape.py <off .prj> <within-col .prj> <num>
+#   python3 class_shape.py <off .prj> <column .prj> <num>
 import collections
 import re
 import sys
@@ -78,9 +78,9 @@ def main():
     resid = collections.Counter(
         block(a).split()[1] for a, _, mc in bc if not mc and (a >> 20) & 0x1F >= 2
     )
-    print(f"packets/config: off {len(base)}, within-col {len(bc)}")
+    print(f"packets/config: off {len(base)}, column {len(bc)}")
     print(f"delta (off, config 1 vs 2..{num}): {dict(sorted(delta.items()))}")
-    print(f"broadcast prefix ({sum(prefix.values())}): {dict(sorted(prefix.items()))}")
+    print(f"multicast prefix ({sum(prefix.values())}): {dict(sorted(prefix.items()))}")
     print(f"core-row residual ({sum(resid.values())}): {dict(sorted(resid.items()))}")
 
 

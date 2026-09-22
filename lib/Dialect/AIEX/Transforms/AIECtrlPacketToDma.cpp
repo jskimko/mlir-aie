@@ -123,7 +123,7 @@ struct AIECtrlPacketToDmaPass
     // owns it: read the column's published control-ingress channel, then look
     // up whatever allocation owns that physical (col, 0, MM2S, chan) -- the
     // auto-generated `ctrlpkt_...` one, or a reused data allocation when the
-    // channel is shared. Shared by the serial and column-parallel delivery
+    // channel is shared. Shared by the serial and shim-parallel delivery
     // paths so their source offsets agree.
     auto resolveShimAlloc = [&](int col) -> std::pair<int, std::string> {
       auto cIt = ctrlChanByCol.find(col);
@@ -197,8 +197,8 @@ struct AIECtrlPacketToDmaPass
 
       Block &entry = f.getBody().front();
 
-      // Opt-in overlay-gated parallel-columns delivery. Requires both the
-      // `parallel-columns` option AND the ctrl-pkt overlay (the chained
+      // Opt-in overlay-gated parallel-shims delivery. Requires both the
+      // `parallel-shims` option AND the ctrl-pkt overlay (the chained
       // schedule below relies on a resident control overlay giving each column
       // its own shim MM2S trunk): with either absent, fall through to the
       // unmodified serial per-(col,row) emission so flag-off stays
@@ -209,7 +209,7 @@ struct AIECtrlPacketToDmaPass
       // because each column rides its own trunk; the config phase is drained
       // before the enable phase.
       bool engage =
-          clParallelColumns &&
+          clParallelShims &&
           device->hasAttrOfType<BoolAttr>(kHasCtrlPktOverlayAttr) &&
           device->getAttrOfType<BoolAttr>(kHasCtrlPktOverlayAttr).getValue();
 
@@ -254,7 +254,7 @@ struct AIECtrlPacketToDmaPass
             batches.back().totalSize += ctrlPktSize;
           } else {
             // Start a new batch on the channel + allocation this tile resolves
-            // to (shared with the column-parallel path).
+            // to (shared with the shim-parallel path).
             auto [shimChan, shimDmaAllocName] = resolveShimAlloc(col);
             batches.push_back({TileID{col, row}, ddrOffset, ctrlPktSize,
                                shimDmaAllocName, shimChan, &o});
@@ -394,7 +394,7 @@ struct AIECtrlPacketToDmaPass
           int64_t totalSize;
           int shimChan;
           std::string allocName;
-          // Effective ROUTING id of this BD's packets: the within-col multicast
+          // Effective ROUTING id of this BD's packets: the column multicast
           // spare id when the dedup retagged them, else -1 for a tile's native
           // controller id. Part of the BD key, not decoration -- see the merge.
           int mcastId;
@@ -440,7 +440,7 @@ struct AIECtrlPacketToDmaPass
             // The routing id is part of the key for the same reason the tile
             // is. A BD is ONE TLAST-delimited packet and the switch routes all
             // of it by the FIRST header after the preceding TLAST, so packets
-            // sharing a BD must share a destination. Under control-broadcast
+            // sharing a BD must share a destination. Under control-multicast
             // the representative tile's block is [common packets on the spare
             // MULTICAST id] followed by [its own residual on its NATIVE id] --
             // same address, different destination SET. Merging those on the

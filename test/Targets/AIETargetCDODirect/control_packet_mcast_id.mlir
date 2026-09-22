@@ -6,7 +6,7 @@
 //===----------------------------------------------------------------------===//
 
 // A control_packet carrying an explicit spare `mcast_pkt_id` bakes THAT id into
-// the routing stream header (the within-col dedup COMMON leg rides the shared
+// the routing stream header (the column dedup COMMON leg rides the shared
 // multicast flow), NOT the dest tile's controller_id. A normal packet (no
 // mcast_pkt_id) to the SAME tile still bakes the dest controller_id -- so the
 // branch is additive and off-path is unchanged.

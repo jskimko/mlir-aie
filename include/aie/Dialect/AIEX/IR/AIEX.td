@@ -1212,7 +1212,7 @@ def AIE_NpuControlPacketOp: AIEX_Op<"control_packet", []> {
         I32Attr:$stream_id,
         OptionalAttr<DenseI32ArrayAttr>:$data,
         // Additive: when present, the routing pkt_id baked into this packet's
-        // stream header is this SPARE multicast id (a within-col dedup common
+        // stream header is this SPARE multicast id (a column dedup common
         // packet rides the shared multicast flow), not the dest tile's
         // controller_id. Absent on normal packets (unchanged bake path).
         OptionalAttr<UI32Attr>:$mcast_pkt_id

@@ -5,12 +5,12 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// Collapse a within-col control-MULTICAST group's COMMON control packets to one
+// Collapse a column control-MULTICAST group's COMMON control packets to one
 // packet carrying the group's spare multicast id; keep each tile's per-tile
 // routing residual on its native id. Runs at the shared control-packet producer
 // AFTER aie-sort-control-packets-by-tile.
 //
-// The rationale -- the address split that makes a broadcast semantically valid,
+// The rationale -- the address split that makes a multicast semantically valid,
 // the phase/round structure of a reconfiguration payload, and why the collapse
 // is a positional PREFIX rather than an offset set -- is recorded in the vault
 // topic note `topic-control-broadcast` (0-notes/ctrl-pkt/), alongside the
@@ -63,7 +63,7 @@ struct AIECtrlPacketDedupMulticastPass
   // A tile's applied write, address-NORMALIZED (col/row stripped): what the
   // tile actually sees. The multicast layer must be invisible -- a tile's
   // stream of (opcode, local offset, data) must be IDENTICAL whether a write
-  // arrived via broadcast or per-tile unicast. This snapshot is that comparison
+  // arrived via multicast or per-tile unicast. This snapshot is that comparison
   // key.
   struct Write {
     uint32_t opc;
@@ -92,10 +92,10 @@ struct AIECtrlPacketDedupMulticastPass
   // (stream-switch routing, whose count AND common/unique interleave differ per
   // tile: the lower core's switchbox passes upper cores through).
   //
-  // We broadcast the maximal common POSITIONAL PREFIX and keep the entire
+  // We multicast the maximal common POSITIONAL PREFIX and keep the entire
   // residual per-tile. Deletion-only: tag the representative's prefix copy with
   // the spare id (delivered ONCE, forked to every member) and drop the others'.
-  // Because the representative's block precedes every member's, the broadcast
+  // Because the representative's block precedes every member's, the multicast
   // prefix lands BEFORE any member's residual, so every member is quiesced by
   // the prefix's leading reset before the program memory the prefix carries --
   // i.e. each member sees EXACTLY its p2p stream (prefix then its own
@@ -171,9 +171,9 @@ struct AIECtrlPacketDedupMulticastPass
           !std::equal(recon.begin(), recon.end(), orig[t].begin())) {
         NpuControlPacketOp anchor = perTile[0].front(); // rep never erased
         return anchor.emitOpError()
-               << "within-col dedup: broadcast would change member " << t
+               << "column multicast dedup: multicast would change member " << t
                << "'s applied control-packet stream; the group is not a "
-                  "common-prefix/per-tile-residual shape the broadcast can "
+                  "common-prefix/per-tile-residual shape the multicast can "
                   "preserve -- refusing to emit a mis-ordered reconfiguration "
                   "stream";
       }
@@ -197,7 +197,7 @@ struct AIECtrlPacketDedupMulticastPass
       return;
 
     // Load the register database only once we know there is a group to process,
-    // so a non-broadcast build (no stamps -> inert pass, Task 9 wires this into
+    // so a non-multicast build (no stamps -> inert pass, Task 9 wires this into
     // every build) pays no JSON parse. getRegisterDatabase() on the target
     // model is protected; the public static loader gives the same AIE2 db
     // (npu2).

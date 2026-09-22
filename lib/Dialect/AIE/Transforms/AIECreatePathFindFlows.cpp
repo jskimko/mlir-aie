@@ -743,11 +743,11 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
     // DIFFERENT arbiter. The amsel loop below is order-dependent and skips
     // a port already committed to another arbiter (assignPortsToAmsel), so
     // a multicast processed after its co-located residuals would silently
-    // lose a fork branch (e.g. a within-col control multicast whose spare
+    // lose a fork branch (e.g. a column control multicast whose spare
     // id sorts after the per-tile residual ids: the North-trunk
     // continuation to the upper core is dropped and that core starves).
     // stable_sort keeps the map's deterministic order among equal-fanout
-    // flows; single-dest builds (all size 1, incl. control-broadcast=off)
+    // flows; single-dest builds (all size 1, incl. multicast=off)
     // are a no-op -> byte-identical.
     llvm::stable_sort(sortedctrlpktFlows, [](const auto &lhs, const auto &rhs) {
       return lhs.second.size() > rhs.second.size();
