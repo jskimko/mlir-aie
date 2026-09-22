@@ -1407,12 +1407,11 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         &context,
                         [ctrlPkt, resetFree, selfClear, withReset,
                          parallelShimsFlag,
-                         ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast),
-                         ctrlMcastCap = ctrlpktMulticastMaxPrefix.getValue()](
+                         ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
-                              parallelShimsFlag, ctrlMcast, ctrlMcastCap);
+                              parallelShimsFlag, ctrlMcast);
                         }}))
           : npuMaterialized;
 

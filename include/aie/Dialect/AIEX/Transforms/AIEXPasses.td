@@ -421,17 +421,6 @@ def AIECtrlPacketDedupMulticast
     "xilinx::AIE::AIEDialect",
     "xilinx::AIEX::AIEXDialect",
   ];
-  let options =
-      [Option<"clMaxPrefix", "max-prefix", "unsigned", /*default=*/"0",
-              "Cap the multicast positional prefix at this many packets (0 = "
-              "uncapped, the maximal common prefix). Positions past the cap "
-              "stay per-tile on their native ids, exactly as a divergent "
-              "position would, so the invariant gate still holds and the only "
-              "effect is a smaller multicast payload. Its purpose is the "
-              "device fork-chain ceiling: a trunk with more than one fork "
-              "point wedges, and this bounds what rides the trunk so the "
-              "payload-vs-fork-count contribution can be swept, or a "
-              "multi-fork trunk kept under a working payload size.">];
 }
 
 def AIECtrlPacketInferTiles : Pass<"aie-ctrl-packet-infer-tiles", "AIE::DeviceOp"> {

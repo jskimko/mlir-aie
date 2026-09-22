@@ -183,15 +183,6 @@ inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
                           "Multicast a column's common control packets to "
                           "its compute tiles")),
     cl::init(CtrlpktMulticast::Off));
-// Cap on the control-multicast positional prefix (forwarded to the dedup pass's
-// `max-prefix` option). 0 = uncapped. Positions past the cap stay per-tile, so
-// the applied per-tile streams are unchanged and only the multicast payload
-// shrinks -- an ablation knob for how much rides the multicast.
-inline cl::opt<unsigned> ctrlpktMulticastMaxPrefix(
-    "ctrlpkt-multicast-max-prefix",
-    cl::desc("Cap the control-multicast positional prefix at N packets (0 = "
-             "uncapped). Positions past N stay per-tile on their native ids."),
-    cl::init(0));
 inline cl::opt<bool> xchesscc(
     "xchesscc",
     cl::desc("Compile cores with the Chess toolchain (xchesscc) instead of the "

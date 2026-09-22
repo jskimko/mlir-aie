@@ -1177,8 +1177,7 @@ inline std::unique_ptr<mlir::PassManager>
 getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
                          bool resetFree = false, bool selfClear = false,
                          bool withReset = false, bool parallelShims = false,
-                         llvm::StringRef ctrlpktMulticast = "off",
-                         unsigned ctrlpktMulticastMaxPrefix = 0) {
+                         llvm::StringRef ctrlpktMulticast = "off") {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline = std::string("aie-expand-load-pdi{ctrl-pkt=") +
                                (ctrlPkt ? "true" : "false") +
@@ -1204,16 +1203,9 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
     // before the module splits into the payload/DMA consumers. No-op unless
     // the overlay ran with multicast=column (guarded here so the
     // default is byte-identical, and inert anyway without the mcast stamps).
-    if (multicast) {
-      // max-prefix caps what rides the multicast; 0 = uncapped (the maximal
-      // common prefix, the default and the shape the ceiling was measured on).
-      std::string dedupPipeline =
-          std::string("aie-ctrlpkt-dedup-multicast{max-prefix=") +
-          std::to_string(ctrlpktMulticastMaxPrefix) + "}";
-      if (failed(mlir::parsePassPipeline(dedupPipeline,
-                                         pm->nest<xilinx::AIE::DeviceOp>())))
-        return nullptr;
-    }
+    if (multicast)
+      pm->nest<xilinx::AIE::DeviceOp>().addPass(
+          xilinx::AIEX::createAIECtrlPacketDedupMulticastPass());
   }
   return pm;
 }

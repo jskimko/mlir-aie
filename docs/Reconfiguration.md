@@ -85,9 +85,7 @@ Control-packet multicast grouping.
   `--reconfig-method=ctrlpkt` (aiecc rejects any other method) and works under
   either `--ctrlpkt-parallel-shims` setting.
 
-`--ctrlpkt-multicast-max-prefix=N` caps how many packets ride the multicast (0,
-the default, is uncapped); an ablation knob. Device results:
-`programming_examples/reconfiguration/19-ctrl-multicast-bench`.
+Device results: `programming_examples/reconfiguration/19-ctrl-multicast-bench`.
 
 ### `--ctrlpkt-auto-packetize` (default on)
 

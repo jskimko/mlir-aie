@@ -60,10 +60,11 @@ make -C programming_examples/reconfiguration/19-ctrl-multicast-bench CTRL_MCAST=
 
 The interface was renamed on 2026-09-22 to call the mechanism by what it is, a
 multicast (one stream to a selected subset of tiles): `--control-broadcast=within-col`
-is now `--ctrlpkt-multicast=column`, `--control-broadcast-max-prefix` is
-`--ctrlpkt-multicast-max-prefix`, `--ctrlpkt-parallel-columns` is
-`--ctrlpkt-parallel-shims`, and this rung's `CTRL_BCAST`/`BCAST_MAX_PREFIX` are
-`CTRL_MCAST`/`MCAST_MAX_PREFIX` (artifacts tagged `_mcast`). Sections below use
+is now `--ctrlpkt-multicast=column`, `--ctrlpkt-parallel-columns` is
+`--ctrlpkt-parallel-shims`, and this rung's `CTRL_BCAST` is `CTRL_MCAST`
+(artifacts tagged `_mcast`). The prefix-cap probe (`--control-broadcast-max-prefix`,
+`BCAST_MAX_PREFIX`) was removed afterwards: it existed only for the flow-control
+experiment below, whose conclusion the BD root cause superseded. Sections below use
 the new names throughout, including for runs taken before the rename.
 
 `CLASS=dma|switch` reconfigures a different class on the same design (see
@@ -313,7 +314,7 @@ release a multicast packet until every master in the set accepts it, so a stalle
 second fork would throttle the first and the trunk would seize once enough
 packets were in flight. That predicts a payload threshold. There is none.
 
-`--ctrlpkt-multicast-max-prefix=N` (Makefile `MCAST_MAX_PREFIX`) caps the
+A prefix-cap probe (`--control-broadcast-max-prefix=N`, since removed) capped the
 multicast positional prefix at N packets per aligned block; positions past the
 cap stay per-tile on their native ids, byte-wise indistinguishable from a
 divergent position, so every member's applied stream is unchanged and only the

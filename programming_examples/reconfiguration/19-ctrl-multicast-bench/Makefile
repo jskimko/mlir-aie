@@ -31,13 +31,6 @@ NUM     ?= 1
 FANOUT  ?= 2
 DEPTH   ?= 1
 CTRL_MCAST ?= column
-# Cap the multicast positional prefix at N packets (0 = uncapped, the shape the
-# ceiling was measured on). Positions past N stay per-tile, so the applied
-# per-tile streams are unchanged and only the multicast payload shrinks. This
-# is the payload axis of the fork-chain ceiling: it separates a flow-control
-# stall (a multi-fork trunk carries a bounded payload, then wedges) from a
-# structural one (it wedges even at N=1).
-MCAST_MAX_PREFIX ?= 0
 # Delivery schedule: 1 (default) = shim-parallel, 0 = serial
 # (--ctrlpkt-parallel-shims=false). Multicast works under both.
 PARALLEL_SHIMS ?= 1
@@ -85,7 +78,6 @@ sweep_desc = N (= NUM) $(SWEEP)  ctrl-multicast configs, fanout=$(FANOUT) mcast=
 mcast_on    := $(if $(filter ctrlpkt,$(METHOD)),$(filter column,$(CTRL_MCAST)))
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-multicast=$(CTRL_MCAST) \
-	       --ctrlpkt-multicast-max-prefix=$(MCAST_MAX_PREFIX) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
