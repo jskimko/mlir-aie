@@ -56,3 +56,23 @@ make wall-auto   # positive gate: auto-packetize (default-on) routes the same de
 The geometry (`n_aie_cols`, `M/K/N`, micro-tile) is pinned in `gen.py` for a bounded device
 test; the mechanism (one boundary-packetized shim leg per column + freeze) is column-count
 independent.
+
+## Control multicast on this design (2026-09-22, npu2)
+
+The same fold with `aiecc --ctrlpkt-multicast=<mode>` (the Makefile does not pass
+it; fold `build/design_c1.mlir` by hand). This is the congested regime for the
+multicast work: data takes both shim input channels in each column, and control
+rides an auto-packetized data leg.
+
+| mode | routes? | max rules on a port (config / overlay) | control payload | device |
+|---|---|---|---|---|
+| `off` | yes | 4 / 3 | 35220 B | PASS |
+| `column` | yes | 4 / 4 | 14916 B (-57.6%) | PASS |
+| `array` | no: a slave port needs 5 rules | - | - | - |
+| `span` (routing only) | yes | 4 / 4 | 35220 B | PASS |
+
+PASS means every element of C matched the host reference. The per-tile build
+already needs 4 rules at memtile (1,1), where control shares a port with the
+packetized data leg. `span`'s cross-column net climbs column 0, crosses East at
+row 5 and descends column 1. It does not run along the shim row, because data
+holds those channels.
