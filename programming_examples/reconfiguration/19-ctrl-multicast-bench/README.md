@@ -58,25 +58,62 @@ make -C programming_examples/reconfiguration/19-ctrl-multicast-bench run   # hea
 make -C programming_examples/reconfiguration/19-ctrl-multicast-bench CTRL_BCAST=off run
 ```
 
-`run` dispatches `main:config_1` once after `main:init` stands up the resident
-overlay. `test.cpp` POISON-prefills the output, fills a DISTINCT input per core
-row, and classifies each row's output slice: `== in+11` DELIVERED, `== POISON`
-transport-incomplete (which row localizes the freeze), else mis-delivery. ONE
-dispatch, no retry (no `xrt-smi reset` on this box; health-gate with
-`xrt-smi validate --run gemm` before any run).
+`run` dispatches `main:config_1..NUM` in turn after `main:init` stands up the
+resident overlay, re-arming the input and the sentinel before each. `test.cpp`
+POISON-prefills the output, fills a DISTINCT input per core row, and classifies
+each row's output slice: `== in+11*i` DELIVERED, `== POISON` transport-incomplete
+(which row localizes the freeze), else mis-delivery. ONE dispatch per config and
+the first failing config STOPS the run -- no retry (no `xrt-smi reset` on this
+box). `xrt-smi validate --run gemm` is the intended health gate but needs a
+validation archive this box does not have; the `CTRL_BCAST=off` arm on the same
+design is the health gate used instead, and it is the stronger control anyway --
+same column, same shim channel, same overlay machinery.
 
-## Result (2026-09-17, npu2, N=2)
+A wedged reconfigure leaves its command in flight, which XRT surfaces either as
+a non-completed wait or as a THROW from `wait()`, and destroying a run in that
+state aborts the process. `test.cpp` catches the throw and deliberately leaks the
+run object on the wedge path, because the per-row sentinel read-back is the one
+diagnostic this rung exists to produce.
 
-- **within-col multicast:** `main:init` completes, then the reconfigure dispatch
-  `main:config_1` WEDGES (non-completed) and both rows stay POISON -> **0/2
-  delivered**. The within-column multicast control payload does NOT deliver.
-- **off baseline (identical design):** both rows DELIVERED (`out=in+11`), 2/2.
+## Result (2026-09-22, npu2, ctrlpkt)
 
-So the multicast fold is emittable and offline-provable (multi-dest confirmed in
-`input_physical.mlir`) but not device-deliverable as-is; the per-tile control on
-the same design delivers. See the lab note `lab-ctrl-multicast-microbench` for the
-full signature and the leading hypothesis (single trunk cross-writes all N
-per-tile config blocks to all N dests).
+| fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` (per-tile baseline) |
+|---|---|---|---|
+| 2 | 1 | 2/2 DELIVERED | 2/2 DELIVERED |
+| 2 | 2 | 2/2 on BOTH configs | -- |
+| 3 | 1 | **0/3 -- every row POISON, dispatch wedged** | 3/3 DELIVERED |
+| 4 | 1 | **0/4 -- every row POISON, dispatch wedged** | 4/4 DELIVERED |
+
+So the within-column control broadcast **delivers at fanout 2 and survives
+multiple configs** (config 2 genuinely reprograms both rows to `out=in+22`; a
+stale config 1 would read as a mismatch against the re-armed sentinel), and
+**wedges at fanout >= 3**: `main:init` completes, `main:config_1` never does, and
+EVERY row stays POISON -- the reconfigure reaches no core at all, not a partial
+or crossed delivery. The same design delivers per-tile at every fanout, so the
+failure is in the BROADCAST, not the 3-/4-core geometry. Device health was
+re-verified with the `off` arm after each wedge.
+
+This supersedes the 2026-09-17 entry (multicast wedged at fanout 2, `0/2`): the
+common-positional-prefix dedup fixed that case, and the wall moved to fanout 3.
+
+### The emission is shape-correct at every fanout
+
+Offline, from `ctrlpkt_expanded_seq_main_config_1.mlir` and the shipped
+`full_elf_main_config_1.ctrlpkt.bin`:
+
+| fanout | ctrl packets (off) | (bcast) | broadcast prefix | per-tile residual | payload bytes off -> bcast |
+|---|---|---|---|---|---|
+| 2 | 268 | 199 | 69 | 130 (65/member) | 4328 -> 3136 (-27.5%) |
+| 3 | 397 | 259 | 69 | 190 (63/member) | 6432 -> 4048 (-37.1%) |
+| 4 | 534 | 327 | 69 | 258 (65/member) | 8632 -> 5056 (-41.4%) |
+
+The broadcast prefix is a CONSTANT 69 packets and the residual is ~64 packets per
+member at every fanout -- the same shape that works at fanout 2 -- and the routed
+overlay forks the spare multicast id to TileControl and North at every
+intermediate row (`ctrlpkt_npu_lowered.mlir`). So the wedge is not the dedup's
+shape and not a lost routing fork; what changes past fanout 2 is only the number
+of destinations the control trunk must serve. NUM=2 doubles both arms exactly, so
+the per-config saving holds across configs.
 
 ## Offline multicast masterset check (independent)
 

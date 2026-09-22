@@ -16,10 +16,13 @@ BUILDDIR ?= build
 # --get-full-elf --reconfig-method=ctrlpkt. CTRL_BCAST=within-col (default) makes
 # aiecc thread Task 4's --control-broadcast into the column-control-overlay pass,
 # so the column's control DELIVERY leg collapses to ONE multi-dest packet_flow
-# (a within-column vertical multicast spine). `make run` dispatches config 1 once
-# and the host (test.cpp) asserts every core's per-row output sentinel: all
-# correct = multicast delivers; still-poison = transport-incomplete (localized);
-# wrong value = mis-delivery. A refutation is a first-class result.
+# (a within-column vertical multicast spine). `make run` dispatches each of the
+# NUM configs once and the host (test.cpp) asserts every core's per-row output
+# sentinel per config: all correct = multicast delivers; still-poison =
+# transport-incomplete (localized); wrong value = mis-delivery. A refutation is
+# a first-class result. Device-proven at FANOUT=2 (incl. NUM=2); FANOUT>=3 wedges
+# while the CTRL_BCAST=off baseline on the SAME design delivers -- see the
+# README's result table.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
 # CTRL_BCAST off | within-col (default) -- overlay control-broadcast grouping.

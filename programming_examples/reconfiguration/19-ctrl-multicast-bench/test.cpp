@@ -4,7 +4,7 @@
 // Rung 19 -- WITHIN-COLUMN control-multicast device make-or-break (P28 gating).
 //
 // The design (gen.py, --fanout N): shim(0,0) -> memtile(0,1) -split-> N cores
-// (0,2)..(0,1+N) -join-> memtile -> shim, each core out = in + 11 (config 1),
+// (0,2)..(0,1+N) -join-> memtile -> shim, each core out = in + 11*i (config i),
 // folded into ONE overlay ELF via aiecc --get-full-elf
 // --reconfig-method=ctrlpkt
 // --control-broadcast=within-col. With within-col the column's control DELIVERY
@@ -15,19 +15,20 @@
 // buffer with a POISON value, fills a DISTINCT input per core row (so every
 // row's correct result is unique -- a mis-delivered/other-row config reads as a
 // wrong value, not a coincidental pass), stands up the resident overlay
-// (main:init), dispatches config 1 ONCE (main:config_1), and classifies every
-// core row's output slice:
-//   * all elems == in + 11        -> that row's multicast config DELIVERED
+// (main:init), then dispatches each config 1..N ONCE in turn, re-arming input
+// and sentinel before each, and classifies every core row's output slice:
+//   * all elems == in + 11*i      -> that row's multicast config DELIVERED
 //   * all elems == POISON         -> transport-INCOMPLETE (row never ran; the
 //                                    multicast did not reach / apply on it)
 //   * anything else               -> MIS-DELIVERY / partial write
-// PASS iff every row delivered. On a dispatch TIMEOUT the output BO is still
-// read back PAST the deadline (a host-mapped cache-op read is safe after a
-// wedge; R87/R117) to localize WHICH row cleared its sentinel, then the test
-// STOPS -- no retry, no second dispatch (device-safety: no reset on this box).
+// PASS iff every row delivered on every config. On a dispatch TIMEOUT the
+// output BO is still read back PAST the deadline (a host-mapped cache-op read
+// is safe after a wedge; R87/R117) to localize WHICH row cleared its sentinel,
+// then the test STOPS -- no retry, no further dispatch (device-safety: no reset
+// on this box).
 //
 //   ./test.exe [N] --cols FANOUT --tag T [--timeout MS]
-//     N       configs (main:config_1..N); this rung's device run uses N=1
+//     N       configs cycled (main:config_1..N)
 //     FANOUT  controlled core rows (the design's --fanout); output = FANOUT*4
 //     i32 T       artifact-name tag (finds overlay_<N><T>.elf) MS per-dispatch
 //     timeout in ms (0 = block)
@@ -77,17 +78,15 @@ int main(int argc, char **argv) {
   const int timeout_ms = cfg.timeout_ms;
 
   // Distinct input per core row so each row's correct output is unique:
-  // row r, elem e -> 1 + r*100 + e. Expected: out = in + ADD_K.
+  // row r, elem e -> 1 + r*100 + e. Expected for config i: out = in + ADD_K*i.
   std::vector<T> in(coltot), expected(coltot);
-  for (int r = 0; r < fanout; r++)
-    for (int e = 0; e < CHUNK; e++) {
-      in[r * CHUNK + e] = (T)(1 + r * 100 + e);
-      expected[r * CHUNK + e] = in[r * CHUNK + e] + (T)ADD_K;
-    }
+  for (int row = 0; row < fanout; row++)
+    for (int e = 0; e < CHUNK; e++)
+      in[row * CHUNK + e] = (T)(1 + row * 100 + e);
 
   printf("rung 19 -- within-column control multicast, fanout=%d "
-         "(cores rows 2..%d), config out=in+%d, timeout %d ms\n",
-         fanout, 1 + fanout, ADD_K, timeout_ms);
+         "(cores rows 2..%d), %d config(s) out=in+%d*i, timeout %d ms\n",
+         fanout, 1 + fanout, cfg.num, ADD_K, timeout_ms);
 
   try {
     xrt::device device(0);
@@ -134,49 +133,96 @@ int main(int argc, char **argv) {
       }
     }
 
-    // Dispatch config 1 ONCE: deliver the reconfigure via the control multicast
-    // and run the array.
-    xrt::ext::kernel k_cfg(context, "main:config_1");
-    xrt::run r(k_cfg);
-    bind(r);
-    DispatchResult d = timed_dispatch(r, timeout_ms);
-    printf("main:config_1: %s (%.0f us)\n",
-           d.completed ? "completed" : "TIMEOUT (WEDGE)", d.us);
+    // Dispatch config i = 1..N in turn, each ONCE. Every config is a genuine
+    // reconfiguration delivered over the same resident control multicast
+    // (config i computes out = in + ADD_K*i), so the per-config gate below --
+    // every config must land on every row -- catches a config that silently
+    // leaves its predecessor's program in place. The first failing config
+    // STOPS the run: no retry, no further dispatch (no reset on this box).
+    bool all_pass = true;
+    for (int i = 1; i <= cfg.num && all_pass; i++) {
+      const T k = (T)ADD_K * (T)i;
+      for (int row = 0; row < fanout; row++)
+        for (int e = 0; e < CHUNK; e++)
+          expected[row * CHUNK + e] = in[row * CHUNK + e] + k;
 
-    // Read the output back regardless of completion -- a host-mapped cache-op
-    // read is safe past a wedge and localizes which row cleared its sentinel.
-    out_bo.sync(XCL_BO_SYNC_BO_FROM_DEVICE);
+      // Re-arm before every config: the input is consumed by each dispatch,
+      // and a stale output BO would let an UNAPPLIED config pass on its
+      // predecessor's values instead of reading as poison.
+      std::memcpy(in_map, in.data(), bytes);
+      for (int j = 0; j < coltot; j++)
+        out_map[j] = POISON;
+      in_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
+      out_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
 
-    int delivered = 0, poison = 0, other = 0;
-    printf(
-        "\n  row  tile   status                         out[0..%d]  exp[0]\n",
-        CHUNK - 1);
-    for (int rr = 0; rr < fanout; rr++) {
-      const char *cls = classify(out_map, expected.data(), rr * CHUNK, CHUNK);
-      if (std::string(cls) == "DELIVERED")
-        delivered++;
-      else if (std::string(cls).rfind("poison", 0) == 0)
-        poison++;
-      else
-        other++;
-      printf("  %3d  (0,%d)  %-30s [", rr, 2 + rr, cls);
-      for (int e = 0; e < CHUNK; e++)
-        printf("%d%s", (int)out_map[rr * CHUNK + e], e + 1 < CHUNK ? "," : "");
-      printf("]  %d\n", (int)expected[rr * CHUNK]);
+      const std::string cname = "main:config_" + std::to_string(i);
+      xrt::ext::kernel k_cfg(context, cname);
+      DispatchResult d{0.0, false};
+      const char *how = "TIMEOUT (WEDGE)";
+      // Heap-allocated so the wedge path can DELIBERATELY leak it: a wedged
+      // command is still in flight, and ~xrt::run on an in-flight command
+      // aborts the process -- taking the sentinel read-back below with it. The
+      // per-row localization is the one thing this test exists to produce, so
+      // on a wedge we keep the run object alive, report, and exit. The clean
+      // path frees normally.
+      xrt::run *r = new xrt::run(k_cfg);
+      bind(*r);
+      // A wedged reconfigure can also leave the command in a state XRT's
+      // wait() reports by THROWING rather than returning a non-completed
+      // state; both are dispatch failures, so catch instead of unwinding.
+      try {
+        d = timed_dispatch(*r, timeout_ms);
+      } catch (const std::exception &ex) {
+        how = "ERROR (WEDGE)";
+        printf("\n%s: dispatch threw: %s\n", cname.c_str(), ex.what());
+      }
+      if (d.completed)
+        delete r;
+      printf("\n%s: %s (%.0f us)  oracle out=in+%d\n", cname.c_str(),
+             d.completed ? "completed" : how, d.us, (int)k);
+
+      // Read the output back regardless of completion -- a host-mapped cache-op
+      // read is safe past a wedge and localizes which row cleared its sentinel.
+      out_bo.sync(XCL_BO_SYNC_BO_FROM_DEVICE);
+
+      int delivered = 0, poison = 0, other = 0;
+      printf(
+          "  row  tile   status                         out[0..%d]  exp[0]\n",
+          CHUNK - 1);
+      for (int rr = 0; rr < fanout; rr++) {
+        const char *cls = classify(out_map, expected.data(), rr * CHUNK, CHUNK);
+        if (std::string(cls) == "DELIVERED")
+          delivered++;
+        else if (std::string(cls).rfind("poison", 0) == 0)
+          poison++;
+        else
+          other++;
+        printf("  %3d  (0,%d)  %-30s [", rr, 2 + rr, cls);
+        for (int e = 0; e < CHUNK; e++)
+          printf("%d%s", (int)out_map[rr * CHUNK + e],
+                 e + 1 < CHUNK ? "," : "");
+        printf("]  %d\n", (int)expected[rr * CHUNK]);
+      }
+
+      const bool pass = d.completed && delivered == fanout;
+      printf("  config %d: delivered=%d/%d  poison=%d  mis/other=%d  "
+             "dispatch=%s\n",
+             i, delivered, fanout, poison, other,
+             d.completed ? "completed" : "TIMEOUT");
+      if (!pass) {
+        printf("FAIL! config %d did NOT deliver to all rows (%s) -- "
+               "first-class refutation, recorded; STOP (no retry)\n",
+               i, d.completed ? "wrong/incomplete values" : "dispatch wedged");
+        all_pass = false;
+      }
     }
 
-    bool pass = d.completed && delivered == fanout;
-    printf("\nsummary: delivered=%d/%d  poison=%d  mis/other=%d  dispatch=%s\n",
-           delivered, fanout, poison, other,
-           d.completed ? "completed" : "TIMEOUT");
-    if (pass) {
-      printf("PASS! within-column control multicast DELIVERS to all %d rows\n",
-             fanout);
+    if (all_pass) {
+      printf("\nPASS! within-column control multicast DELIVERS to all %d rows "
+             "on all %d config(s)\n",
+             fanout, cfg.num);
       return 0;
     }
-    printf("FAIL! within-column multicast did NOT deliver to all rows "
-           "(%s) -- first-class refutation, recorded\n",
-           d.completed ? "wrong/incomplete values" : "dispatch wedged");
     return 1;
   } catch (const std::exception &e) {
     return catch_device_error(e);
