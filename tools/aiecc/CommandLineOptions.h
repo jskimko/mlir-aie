@@ -174,6 +174,16 @@ inline cl::opt<std::string> controlBroadcast(
              "is per-tile single-dest emission; within-col folds a column's "
              "compute tiles onto one multi-dest control packet_flow."),
     cl::init("off"));
+// Cap on the control-broadcast positional prefix (forwarded to the dedup pass's
+// `max-prefix` option). 0 = uncapped. Positions past the cap stay per-tile, so
+// the applied per-tile streams are unchanged and only the multicast payload
+// shrinks. Bounds what a multi-fork trunk must carry (see the rung-19 ceiling:
+// a trunk with more than one fork point wedges on device).
+inline cl::opt<unsigned> controlBroadcastMaxPrefix(
+    "control-broadcast-max-prefix",
+    cl::desc("Cap the control-broadcast positional prefix at N packets (0 = "
+             "uncapped). Positions past N stay per-tile on their native ids."),
+    cl::init(0));
 inline cl::opt<bool> xchesscc(
     "xchesscc",
     cl::desc("Compile cores with the Chess toolchain (xchesscc) instead of the "

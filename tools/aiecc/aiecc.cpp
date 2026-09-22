@@ -1406,12 +1406,14 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                     PassPipeline{&context,
                                  [ctrlPkt, resetFree, selfClear, withReset,
                                   parallelColumnsFlag,
-                                  ctrlBcast = controlBroadcast.getValue()](
+                                  ctrlBcast = controlBroadcast.getValue(),
+                                  ctrlBcastCap =
+                                      controlBroadcastMaxPrefix.getValue()](
                                      mlir::MLIRContext *ctx, mlir::ModuleOp) {
                                    return getExpandLoadPdiPipeline(
                                        ctx, ctrlPkt, resetFree, selfClear,
                                        withReset, parallelColumnsFlag,
-                                       ctrlBcast);
+                                       ctrlBcast, ctrlBcastCap);
                                  }}))
           : npuMaterialized;
 

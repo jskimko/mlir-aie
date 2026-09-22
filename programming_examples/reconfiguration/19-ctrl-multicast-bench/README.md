@@ -205,6 +205,49 @@ the obvious next rung, and it needs no new capability -- only more spare ids.
 Reproduce: `make FANOUT=2 DEPTH=4 run` (delivers, rows 2 and 5) against
 `make FANOUT=3 DEPTH=4 run` (wedges, rows 2, 3 and 5).
 
+### The ceiling is STRUCTURAL, not flow control
+
+The natural reading of a stalled fork chain is backpressure: a switchbox cannot
+release a multicast packet until every master in the set accepts it, so a stalled
+second fork would throttle the first and the trunk would seize once enough
+packets were in flight. That predicts a payload threshold. There is none.
+
+`--control-broadcast-max-prefix=N` (Makefile `BCAST_MAX_PREFIX`) caps the
+broadcast positional prefix at N packets per aligned block; positions past the
+cap stay per-tile on their native ids, byte-wise indistinguishable from a
+divergent position, so every member's applied stream is unchanged and only the
+multicast payload shrinks. `N=0` is uncapped and verified byte-identical to the
+recorded build.
+
+| fanout | cap | packets on the trunk | result |
+|---|---|---|---|
+| 3 | uncapped | 69 | WEDGES |
+| 3 | 1/block | **2** | **WEDGES** |
+
+A 34x smaller multicast payload wedges identically -- same all-rows-POISON, same
+~4.1 s TDR. **A two-fork trunk cannot deliver even one packet per block.** The
+defect is in the route, not in what flows through it, so congestion, buffering
+and head-of-line blocking are all out.
+
+Taken with the geometry sweep above, the isolation is: a control-packet multicast
+trunk carrying **more than one fork point does not deliver on this hardware, at
+any payload size and any geometry**, while the identical routing is emitted
+correctly and a single-fork trunk delivers across the full column height.
+
+What remains unseparated, and would need switchbox register-level visibility that
+`xrt-smi` does not expose (its only AIE report is `aie-partitions`):
+1. the hardware/firmware does not support chained packet-multicast forks on the
+   TileControl path at all;
+2. the chained-fork masterset is mis-ENCODED at the register level while looking
+   correct in MLIR (decode by round-trip before trusting the encoding);
+3. every fork in every failing arm lands on the SAME arbiter+msel index
+   (`a5m3`), so two chained forks may alias on that index -- confounded with
+   having two forks at all, and separable only by forcing one fork onto a
+   different amsel.
+
+(3) is the cheapest next probe. None of them change the engineering conclusion:
+one fork per trunk, and cover a column with several trunks.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

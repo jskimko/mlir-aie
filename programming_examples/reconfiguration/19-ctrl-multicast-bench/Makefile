@@ -32,6 +32,13 @@ NUM     ?= 1
 FANOUT  ?= 2
 DEPTH   ?= 1
 CTRL_BCAST ?= within-col
+# Cap the broadcast positional prefix at N packets (0 = uncapped, the shape the
+# ceiling was measured on). Positions past N stay per-tile, so the applied
+# per-tile streams are unchanged and only the multicast payload shrinks. This
+# is the payload axis of the fork-chain ceiling: it separates a flow-control
+# stall (a multi-fork trunk carries a bounded payload, then wedges) from a
+# structural one (it wedges even at N=1).
+BCAST_MAX_PREFIX ?= 0
 
 # gen.py's --fanout DRIVES the design (FANOUT core tiles). --depth > FANOUT
 # lifts the LAST core to row 1+DEPTH so the multicast spans NON-CONTIGUOUS rows
@@ -63,7 +70,8 @@ sweep_desc = N (= NUM) $(SWEEP)  ctrl-multicast configs, fanout=$(FANOUT) bcast=
 # thread Task 4's control-broadcast flag through aiecc (CTRL_BCAST default
 # within-col => the column control-delivery leg is one multi-dest multicast;
 # CTRL_BCAST=off => the byte-identical per-tile single-dest baseline).
-overlay_sel := --get-full-elf --reconfig-method=$(METHOD) --control-broadcast=$(CTRL_BCAST)
+overlay_sel := --get-full-elf --reconfig-method=$(METHOD) --control-broadcast=$(CTRL_BCAST) \
+	       --control-broadcast-max-prefix=$(BCAST_MAX_PREFIX)
 # Artifact name carries method (arm_tag) + broadcast mode so within-col and off
 # builds never collide in build/.
 bcast_tag   := $(if $(filter within-col,$(CTRL_BCAST)),_bcast)

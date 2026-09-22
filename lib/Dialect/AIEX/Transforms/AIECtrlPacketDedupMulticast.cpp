@@ -132,6 +132,14 @@ struct AIECtrlPacketDedupMulticastPass
       ++prefix;
     }
 
+    // Cap (max-prefix): keep only the leading clMaxPrefix common positions on
+    // the multicast. The rest stay per-tile on their native ids -- byte-wise
+    // indistinguishable from a divergent position -- so each member's applied
+    // stream is unchanged and the invariant gate below still holds. Bounds the
+    // payload a multi-fork trunk must carry (see the pass's max-prefix doc).
+    if (clMaxPrefix && prefix > clMaxPrefix)
+      prefix = clMaxPrefix;
+
     // Broadcast the prefix: tag the representative's copies, drop the others'.
     for (size_t i = 0; i < prefix; ++i) {
       NpuControlPacketOp rep = perTile[0][i];
