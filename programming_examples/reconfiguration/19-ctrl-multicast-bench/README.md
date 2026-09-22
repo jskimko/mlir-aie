@@ -58,6 +58,9 @@ make -C programming_examples/reconfiguration/19-ctrl-multicast-bench run   # hea
 make -C programming_examples/reconfiguration/19-ctrl-multicast-bench CTRL_BCAST=off run
 ```
 
+`CLASS=dma|switch` reconfigures a different class on the same design (see
+"Class coverage" below); `make bdcheck` is the free offline BD check.
+
 `run` dispatches `main:config_1..NUM` in turn after `main:init` stands up the
 resident overlay, re-arming the input and the sentinel before each. `test.cpp`
 POISON-prefills the output, fills a DISTINCT input per core row, and classifies
@@ -76,6 +79,63 @@ a non-completed wait or as a THROW from `wait()`, and destroying a run in that
 state aborts the process. `test.cpp` catches the throw and deliberately leaks the
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
+
+## Class coverage (2026-09-22, npu2, ctrlpkt, NUM=4) — DELIVERS FOR EVERY CLASS
+
+`CLASS=core|dma|switch` (gen.py `--class`) picks which reconfiguration class
+config `i` varies on the same fanout design:
+
+| class | per-config knob | held |
+|---|---|---|
+| `core` (default) | add constant, `out = in + 11*i` | DMA, route |
+| `dma` | every core's output `dimensionsToStream`, rung 03's `PATTERNS[(i-1) % 4]` on a 16-element slice (`NELEM=16`) | add = 100, route |
+| `switch` | core `r` consumes input slice `(r + i-1) % FANOUT` | add = 100, DMA, the set of controlled rows |
+
+The switch class is a ROTATION, not rung 04's walk: a walk moves the one source
+tile per config, which leaves no multi-tile group to multicast to; a rotation
+keeps the group fixed and moves only the memtile->core routes. `CLASS=core` emits
+byte-identical designs to the pre-knob generator (fanout 2 and 4, configs 1-2).
+
+```sh
+make CLASS=dma FANOUT=4 NUM=4 bdcheck run
+make CLASS=dma FANOUT=4 NUM=4 CTRL_BCAST=off run
+```
+
+**Delivery.** All 18 arms (3 classes x fanout 2/3/4 x `within-col`/`off`) deliver
+on all 4 configs, every row, one dispatch per config. Adjacent configs produce
+different outputs on every row (the DMA arms cycle identity / 4x4 / 2x8 / 8x2
+transposes, the switch arms rotate which row's input each core reads), so a
+stale config reads as MIS-DELIVERY rather than passing. `xrt-smi validate`
+passed before and after.
+
+**Saving and shape** (config 1; every config is the same size):
+
+| class | fanout | payload off -> bcast | prefix / member | where the per-config delta lives |
+|---|---|---|---|---|
+| core | 2 / 3 / 4 | 4328->3136 (-27.5%) / 6432->4048 (-37.1%) / 8632->5056 (-41.4%) | 69 | core program memory -- in the prefix |
+| dma | 2 / 3 / 4 | 5144->3544 (-31.1%) / 7656->4456 (-41.8%) / 10264->5464 (-46.8%) | 86 | core-tile DMA BDs -- in the prefix |
+| switch | 2 / 3 / 4 | identical to core | 69 | core-tile stream-switch registers -- in the residual |
+
+`class_shape.py <off.prj> <within-col.prj> NUM` produces the attribution. In
+every class the residual is ONLY core-row stream-switch writes (24 / 48 / 80
+packets at fanout 2 / 3 / 4); program memory, locks, core control and DMA BDs
+are identical across members and broadcast.
+
+* **DMA is not per-tile.** Every member runs the same pattern with the same
+  buffer addresses and locks, so its BD writes are byte-identical across tiles
+  and the DMA delta rides the multicast. Its larger prefix (86 vs 69) is mostly
+  the 16-element loop's bigger core program (42 vs 25 program-memory writes),
+  not the DMA delta (6 writes per tile), so the extra saving is not a DMA effect.
+* **Switch deltas stay per-tile.** A reroute rewrites which switch registers each
+  core writes (58 of 64 differing writes at fanout 4 are a different register in
+  the same position) without changing how many, so the prefix is untouched and
+  the saving equals core's. The broadcast never carries the switch delta itself.
+
+**BD invariant.** `make bdcheck` (`check_bd_ids.py`) walks config 1's shipped
+payload packet by packet and asserts every BD starts on a packet boundary and
+carries one packet id: 0 violations and full coverage on all 18 arms. It goes
+red (1 violation) when the recorded pre-fix fusion -- the 295-word multicast
+BD merged with the representative's 36-word native residual -- is injected.
 
 ## Result (2026-09-22, npu2, ctrlpkt) — DELIVERS AT EVERY FANOUT
 

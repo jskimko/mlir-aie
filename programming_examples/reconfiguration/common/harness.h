@@ -204,14 +204,16 @@ struct Config {
   int iters = 6;        // timed runs (matches common.mk ITERS; 6 -> a 95% CI)
   int cap = HW_CTX_CAP; // contexts per batch (hw_context rung)
   int timeout_ms =
-      60000;   // per-dispatch timeout, ms (0 = block forever). >= 60s so a
-               // wedge surfaces as a captured on-device timeout (event table
-               // + METRICS) instead of an XRT throw before the diagnostic.
+      60000;     // per-dispatch timeout, ms (0 = block forever). >= 60s so a
+                 // wedge surfaces as a captured on-device timeout (event table
+                 // + METRICS) instead of an XRT throw before the diagnostic.
   int pad = 0;   // payload size (reported in METRICS)
   int depth = 0; // rung-19 spine depth: with depth > cols the farthest
                  // controlled core sits at row 1+depth instead of 1+cols, so
                  // the multicast spans NON-CONTIGUOUS rows (mirrors gen.py's
                  // dest_rows). 0 = contiguous rows 2..1+cols.
+  std::string klass = "core"; // rung-19 reconfiguration class: core | dma |
+                              // switch (mirrors gen.py --class)
   std::string tag; // elf-name payload suffix from the Makefile (--tag)
 };
 
@@ -253,7 +255,13 @@ inline Config parse_args(int argc, char **argv) {
       c.cap = val();
     else if (arg == "--model")
       c.model = argv[++a]; // union | wholectx (rung 15)
-    else if (arg == "--timeout")
+    else if (arg == "--class") {
+      if (a + 1 >= argc) {
+        std::cerr << "error: missing value for " << arg << "\n";
+        std::exit(2);
+      }
+      c.klass = argv[++a]; // core | dma | switch (rung 19)
+    } else if (arg == "--timeout")
       c.timeout_ms = val();
     else if (arg.size() > 1 && arg[0] == '-') {
       std::cerr << "error: unknown option " << arg << "\n";

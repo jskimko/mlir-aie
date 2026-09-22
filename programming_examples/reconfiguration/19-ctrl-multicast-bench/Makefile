@@ -20,9 +20,8 @@ BUILDDIR ?= build
 # NUM configs once and the host (test.cpp) asserts every core's per-row output
 # sentinel per config: all correct = multicast delivers; still-poison =
 # transport-incomplete (localized); wrong value = mis-delivery. A refutation is
-# a first-class result. Device-proven at FANOUT=2 (incl. NUM=2); FANOUT>=3 wedges
-# while the CTRL_BCAST=off baseline on the SAME design delivers -- see the
-# README's result table.
+# a first-class result. Device-proven at FANOUT=2/3/4 over NUM=4 configs for
+# every CLASS -- see the README's result and class-coverage tables.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
 # CTRL_BCAST off | within-col (default) -- overlay control-broadcast grouping.
@@ -39,6 +38,13 @@ CTRL_BCAST ?= within-col
 # stall (a multi-fork trunk carries a bounded payload, then wedges) from a
 # structural one (it wedges even at N=1).
 BCAST_MAX_PREFIX ?= 0
+# Reconfiguration class config i varies (gen.py --class): core (default; the
+# add constant), dma (every core's output gather order, rung 03's patterns on a
+# 16-element slice) or switch (which input slice's route reaches which core).
+CLASS ?= core
+ifeq ($(CLASS),dma)
+NELEM ?= 16
+endif
 
 # gen.py's --fanout DRIVES the design (FANOUT core tiles). --depth > FANOUT
 # lifts the LAST core to row 1+DEPTH so the multicast spans NON-CONTIGUOUS rows
@@ -46,7 +52,7 @@ BCAST_MAX_PREFIX ?= 0
 # count ceiling from a trunk-depth one); it also sets --emit-ctrl-spine's spine
 # (checkspine below). Recursive (`=`) and set BEFORE the include so common.mk's
 # `GEN_FLAGS ?=` does not clobber it.
-GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH)
+GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)
 
 # Force per-config designs to rebuild when FANOUT changes (common.mk's
 # design_c%.mlir pattern rule keys only on gen.py/Makefile mtime; the stamp wires
@@ -75,14 +81,16 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) --control-broadcast=$(
 # Artifact name carries method (arm_tag) + broadcast mode so within-col and off
 # builds never collide in build/.
 bcast_tag   := $(if $(filter within-col,$(CTRL_BCAST)),_bcast)
-elf_tag     := $(tag)$(bcast_tag)
+class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
+elf_tag     := $(tag)$(class_tag)$(bcast_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
-# test.cpp: ONE input + ONE output buffer, each FANOUT*4 int32. It sentinel-
+# test.cpp: ONE input + ONE output buffer, each FANOUT*NELEM int32. It sentinel-
 # prefills the output, dispatches main:config_1 once (after main:init stands up
 # the resident overlay), and classifies every core row's output slice.
-run_args := $(NUM) --cols $(FANOUT) --depth $(DEPTH) --tag "$(elf_tag)" \
+run_args := $(NUM) --cols $(FANOUT) --depth $(DEPTH) --n $(NELEM) --class $(CLASS) \
+	    --tag "$(elf_tag)" \
 	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
@@ -94,6 +102,12 @@ $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
+
+# Offline BD invariant on the built overlay: every control BD starts on a packet
+# boundary and carries ONE packet id (check_bd_ids.py). Free; run before device.
+.PHONY: bdcheck
+bdcheck: $(BUILDDIR)/$(overlay_elf)
+	$(Q)python3 check_bd_ids.py $(BUILDDIR)/$(overlay_prj)
 
 # ---------------------------------------------------------------------------
 # Offline masterset check for the hand-authored control MULTICAST spine (kept as

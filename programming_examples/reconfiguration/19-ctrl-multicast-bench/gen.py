@@ -42,6 +42,31 @@ CHUNK = 4  # elements per core
 FIRST_CORE_ROW = 2
 NUM_CORE_ROWS = 4
 
+# --class selects WHICH reconfiguration class config i varies across the SAME
+# fanout design, so the multicast can be measured per class:
+#   core   -- the add constant, out = in + 11*i (the default; the design above).
+#   dma    -- every core's output MM2S gather order, rung 03's access PATTERNS
+#             cycled by (i-1) % 4 on a DMA_CHUNK-element slice; add held.
+#   switch -- which input slice's route reaches which core: core r consumes
+#             slice (r + (i-1)) % fanout, so the per-config delta is the
+#             memtile->core stream-switch routing; core, DMA and the set of
+#             controlled rows are held. (Rung 04's walk moves the ONE source
+#             tile per config, which leaves no multi-tile group to multicast
+#             to; a rotation keeps the group fixed and moves only the route.)
+# dma and switch hold the add constant at CLASS_ADD, rung 03's CORE_ADD.
+CLASSES = ("core", "dma", "switch")
+CLASS_ADD = 100
+
+# Rung 03's DMA access patterns, verbatim: (size, stride) dims OUTERMOST first,
+# each a distinct permutation of a 16-element slice. test.cpp mirrors this list.
+DMA_CHUNK = 16
+PATTERNS = [
+    ("contig", [(4, 4), (4, 1)]),
+    ("tpose4x4", [(4, 1), (4, 4)]),
+    ("tpose2x8", [(8, 1), (2, 8)]),
+    ("tpose8x2", [(2, 1), (8, 2)]),
+]
+
 
 @iron.jit
 def ctrl_multicast_bench(
@@ -52,6 +77,8 @@ def ctrl_multicast_bench(
     fanout: CompileTime[int] = 2,
     depth: CompileTime[int] = 0,
     const: CompileTime[int] = 0,
+    pattern: CompileTime[int] = -1,
+    rot: CompileTime[int] = 0,
 ):
     dt = np.int32
     # Core rows. depth > fanout lifts the LAST core to row 1+depth, so the
@@ -78,11 +105,16 @@ def ctrl_multicast_bench(
     # memtile stream down the shared column -- which is why config_1 is STILL not
     # byte-identical (the per-core switchbox masterset/packet_rules channels
     # differ); see the lab note's "dedup mandatory" finding.
+    #
+    # pattern >= 0 (--class dma) puts PATTERNS[pattern] on every core's output
+    # MM2S (the join sub-fifos' producer side); rot (--class switch) has core r
+    # consume input slice (r + rot) % fanout.
     of_o = ObjectFifo(col_ty, name=f"o{cfg}")
     o_sub = of_o.prod().join(
         offs,
         obj_types=[chunk_ty] * fanout,
         names=[f"o{cfg}_{r}" for r in range(fanout)],
+        dims_to_stream=([PATTERNS[pattern][1]] * fanout if pattern >= 0 else None),
     )
     of_a = None
     a_sub = None
@@ -105,9 +137,7 @@ def ctrl_multicast_bench(
                 fo.release(1)
 
             workers.append(
-                Worker(
-                    body, fn_args=[o_sub[r].prod()], tile=Tile(0, rows[r])
-                )
+                Worker(body, fn_args=[o_sub[r].prod()], tile=Tile(0, rows[r]))
             )
         else:
 
@@ -122,7 +152,7 @@ def ctrl_multicast_bench(
             workers.append(
                 Worker(
                     body,
-                    fn_args=[a_sub[r].cons(), o_sub[r].prod()],
+                    fn_args=[a_sub[(r + rot) % fanout].cons(), o_sub[r].prod()],
                     tile=Tile(0, rows[r]),
                 )
             )
@@ -204,10 +234,17 @@ module {{
 
 def main():
     p = argparse.ArgumentParser(description="rung 19 ctrl-multicast microbench emitter")
-    p.add_argument("--i", type=int, default=1, help="config index (add_k = 11*i)")
-    # --n accepted for common.mk pattern-rule compatibility; unused (the
-    # destination tile's chunk is fixed at CHUNK).
-    p.add_argument("--n", type=int, default=4)
+    p.add_argument("--i", type=int, default=1, help="config index (>=1)")
+    # --n is common.mk's NELEM: the per-core slice length. It must be CHUNK for
+    # core/switch and DMA_CHUNK for dma (PATTERNS span exactly 16 elements).
+    p.add_argument("--n", type=int, default=CHUNK)
+    p.add_argument(
+        "--class",
+        dest="klass",
+        choices=CLASSES,
+        default="core",
+        help="reconfiguration class config i varies (default core)",
+    )
     p.add_argument("--dev", default="npu2")
     p.add_argument(
         "--fanout",
@@ -247,14 +284,21 @@ def main():
         sys.stdout.write(emit_ctrl_spine(a.fanout, a.depth, dev=a.dev))
         return
 
+    want_n = DMA_CHUNK if a.klass == "dma" else CHUNK
+    if a.n != want_n:
+        p.error(f"--class {a.klass} needs --n {want_n}, got {a.n}")
+    if a.const and a.klass != "core":
+        p.error("--const is a core-class probe")
     mlir = ctrl_multicast_bench.as_mlir(
         *([None] * (1 if a.const else 2)),
-        chunk=CHUNK,
-        add_k=11 * a.i,
+        chunk=a.n,
+        add_k=11 * a.i if a.klass == "core" else CLASS_ADD,
         cfg=a.i,
         fanout=a.fanout,
         depth=a.depth,
         const=a.const,
+        pattern=(a.i - 1) % len(PATTERNS) if a.klass == "dma" else -1,
+        rot=(a.i - 1) % a.fanout if a.klass == "switch" else 0,
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so an N-config fold
