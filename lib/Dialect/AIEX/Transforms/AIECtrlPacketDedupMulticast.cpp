@@ -10,11 +10,12 @@
 // routing residual on its native id. Runs at the shared control-packet producer
 // AFTER aie-sort-control-packets-by-tile.
 //
-// The rationale for the positional-prefix shape, the invariant gate and the
-// spare-id choice lives in the comments below and in
-// programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md.
-// (An earlier `dedup-design.md` is referenced by no surviving file and is not
-// in the repository or its history; do not go looking for it.)
+// The rationale -- the address split that makes a broadcast semantically valid,
+// the phase/round structure of a reconfiguration payload, and why the collapse
+// is a positional PREFIX rather than an offset set -- is recorded in the vault
+// topic note `topic-control-broadcast` (0-notes/ctrl-pkt/), alongside the
+// comments below. (An earlier `dedup-design.md` is referenced by no surviving
+// file and is in neither the repository nor its history; do not look for it.)
 //
 //===----------------------------------------------------------------------===//
 
