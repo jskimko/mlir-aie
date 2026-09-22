@@ -64,10 +64,12 @@ POISON-prefills the output, fills a DISTINCT input per core row, and classifies
 each row's output slice: `== in+11*i` DELIVERED, `== POISON` transport-incomplete
 (which row localizes the freeze), else mis-delivery. ONE dispatch per config and
 the first failing config STOPS the run -- no retry (no `xrt-smi reset` on this
-box). `xrt-smi validate --run gemm` is the intended health gate but needs a
-validation archive this box does not have; the `CTRL_BCAST=off` arm on the same
-design is the health gate used instead, and it is the stronger control anyway --
-same column, same shim channel, same overlay machinery.
+box). `xrt-smi validate` is the device-liveness health gate and WORKS on this box as of
+XRT 2.25.0 (it needed a validation archive the box lacked on the earlier stack).
+It is independent of this design, so it separates "the whole NPU is wedged" from
+"this column is wedged" -- which the `off` arm cannot. The `CTRL_BCAST=off` arm on
+the same design remains the stronger control for the resource actually under
+suspicion: same column, same shim channel, same overlay machinery. Use both.
 
 A wedged reconfigure leaves its command in flight, which XRT surfaces either as
 a non-completed wait or as a THROW from `wait()`, and destroying a run in that
@@ -75,7 +77,7 @@ state aborts the process. `test.cpp` catches the throw and deliberately leaks th
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
 
-## Result (2026-09-22, npu2, ctrlpkt)
+## Result (2026-09-22, npu2, ctrlpkt; reconfirmed on XRT 2.25.0 -- see below)
 
 | fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` (per-tile baseline) |
 |---|---|---|---|
@@ -120,6 +122,47 @@ and the mechanism's rationale -- is the vault lab note `lab-ctrl-multicast-micro
 (vault `3-lab/ctrl-pkt/`; topic `topic-control-broadcast`, hub `ctrl-pkt`). This README stays the
 engineering tracker: what the rung is, how to build and run it, and what the runs
 returned.
+
+### The ceiling is not a driver-stack artifact (XRT 2.25.0 re-run)
+
+The whole table above was taken on the pre-2.25.0 stack, and the named suspect --
+completion/TCT accounting -- lives in exactly the layer that then changed. So the
+wall was re-derived rather than inherited. The box was updated to XRT `2.25.0`
+(built 2026-09-22 08:27, hash `3923b2b5`), amdxdna `2.25.0_20260922` (`31c01f20`),
+NPU firmware `1.1.2.65`; every arm was rebuilt from a removed `build_*` dir, and
+`test.exe` resolves `libxrt_coreutil.so.2` to the new install.
+
+The rebuild reproduces the recorded emission EXACTLY -- 199/268, 259/397, 327/534
+control packets and 3136/4328, 4048/6432, 5056/8632 payload bytes at fanout
+2/3/4 -- so the design is byte-for-byte the one that produced the table and the
+stack is the only variable that moved.
+
+| fanout | configs | `within-col` | `off` | vs. old stack |
+|---|---|---|---|---|
+| 2 | 1 | 2/2 DELIVERED | -- | same |
+| 2 | 2 | 2/2 on BOTH configs | -- | same |
+| 3 | 1 | **0/3 -- every row POISON, wedged** | 3/3 DELIVERED | same |
+| 4 | 1 | **0/4 -- every row POISON, wedged** | 4/4 DELIVERED | same |
+
+Identical at every point. `xrt-smi validate` passed before the campaign and after
+each wedge (gemm 51.0 TOPS, latency 51-52 us, throughput 70.5-83.0 kop/s), so the
+device stayed healthy throughout and no wedge poisoned it.
+
+**What this buys.** The fanout-2 ceiling is a property of the mechanism, not of
+the driver stack it was discovered on -- the verdict is now cross-validated on an
+axis orthogonal to the one that produced it. It also weakens the standing suspect:
+XRT, the kernel driver and the firmware were all replaced and the behavior did not
+move by a single row, which is hard to reconcile with a defect owned by driver-side
+completion accounting (it does not exonerate that layer -- an unchanged code path
+inside it could still own the wall -- but it is no longer the first place to look).
+
+**A new lead.** `timed_dispatch` issues ONE `run.wait(60000 ms)`, yet both wedges
+returned non-completed after ~4.1 s (4119840 us at fanout 3, 4076972 us at fanout
+4) and took the TIMEOUT path, not the throw path. The host budget did not expire;
+something below it drove the command to a terminal non-completed state early, and
+the two fanouts agree to within 1%, which looks like a fixed watchdog rather than
+a race. The host discards the `ert_cmd_state` -- printing it would name the
+runtime's own verdict on the command, and that is the cheapest next probe.
 
 ## Offline multicast masterset check (independent)
 
