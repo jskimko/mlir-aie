@@ -16,17 +16,22 @@ BUILDDIR ?= build
 # --get-full-elf --reconfig-method=ctrlpkt. CTRL_MCAST=column (default) makes
 # aiecc thread --ctrlpkt-multicast into the column-control-overlay pass,
 # so the column's control DELIVERY leg collapses to ONE multi-dest packet_flow
-# (a vertical multicast spine). `make run` dispatches each of the
-# NUM configs once and the host (test.cpp) asserts every core's per-row output
-# sentinel per config: all correct = multicast delivers; still-poison =
-# transport-incomplete (localized); wrong value = mis-delivery. A refutation is
-# a first-class result. Device-proven at FANOUT=2/3/4 over NUM=4 configs for
+# (a vertical multicast spine). `make run` dispatches the NUM configs in
+# turn for WARMUP untimed + ITERS timed passes (the shared engine in
+# common/harness.h) and the host (test.cpp) asserts every core's per-row output
+# sentinel on every dispatch: all correct = multicast delivers; still-poison =
+# transport-incomplete (localized); wrong value = mis-delivery. The latency it
+# reports counts only correct dispatches, and the first failure stops the run.
+# A refutation is a first-class result. Device-proven at FANOUT=2/3/4 over NUM=4 configs for
 # every CLASS -- see the README's result and class-coverage tables.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
 # CTRL_MCAST off | column (default) -- overlay control-multicast grouping.
 # FANOUT    number of controlled core tiles in column 0 (rows 2..1+FANOUT); npu2
 #           has 4 core rows (2..5), so FANOUT in 1..4. Start the device run at 2.
+# PAD       int32 zero buffer per core (common.mk; PADTILE must be core): grows
+#           the control payload without changing the result. Every core's pad is
+#           identical, so it rides the multicast prefix.
 NUM     ?= 1
 FANOUT  ?= 2
 DEPTH   ?= 1
@@ -49,7 +54,7 @@ endif
 # count ceiling from a trunk-depth one); it also sets --emit-ctrl-spine's spine
 # (checkspine below). Recursive (`=`) and set BEFORE the include so common.mk's
 # `GEN_FLAGS ?=` does not clobber it.
-GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)
+GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)$(if $(filter-out 0,$(PAD)), --pad $(PAD))
 
 # Force per-config designs to rebuild when FANOUT changes (common.mk's
 # design_c%.mlir pattern rule keys only on gen.py/Makefile mtime; the stamp wires
@@ -57,6 +62,18 @@ GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)
 DESIGN_STAMP := $(BUILDDIR)/.genflags
 
 include ../common/common.mk
+
+ifneq ($(PADTILE),core)
+$(error rung 19 pads core tiles only (PADTILE=core), got PADTILE=$(PADTILE))
+endif
+
+# common.mk's make_args/stats_args carry PAD, METHOD and timing but not this
+# rung's design knobs, so the sweep's sub-makes would rebuild at Makefile
+# defaults. Ride them along (as rung 15 does).
+r19_args   := NUM=$(NUM) FANOUT=$(FANOUT) DEPTH=$(DEPTH) CLASS=$(CLASS) \
+	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS)
+make_args  += $(r19_args)
+stats_args += $(r19_args)
 
 # The stamp file: rewritten only when GEN_FLAGS changes (cmp guard).
 .PHONY: force-genflags
@@ -88,11 +105,12 @@ elf_tag     := $(tag)$(class_tag)$(mcast_tag)$(ser_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
-# test.cpp: ONE input + ONE output buffer, each FANOUT*NELEM int32. It sentinel-
-# prefills the output, dispatches main:config_1 once (after main:init stands up
-# the resident overlay), and classifies every core row's output slice.
+# test.cpp: ONE input + ONE output buffer, each FANOUT*NELEM int32. After
+# main:init stands up the resident overlay, it sentinel-prefills the output
+# before every dispatch of main:config_i and classifies every core row's output
+# slice.
 run_args := $(NUM) --cols $(FANOUT) --depth $(DEPTH) --n $(NELEM) --class $(CLASS) \
-	    --tag "$(elf_tag)" \
+	    --tag "$(elf_tag)" --pad $(PAD) \
 	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)

@@ -15,8 +15,10 @@
 // buffer with a POISON value, fills a DISTINCT input per core row (so every
 // row's correct result is unique -- a mis-delivered/other-row config reads as a
 // wrong value, not a coincidental pass), stands up the resident overlay
-// (main:init), then dispatches each config 1..N ONCE in turn, re-arming input
-// and sentinel before each, and classifies every core row's output slice:
+// (main:init), then runs the shared measurement engine (harness.h
+// reconf_bench): WARMUP untimed + ITERS timed passes, each dispatching configs
+// 1..N in turn, re-arming input and sentinel before every dispatch. Every
+// dispatch -- warmup included -- is gated on every core row's output slice:
 //   * all elems == in + 11*i      -> that row's multicast config DELIVERED
 //   * all elems == POISON         -> transport-INCOMPLETE (row never ran; the
 //                                    multicast did not reach / apply on it)
@@ -31,23 +33,33 @@
 //           another row's values)
 //   full    all three at once: out[r][m] = in[(r+i-1) % fanout][order_i[m]]
 //           + 11*i
-// PASS iff every row delivered on every config. On a dispatch TIMEOUT the
-// output BO is still read back PAST the deadline (a host-mapped cache-op read
-// is safe after a wedge; R87/R117) to localize WHICH row cleared its sentinel,
-// then the test STOPS -- no retry, no further dispatch (device-safety: no reset
-// on this box).
+// A timed dispatch counts only when every row delivered, so the reported
+// latency (the engine's median per-reconfiguration dispatch time, its CI and
+// the METRICS line common/sweep.py reads) is correctness-gated. The first
+// dispatch that fails prints the per-row classification and STOPS the run with
+// no METRICS line -- no retry, no further dispatch (device-safety: no reset on
+// this box). On a dispatch TIMEOUT the output BO is still read back PAST the
+// deadline (a host-mapped cache-op read is safe after a wedge; R87/R117) to
+// localize WHICH row cleared its sentinel.
 //
-//   ./test.exe [N] --cols FANOUT --n CHUNK --class C --tag T [--timeout MS]
+//   ./test.exe [N] --cols FANOUT --n CHUNK --class C --tag T [--pad P]
+//              [--warmup W] [--iters I] [--timeout MS]
 //     N       configs cycled (main:config_1..N)
 //     FANOUT  controlled core rows (the design's --fanout)
 //     CHUNK   int32 per core row (4; 16 for --class dma/full); output =
-//     FANOUT*CHUNK C       core | dma | switch | full T       artifact-name tag
-//     (finds overlay_<N><T>.elf) MS      per-dispatch timeout in ms (0 = block)
+//             FANOUT*CHUNK
+//     C       core | dma | switch | full
+//     T       artifact-name tag (finds overlay_<N><T>.elf)
+//     P       pad size in int32 (reported in METRICS; set by the design)
+//     W, I    untimed warmup / timed passes, each dispatching configs 1..N
+//     MS      per-dispatch timeout in ms (0 = block)
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <optional>
+#include <sched.h>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -148,71 +160,17 @@ int main(int argc, char **argv) {
   // Distinct input per core row AND per element, so each row's correct output
   // is unique and a layout or route error changes the values: row r, elem e ->
   // 1 + r*100 + e.
-  std::vector<T> in(coltot), expected(coltot);
+  std::vector<T> in(coltot);
   for (int row = 0; row < fanout; row++)
     for (int e = 0; e < chunk; e++)
       in[row * chunk + e] = (T)(1 + row * 100 + e);
 
-  printf("rung 19 -- column control multicast, class=%s, fanout=%d "
-         "(cores rows 2..%d%s), %d config(s), chunk %d, timeout %d ms\n",
-         klass.c_str(), fanout, core_row(fanout - 1),
-         cfg.depth > fanout ? ", NON-CONTIGUOUS" : "", cfg.num, chunk,
-         timeout_ms);
-
   try {
-    xrt::device device(0);
-    const std::string elf =
-        "overlay_" + std::to_string(cfg.num) + cfg.tag + ".elf";
-    xrt::elf overlay(elf);
-    xrt::hw_context context(device, overlay);
-
-    xrt::bo in_bo = xrt::ext::bo{device, bytes};
-    xrt::bo out_bo = xrt::ext::bo{device, bytes};
-    T *in_map = in_bo.map<T *>();
-    T *out_map = out_bo.map<T *>();
-
-    auto bind = [&](xrt::run &r) {
-      r.set_arg(0, in_bo);
-      r.set_arg(1, out_bo);
-    };
-
-    // Fill input; POISON-prefill the whole output buffer (R22 sentinel).
-    std::memcpy(in_map, in.data(), bytes);
-    for (int i = 0; i < coltot; i++)
-      out_map[i] = POISON;
-    in_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
-    out_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
-
-    // Stand up the resident control overlay (main:init exists for the ctrlpkt
-    // method). One dispatch, no retry.
-    std::optional<xrt::ext::kernel> k_init;
-    try {
-      k_init.emplace(context, "main:init");
-    } catch (...) {
-      k_init.reset(); // loadpdi/write32 self-init; a missing init is a no-op
-    }
-    if (k_init) {
-      xrt::run r_init(*k_init);
-      bind(r_init);
-      DispatchResult di = timed_dispatch(r_init, timeout_ms);
-      printf("main:init  : %s (%.0f us)\n",
-             di.completed ? "completed" : "TIMEOUT", di.us);
-      if (!di.completed) {
-        printf(
-            "FAIL! overlay stand-up (main:init) timed out; STOP (no retry)\n");
-        return 1;
-      }
-    }
-
-    // Dispatch config i = 1..N in turn, each ONCE. Every config is a genuine
-    // reconfiguration of the --class knob delivered over the same resident
-    // control multicast, and adjacent configs produce different outputs, so the
-    // per-config gate below -- every config must land on every row -- catches a
-    // config that silently leaves its predecessor's configuration in place. The
-    // first failing config STOPS the run: no retry, no further dispatch (no
-    // reset on this box).
-    bool all_pass = true;
-    for (int i = 1; i <= cfg.num && all_pass; i++) {
+    // Every dispatch of config i runs the same oracle, so it is computed once
+    // per config up front.
+    std::vector<std::vector<T>> expected_of(cfg.num + 1);
+    std::vector<std::string> oracle_of(cfg.num + 1);
+    for (int i = 1; i <= cfg.num; i++) {
       // out[r][m] = in[(r + rot) % fanout][order[m]] + k: each varied knob
       // switches on its own term (rot, order, k), the held ones are identity.
       const T k = var_core ? (T)ADD_K * (T)i : (T)CLASS_ADD;
@@ -223,60 +181,50 @@ int main(int argc, char **argv) {
       if (var_dma)
         order = visit_order(PATTERNS[p]);
       const int rot = var_switch ? (i - 1) % fanout : 0;
+      expected_of[i].resize(coltot);
       for (int row = 0; row < fanout; row++)
         for (int m = 0; m < chunk; m++)
-          expected[row * chunk + m] =
+          expected_of[i][row * chunk + m] =
               in[((row + rot) % fanout) * chunk + order[m]] + k;
-      const std::string oracle =
+      oracle_of[i] =
           "+" + std::to_string(k) +
           (var_dma ? ", pattern " + std::to_string(p) : std::string()) +
           (var_switch ? ", rotation " + std::to_string(rot) : std::string());
+    }
 
-      // Re-arm before every config: the input is consumed by each dispatch,
-      // and a stale output BO would let an UNAPPLIED config pass on its
-      // predecessor's values instead of reading as poison.
+    std::optional<xrt::device> device;
+    std::optional<xrt::elf> overlay;
+    std::optional<xrt::hw_context> context;
+    std::optional<xrt::ext::kernel> k_init;
+    std::vector<xrt::ext::kernel> k_cfg;
+    std::optional<xrt::bo> in_bo, out_bo;
+    T *in_map = nullptr, *out_map = nullptr;
+
+    auto bind = [&](xrt::run &r) {
+      r.set_arg(0, *in_bo);
+      r.set_arg(1, *out_bo);
+    };
+    // Re-arm before every dispatch: the input is consumed by each dispatch, and
+    // a stale output BO would let an UNAPPLIED config pass on its predecessor's
+    // values instead of reading as poison (R22 sentinel).
+    auto rearm = [&] {
       std::memcpy(in_map, in.data(), bytes);
       for (int j = 0; j < coltot; j++)
         out_map[j] = POISON;
-      in_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
-      out_bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
-
-      const std::string cname = "main:config_" + std::to_string(i);
-      xrt::ext::kernel k_cfg(context, cname);
-      DispatchResult d{0.0, false};
-      const char *how = "TIMEOUT (WEDGE)";
-      // Heap-allocated so the wedge path can DELIBERATELY leak it: a wedged
-      // command is still in flight, and ~xrt::run on an in-flight command
-      // aborts the process -- taking the sentinel read-back below with it. The
-      // per-row localization is the one thing this test exists to produce, so
-      // on a wedge we keep the run object alive, report, and exit. The clean
-      // path frees normally.
-      xrt::run *r = new xrt::run(k_cfg);
-      bind(*r);
-      // A wedged reconfigure can also leave the command in a state XRT's
-      // wait() reports by THROWING rather than returning a non-completed
-      // state; both are dispatch failures, so catch instead of unwinding.
-      try {
-        d = timed_dispatch(*r, timeout_ms);
-      } catch (const std::exception &ex) {
-        how = "ERROR (WEDGE)";
-        printf("\n%s: dispatch threw: %s\n", cname.c_str(), ex.what());
-      }
-      if (d.completed)
-        delete r;
-      printf("\n%s: %s (%.0f us)  oracle %s\n", cname.c_str(),
-             d.completed ? "completed" : how, d.us, oracle.c_str());
-
-      // Read the output back regardless of completion -- a host-mapped cache-op
-      // read is safe past a wedge and localizes which row cleared its sentinel.
-      out_bo.sync(XCL_BO_SYNC_BO_FROM_DEVICE);
-
+      in_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
+      out_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
+    };
+    // Per-row localization of a failed config, printed before the run stops.
+    auto report_rows = [&](int i, const DispatchResult &d, const char *how) {
+      const T *exp = expected_of[i].data();
       int delivered = 0, poison = 0, other = 0;
+      printf("\nmain:config_%d: %s (%.0f us)  oracle %s\n", i,
+             d.completed ? "completed" : how, d.us, oracle_of[i].c_str());
       printf(
           "  row  tile   status                         out[0..%d]  exp[0]\n",
           chunk - 1);
       for (int rr = 0; rr < fanout; rr++) {
-        const char *cls = classify(out_map, expected.data(), rr * chunk, chunk);
+        const char *cls = classify(out_map, exp, rr * chunk, chunk);
         if (std::string(cls) == "DELIVERED")
           delivered++;
         else if (std::string(cls).rfind("poison", 0) == 0)
@@ -287,29 +235,117 @@ int main(int argc, char **argv) {
         for (int e = 0; e < chunk; e++)
           printf("%d%s", (int)out_map[rr * chunk + e],
                  e + 1 < chunk ? "," : "");
-        printf("]  %d\n", (int)expected[rr * chunk]);
+        printf("]  %d\n", (int)exp[rr * chunk]);
       }
-
-      const bool pass = d.completed && delivered == fanout;
       printf("  config %d: delivered=%d/%d  poison=%d  mis/other=%d  "
              "dispatch=%s\n",
              i, delivered, fanout, poison, other,
              d.completed ? "completed" : "TIMEOUT");
-      if (!pass) {
-        printf("FAIL! config %d did NOT deliver to all rows (%s) -- "
-               "first-class refutation, recorded; STOP (no retry)\n",
-               i, d.completed ? "wrong/incomplete values" : "dispatch wedged");
-        all_pass = false;
-      }
-    }
+    };
 
-    if (all_pass) {
-      printf("\nPASS! column control multicast DELIVERS to all %d rows "
-             "on all %d config(s)\n",
-             fanout, cfg.num);
-      return 0;
-    }
-    return 1;
+    ReconfReport rpt;
+    rpt.header = "rung 19 -- column control multicast, class=" + klass +
+                 ", fanout=" + std::to_string(fanout) + " (core rows 2.." +
+                 std::to_string(core_row(fanout - 1)) +
+                 (cfg.depth > fanout ? ", NON-CONTIGUOUS" : "") + "), " +
+                 std::to_string(cfg.num) + " config(s), chunk " +
+                 std::to_string(chunk) + ", pad " + std::to_string(cfg.pad) +
+                 ", warmup " + std::to_string(cfg.warmup) + ", iters " +
+                 std::to_string(cfg.iters) + ", timeout " +
+                 std::to_string(timeout_ms) + " ms";
+    rpt.init_note = "init overlay";
+    rpt.init_detail = [] {
+      return std::string("main:init: create + kernel lookups + 1 dispatch");
+    };
+    rpt.lat_detail = [&] {
+      return "main:config_i dispatch, every row gated per dispatch, mean of " +
+             std::to_string(cfg.num);
+    };
+
+    // stand_up: the resident overlay (main:init) once. step i: dispatch config
+    // i and gate EVERY dispatch -- warmup included -- on every row's oracle.
+    // The first failing dispatch prints the per-row localization and STOPS the
+    // run by throwing (no retry, no further dispatch: no reset on this box);
+    // the engine then reports the error and emits no METRICS line.
+    return reconf_bench(
+        cfg, rpt, /*steps=*/cfg.num,
+        [&](Bench &b) {
+          device.emplace(0);
+          overlay.emplace("overlay_" + std::to_string(cfg.num) + cfg.tag +
+                          ".elf");
+          in_bo.emplace(xrt::ext::bo{*device, bytes});
+          out_bo.emplace(xrt::ext::bo{*device, bytes});
+          in_map = in_bo->map<T *>();
+          out_map = out_bo->map<T *>();
+          rearm();
+          bool ok = b.measure("init", [&]() -> DispatchResult {
+            auto t = std::chrono::high_resolution_clock::now();
+            context.emplace(*device, *overlay);
+            try {
+              k_init.emplace(*context, "main:init");
+            } catch (...) {
+              k_init.reset(); // loadpdi/write32 self-init; no init is a no-op
+            }
+            for (int i = 1; i <= cfg.num; i++)
+              k_cfg.emplace_back(*context, "main:config_" + std::to_string(i));
+            double setup_us = us_since(t);
+            if (!k_init)
+              return {setup_us, true};
+            xrt::run r_init(*k_init);
+            bind(r_init);
+            DispatchResult d = timed_dispatch(r_init, timeout_ms);
+            return {setup_us + d.us, d.completed};
+          });
+          if (!ok)
+            throw std::runtime_error(
+                "overlay stand-up (main:init) timed out; STOP (no retry)");
+        },
+        [&](Bench &b, int i) {
+          rearm();
+          DispatchResult d{0.0, false};
+          const char *how = "TIMEOUT (WEDGE)";
+          // Heap-allocated so the wedge path can DELIBERATELY leak it: a wedged
+          // command is still in flight, and ~xrt::run on an in-flight command
+          // aborts the process -- taking the sentinel read-back below with it.
+          // The clean path frees normally.
+          xrt::run *r = new xrt::run(k_cfg[i - 1]);
+          bind(*r);
+          b.measure("run", [&]() -> DispatchResult {
+            // A wedged reconfigure can also leave the command in a state XRT's
+            // wait() reports by THROWING rather than returning a non-completed
+            // state; both are dispatch failures, so catch instead of unwinding.
+            try {
+              d = timed_dispatch(*r, timeout_ms);
+            } catch (const std::exception &ex) {
+              how = "ERROR (WEDGE)";
+              printf("\nmain:config_%d: dispatch threw: %s\n", i, ex.what());
+            }
+            return d;
+          });
+          if (d.completed)
+            delete r;
+          // Read the output back regardless of completion -- a host-mapped
+          // cache-op read is safe past a wedge and localizes which row cleared
+          // its sentinel.
+          const T *exp = expected_of[i].data();
+          const bool ok = b.require(
+              [&] {
+                out_bo->sync(XCL_BO_SYNC_BO_FROM_DEVICE);
+                for (int j = 0; j < coltot; j++)
+                  if (out_map[j] != exp[j])
+                    return false;
+                return true;
+              },
+              "row mismatch", [] { sched_yield(); });
+          if (!d.completed || !ok) {
+            report_rows(i, d, how);
+            throw std::runtime_error(
+                "config " + std::to_string(i) +
+                " did NOT deliver to all rows (" +
+                (d.completed ? "wrong/incomplete values" : "dispatch wedged") +
+                ") -- first-class refutation, recorded; STOP (no retry)");
+          }
+        });
   } catch (const std::exception &e) {
     return catch_device_error(e);
   }

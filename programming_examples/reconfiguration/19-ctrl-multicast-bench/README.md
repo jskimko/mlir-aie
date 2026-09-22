@@ -50,7 +50,7 @@ channels`).
 ## Build + run
 
 ```sh
-# offline overlay + host, then ONE device dispatch of config 1
+# offline overlay + host, then the gated timed cycle over config 1..NUM
 make -C programming_examples/reconfiguration/19-ctrl-multicast-bench METHOD=ctrlpkt
 make -C programming_examples/reconfiguration/19-ctrl-multicast-bench run   # health-gate first!
 
@@ -74,9 +74,13 @@ the new names throughout, including for runs taken before the rename.
 resident overlay, re-arming the input and the sentinel before each. `test.cpp`
 POISON-prefills the output, fills a DISTINCT input per core row, and classifies
 each row's output slice: `== in+11*i` DELIVERED, `== POISON` transport-incomplete
-(which row localizes the freeze), else mis-delivery. ONE dispatch per config and
-the first failing config STOPS the run -- no retry (no `xrt-smi reset` on this
-box). `xrt-smi validate` is the device-liveness health gate and WORKS on this box as of
+(which row localizes the freeze), else mis-delivery. The configs are cycled by
+the shared measurement engine (`reconf_bench` in `common/harness.h`): `WARMUP`
+untimed then `ITERS` timed passes, every dispatch -- warmup included -- gated
+on the per-row check, so the reported latency counts only correct dispatches.
+The first failing dispatch prints its per-row classification and STOPS the run
+with no `METRICS` line -- no retry (no `xrt-smi reset` on this box).
+`xrt-smi validate` is the device-liveness health gate and WORKS on this box as of
 XRT 2.25.0 (it needed a validation archive the box lacked on the earlier stack).
 It is independent of this design, so it separates "the whole NPU is wedged" from
 "this column is wedged" -- which the `off` arm cannot. The `CTRL_MCAST=off` arm on
@@ -88,6 +92,29 @@ a non-completed wait or as a THROW from `wait()`, and destroying a run in that
 state aborts the process. `test.cpp` catches the throw and deliberately leaks the
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
+
+### Latency knobs: `PAD` and the statistics targets
+
+`PAD=N` (with `PADTILE=core`) gives every core a zero-initialized N-int32 buffer,
+so each config also writes N words into every core's data memory; the result is
+unchanged. The pad is identical on every core, so under `CTRL_MCAST=column` it
+rides the multicast prefix and is written once per column rather than once per
+tile: `PAD` sweeps the multicast SAVING, not only the payload. Fanout 4, NUM=2,
+config 1 `ctrlpkt.bin`:
+
+| PAD | off | column | saving |
+|---|---|---|---|
+| 0 | 8632 | 5056 | 3576 |
+| 1000 | 32632 | 11056 | 21576 |
+
+`PAD=0` emits byte-identically to a build without the knob, for every class and
+for `gen.py --const` (which takes `--pad` too). `make stats` / `padstats` run the
+common statistics sweep; this rung's design knobs ride along in its sub-makes.
+
+Smoke (2026-09-22, fanout 4, NUM=2, PAD=1000, default power mode, 1 warmup + 6
+timed): both arms deliver every row on every dispatch, `off` median 103 us
+[97% CI 79-172], `column` 75 us [72-132]. The intervals overlap and the clock is
+not pinned, so this is a liveness check, not a latency result.
 
 ## Class coverage (2026-09-22, npu2, ctrlpkt, NUM=4 and 8) — DELIVERS FOR EVERY CLASS
 

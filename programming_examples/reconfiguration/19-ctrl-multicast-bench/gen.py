@@ -30,7 +30,7 @@ import sys
 import numpy as np
 
 import aie.iron as iron
-from aie.iron import CompileTime, ObjectFifo, Program, Runtime, Worker
+from aie.iron import Buffer, CompileTime, ObjectFifo, Program, Runtime, Worker
 from aie.iron.controlflow import range_
 from aie.iron.device import Tile
 
@@ -81,6 +81,7 @@ def ctrl_multicast_bench(
     const: CompileTime[int] = 0,
     pattern: CompileTime[int] = -1,
     rot: CompileTime[int] = 0,
+    pad: CompileTime[int] = 0,
 ):
     dt = np.int32
     # Core rows. depth > fanout lifts the LAST core to row 1+depth, so the
@@ -130,20 +131,37 @@ def ctrl_multicast_bench(
 
     workers = []
     for r in range(fanout):
+        # pad > 0 gives the core a zero-initialized pad-element buffer (rung
+        # 18's payload knob): the config then writes it into core data memory,
+        # so the control payload grows with pad while the computation is
+        # unchanged. Every core's pad is identical, so it lands in the
+        # multicast prefix.
+        pad_args = []
+        if pad > 0:
+            pad_args.append(
+                Buffer(
+                    type=np.ndarray[(pad,), np.dtype[dt]],
+                    initial_value=np.zeros((pad,), dtype=dt),
+                    name=f"pad{cfg}_{r}",
+                )
+            )
         if const:
 
-            def body(fo):
+            def body(fo, _pb=None):
                 eo = fo.acquire(1)
                 for i in range_(chunk):
                     eo[i] = add_k
                 fo.release(1)
 
             workers.append(
-                Worker(body, fn_args=[o_sub[r].prod()], tile=Tile(0, rows[r]))
+                Worker(
+                    body, fn_args=[o_sub[r].prod()] + pad_args, tile=Tile(0, rows[r])
+                )
             )
         else:
+            fn_args = [a_sub[(r + rot) % fanout].cons(), o_sub[r].prod()] + pad_args
 
-            def body(fa, fo):
+            def body(fa, fo, _pb=None):
                 ea = fa.acquire(1)
                 eo = fo.acquire(1)
                 for i in range_(chunk):
@@ -151,13 +169,7 @@ def ctrl_multicast_bench(
                 fa.release(1)
                 fo.release(1)
 
-            workers.append(
-                Worker(
-                    body,
-                    fn_args=[a_sub[(r + rot) % fanout].cons(), o_sub[r].prod()],
-                    tile=Tile(0, rows[r]),
-                )
-            )
+            workers.append(Worker(body, fn_args=fn_args, tile=Tile(0, rows[r])))
 
     # Runtime sequence: ONE output buffer (coltot int32) drained from the shim
     # egress; and (unless --const) ONE input buffer filled to the shim ingress.
@@ -274,6 +286,12 @@ def main():
         "so config_1 is still not byte-identical -- see the lab dedup finding)",
     )
     p.add_argument(
+        "--pad",
+        type=int,
+        default=0,
+        help="config-payload pad: N-i32 zero buffer per core (default 0)",
+    )
+    p.add_argument(
         "--emit-ctrl-spine",
         action="store_true",
         help="emit the standalone hand-authored control MULTICAST spine + its "
@@ -302,6 +320,7 @@ def main():
         const=a.const,
         pattern=(a.i - 1) % len(PATTERNS) if dma else -1,
         rot=(a.i - 1) % a.fanout if switch else 0,
+        pad=a.pad,
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so an N-config fold
