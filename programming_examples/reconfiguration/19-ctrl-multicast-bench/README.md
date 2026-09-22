@@ -572,9 +572,10 @@ such column's shim:
 
 - Controller ids repeat per column (the overlay's column-wise-unique id map), so
   column 1's row-2 core and column 0's row-2 core would route on the same id
-  from one shim. Each cross-sourced core therefore gets a fresh id, picked the
-  way the multicast spare is (high range, unused by any tile's id or any flow),
-  planned once per module so every device stamps the same id. It is written as
+  from one shim. Each cross-sourced core therefore gets its own id, planned
+  once per module so every device stamps the same id: now its entry in the
+  target model's globally-unique table (see step 2). The step-1 runs below used
+  the first picker, the highest free id, as the multicast spare is chosen. It is written as
   the tile's `controller_id`, which the later id-assignment and lowering passes
   keep.
 - The tile is also stamped `ctrl_pkt_src_col`. `AIECtrlPacketToDma` then issues
@@ -604,14 +605,70 @@ mismatch); `bdcheck` passes. The router climbs column 0, turns East at row 3
 (id 25 into (1,3)'s control port) and turns South in column 1 for id 28.
 `xrt-smi validate` passes before and after.
 
-Step 2 is the East/West FORK: one multicast tree from one shim to cores in both
-columns, which additionally needs the dedup to key a group on tiles rather than
-on one column.
-
 ```sh
 make COLS=2 CTRL_MCAST=off NUM=2 run
 make COLS=2 CTRL_MCAST=xroute NUM=2 bdcheck run
 make COLS=2 CTRL_MCAST=xroute NUM=2 PARALLEL_SHIMS=0 run
+```
+
+The ids above were the first picker's (highest free). Step 2 replaced it with the
+target model's globally-unique table, so column 1's cores now route on 22 / 23;
+`xroute` was rebuilt and re-run on device with those ids and still delivers.
+
+## Cross-column control, step 2 (2026-09-22, npu2, ctrlpkt) — THE EAST/WEST FORK DELIVERS
+
+`CTRL_MCAST=array` (experimental) sources control the same way as `xroute` and
+also folds every controlled core, across columns, into ONE multicast group: one
+multi-dest flow on a spare id from the source column's shim to every core, plus
+each core's residual flow on its own id. The dedup recovers a group by (source
+column, spare id) with member TILES, so it can span columns. The source column
+keeps two `column` groups apart when both columns picked the same spare.
+
+**Ids decide whether the routes fit.** A switchbox slave port holds four
+mask/value rules, and the pathfinder already finds a minimum cover of each port's
+ids, so the rule count is set by the ids, not the router. The first `array` build
+overflowed a port on column 0's trunk (5 rules): the first picker had given
+column 1's cores 25 and 28, which reach the same next hop but differ in two bits,
+so they could not share a rule once the spare joined them. The fix takes a
+cross-sourced core's id from the target model's globally-unique table (its
+vetted per-column set, exposed as `getGloballyUniqueControllerId` because the
+whole-device map aborts beyond four columns). The build then fits, and an id that
+is outside the table or collides fails loud.
+
+Fanout 2 per column, `COLS=2`, NUM=2 (config 1 control payload):
+
+| arm | payload | result |
+|---|---|---|
+| `off` | 8440 B | all 4 rows every dispatch |
+| `column` (one spine per column) | 6056 B (-28.2%) | built, not re-run here |
+| `array`, shim-parallel | 4864 B (-42.4%) | all 4 rows every dispatch |
+| `array`, serial | 4864 B | all 4 rows every dispatch |
+
+The routed tree (id 28) forks at (0,2) North + control, at (0,3) **East** +
+control, at (1,3) South + control, and ends at (1,2). The multicast prefix now
+crosses the fabric once for both columns. `column` ships it once per column
+(276 multicast-tagged packets, against 138 for `array`).
+
+**Across four columns.** `COLS=4 FANOUT=1` (one core per column) overflows a
+slave port again, this time because of the SPARE: the spare picker takes the
+highest free id (28), which splits the source column's own `{29,30,31}` into two
+rules. With the spare forced to 24 (a throwaway environment override, removed
+afterwards) it builds, and the one tree, forking East at (0,2), (1,2) and (2,2),
+delivers every row on every dispatch (payload 4864 B vs 8440 B for `off`, which
+also passes). So spare selection needs the same care as the cross-sourced ids.
+It is not done yet: the committed picker still fails this arm at build time.
+
+`off` and `column` stay byte-identical (all `.bin` files of four arms against
+step-1 builds). The toolchain reproduces the device-run `array` build exactly.
+`xrt-smi validate` passes after the runs.
+
+This design routes every core's data through column 0's memtile (6 channels each
+way), so it holds at most 5 controlled cores. A full 2x4 needs per-column data
+legs.
+
+```sh
+make COLS=2 CTRL_MCAST=array NUM=2 bdcheck run
+make COLS=2 CTRL_MCAST=array NUM=2 PARALLEL_SHIMS=0 run
 ```
 
 ## Offline multicast masterset check (independent)

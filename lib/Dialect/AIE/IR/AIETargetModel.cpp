@@ -96,16 +96,28 @@ AIETargetModel::getFieldMask(const BitFieldInfo &field) const {
   return static_cast<uint32_t>(mask);
 }
 
+// Controller id combinations chosen to avoid packet flow deadlock due to
+// single-level LUT bit-masking on packet header, one set per column (rows 0-5).
+// Shim tile ids are < 16 because the TCT actor id field is only 4 bits.
+static const int kValidTileIds[4][6] = {{15, 26, 27, 29, 30, 31},
+                                        {14, 21, 22, 23, 24, 25},
+                                        {13, 11, 17, 18, 19, 20},
+                                        {12, 28, 7, 8, 9, 10}};
+
+std::optional<int>
+AIETargetModel::getGloballyUniqueControllerId(TileID tile) const {
+  if (rows() > 6 || tile.col < 0 || tile.col >= 4 || tile.row < 0 ||
+      tile.row >= rows())
+    return std::nullopt;
+  return kValidTileIds[tile.col][tile.row];
+}
+
 DenseMap<TileID, int>
 AIETargetModel::getTileToControllerIdMap(bool columnWiseUniqueIDs) const {
   if (rows() <= 6) {
-    // Controller id combinations chosen to avoid packet flow deadlock due to
-    // single-level LUT bit-masking on packet header. Shim tile ids are < 16
-    // because the TCT actor id field is only 4 bits.
-    SmallVector<SmallVector<int>> validTileIds = {{15, 26, 27, 29, 30, 31},
-                                                  {14, 21, 22, 23, 24, 25},
-                                                  {13, 11, 17, 18, 19, 20},
-                                                  {12, 28, 7, 8, 9, 10}};
+    SmallVector<SmallVector<int>> validTileIds;
+    for (const auto &colIds : kValidTileIds)
+      validTileIds.emplace_back(std::begin(colIds), std::end(colIds));
     if (!columnWiseUniqueIDs && columns() > (int)validTileIds.size())
       llvm::report_fatal_error(
           "Device has " + llvm::Twine(columns()) + " columns but only " +

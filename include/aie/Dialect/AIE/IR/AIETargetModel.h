@@ -555,6 +555,12 @@ public:
   llvm::DenseMap<TileID, int>
   getTileToControllerIdMap(bool columnWiseUniqueIDs = true) const;
 
+  /// The globally-unique controller ID of one tile: the id the
+  /// columnWiseUniqueIDs=false map gives it, available for any tile inside
+  /// the columns that map defines (it is defined for at most four), even on a
+  /// wider device where the whole map is not. nullopt outside those columns.
+  std::optional<int> getGloballyUniqueControllerId(TileID tile) const;
+
   /// Resolve stream switch port specification to port index.
   /// Return Port index for stream switch register, or nullopt if invalid
   std::optional<uint32_t> resolvePortValue(llvm::StringRef value, TileID tile,

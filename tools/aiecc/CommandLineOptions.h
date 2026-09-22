@@ -170,14 +170,18 @@ inline cl::opt<bool> loadPdiToCtrlPkt(
 // shim/memtile control and the S2MM/TCT completion leg stay per-tile.
 // `xroute` (experimental East/West feasibility) keeps one single-dest flow per
 // tile but sources every controlled compute tile outside the lowest such column
-// from that column's shim. Requires --reconfig-method=ctrlpkt (checked in
-// main), under either schedule.
-enum class CtrlpktMulticast { Off, Column, Xroute };
+// from that column's shim. `array` (experimental) does the same sourcing and
+// folds every controlled compute tile, across columns, onto ONE multicast flow
+// from that shim. Requires --reconfig-method=ctrlpkt (checked in main), under
+// either schedule.
+enum class CtrlpktMulticast { Off, Column, Xroute, Array };
 inline llvm::StringLiteral ctrlpktMulticastName(CtrlpktMulticast m) {
   if (m == CtrlpktMulticast::Column)
     return "column";
   if (m == CtrlpktMulticast::Xroute)
     return "xroute";
+  if (m == CtrlpktMulticast::Array)
+    return "array";
   return "off";
 }
 inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
@@ -189,7 +193,10 @@ inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
                           "its compute tiles"),
                clEnumValN(CtrlpktMulticast::Xroute, "xroute",
                           "Experimental: source every controlled compute tile "
-                          "from the lowest such column's shim")),
+                          "from the lowest such column's shim"),
+               clEnumValN(CtrlpktMulticast::Array, "array",
+                          "Experimental: multicast every controlled compute "
+                          "tile, across columns, from that shim")),
     cl::init(CtrlpktMulticast::Off));
 inline cl::opt<bool> xchesscc(
     "xchesscc",

@@ -2353,7 +2353,8 @@ int main(int argc, char **argv) {
 
   // Every --ctrlpkt-multicast mode other than off changes how the ctrlpkt
   // method delivers control (column: one multicast id per column; xroute:
-  // cross-column sourcing); under any other method the overlay would carry the
+  // cross-column sourcing; array: both, one multicast across columns); under
+  // any other method the overlay would carry the
   // routes and nothing would use them. Reject it rather than silently do
   // nothing.
   if (ctrlpktMulticast != CtrlpktMulticast::Off &&

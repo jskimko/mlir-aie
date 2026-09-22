@@ -26,8 +26,9 @@ BUILDDIR ?= build
 # every CLASS -- see the README's result and class-coverage tables.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
-# CTRL_MCAST off | column (default) | xroute -- overlay control grouping; xroute
-#           (experimental) sources every controlled core from column 0's shim.
+# CTRL_MCAST off | column (default) | xroute | array -- overlay control grouping;
+#           xroute (experimental) sources every controlled core from column 0's
+#           shim, array (experimental) also multicasts to all of them from it.
 # FANOUT    number of controlled core tiles in column 0 (rows 2..1+FANOUT); npu2
 #           has 4 core rows (2..5), so FANOUT in 1..4. Start the device run at 2.
 # PAD       int32 zero buffer per core (common.mk; PADTILE must be core): grows
@@ -102,7 +103,7 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
-mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute,$(CTRL_MCAST)),_xroute))
+mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute array,$(CTRL_MCAST)),_$(CTRL_MCAST)))
 class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
 cols_tag    := $(if $(filter-out 1,$(COLS)),_c$(COLS))
 ser_tag     := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))

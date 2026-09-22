@@ -178,13 +178,23 @@ struct AIECtrlPacketDedupMulticastPass
     const AIE::AIETargetModel &tm = device.getTargetModel();
     OpBuilder b(device.getContext());
 
-    // Recover groups from the overlay's tile stamps: (col, spareId) -> rows.
-    // A tile is a member iff it carries ctrl_pkt_mcast_group = spareId. The
-    // overlay stamps this only on real folds (size > 1), so absence => no-op.
-    std::map<std::pair<int, uint32_t>, SmallVector<int>> groups;
+    // Recover groups from the overlay's tile stamps: (source column, spareId)
+    // -> member tiles. A tile is a member iff it carries ctrl_pkt_mcast_group =
+    // spareId. The overlay stamps this only on real folds (size > 1), so
+    // absence => no-op. The source column is the column whose shim issues the
+    // tile's packets (kCtrlPktSrcColAttr, else its own): a column multicast
+    // picks its spare per column, so two columns may share a spare id and
+    // stay separate groups, while an array multicast's members span columns
+    // under one source shim.
+    std::map<std::pair<int, uint32_t>, SmallVector<AIE::TileID>> groups;
     for (auto tile : device.getOps<AIE::TileOp>())
-      if (auto a = tile->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group"))
-        groups[{tile.getCol(), (uint32_t)a.getInt()}].push_back(tile.getRow());
+      if (auto a = tile->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group")) {
+        int src = tile.getCol();
+        if (auto s = tile->getAttrOfType<IntegerAttr>(AIE::kCtrlPktSrcColAttr))
+          src = (int)s.getInt();
+        groups[{src, (uint32_t)a.getInt()}].push_back(
+            {tile.getCol(), tile.getRow()});
+      }
     if (groups.empty())
       return;
 
@@ -202,28 +212,30 @@ struct AIECtrlPacketDedupMulticastPass
         continue;
       Block &entry = seq.getBody().front();
 
-      for (auto &[key, rows] : groups) {
-        int col = key.first;
+      for (auto &[key, members] : groups) {
         uint32_t spareId = key.second;
-        // Representative = lowest row; the sort pass orders each phase by
+        // Representative = lowest (col,row); the sort pass orders each phase by
         // (col,row) ascending, so the representative's block is the earliest,
         // keeping the collapsed common packets in program order.
-        llvm::sort(rows);
-        DenseMap<int, unsigned> rowSlot; // row -> member index
-        for (unsigned i = 0; i < rows.size(); ++i)
-          rowSlot[rows[i]] = i;
+        llvm::sort(members, [](const AIE::TileID &a, const AIE::TileID &b) {
+          return std::make_pair(a.col, a.row) < std::make_pair(b.col, b.row);
+        });
+        DenseMap<AIE::TileID, unsigned> slot; // member tile -> member index
+        for (unsigned i = 0; i < members.size(); ++i)
+          slot[members[i]] = i;
 
         // Bucket this group's packets per member, split by the config/enable
         // phase boundary. Never move a packet across it (design sec 4); we only
         // delete + tag, so program order + the boundary are preserved.
-        SmallVector<SmallVector<NpuControlPacketOp>> cfg(rows.size());
-        SmallVector<SmallVector<NpuControlPacketOp>> ena(rows.size());
+        SmallVector<SmallVector<NpuControlPacketOp>> cfg(members.size());
+        SmallVector<SmallVector<NpuControlPacketOp>> ena(members.size());
         for (auto &op : entry) {
           auto cp = dyn_cast<NpuControlPacketOp>(op);
-          if (!cp || (int)cp.getColumnFromAddr() != col)
+          if (!cp)
             continue;
-          auto it = rowSlot.find((int)cp.getRowFromAddr());
-          if (it == rowSlot.end())
+          auto it = slot.find(
+              {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()});
+          if (it == slot.end())
             continue;
           (isCoreEnableControlPacket(cp) ? ena : cfg)[it->second].push_back(cp);
         }

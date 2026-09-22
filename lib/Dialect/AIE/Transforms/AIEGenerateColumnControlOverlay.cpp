@@ -169,14 +169,20 @@ struct AIEGenerateColumnControlOverlayPass
   // real cores. Rebuilt each runOnOperation().
   std::set<std::pair<int, int>> moduleCoreTiles;
 
-  // multicast=xroute (experimental East/West feasibility): the lowest column
-  // holding a real reconfiguration core sources the control of EVERY real core
-  // (moduleCoreTiles), so each core outside it is reached by an East/West
-  // control route from that column's shim. Controller ids repeat per column
-  // (column-wise-unique), so a cross-sourced core would share its routing id
-  // with the source column's tile in the same row; each gets a FRESH id
-  // instead, unused by any tile's column-wise id and by any packet_flow in any
-  // participating device. Planned once per module so every device (and the
+  // multicast=xroute|array (experimental East/West feasibility): the lowest
+  // column holding a real reconfiguration core sources the control of EVERY
+  // real core (moduleCoreTiles), so each core outside it is reached by an
+  // East/West control route from that column's shim. Controller ids repeat per
+  // column (column-wise-unique), so a cross-sourced core would share its
+  // routing id with the source column's tile in the same row. Each takes its
+  // GLOBALLY-unique id instead -- the target model's per-column set, chosen so
+  // that ids sharing a route stay coverable by few mask/value rules (a
+  // switchbox slave port has four). Ids picked by value alone scatter across
+  // bit patterns: one column-1 pair (25, 28) took a rule each on column 0's
+  // trunk and overflowed a slave port once a multicast id joined them. The id
+  // must be unused by every tile's column-wise id and every packet_flow in
+  // every participating device; a core outside the globally-unique table, or
+  // a collision, fails loud. Planned once per module so every device (and the
   // standalone overlay) stamps the same ids. Rebuilt each runOnOperation().
   int xrouteSrcCol = -1;
   std::map<std::pair<int, int>, int> xrouteIds;
@@ -188,26 +194,24 @@ struct AIEGenerateColumnControlOverlayPass
       return success();
     xrouteSrcCol = moduleCoreTiles.begin()->first; // ordered by (col, row)
     DeviceOp first = participating.front();
+    const auto &tm = first.getTargetModel();
     llvm::SmallSet<int, 32> used;
-    for (auto &[tid, id] :
-         getTileToControllerIdMap(true, first.getTargetModel()))
+    for (auto &[tid, id] : getTileToControllerIdMap(true, tm))
       used.insert(id);
     for (auto dev : participating)
       dev.walk([&](AIE::PacketFlowOp f) { used.insert(f.IDInt()); });
-    // Scan down from 31, never below 7: the high cluster the controller ids
-    // already occupy (see pickSpareCtrlPktId).
-    int next = 31;
     for (auto &ct : moduleCoreTiles) {
       if (ct.first == xrouteSrcCol)
         continue;
-      while (next >= 7 && used.count(next))
-        --next;
-      if (next < 7)
-        return first->emitOpError(
-                   "multicast=xroute: no free controller id for core (")
-               << ct.first << ", " << ct.second << ")";
-      xrouteIds[ct] = next;
-      used.insert(next);
+      std::optional<int> id =
+          tm.getGloballyUniqueControllerId({ct.first, ct.second});
+      if (!id || used.count(*id))
+        return first->emitOpError("multicast=")
+               << clMulticast << ": core (" << ct.first << ", " << ct.second
+               << ") has no globally-unique controller id free of the "
+                  "column-wise ids and packet flows";
+      xrouteIds[ct] = *id;
+      used.insert(*id);
     }
     return success();
   }
@@ -217,10 +221,10 @@ struct AIEGenerateColumnControlOverlayPass
     OpBuilder builder(module.getContext());
 
     if (clMulticast != "off" && clMulticast != "column" &&
-        clMulticast != "xroute") {
+        clMulticast != "xroute" && clMulticast != "array") {
       module.emitError("aie-generate-column-control-overlay: unknown multicast "
                        "mode '")
-          << clMulticast << "' (expected 'off', 'column' or 'xroute')";
+          << clMulticast << "' (expected 'off', 'column', 'xroute' or 'array')";
       return signalPassFailure();
     }
 
@@ -304,7 +308,8 @@ struct AIEGenerateColumnControlOverlayPass
         moduleCoreTiles.insert(
             {coreOp.getTileOp().colIndex(), coreOp.getTileOp().rowIndex()});
 
-    if (clMulticast == "xroute" && failed(planXroute(participating)))
+    if ((clMulticast == "xroute" || clMulticast == "array") &&
+        failed(planXroute(participating)))
       return signalPassFailure();
 
     // A standalone `@ctrl_pkt_overlay` device references a single overlay
@@ -543,14 +548,14 @@ struct AIEGenerateColumnControlOverlayPass
         int maxRow = device.getTargetModel().rows() - 1;
         SmallVector<AIE::TileOp> tilesOnCol;
         for (int row = 0; row <= maxRow; row++) {
-          // multicast=xroute: a cross-sourced core is delivered from the
+          // multicast=xroute|array: a cross-sourced core is delivered from the
           // source column's shim below, not from its own column's.
           if (xrouteIds.count({col, row}))
             continue;
           auto tOp = TileOp::getOrCreate(builder, device, col, row);
           tilesOnCol.push_back(tOp);
         }
-        // multicast=xroute: the source column's delivery leg also carries
+        // multicast=xroute|array: the source column's delivery leg also carries
         // every cross-sourced core, each on its planned fresh controller id
         // (read back as the flow id by generatePacketFlowsForControl, and by
         // the later id-assignment and lowering passes, which keep an existing
@@ -760,11 +765,16 @@ struct AIEGenerateColumnControlOverlayPass
   // (`isShimMM2S`); shim/memtile control stay identity, and the S2MM/TCT
   // completion leg (isShimMM2S=false) stays per-tile so each row signals its
   // own done. A single-compute-tile column degrades to identity.
+  //
+  // `multicast=array` (experimental) folds the same way, but the source
+  // column's control tiles include every cross-sourced core (see planXroute),
+  // so its group spans columns: ONE multi-dest flow from the source column's
+  // shim to every real core, forking East/West as well as North.
   SmallVector<SmallVector<AIE::TileOp>>
   groupControlTiles(const SmallVector<AIE::TileOp> &ctrlTiles,
                     bool isShimMM2S) {
     SmallVector<SmallVector<AIE::TileOp>> groups;
-    if (clMulticast != "column" || !isShimMM2S) {
+    if ((clMulticast != "column" && clMulticast != "array") || !isShimMM2S) {
       for (auto tOp : ctrlTiles)
         groups.push_back({tOp});
       return groups;
