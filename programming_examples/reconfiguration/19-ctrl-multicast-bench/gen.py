@@ -53,8 +53,10 @@ NUM_CORE_ROWS = 4
 #             controlled rows are held. (Rung 04's walk moves the ONE source
 #             tile per config, which leaves no multi-tile group to multicast
 #             to; a rotation keeps the group fixed and moves only the route.)
+#   full   -- all three at once in every config (rung 08's composition): the
+#             core add, the dma pattern and the switch rotation.
 # dma and switch hold the add constant at CLASS_ADD, rung 03's CORE_ADD.
-CLASSES = ("core", "dma", "switch")
+CLASSES = ("core", "dma", "switch", "full")
 CLASS_ADD = 100
 
 # Rung 03's DMA access patterns, verbatim: (size, stride) dims OUTERMOST first,
@@ -236,7 +238,7 @@ def main():
     p = argparse.ArgumentParser(description="rung 19 ctrl-multicast microbench emitter")
     p.add_argument("--i", type=int, default=1, help="config index (>=1)")
     # --n is common.mk's NELEM: the per-core slice length. It must be CHUNK for
-    # core/switch and DMA_CHUNK for dma (PATTERNS span exactly 16 elements).
+    # core/switch and DMA_CHUNK for dma/full (PATTERNS span exactly 16 elements).
     p.add_argument("--n", type=int, default=CHUNK)
     p.add_argument(
         "--class",
@@ -284,7 +286,8 @@ def main():
         sys.stdout.write(emit_ctrl_spine(a.fanout, a.depth, dev=a.dev))
         return
 
-    want_n = DMA_CHUNK if a.klass == "dma" else CHUNK
+    core, dma, switch = (a.klass in (k, "full") for k in ("core", "dma", "switch"))
+    want_n = DMA_CHUNK if dma else CHUNK
     if a.n != want_n:
         p.error(f"--class {a.klass} needs --n {want_n}, got {a.n}")
     if a.const and a.klass != "core":
@@ -292,13 +295,13 @@ def main():
     mlir = ctrl_multicast_bench.as_mlir(
         *([None] * (1 if a.const else 2)),
         chunk=a.n,
-        add_k=11 * a.i if a.klass == "core" else CLASS_ADD,
+        add_k=11 * a.i if core else CLASS_ADD,
         cfg=a.i,
         fanout=a.fanout,
         depth=a.depth,
         const=a.const,
-        pattern=(a.i - 1) % len(PATTERNS) if a.klass == "dma" else -1,
-        rot=(a.i - 1) % a.fanout if a.klass == "switch" else 0,
+        pattern=(a.i - 1) % len(PATTERNS) if dma else -1,
+        rot=(a.i - 1) % a.fanout if switch else 0,
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so an N-config fold

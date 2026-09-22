@@ -40,9 +40,10 @@ CTRL_BCAST ?= within-col
 BCAST_MAX_PREFIX ?= 0
 # Reconfiguration class config i varies (gen.py --class): core (default; the
 # add constant), dma (every core's output gather order, rung 03's patterns on a
-# 16-element slice) or switch (which input slice's route reaches which core).
+# 16-element slice), switch (which input slice's route reaches which core) or
+# full (all three at once).
 CLASS ?= core
-ifeq ($(CLASS),dma)
+ifneq ($(filter dma full,$(CLASS)),)
 NELEM ?= 16
 endif
 

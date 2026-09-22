@@ -80,7 +80,7 @@ state aborts the process. `test.cpp` catches the throw and deliberately leaks th
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
 
-## Class coverage (2026-09-22, npu2, ctrlpkt, NUM=4) — DELIVERS FOR EVERY CLASS
+## Class coverage (2026-09-22, npu2, ctrlpkt, NUM=4 and 8) — DELIVERS FOR EVERY CLASS
 
 `CLASS=core|dma|switch` (gen.py `--class`) picks which reconfiguration class
 config `i` varies on the same fanout design:
@@ -90,6 +90,7 @@ config `i` varies on the same fanout design:
 | `core` (default) | add constant, `out = in + 11*i` | DMA, route |
 | `dma` | every core's output `dimensionsToStream`, rung 03's `PATTERNS[(i-1) % 4]` on a 16-element slice (`NELEM=16`) | add = 100, route |
 | `switch` | core `r` consumes input slice `(r + i-1) % FANOUT` | add = 100, DMA, the set of controlled rows |
+| `full` | all three at once (rung 08's composition): `out = in[(r+i-1) % FANOUT][order_i] + 11*i` (`NELEM=16`) | the set of controlled rows |
 
 The switch class is a ROTATION, not rung 04's walk: a walk moves the one source
 tile per config, which leaves no multi-tile group to multicast to; a rotation
@@ -101,12 +102,21 @@ make CLASS=dma FANOUT=4 NUM=4 bdcheck run
 make CLASS=dma FANOUT=4 NUM=4 CTRL_BCAST=off run
 ```
 
-**Delivery.** All 18 arms (3 classes x fanout 2/3/4 x `within-col`/`off`) deliver
+**Delivery (NUM=4).** All 18 arms (3 classes x fanout 2/3/4 x `within-col`/`off`) deliver
 on all 4 configs, every row, one dispatch per config. Adjacent configs produce
 different outputs on every row (the DMA arms cycle identity / 4x4 / 2x8 / 8x2
 transposes, the switch arms rotate which row's input each core reads), so a
 stale config reads as MIS-DELIVERY rather than passing. `xrt-smi validate`
 passed before and after.
+
+**Composition and repeated reconfiguration (NUM=8).** All 24 arms (`core`,
+`dma`, `switch`, `full` x fanout 2/3/4 x `within-col`/`off`) deliver on all 8
+configs, every row; `xrt-smi validate` passed before and after. Eight configs
+cycle the DMA patterns and the switch rotation past their period, so config 5
+returns every `dma` arm and the fanout-2/4 `switch` arms to config 1's exact
+state after three others; every `full` config changes the add, the layout and
+the source row at once, so a config applied only in part reads as a wrong value.
+`make bdcheck` checks every config of the overlay (8 x 24, 0 violations).
 
 **Saving and shape** (config 1; every config is the same size):
 
@@ -131,10 +141,10 @@ are identical across members and broadcast.
   the same position) without changing how many, so the prefix is untouched and
   the saving equals core's. The broadcast never carries the switch delta itself.
 
-**BD invariant.** `make bdcheck` (`check_bd_ids.py`) walks config 1's shipped
+**BD invariant.** `make bdcheck` (`check_bd_ids.py`) walks each config's shipped
 payload packet by packet and asserts every BD starts on a packet boundary and
-carries one packet id: 0 violations and full coverage on all 18 arms. It goes
-red (1 violation) when the recorded pre-fix fusion -- the 295-word multicast
+carries one packet id: 0 violations and full coverage on every arm. It goes
+red (1 violation, also on a later config) when the recorded pre-fix fusion -- the 295-word multicast
 BD merged with the representative's 36-word native residual -- is injected.
 
 ## Result (2026-09-22, npu2, ctrlpkt) — DELIVERS AT EVERY FANOUT

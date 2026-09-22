@@ -29,6 +29,8 @@
 //   switch  out[r][e] = in[(r + (i-1)) % fanout][e] + CLASS_ADD (core r reads
 //           slice r+(i-1); the distinct per-row input makes a stale route read
 //           another row's values)
+//   full    all three at once: out[r][m] = in[(r+i-1) % fanout][order_i[m]]
+//           + 11*i
 // PASS iff every row delivered on every config. On a dispatch TIMEOUT the
 // output BO is still read back PAST the deadline (a host-mapped cache-op read
 // is safe after a wedge; R87/R117) to localize WHICH row cleared its sentinel,
@@ -38,10 +40,9 @@
 //   ./test.exe [N] --cols FANOUT --n CHUNK --class C --tag T [--timeout MS]
 //     N       configs cycled (main:config_1..N)
 //     FANOUT  controlled core rows (the design's --fanout)
-//     CHUNK   int32 per core row (4; 16 for --class dma); output = FANOUT*CHUNK
-//     C       core | dma | switch
-//     T       artifact-name tag (finds overlay_<N><T>.elf)
-//     MS      per-dispatch timeout in ms (0 = block)
+//     CHUNK   int32 per core row (4; 16 for --class dma/full); output =
+//     FANOUT*CHUNK C       core | dma | switch | full T       artifact-name tag
+//     (finds overlay_<N><T>.elf) MS      per-dispatch timeout in ms (0 = block)
 
 #include <cstdint>
 #include <cstdio>
@@ -124,14 +125,20 @@ int main(int argc, char **argv) {
     return (cfg.depth > fanout && rr == fanout - 1) ? 1 + cfg.depth : 2 + rr;
   };
   const std::string &klass = cfg.klass;
-  if (klass != "core" && klass != "dma" && klass != "switch") {
-    fprintf(stderr, "error: --class must be core, dma or switch\n");
+  if (klass != "core" && klass != "dma" && klass != "switch" &&
+      klass != "full") {
+    fprintf(stderr, "error: --class must be core, dma, switch or full\n");
     return 2;
   }
+  // Which class knobs config i varies (full = all three, as gen.py).
+  const bool var_core = klass == "core" || klass == "full";
+  const bool var_dma = klass == "dma" || klass == "full";
+  const bool var_switch = klass == "switch" || klass == "full";
   const int chunk = cfg.nelem; // int32 per core row (gen.py --n)
-  if (chunk != (klass == "dma" ? DMA_CHUNK : CHUNK)) {
+  const int want_chunk = var_dma ? DMA_CHUNK : CHUNK;
+  if (chunk != want_chunk) {
     fprintf(stderr, "error: --class %s needs --n %d, got %d\n", klass.c_str(),
-            klass == "dma" ? DMA_CHUNK : CHUNK, chunk);
+            want_chunk, chunk);
     return 2;
   }
   const int coltot = fanout * chunk; // int32 in the one input/output buffer
@@ -206,29 +213,24 @@ int main(int argc, char **argv) {
     // reset on this box).
     bool all_pass = true;
     for (int i = 1; i <= cfg.num && all_pass; i++) {
-      std::string oracle;
-      if (klass == "core") {
-        const T k = (T)ADD_K * (T)i;
-        for (int j = 0; j < coltot; j++)
-          expected[j] = in[j] + k;
-        oracle = "out=in+" + std::to_string(k);
-      } else if (klass == "dma") {
-        const int p = (i - 1) % (int)PATTERNS.size();
-        const std::vector<int> order = visit_order(PATTERNS[p]);
-        for (int row = 0; row < fanout; row++)
-          for (int m = 0; m < chunk; m++)
-            expected[row * chunk + m] = in[row * chunk + order[m]] + CLASS_ADD;
-        oracle =
-            "pattern " + std::to_string(p) + ", +" + std::to_string(CLASS_ADD);
-      } else {
-        const int rot = (i - 1) % fanout;
-        for (int row = 0; row < fanout; row++)
-          for (int e = 0; e < chunk; e++)
-            expected[row * chunk + e] =
-                in[((row + rot) % fanout) * chunk + e] + CLASS_ADD;
-        oracle = "rotation " + std::to_string(rot) + ", +" +
-                 std::to_string(CLASS_ADD);
-      }
+      // out[r][m] = in[(r + rot) % fanout][order[m]] + k: each varied knob
+      // switches on its own term (rot, order, k), the held ones are identity.
+      const T k = var_core ? (T)ADD_K * (T)i : (T)CLASS_ADD;
+      const int p = (i - 1) % (int)PATTERNS.size();
+      std::vector<int> order(chunk);
+      for (int m = 0; m < chunk; m++)
+        order[m] = m;
+      if (var_dma)
+        order = visit_order(PATTERNS[p]);
+      const int rot = var_switch ? (i - 1) % fanout : 0;
+      for (int row = 0; row < fanout; row++)
+        for (int m = 0; m < chunk; m++)
+          expected[row * chunk + m] =
+              in[((row + rot) % fanout) * chunk + order[m]] + k;
+      const std::string oracle =
+          "+" + std::to_string(k) +
+          (var_dma ? ", pattern " + std::to_string(p) : std::string()) +
+          (var_switch ? ", rotation " + std::to_string(rot) : std::string());
 
       // Re-arm before every config: the input is consumed by each dispatch,
       // and a stale output BO would let an UNAPPLIED config pass on its
