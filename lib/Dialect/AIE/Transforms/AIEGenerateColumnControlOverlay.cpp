@@ -768,7 +768,20 @@ struct AIEGenerateColumnControlOverlayPass
         used.insert(it->second);
     }
     device.walk([&](AIE::PacketFlowOp f) { used.insert(f.IDInt()); });
-    for (int id = 1; id < 32; ++id)
+    // Scan DOWN from 31, and never below 7. The controller-id table this spare
+    // sits alongside is not an arbitrary numbering: getTileToControllerIdMap
+    // states its combinations are "chosen to avoid packet flow deadlock due to
+    // single-level LUT bit-masking on packet header", and every id it hands out
+    // is >= 7. A spare drawn from the low ids is outside that vetted space, and
+    // it degrades the switchbox rule COVER: the pathfinder folds the ids headed
+    // for one amsel into mask/value slots, so a sparse low id forces a wide
+    // mask (id 1 alongside the 26..31 controller cluster yields mask=1 -- every
+    // ODD id -- at the memtile, and mask=3 at a core row). A wide mask claims
+    // ids that are not supposed to pass that port, which is the exact hazard
+    // the false-packet-id-match guard in AIECreatePathFindFlows rejects when it
+    // can see the colliding id. Scanning down keeps the spare in the high
+    // cluster the controller ids already occupy, so its cover stays tight.
+    for (int id = 31; id >= 7; --id)
       if (!used.count(id))
         return id;
     return -1;

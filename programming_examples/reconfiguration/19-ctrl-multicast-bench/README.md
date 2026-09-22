@@ -298,6 +298,73 @@ completion leg -- a default of our own mechanism that has never been varied -- a
 tiling several single-fork trunks across a column, whose shape is already
 device-proven.
 
+### Round-trip decode: the registers are correct; the arbiter split is the difference
+
+Two more hypotheses died here, and the survivor gained register-level support.
+
+**The spare id was outside the vetted space (fixed; not the cause).**
+`getTileToControllerIdMap` states its controller-id combinations are "chosen to
+avoid packet flow deadlock due to single-level LUT bit-masking on packet header",
+and every id it hands out is >= 7. `pickSpareCtrlPktId` scanned up from 1 and
+picked **id 1** -- never re-vetted against that property -- which degraded the
+switchbox rule COVER: a sparse low id forces a wide mask (`mask=1`, i.e. EVERY
+ODD id, at the memtile; `mask=3` at a core row). The scan now runs DOWN from 31
+and never below 7, so the spare lands in the high cluster the controller ids
+already occupy. Spare id is now 28 and the covers are exact (`mask=31 val=28` at
+both fork tiles). **Fanout 3 still wedges; fanout 2 still delivers.** Kept as
+hygiene -- it removes a real hazard the pathfinder has a guard for -- but it is
+NOT a fix.
+
+**The resident overlay's registers are programmed correctly.**
+The overlay's switchbox config is programmed by `ctrl_pkt_overlay.pdi` at
+`main:init`. Decoding that PDI's column-0 stream-switch writes against the AM025
+register database (`Configuration[6:0] = {msel_enable[6:3], arbiter[2:0]}`):
+
+| row 3 master | fanout 2 (delivers) | fanout 3 (wedges) |
+|---|---|---|
+| `Tile_Ctrl` | `0x45` -> **arb 5**, msels {3} | `0x4D` -> **arb 5**, msels {0,3} |
+| `North` | `0x44` -> **arb 4**, msels {3} | `0x55` -> **arb 5**, msels {1,3} |
+
+Every fork is correct in silicon-facing registers: at fanout 3 rows 2 and 3, both
+`Tile_Ctrl` and `North` carry **msel 3 on arbiter 5**, so the fork's two masters
+share one amsel exactly as a multicast requires. No dropped destination, no
+over-claiming slot mask, `Master_Enable`/`Packet_Enable` set throughout, and
+**zero mixed-arbiter mastersets out of 288** -- so the `AIERT.cpp` last-arbiter-
+wins hazard (upstream #3708's bug class) cannot be biting. What we emit is what
+gets programmed; "MLIR-correct but register-wrong" is dead.
+
+**What the decode DOES show** is the one structural difference, independent of
+the MLIR: fanout 2 splits row 3's two master ports across **arbiters 4 and 5**;
+fanout 3 puts **both on arbiter 5**, with three slots (msel 0, 1, 3) feeding it.
+That is the oversubscribed-arbiter regime, confirmed at register level.
+
+### The surviving hypothesis: arbiter grant held until TLAST
+
+Upstream PR #3702, "Avoid sharing a stream-switch arbiter between packet flows
+that can deadlock" (merged 2026-09-10), is **absent from this tree** (no
+`test/create-packet-flows/arbiter_*.mlir`, no hazard analysis in
+`AIECreatePathFindFlows.cpp`, local `main` at `b20636491`). Its problem statement:
+an arbiter "grants one slave port at a time and **holds the grant until tlast**",
+so a stalling flow blocks a co-tenant that still has to leave the switchbox --
+described as hanging a real workload on npu2, and explicitly invisible to static
+packet-flow analysis.
+
+This is the only hypothesis still standing, and it explains what the others could
+not: why payload size is irrelevant (grant-driven, not volume-driven), and why
+fanout 2 delivers at *every* span (its terminating row gets an arbiter split).
+
+Note the earlier "STRUCTURAL, not flow control" verdict was reached on evidence
+that swapped XRT, the driver and the firmware but **never the compiler** -- the
+one layer #3702 touches. The byte-identical re-emission cited as proof the design
+did not move is equally proof the arbiter assignment did not move.
+
+**Local arbiter separation is not expressible.** `MasterSetOp::verify` enforces
+"a master port can only be tied to one arbiter", and `assignPortsToAmsel` pins a
+port on first claim. At a fork the multicast necessarily shares `TileControl:0`
+with that row's residual and `North:k` with the transit residuals, so port sharing
+forces the arbiter. Testing the hypothesis therefore requires the compiler fix,
+not a local knob.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST
