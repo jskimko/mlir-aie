@@ -117,7 +117,7 @@ the per-config saving holds across configs.
 
 The durable record for this line -- the standing verdict, the per-entry history
 and the mechanism's rationale -- is the vault lab note `lab-ctrl-multicast-microbench`
-(topic `topic-control-broadcast`, hub `reconfiguration`). This README stays the
+(vault `3-lab/ctrl-pkt/`; topic `topic-control-broadcast`, hub `ctrl-pkt`). This README stays the
 engineering tracker: what the rung is, how to build and run it, and what the runs
 returned.
 
