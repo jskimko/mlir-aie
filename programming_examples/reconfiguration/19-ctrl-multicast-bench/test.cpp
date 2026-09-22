@@ -73,6 +73,13 @@ const char *classify(const T *out, const T *exp, int off, int n) {
 int main(int argc, char **argv) {
   Config cfg = parse_args(argc, argv);
   const int fanout = cfg.cols;       // controlled core rows (gen.py --fanout)
+  // Physical row of controlled core rr -- mirrors gen.py's dest_rows(): with
+  // --depth > fanout the LAST core sits at row 1+depth, so the label stays
+  // truthful when the multicast spans non-contiguous rows. A wrong row label
+  // would misdirect exactly the per-row localization this rung produces.
+  auto core_row = [&](int rr) {
+    return (cfg.depth > fanout && rr == fanout - 1) ? 1 + cfg.depth : 2 + rr;
+  };
   const int coltot = fanout * CHUNK; // int32 in the one input/output buffer
   const size_t bytes = (size_t)coltot * sizeof(T);
   const int timeout_ms = cfg.timeout_ms;
@@ -85,8 +92,10 @@ int main(int argc, char **argv) {
       in[row * CHUNK + e] = (T)(1 + row * 100 + e);
 
   printf("rung 19 -- within-column control multicast, fanout=%d "
-         "(cores rows 2..%d), %d config(s) out=in+%d*i, timeout %d ms\n",
-         fanout, 1 + fanout, cfg.num, ADD_K, timeout_ms);
+         "(cores rows 2..%d%s), %d config(s) out=in+%d*i, timeout %d ms\n",
+         fanout, core_row(fanout - 1),
+         cfg.depth > fanout ? ", NON-CONTIGUOUS" : "", cfg.num, ADD_K,
+         timeout_ms);
 
   try {
     xrt::device device(0);
@@ -197,7 +206,7 @@ int main(int argc, char **argv) {
           poison++;
         else
           other++;
-        printf("  %3d  (0,%d)  %-30s [", rr, 2 + rr, cls);
+        printf("  %3d  (0,%d)  %-30s [", rr, core_row(rr), cls);
         for (int e = 0; e < CHUNK; e++)
           printf("%d%s", (int)out_map[rr * CHUNK + e],
                  e + 1 < CHUNK ? "," : "");

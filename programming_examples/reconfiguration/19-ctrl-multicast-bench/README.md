@@ -77,7 +77,7 @@ state aborts the process. `test.cpp` catches the throw and deliberately leaks th
 run object on the wedge path, because the per-row sentinel read-back is the one
 diagnostic this rung exists to produce.
 
-## Result (2026-09-22, npu2, ctrlpkt; reconfirmed on XRT 2.25.0 -- see below)
+## Result (2026-09-22, npu2, ctrlpkt; reconfirmed on XRT 2.25.0, root-caused below)
 
 | fanout | configs | `CTRL_BCAST=within-col` | `CTRL_BCAST=off` (per-tile baseline) |
 |---|---|---|---|
@@ -163,6 +163,47 @@ something below it drove the command to a terminal non-completed state early, an
 the two fanouts agree to within 1%, which looks like a fixed watchdog rather than
 a race. The host discards the `ert_cmd_state` -- printing it would name the
 runtime's own verdict on the command, and that is the cheapest next probe.
+
+### Root cause: the trunk supports exactly ONE fork point
+
+"Fanout 2" was never the real variable. On contiguous rows the destination count,
+the fork count, the highest row touched and the trunk depth all move together --
+in a linear column a multicast's fork count is always `dests - 1` -- so every
+earlier statement conflated four candidate causes. `--depth D > FANOUT` separates
+them: it lifts the LAST controlled core to row `1+D` and leaves the rows below it
+as pass-throughs, holding the destination and fork counts while the trunk gets
+deeper.
+
+| dests | rows | forks | pass-throughs | result |
+|---|---|---|---|---|
+| 2 | 2,3 | 1 | 0 | DELIVERS |
+| 2 | 2,4 | 1 | 1 (row 3) | DELIVERS |
+| 2 | 2,5 | 1 | 2 (rows 3,4) | DELIVERS |
+| 3 | 2,3,4 | 2 | 0 | **WEDGES** |
+| 3 | 2,3,5 | 2 | 1 (row 4) | **WEDGES** |
+| 4 | 2,3,4,5 | 3 | 0 | **WEDGES** |
+
+A two-destination trunk delivers at EVERY span, including rows 2..5 across the
+whole column with two pass-through hops. A three-destination trunk wedges at
+every geometry tried. So trunk depth, span, pass-through hops, row identity and
+the 3-/4-core design are all cleared; what remains is the **number of fork points
+on the control multicast trunk, and the supported number is one**.
+
+Every destination starves (all rows POISON), not just the ones past the second
+fork, which is what head-of-line blocking at the FIRST fork looks like: the
+switchbox cannot release a multicast packet until every master in the set accepts
+it, so a stalled second fork backpressures the first and the whole trunk stops.
+*Why a second chained fork stalls is a hypothesis, not a measured fact* -- the
+device gives no finer signal than the driver's TDR timeout, which reports no
+fatal error and no exception.
+
+**This is an efficiency ceiling, not a capability wall.** The mechanism is not
+dead at 3+ tiles: a column can carry SEVERAL single-fork trunks (two spare ids,
+two trunks, two tiles each) to cover 4 tiles at a 2x dedup instead of 4x. That is
+the obvious next rung, and it needs no new capability -- only more spare ids.
+
+Reproduce: `make FANOUT=2 DEPTH=4 run` (delivers, rows 2 and 5) against
+`make FANOUT=3 DEPTH=4 run` (wedges, rows 2, 3 and 5).
 
 ## Offline multicast masterset check (independent)
 

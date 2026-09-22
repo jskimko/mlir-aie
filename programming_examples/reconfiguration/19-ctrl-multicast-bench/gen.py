@@ -50,9 +50,16 @@ def ctrl_multicast_bench(
     add_k: CompileTime[int] = 11,
     cfg: CompileTime[int] = 1,
     fanout: CompileTime[int] = 2,
+    depth: CompileTime[int] = 0,
     const: CompileTime[int] = 0,
 ):
     dt = np.int32
+    # Core rows. depth > fanout lifts the LAST core to row 1+depth, so the
+    # control multicast spans NON-CONTIGUOUS rows at an unchanged destination
+    # count -- the contrast that separates "too many destinations on one trunk"
+    # from "too deep a trunk" (they are confounded on contiguous rows, where
+    # forks == dests-1 always). depth <= fanout keeps rows 2..1+fanout.
+    rows = dest_rows(fanout, depth)
     coltot = fanout * chunk
     col_ty = np.ndarray[(coltot,), np.dtype[dt]]
     chunk_ty = np.ndarray[(chunk,), np.dtype[dt]]
@@ -99,7 +106,7 @@ def ctrl_multicast_bench(
 
             workers.append(
                 Worker(
-                    body, fn_args=[o_sub[r].prod()], tile=Tile(0, FIRST_CORE_ROW + r)
+                    body, fn_args=[o_sub[r].prod()], tile=Tile(0, rows[r])
                 )
             )
         else:
@@ -116,7 +123,7 @@ def ctrl_multicast_bench(
                 Worker(
                     body,
                     fn_args=[a_sub[r].cons(), o_sub[r].prod()],
-                    tile=Tile(0, FIRST_CORE_ROW + r),
+                    tile=Tile(0, rows[r]),
                 )
             )
 
@@ -144,11 +151,14 @@ def ctrl_multicast_bench(
 # --emit-ctrl-spine: the standalone offline multicast vehicle (hand-authored).
 # ---------------------------------------------------------------------------
 def dest_rows(fanout, depth):
-    """Column-0 rows the control multicast fans out to. N=fanout core-tile
+    """Column-0 rows the control multicast fans out to -- for the device
+    design's core placement AND for --emit-ctrl-spine. N=fanout core-tile
     destinations start at row 2 and climb the column (rows 2..1+N). --depth D
-    (>= fanout) stretches the SPINE so the farthest destination sits at row
-    1+D. Rows beyond the npu2 column (row > 5) are left in on purpose so an
-    oversized fanout/depth surfaces as an aie-opt placement error."""
+    (> fanout) stretches the spine so the farthest destination sits at row 1+D,
+    leaving the rows between it and its predecessor as pass-throughs: the
+    destination count is held while the trunk gets deeper. Rows beyond the npu2
+    column (row > 5) are left in on purpose so an oversized fanout/depth
+    surfaces as an aie-opt placement error."""
     rows = [FIRST_CORE_ROW + j for j in range(fanout)]
     if depth > fanout and rows:
         rows[-1] = 1 + depth
@@ -210,8 +220,10 @@ def main():
         "--depth",
         type=int,
         default=1,
-        help="within-column spine depth for --emit-ctrl-spine only: stretch the "
-        "farthest destination to row 1+D (>= fanout; default 1)",
+        help="within-column spine depth: stretch the farthest controlled core "
+        "to row 1+D, leaving the rows below it pass-throughs, so the multicast "
+        "spans NON-CONTIGUOUS rows at an unchanged destination count (> fanout "
+        "to take effect; default 1 = contiguous rows 2..1+fanout)",
     )
     p.add_argument(
         "--const",
@@ -241,6 +253,7 @@ def main():
         add_k=11 * a.i,
         cfg=a.i,
         fanout=a.fanout,
+        depth=a.depth,
         const=a.const,
         reconfig=True,
     )

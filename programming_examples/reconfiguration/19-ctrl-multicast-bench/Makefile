@@ -33,9 +33,12 @@ FANOUT  ?= 2
 DEPTH   ?= 1
 CTRL_BCAST ?= within-col
 
-# gen.py's --fanout DRIVES the design (FANOUT core tiles). --depth only affects
-# the offline --emit-ctrl-spine path (checkspine below). Recursive (`=`) and set
-# BEFORE the include so common.mk's `GEN_FLAGS ?=` does not clobber it.
+# gen.py's --fanout DRIVES the design (FANOUT core tiles). --depth > FANOUT
+# lifts the LAST core to row 1+DEPTH so the multicast spans NON-CONTIGUOUS rows
+# at an unchanged destination count (the contrast that separates a destination-
+# count ceiling from a trunk-depth one); it also sets --emit-ctrl-spine's spine
+# (checkspine below). Recursive (`=`) and set BEFORE the include so common.mk's
+# `GEN_FLAGS ?=` does not clobber it.
 GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH)
 
 # Force per-config designs to rebuild when FANOUT changes (common.mk's
@@ -71,7 +74,7 @@ overlay_prj := overlay_$(NUM)$(elf_tag).prj
 # test.cpp: ONE input + ONE output buffer, each FANOUT*4 int32. It sentinel-
 # prefills the output, dispatches main:config_1 once (after main:init stands up
 # the resident overlay), and classifies every core row's output slice.
-run_args := $(NUM) --cols $(FANOUT) --tag "$(elf_tag)" \
+run_args := $(NUM) --cols $(FANOUT) --depth $(DEPTH) --tag "$(elf_tag)" \
 	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
