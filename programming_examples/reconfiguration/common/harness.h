@@ -212,6 +212,8 @@ struct Config {
                  // controlled core sits at row 1+depth instead of 1+cols, so
                  // the multicast spans NON-CONTIGUOUS rows (mirrors gen.py's
                  // dest_rows). 0 = contiguous rows 2..1+cols.
+  int ccols = 1; // rung-19 controlled columns: cols counts the controlled cores
+                 // across all of them, cols / ccols per column (gen.py --cols)
   std::string klass = "core"; // rung-19 reconfiguration class: core | dma |
                               // switch (mirrors gen.py --class)
   std::string tag; // elf-name payload suffix from the Makefile (--tag)
@@ -241,6 +243,8 @@ inline Config parse_args(int argc, char **argv) {
           val(); // payload size (reported in METRICS); does not affect output
     else if (arg == "--depth")
       c.depth = val(); // rung-19 non-contiguous spine depth (see Config)
+    else if (arg == "--ccols")
+      c.ccols = val(); // rung-19 controlled columns (see Config)
     else if (arg == "--tag") {
       if (a + 1 >= argc) {
         std::cerr << "error: missing value for " << arg << "\n";

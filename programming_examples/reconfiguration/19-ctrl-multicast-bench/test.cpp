@@ -128,13 +128,24 @@ const char *classify(const T *out, const T *exp, int off, int n) {
 
 int main(int argc, char **argv) {
   Config cfg = parse_args(argc, argv);
-  const int fanout = cfg.cols; // controlled core rows (gen.py --fanout)
+  // Controlled cores across all controlled columns (gen.py --fanout x --cols);
+  // core rr sits in column rr / per_col, column-major as gen.py places them.
+  const int fanout = cfg.cols;
+  const int per_col = fanout / cfg.ccols;
+  if (cfg.ccols < 1 || per_col * cfg.ccols != fanout) {
+    fprintf(stderr, "error: --cols %d is not a multiple of --ccols %d\n",
+            fanout, cfg.ccols);
+    return 2;
+  }
+  auto core_col = [&](int rr) { return rr / per_col; };
   // Physical row of controlled core rr -- mirrors gen.py's dest_rows(): with
-  // --depth > fanout the LAST core sits at row 1+depth, so the label stays
-  // truthful when the multicast spans non-contiguous rows. A wrong row label
-  // would misdirect exactly the per-row localization this rung produces.
+  // --depth > the per-column fanout the LAST core of each column sits at row
+  // 1+depth, so the label stays truthful when the multicast spans
+  // non-contiguous rows. A wrong label would misdirect exactly the per-row
+  // localization this rung produces.
   auto core_row = [&](int rr) {
-    return (cfg.depth > fanout && rr == fanout - 1) ? 1 + cfg.depth : 2 + rr;
+    int j = rr % per_col;
+    return (cfg.depth > per_col && j == per_col - 1) ? 1 + cfg.depth : 2 + j;
   };
   const std::string &klass = cfg.klass;
   if (klass != "core" && klass != "dma" && klass != "switch" &&
@@ -231,7 +242,7 @@ int main(int argc, char **argv) {
           poison++;
         else
           other++;
-        printf("  %3d  (0,%d)  %-30s [", rr, core_row(rr), cls);
+        printf("  %3d  (%d,%d)  %-30s [", rr, core_col(rr), core_row(rr), cls);
         for (int e = 0; e < chunk; e++)
           printf("%d%s", (int)out_map[rr * chunk + e],
                  e + 1 < chunk ? "," : "");
@@ -244,15 +255,18 @@ int main(int argc, char **argv) {
     };
 
     ReconfReport rpt;
-    rpt.header = "rung 19 -- column control multicast, class=" + klass +
-                 ", fanout=" + std::to_string(fanout) + " (core rows 2.." +
-                 std::to_string(core_row(fanout - 1)) +
-                 (cfg.depth > fanout ? ", NON-CONTIGUOUS" : "") + "), " +
-                 std::to_string(cfg.num) + " config(s), chunk " +
-                 std::to_string(chunk) + ", pad " + std::to_string(cfg.pad) +
-                 ", warmup " + std::to_string(cfg.warmup) + ", iters " +
-                 std::to_string(cfg.iters) + ", timeout " +
-                 std::to_string(timeout_ms) + " ms";
+    rpt.header =
+        "rung 19 -- column control multicast, class=" + klass +
+        ", fanout=" + std::to_string(fanout) + " (core rows 2.." +
+        std::to_string(core_row(fanout - 1)) +
+        (cfg.depth > per_col ? ", NON-CONTIGUOUS" : "") +
+        (cfg.ccols > 1 ? ", columns 0.." + std::to_string(cfg.ccols - 1)
+                       : std::string()) +
+        "), " + std::to_string(cfg.num) + " config(s), chunk " +
+        std::to_string(chunk) + ", pad " + std::to_string(cfg.pad) +
+        ", warmup " + std::to_string(cfg.warmup) + ", iters " +
+        std::to_string(cfg.iters) + ", timeout " + std::to_string(timeout_ms) +
+        " ms";
     rpt.init_note = "init overlay";
     rpt.init_detail = [] {
       return std::string("main:init: create + kernel lookups + 1 dispatch");

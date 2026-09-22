@@ -41,6 +41,12 @@ namespace xilinx::AIE {
 // via getRowToShimChanMap -- a separate, pre-existing concern.)
 constexpr llvm::StringLiteral kCtrlPktShimChanAttr = "ctrl_pkt_shim_chan";
 constexpr llvm::StringLiteral kHasCtrlPktOverlayAttr = "has_ctrl_pkt_overlay";
+// Column whose shim issues a controlled tile's control packets, when that is
+// not the tile's own column. Stamped by AIEGenerateColumnControlOverlay
+// (multicast=xroute) on each cross-sourced tile; AIECtrlPacketToDma issues
+// that tile's packets from this column's shim instead of the column in their
+// address. Absent => the tile's own column.
+constexpr llvm::StringLiteral kCtrlPktSrcColAttr = "ctrl_pkt_src_col";
 
 // Check that the given DMA-like op (e.g. MemOp, ShimDMAOp)
 // has valid BDs.

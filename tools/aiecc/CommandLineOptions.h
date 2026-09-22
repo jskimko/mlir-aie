@@ -167,12 +167,17 @@ inline cl::opt<bool> loadPdiToCtrlPkt(
 // `column` folds a column's controlled compute tiles onto ONE multi-dest
 // control packet_flow (a vertical multicast spine) and shares their common
 // control packets on it. Only the MM2S/ingress delivery leg is folded;
-// shim/memtile control and the S2MM/TCT completion leg stay per-tile. Requires
-// --reconfig-method=ctrlpkt (checked in main), under either schedule.
-enum class CtrlpktMulticast { Off, Column };
+// shim/memtile control and the S2MM/TCT completion leg stay per-tile.
+// `xroute` (experimental East/West feasibility) keeps one single-dest flow per
+// tile but sources every controlled compute tile outside the lowest such column
+// from that column's shim. Requires --reconfig-method=ctrlpkt (checked in
+// main), under either schedule.
+enum class CtrlpktMulticast { Off, Column, Xroute };
 inline llvm::StringLiteral ctrlpktMulticastName(CtrlpktMulticast m) {
   if (m == CtrlpktMulticast::Column)
     return "column";
+  if (m == CtrlpktMulticast::Xroute)
+    return "xroute";
   return "off";
 }
 inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
@@ -181,7 +186,10 @@ inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
                           "One single-dest control flow per tile (default)"),
                clEnumValN(CtrlpktMulticast::Column, "column",
                           "Multicast a column's common control packets to "
-                          "its compute tiles")),
+                          "its compute tiles"),
+               clEnumValN(CtrlpktMulticast::Xroute, "xroute",
+                          "Experimental: source every controlled compute tile "
+                          "from the lowest such column's shim")),
     cl::init(CtrlpktMulticast::Off));
 inline cl::opt<bool> xchesscc(
     "xchesscc",

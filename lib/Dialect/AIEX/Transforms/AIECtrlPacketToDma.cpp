@@ -119,6 +119,19 @@ struct AIECtrlPacketToDmaPass
       if (auto a = tileOp->getAttrOfType<IntegerAttr>(kCtrlPktShimChanAttr))
         ctrlChanByCol[tileOp.colIndex()] = (int)a.getInt();
 
+    // The column whose shim issues a controlled tile's packets: its own column
+    // unless the overlay stamped it cross-sourced (multicast=xroute), in which
+    // case every one of its packets rides the source column's trunk -- the
+    // chain, the channel and the completion sync all follow the source column.
+    std::map<TileID, int> srcColOf;
+    for (auto tileOp : device.getOps<AIE::TileOp>())
+      if (auto a = tileOp->getAttrOfType<IntegerAttr>(kCtrlPktSrcColAttr))
+        srcColOf[{tileOp.colIndex(), tileOp.rowIndex()}] = (int)a.getInt();
+    auto srcCol = [&](int col, int row) {
+      auto it = srcColOf.find({col, row});
+      return it == srcColOf.end() ? col : it->second;
+    };
+
     // Resolve a controlled tile's shim MM2S channel and the allocation that
     // owns it: read the column's published control-ingress channel, then look
     // up whatever allocation owns that physical (col, 0, MM2S, chan) -- the
@@ -266,7 +279,8 @@ struct AIECtrlPacketToDmaPass
           } else {
             // Start a new batch on the channel + allocation this tile resolves
             // to (shared with the shim-parallel path).
-            auto [shimChan, shimDmaAllocName] = resolveShimAlloc(col);
+            auto [shimChan, shimDmaAllocName] =
+                resolveShimAlloc(srcCol(col, row));
             batches.push_back({TileID{col, row}, ddrOffset, ctrlPktSize,
                                shimDmaAllocName, shimChan, &o, mcastId});
             new_batch = false;
@@ -293,7 +307,7 @@ struct AIECtrlPacketToDmaPass
           if (batchIt->first != &o)
             continue;
 
-          int col = ctrlPktOp.getColumnFromAddr();
+          int col = srcCol(batchIt->tileId.col, batchIt->tileId.row);
 
           // Emit the batched DMA operation for this (col, row) pair
           const std::vector<int64_t> staticOffsets = {0, 0, 0,
@@ -401,6 +415,7 @@ struct AIECtrlPacketToDmaPass
         struct TileGroup {
           int col;
           int row;
+          int srcCol; // the column whose chain carries this BD (srcCol above)
           int64_t startOffset;
           int64_t totalSize;
           int shimChan;
@@ -431,7 +446,8 @@ struct AIECtrlPacketToDmaPass
             int col = cp.getColumnFromAddr();
             int row = cp.getRowFromAddr();
             int64_t sz = ctrlPacketSize(cp);
-            auto [shimChan, allocName] = resolveShimAlloc(col);
+            int src = srcCol(col, row);
+            auto [shimChan, allocName] = resolveShimAlloc(src);
 
             // Effective routing id: the dedup retags a COMMON packet with the
             // group's spare multicast id while leaving its ADDRESS on the
@@ -466,7 +482,7 @@ struct AIECtrlPacketToDmaPass
               cur.back().totalSize += sz;
             else
               cur.push_back(
-                  {col, row, ddrOffset, sz, shimChan, allocName, mcastId});
+                  {col, row, src, ddrOffset, sz, shimChan, allocName, mcastId});
             ddrOffset += sz;
           }
         };
@@ -520,9 +536,9 @@ struct AIECtrlPacketToDmaPass
           std::map<int, std::vector<TileGroup *>> byCol;
           std::vector<int> colOrder;
           for (auto &g : groups) {
-            if (byCol.find(g.col) == byCol.end())
-              colOrder.push_back(g.col);
-            byCol[g.col].push_back(&g);
+            if (byCol.find(g.srcCol) == byCol.end())
+              colOrder.push_back(g.srcCol);
+            byCol[g.srcCol].push_back(&g);
           }
           SmallVector<Value> tasks;
           for (int col : colOrder) {

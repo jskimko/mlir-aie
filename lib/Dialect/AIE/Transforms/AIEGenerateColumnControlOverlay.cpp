@@ -169,14 +169,58 @@ struct AIEGenerateColumnControlOverlayPass
   // real cores. Rebuilt each runOnOperation().
   std::set<std::pair<int, int>> moduleCoreTiles;
 
+  // multicast=xroute (experimental East/West feasibility): the lowest column
+  // holding a real reconfiguration core sources the control of EVERY real core
+  // (moduleCoreTiles), so each core outside it is reached by an East/West
+  // control route from that column's shim. Controller ids repeat per column
+  // (column-wise-unique), so a cross-sourced core would share its routing id
+  // with the source column's tile in the same row; each gets a FRESH id
+  // instead, unused by any tile's column-wise id and by any packet_flow in any
+  // participating device. Planned once per module so every device (and the
+  // standalone overlay) stamps the same ids. Rebuilt each runOnOperation().
+  int xrouteSrcCol = -1;
+  std::map<std::pair<int, int>, int> xrouteIds;
+
+  LogicalResult planXroute(ArrayRef<DeviceOp> participating) {
+    xrouteSrcCol = -1;
+    xrouteIds.clear();
+    if (moduleCoreTiles.empty())
+      return success();
+    xrouteSrcCol = moduleCoreTiles.begin()->first; // ordered by (col, row)
+    DeviceOp first = participating.front();
+    llvm::SmallSet<int, 32> used;
+    for (auto &[tid, id] :
+         getTileToControllerIdMap(true, first.getTargetModel()))
+      used.insert(id);
+    for (auto dev : participating)
+      dev.walk([&](AIE::PacketFlowOp f) { used.insert(f.IDInt()); });
+    // Scan down from 31, never below 7: the high cluster the controller ids
+    // already occupy (see pickSpareCtrlPktId).
+    int next = 31;
+    for (auto &ct : moduleCoreTiles) {
+      if (ct.first == xrouteSrcCol)
+        continue;
+      while (next >= 7 && used.count(next))
+        --next;
+      if (next < 7)
+        return first->emitOpError(
+                   "multicast=xroute: no free controller id for core (")
+               << ct.first << ", " << ct.second << ")";
+      xrouteIds[ct] = next;
+      used.insert(next);
+    }
+    return success();
+  }
+
   void runOnOperation() override {
     ModuleOp module = getOperation();
     OpBuilder builder(module.getContext());
 
-    if (clMulticast != "off" && clMulticast != "column") {
+    if (clMulticast != "off" && clMulticast != "column" &&
+        clMulticast != "xroute") {
       module.emitError("aie-generate-column-control-overlay: unknown multicast "
                        "mode '")
-          << clMulticast << "' (expected 'off' or 'column')";
+          << clMulticast << "' (expected 'off', 'column' or 'xroute')";
       return signalPassFailure();
     }
 
@@ -259,6 +303,9 @@ struct AIEGenerateColumnControlOverlayPass
       for (auto coreOp : dev.getOps<AIE::CoreOp>())
         moduleCoreTiles.insert(
             {coreOp.getTileOp().colIndex(), coreOp.getTileOp().rowIndex()});
+
+    if (clMulticast == "xroute" && failed(planXroute(participating)))
+      return signalPassFailure();
 
     // A standalone `@ctrl_pkt_overlay` device references a single overlay
     // shape, so every participating device must expose the same set of tiles
@@ -496,9 +543,29 @@ struct AIEGenerateColumnControlOverlayPass
         int maxRow = device.getTargetModel().rows() - 1;
         SmallVector<AIE::TileOp> tilesOnCol;
         for (int row = 0; row <= maxRow; row++) {
+          // multicast=xroute: a cross-sourced core is delivered from the
+          // source column's shim below, not from its own column's.
+          if (xrouteIds.count({col, row}))
+            continue;
           auto tOp = TileOp::getOrCreate(builder, device, col, row);
           tilesOnCol.push_back(tOp);
         }
+        // multicast=xroute: the source column's delivery leg also carries
+        // every cross-sourced core, each on its planned fresh controller id
+        // (read back as the flow id by generatePacketFlowsForControl, and by
+        // the later id-assignment and lowering passes, which keep an existing
+        // controller_id) and stamped with the column whose shim issues it.
+        if (col == xrouteSrcCol)
+          for (auto &[ct, id] : xrouteIds) {
+            auto tOp =
+                TileOp::getOrCreate(builder, device, ct.first, ct.second);
+            tOp->setAttr("controller_id",
+                         AIE::PacketInfoAttr::get(builder.getContext(),
+                                                  /*pkt_type=*/0, id));
+            tOp->setAttr(kCtrlPktSrcColAttr,
+                         builder.getI32IntegerAttr(xrouteSrcCol));
+            tilesOnCol.push_back(tOp);
+          }
 
         if (failed(generatePacketFlowsForControl(
                 builder, device, shimTile, AIE::WireBundle::DMA, tilesOnCol,

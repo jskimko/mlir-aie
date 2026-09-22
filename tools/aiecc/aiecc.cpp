@@ -2351,14 +2351,16 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  // --ctrlpkt-multicast=column shares a column's common control packets on one
-  // multicast id, which only the ctrlpkt method delivers; under any other
-  // method the overlay would carry the multicast routes and nothing would use
-  // them. Reject it rather than silently save nothing.
-  if (ctrlpktMulticast == CtrlpktMulticast::Column &&
+  // Every --ctrlpkt-multicast mode other than off changes how the ctrlpkt
+  // method delivers control (column: one multicast id per column; xroute:
+  // cross-column sourcing); under any other method the overlay would carry the
+  // routes and nothing would use them. Reject it rather than silently do
+  // nothing.
+  if (ctrlpktMulticast != CtrlpktMulticast::Off &&
       reconfigMethod != ReconfigMethod::Ctrlpkt) {
-    llvm::errs() << "aiecc: --ctrlpkt-multicast=column requires "
-                    "--reconfig-method=ctrlpkt\n";
+    llvm::errs() << "aiecc: --ctrlpkt-multicast="
+                 << ctrlpktMulticastName(ctrlpktMulticast)
+                 << " requires --reconfig-method=ctrlpkt\n";
     return 1;
   }
 

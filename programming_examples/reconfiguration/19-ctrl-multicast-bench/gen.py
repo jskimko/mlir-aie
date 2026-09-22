@@ -82,6 +82,7 @@ def ctrl_multicast_bench(
     pattern: CompileTime[int] = -1,
     rot: CompileTime[int] = 0,
     pad: CompileTime[int] = 0,
+    cols: CompileTime[int] = 1,
 ):
     dt = np.int32
     # Core rows. depth > fanout lifts the LAST core to row 1+depth, so the
@@ -89,11 +90,18 @@ def ctrl_multicast_bench(
     # count -- the contrast that separates "too many destinations on one trunk"
     # from "too deep a trunk" (they are confounded on contiguous rows, where
     # forks == dests-1 always). depth <= fanout keeps rows 2..1+fanout.
+    #
+    # cols > 1 repeats the column's core rows in columns 0..cols-1, all fed and
+    # drained through column 0's memtile, so the data legs stay one shim in and
+    # one shim out while the controlled cores span several columns. Core r is
+    # place[r] = (col, row), column-major; cols = 1 is the single-column design.
     rows = dest_rows(fanout, depth)
-    coltot = fanout * chunk
+    place = [(c, row) for c in range(cols) for row in rows]
+    ncores = len(place)
+    coltot = ncores * chunk
     col_ty = np.ndarray[(coltot,), np.dtype[dt]]
     chunk_ty = np.ndarray[(chunk,), np.dtype[dt]]
-    offs = [chunk * r for r in range(fanout)]
+    offs = [chunk * r for r in range(ncores)]
 
     # ONE shim egress objectFifo, JOINED from the FANOUT cores; and (unless
     # --const) ONE shim ingress objectFifo SPLIT into one per-core chunk stream.
@@ -111,13 +119,13 @@ def ctrl_multicast_bench(
     #
     # pattern >= 0 (--class dma) puts PATTERNS[pattern] on every core's output
     # MM2S (the join sub-fifos' producer side); rot (--class switch) has core r
-    # consume input slice (r + rot) % fanout.
+    # consume input slice (r + rot) % ncores.
     of_o = ObjectFifo(col_ty, name=f"o{cfg}")
     o_sub = of_o.prod().join(
         offs,
-        obj_types=[chunk_ty] * fanout,
-        names=[f"o{cfg}_{r}" for r in range(fanout)],
-        dims_to_stream=([PATTERNS[pattern][1]] * fanout if pattern >= 0 else None),
+        obj_types=[chunk_ty] * ncores,
+        names=[f"o{cfg}_{r}" for r in range(ncores)],
+        dims_to_stream=([PATTERNS[pattern][1]] * ncores if pattern >= 0 else None),
     )
     of_a = None
     a_sub = None
@@ -125,12 +133,12 @@ def ctrl_multicast_bench(
         of_a = ObjectFifo(col_ty, name=f"a{cfg}")
         a_sub = of_a.cons().split(
             offs,
-            obj_types=[chunk_ty] * fanout,
-            names=[f"a{cfg}_{r}" for r in range(fanout)],
+            obj_types=[chunk_ty] * ncores,
+            names=[f"a{cfg}_{r}" for r in range(ncores)],
         )
 
     workers = []
-    for r in range(fanout):
+    for r in range(ncores):
         # pad > 0 gives the core a zero-initialized pad-element buffer (rung
         # 18's payload knob): the config then writes it into core data memory,
         # so the control payload grows with pad while the computation is
@@ -154,12 +162,10 @@ def ctrl_multicast_bench(
                 fo.release(1)
 
             workers.append(
-                Worker(
-                    body, fn_args=[o_sub[r].prod()] + pad_args, tile=Tile(0, rows[r])
-                )
+                Worker(body, fn_args=[o_sub[r].prod()] + pad_args, tile=Tile(*place[r]))
             )
         else:
-            fn_args = [a_sub[(r + rot) % fanout].cons(), o_sub[r].prod()] + pad_args
+            fn_args = [a_sub[(r + rot) % ncores].cons(), o_sub[r].prod()] + pad_args
 
             def body(fa, fo, _pb=None):
                 ea = fa.acquire(1)
@@ -169,7 +175,7 @@ def ctrl_multicast_bench(
                 fa.release(1)
                 fo.release(1)
 
-            workers.append(Worker(body, fn_args=fn_args, tile=Tile(0, rows[r])))
+            workers.append(Worker(body, fn_args=fn_args, tile=Tile(*place[r])))
 
     # Runtime sequence: ONE output buffer (coltot int32) drained from the shim
     # egress; and (unless --const) ONE input buffer filled to the shim ingress.
@@ -286,6 +292,13 @@ def main():
         "so config_1 is still not byte-identical -- see the lab dedup finding)",
     )
     p.add_argument(
+        "--cols",
+        type=int,
+        default=1,
+        help="columns 0..C-1 each holding the FANOUT core rows, all fed through "
+        "column 0's memtile (default 1)",
+    )
+    p.add_argument(
         "--pad",
         type=int,
         default=0,
@@ -319,8 +332,9 @@ def main():
         depth=a.depth,
         const=a.const,
         pattern=(a.i - 1) % len(PATTERNS) if dma else -1,
-        rot=(a.i - 1) % a.fanout if switch else 0,
+        rot=(a.i - 1) % (a.fanout * a.cols) if switch else 0,
         pad=a.pad,
+        cols=a.cols,
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so an N-config fold

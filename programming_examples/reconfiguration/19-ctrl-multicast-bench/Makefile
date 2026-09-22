@@ -26,7 +26,8 @@ BUILDDIR ?= build
 # every CLASS -- see the README's result and class-coverage tables.
 #
 # METHOD    loadpdi | write32 | ctrlpkt (default) -- delivery method (see common.mk).
-# CTRL_MCAST off | column (default) -- overlay control-multicast grouping.
+# CTRL_MCAST off | column (default) | xroute -- overlay control grouping; xroute
+#           (experimental) sources every controlled core from column 0's shim.
 # FANOUT    number of controlled core tiles in column 0 (rows 2..1+FANOUT); npu2
 #           has 4 core rows (2..5), so FANOUT in 1..4. Start the device run at 2.
 # PAD       int32 zero buffer per core (common.mk; PADTILE must be core): grows
@@ -34,6 +35,9 @@ BUILDDIR ?= build
 #           identical, so it rides the multicast prefix.
 NUM     ?= 1
 FANOUT  ?= 2
+# COLS columns 0..COLS-1 each hold the FANOUT core rows, all fed and drained
+# through column 0's memtile (gen.py --cols). 1 (default) = one column.
+COLS    ?= 1
 DEPTH   ?= 1
 CTRL_MCAST ?= column
 # Delivery schedule: 1 (default) = shim-parallel, 0 = serial
@@ -54,7 +58,7 @@ endif
 # count ceiling from a trunk-depth one); it also sets --emit-ctrl-spine's spine
 # (checkspine below). Recursive (`=`) and set BEFORE the include so common.mk's
 # `GEN_FLAGS ?=` does not clobber it.
-GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)$(if $(filter-out 0,$(PAD)), --pad $(PAD))
+GEN_FLAGS = --fanout $(FANOUT) --depth $(DEPTH) --class $(CLASS)$(if $(filter-out 0,$(PAD)), --pad $(PAD))$(if $(filter-out 1,$(COLS)), --cols $(COLS))
 
 # Force per-config designs to rebuild when FANOUT changes (common.mk's
 # design_c%.mlir pattern rule keys only on gen.py/Makefile mtime; the stamp wires
@@ -70,7 +74,7 @@ endif
 # common.mk's make_args/stats_args carry PAD, METHOD and timing but not this
 # rung's design knobs, so the sweep's sub-makes would rebuild at Makefile
 # defaults. Ride them along (as rung 15 does).
-r19_args   := NUM=$(NUM) FANOUT=$(FANOUT) DEPTH=$(DEPTH) CLASS=$(CLASS) \
+r19_args   := NUM=$(NUM) FANOUT=$(FANOUT) COLS=$(COLS) DEPTH=$(DEPTH) CLASS=$(CLASS) \
 	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS)
 make_args  += $(r19_args)
 stats_args += $(r19_args)
@@ -98,18 +102,20 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
-mcast_tag   := $(if $(mcast_on),_mcast)
+mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute,$(CTRL_MCAST)),_xroute))
 class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
+cols_tag    := $(if $(filter-out 1,$(COLS)),_c$(COLS))
 ser_tag     := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))
-elf_tag     := $(tag)$(class_tag)$(mcast_tag)$(ser_tag)
+elf_tag     := $(tag)$(cols_tag)$(class_tag)$(mcast_tag)$(ser_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
-# test.cpp: ONE input + ONE output buffer, each FANOUT*NELEM int32. After
+# test.cpp: ONE input + ONE output buffer, each FANOUT*COLS*NELEM int32 (--cols
+# is the controlled-core count across all COLS columns). After
 # main:init stands up the resident overlay, it sentinel-prefills the output
 # before every dispatch of main:config_i and classifies every core row's output
 # slice.
-run_args := $(NUM) --cols $(FANOUT) --depth $(DEPTH) --n $(NELEM) --class $(CLASS) \
+run_args := $(NUM) --cols $(shell echo $$(($(FANOUT) * $(COLS))))$(if $(filter-out 1,$(COLS)), --ccols $(COLS)) --depth $(DEPTH) --n $(NELEM) --class $(CLASS) \
 	    --tag "$(elf_tag)" --pad $(PAD) \
 	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 

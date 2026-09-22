@@ -557,6 +557,63 @@ were correct (the error is which stream carries them), it survived the XRT/drive
 firmware swap (it is in what we emit), and the `off` arm was always fine (no
 multicast id, so the boundaries never diverged).
 
+## Cross-column control, step 1 (2026-09-22, npu2, ctrlpkt) — EAST/WEST DELIVERS
+
+The first make-or-break for a cross-column (`array`) multicast: can a control
+packet leave one column's shim, cross East/West into another column, and
+reconfigure a core there? No control route in the tree had ever done it. Step 1
+tests transport alone: one single-dest flow per tile, no multicast fork.
+
+`COLS=C` repeats the `FANOUT` core rows in columns `0..C-1`, all fed and drained
+through column 0's memtile, so only the controlled cores span columns (`COLS=1`
+is byte-identical to the single-column generator). `CTRL_MCAST=xroute`
+(experimental) makes the overlay source every controlled core from the lowest
+such column's shim:
+
+- Controller ids repeat per column (the overlay's column-wise-unique id map), so
+  column 1's row-2 core and column 0's row-2 core would route on the same id
+  from one shim. Each cross-sourced core therefore gets a fresh id, picked the
+  way the multicast spare is (high range, unused by any tile's id or any flow),
+  planned once per module so every device stamps the same id. It is written as
+  the tile's `controller_id`, which the later id-assignment and lowering passes
+  keep.
+- The tile is also stamped `ctrl_pkt_src_col`. `AIECtrlPacketToDma` then issues
+  all of its packets from that column's shim: its BDs join that column's chain
+  (shim-parallel) or its transfers and completion syncs name that column
+  (serial). Without the stamp the source is the address column, as before.
+
+`off` and `column` are unchanged: rebuilt with the new toolchain, all 144 `.bin`
+files (control payloads, instruction streams, CDOs) of six arms (`COLS=1` and
+`2`, padded, serial and shim-parallel) are byte-identical to pre-change builds.
+The ELFs differ only in the 26 bytes that also differ between two builds from
+one toolchain.
+
+Fanout 2 per column, `COLS=2`, NUM=2 (cores (0,2), (0,3), (1,2), (1,3)):
+
+| arm | column 1's cores are fed from | result |
+|---|---|---|
+| `off` | column 1's shim, ids 27 / 29 | all 4 rows every dispatch |
+| `xroute`, shim-parallel | column 0's shim, ids 28 / 25 | all 4 rows every dispatch |
+| `xroute`, serial | column 0's shim, ids 28 / 25 | all 4 rows every dispatch |
+
+Before the device, on the built artifact: every device carries the four flows
+from `shim_noc_tile_0_0`; column 0's chains carry ids 28 and 25 in both phases
+while column 1's carries only its shim; every serial transfer syncs on the
+column it was issued from (84 of 84, a checker shown to catch a planted
+mismatch); `bdcheck` passes. The router climbs column 0, turns East at row 3
+(id 25 into (1,3)'s control port) and turns South in column 1 for id 28.
+`xrt-smi validate` passes before and after.
+
+Step 2 is the East/West FORK: one multicast tree from one shim to cores in both
+columns, which additionally needs the dedup to key a group on tiles rather than
+on one column.
+
+```sh
+make COLS=2 CTRL_MCAST=off NUM=2 run
+make COLS=2 CTRL_MCAST=xroute NUM=2 bdcheck run
+make COLS=2 CTRL_MCAST=xroute NUM=2 PARALLEL_SHIMS=0 run
+```
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST
