@@ -248,6 +248,56 @@ What remains unseparated, and would need switchbox register-level visibility tha
 (3) is the cheapest next probe. None of them change the engineering conclusion:
 one fork per trunk, and cover a column with several trunks.
 
+### The deadlock model, and what the broadcast assumed
+
+Four facts about the control-packet substrate, from the toolchain's own sources,
+govern what a broadcast can do here:
+
+* **Ids are tile ADDRESSES.** `AIEAssignTileCtrlIDs` gives each controlled tile a
+  5-bit controller id and a control packet's routing id IS that id; the overlay
+  fails loud rather than bake id 0, because an unaddressed control route wedges
+  in-band delivery.
+* **Delivery** is shim DMA -> TileControl with `keep_pkt_header = true`, so the
+  consuming tile sees the id the packet arrived under.
+* **The payload** ships as ONE `bd_chain` per column, **one BD per tile**, over a
+  single shim channel, `issue_token = true` -> exactly ONE chain-tail TCT.
+* **Completion** is that one token. The overlay can route each tile's CTRL port
+  South as a per-row completion leg, but `route-shim-to-tct` defaults to
+  `shim-only` and `aiecc` never overrides it, so **core rows have no return
+  path**. The host waits on the shim chain draining, nothing else.
+
+The last two are the deadlock. A multicast fork is synchronised -- a switchbox
+cannot release a packet until EVERY master in the set accepts it -- so one
+destination that never accepts stops the trunk, the chain never drains, the one
+token is never issued, and the host blocks forever. That is the ~4 s TDR with no
+fatal error and no exception. `AIEAssignRuntimeSequenceBDIDs` already guards this
+failure class ("TCT imbalances that deadlock the host") on the runtime-sequence
+side; nothing does the equivalent reasoning for the multicast case.
+
+**What the cited proof actually proved.** `AIEGenerateColumnControlOverlay`
+describes the fold as "exactly the proven `pinned_adapt_coherent` topology". That
+proof is `test/dialect/AIE/pinned_adapt_coherent.mlir` -- a FileCheck on emitted
+MLIR asserting the shim drives one coherent control master. It carries 4
+TileControl dests and 3 forks and has **never been run on hardware**. Nor is
+there precedent elsewhere: every multi-dest TileControl `packet_flow` in this
+tree is a compile-time test or this rung's own build output, so there was no
+working reference to strip down from.
+
+**Which reframes the question.** The broadcast rides a SPARE id chosen to address
+no tile (so a member's residual is not absorbed into the multicast masterset and
+cross-written), which means every destination must accept a packet it is not
+addressed to. That assumption carries the whole mechanism and is verified nowhere
+except against our own router -- so **two destinations working may be the anomaly**,
+and "may a TileControl port be one of several synchronised multicast destinations
+at all?" is a SPEC question, not another sweep. Read the AIE2P control-packet
+handler reference before more probing.
+
+The deadlock-free directions being explored (ranked, with costs) are recorded in
+the vault topic note `topic-control-broadcast`; the cheapest two are the per-row
+completion leg -- a default of our own mechanism that has never been varied -- and
+tiling several single-fork trunks across a column, whose shape is already
+device-proven.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

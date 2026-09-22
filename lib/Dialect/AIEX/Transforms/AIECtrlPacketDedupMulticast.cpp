@@ -8,7 +8,13 @@
 // Collapse a within-col control-MULTICAST group's COMMON control packets to one
 // packet carrying the group's spare multicast id; keep each tile's per-tile
 // routing residual on its native id. Runs at the shared control-packet producer
-// AFTER aie-sort-control-packets-by-tile. See dedup-design.md secs 2a,3,4,5.
+// AFTER aie-sort-control-packets-by-tile.
+//
+// The rationale for the positional-prefix shape, the invariant gate and the
+// spare-id choice lives in the comments below and in
+// programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md.
+// (An earlier `dedup-design.md` is referenced by no surviving file and is not
+// in the repository or its history; do not go looking for it.)
 //
 //===----------------------------------------------------------------------===//
 
