@@ -720,6 +720,14 @@ make COLS=4 FANOUT=1 CTRL_MCAST=span NUM=2 bdcheck run
 make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 ```
 
+`tools/` holds the offline readers these sections used on a built `.prj`:
+- `net_stats.py`: max rules per slave port, packet channels by direction, and the route of one id.
+- `route_ids.py`: the switchbox rules matching given ids.
+- `ctrl_flows.py`: delivery flows per device.
+- `chain_ids.py`: the packet ids per shim BD chain.
+- `phase_order.py`: the push/await order of one config.
+- `serial_sync.py`: that each serial transfer awaits its own column.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST
