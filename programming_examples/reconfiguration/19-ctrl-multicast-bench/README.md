@@ -671,6 +671,43 @@ make COLS=2 CTRL_MCAST=array NUM=2 bdcheck run
 make COLS=2 CTRL_MCAST=array NUM=2 PARALLEL_SHIMS=0 run
 ```
 
+## Cross-column control, step 3 (2026-09-22, offline, routing only) — ONE NET, PER-COLUMN RESIDUALS
+
+A single trunk cannot scale: every id on it must be distinct, and 5 bits leave
+about 25 usable ids for a whole array. `CTRL_MCAST=span` (experimental) keeps each
+tile's residual on its own column's trunk with its native id, and routes only the
+multicast flow across columns, from the lowest core column's shim on the trunk
+channel control already uses. It is ROUTING ONLY: the dedup does not run, so no
+packet rides the multicast yet. The prefix needs its own phase from the source
+shim before the residuals, and the lowering does not emit that phase yet. Do not
+run it expecting a multicast.
+
+| shape | routes? | max rules on a port | control channels vs `off` |
+|---|---|---|---|
+| 2 columns x 2 cores | yes | 4 (column 0 row 2 input) | +1 East, +1 South |
+| 1 core in each of 4 columns | yes | 4 (column 0 row 2 input) | +3 East |
+| 1 core in each of 5 columns | yes | 4 (shim (0,0) DMA input and column 0 row 2 input) | +4 East, **+8 North** |
+
+- Native ids and the default spare id, in every shape, including the 4x1 arm
+  `array` overflows and the 5-column arm its id table cannot express.
+- For 5 columns the router chose the shim-row bus by itself: East along row 0,
+  forking North at each column's shim. But in every column it opened a second
+  North channel beside that column's trunk instead of riding it. The pathfinder
+  lets flows share a channel only within one packet group, and a flow joins the
+  first group it overlaps. The multicast shares its source with column 0's trunk,
+  so it can never share column c's trunk channels.
+- Four rules is the limit reached, not exceeded. The spare (28) splits column 0's
+  `{29,30,31}` into two rules there.
+
+The control payload keeps its size and packet count against `off`. It differs only
+in stream-switch port configuration writes, because the net occupies channels
+the configurations' data routes then avoid. Every other mode stays byte-identical
+(all `.bin` files of six arms).
+
+```sh
+make COLS=4 FANOUT=1 CTRL_MCAST=span NUM=2   # offline; inspect the .prj
+```
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

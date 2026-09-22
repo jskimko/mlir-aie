@@ -187,6 +187,13 @@ struct AIEGenerateColumnControlOverlayPass
   int xrouteSrcCol = -1;
   std::map<std::pair<int, int>, int> xrouteIds;
 
+  // multicast=span (experimental): the source column, and the real cores in
+  // OTHER columns that join its multicast. Unlike xroute/array, a member keeps
+  // its native id and its residual flow on its own column's trunk; only the
+  // multicast flow crosses columns.
+  int spanSrcCol = -1;
+  std::set<std::pair<int, int>> spanMembers;
+
   LogicalResult planXroute(ArrayRef<DeviceOp> participating) {
     xrouteSrcCol = -1;
     xrouteIds.clear();
@@ -221,10 +228,12 @@ struct AIEGenerateColumnControlOverlayPass
     OpBuilder builder(module.getContext());
 
     if (clMulticast != "off" && clMulticast != "column" &&
-        clMulticast != "xroute" && clMulticast != "array") {
+        clMulticast != "xroute" && clMulticast != "array" &&
+        clMulticast != "span") {
       module.emitError("aie-generate-column-control-overlay: unknown multicast "
                        "mode '")
-          << clMulticast << "' (expected 'off', 'column', 'xroute' or 'array')";
+          << clMulticast
+          << "' (expected 'off', 'column', 'xroute', 'array' or 'span')";
       return signalPassFailure();
     }
 
@@ -311,6 +320,17 @@ struct AIEGenerateColumnControlOverlayPass
     if ((clMulticast == "xroute" || clMulticast == "array") &&
         failed(planXroute(participating)))
       return signalPassFailure();
+
+    // multicast=span: the lowest core column's shim sources ONE multicast to
+    // every real core; each core keeps its residual on its own column's trunk.
+    spanSrcCol = -1;
+    spanMembers.clear();
+    if (clMulticast == "span" && !moduleCoreTiles.empty()) {
+      spanSrcCol = moduleCoreTiles.begin()->first;
+      for (auto &ct : moduleCoreTiles)
+        if (ct.first != spanSrcCol)
+          spanMembers.insert(ct);
+    }
 
     // A standalone `@ctrl_pkt_overlay` device references a single overlay
     // shape, so every participating device must expose the same set of tiles
@@ -560,6 +580,12 @@ struct AIEGenerateColumnControlOverlayPass
         // (read back as the flow id by generatePacketFlowsForControl, and by
         // the later id-assignment and lowering passes, which keep an existing
         // controller_id) and stamped with the column whose shim issues it.
+        // multicast=span: the source column's leg also names every other
+        // column's real core, as a multicast-only member (groupControlTiles).
+        if (col == spanSrcCol)
+          for (auto &ct : spanMembers)
+            tilesOnCol.push_back(
+                TileOp::getOrCreate(builder, device, ct.first, ct.second));
         if (col == xrouteSrcCol)
           for (auto &[ct, id] : xrouteIds) {
             auto tOp =
@@ -774,7 +800,15 @@ struct AIEGenerateColumnControlOverlayPass
   groupControlTiles(const SmallVector<AIE::TileOp> &ctrlTiles,
                     bool isShimMM2S) {
     SmallVector<SmallVector<AIE::TileOp>> groups;
-    if ((clMulticast != "column" && clMulticast != "array") || !isShimMM2S) {
+    // multicast=span folds only in the source column's leg (row 0 is its
+    // shim); every other column keeps the identity grouping, i.e. residuals.
+    bool spanSource = false;
+    if (clMulticast == "span" && !ctrlTiles.empty()) {
+      AIE::TileOp head = ctrlTiles.front();
+      spanSource = head.colIndex() == spanSrcCol;
+    }
+    if ((clMulticast != "column" && clMulticast != "array" && !spanSource) ||
+        !isShimMM2S) {
       for (auto tOp : ctrlTiles)
         groups.push_back({tOp});
       return groups;
@@ -812,9 +846,12 @@ struct AIEGenerateColumnControlOverlayPass
     // core must appear in BOTH flows. A lone core needs no residual (its single
     // flow already carries everything), so skip the split there to avoid a
     // duplicate same-id flow to the same dest.
+    // A span member from another column is multicast-only here: its
+    // residual rides its own column's trunk.
     if (computeGroup.size() > 1)
       for (auto core : computeGroup)
-        groups.push_back({core});
+        if (!spanMembers.count({core.colIndex(), core.rowIndex()}))
+          groups.push_back({core});
     for (auto &g : identityGroups)
       groups.push_back(g);
     return groups;

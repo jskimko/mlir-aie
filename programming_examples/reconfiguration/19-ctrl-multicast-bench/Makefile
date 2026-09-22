@@ -103,7 +103,7 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
-mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute array,$(CTRL_MCAST)),_$(CTRL_MCAST)))
+mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute array span,$(CTRL_MCAST)),_$(CTRL_MCAST)))
 class_tag   := $(if $(filter-out core,$(CLASS)),_$(CLASS))
 cols_tag    := $(if $(filter-out 1,$(COLS)),_c$(COLS))
 ser_tag     := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))

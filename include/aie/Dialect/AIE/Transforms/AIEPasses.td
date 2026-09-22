@@ -608,7 +608,7 @@ def AIEGenerateColumnControlOverlay
            "clMulticast", "multicast", "std::string",
            /*default=*/"\"off\"",
            "Control-packet multicast grouping: 'off' (default), 'column', "
-           "'xroute' or 'array'. 'off' emits one single-dest control flow per tile. "
+           "'xroute', 'array' or 'span'. 'off' emits one single-dest control flow per tile. "
            "'column' groups a column's controlled COMPUTE tiles onto ONE "
            "multi-dest control packet_flow (a vertical multicast spine) on a "
            "spare packet id, folding only the delivery (shim MM2S -> "
@@ -619,7 +619,10 @@ def AIEGenerateColumnControlOverlay
            "that column's shim, each on a fresh controller id. 'array' "
            "(experimental) does the same sourcing and folds every controlled "
            "compute tile, across columns, onto ONE multi-dest flow from that "
-           "shim. Any other value is an error.">,
+           "shim. 'span' (experimental, routing only) routes that one "
+           "cross-column multicast flow while every tile keeps its residual "
+           "on its own column's trunk and native id. Any other value is an "
+           "error.">,
   ];
 }
 
