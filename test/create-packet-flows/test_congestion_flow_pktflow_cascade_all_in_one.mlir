@@ -88,7 +88,7 @@
 // CHECK-NEXT:   aie.connect<South : 0, DMA : 0>
 // CHECK-NEXT:   aie.connect<South : 1, DMA : 1>
 // CHECK-NEXT:   aie.connect<DMA : 2, North : 5>
-// CHECK-NEXT:   aie.connect<North : 3, DMA : 2>
+// CHECK-NEXT:   aie.connect<North : 0, DMA : 2>
 // CHECK-NEXT:   aie.connect<DMA : 3, South : 2>
 // CHECK-NEXT:   %[[v0:.*]] = aie.amsel<0> (0)
 // CHECK-NEXT:   aie.masterset(North : 1, %[[v0]])

@@ -16,6 +16,7 @@
 #include <array>
 #include <iostream>
 #include <list>
+#include <map>
 #include <optional>
 #include <set>
 #include <tuple>
@@ -59,8 +60,11 @@ using SwitchboxConnect = struct SwitchboxConnect {
   // only sharing the channel with the same packet group id
   std::vector<std::vector<int>> packetGroupId;
   // packet ids currently routed through each channel (and its crossbar
-  // row/column); a channel may be shared only among distinct ids.
-  std::vector<std::vector<std::set<int>>> packetIds;
+  // row/column); a channel may be shared only among distinct ids. Each id maps
+  // to the flow that stamped it (its per-iteration stamp), or 0 once two
+  // different flows have, so a flow's own fan-out is not taken for a
+  // same-id collision.
+  std::vector<std::vector<std::map<int, uint32_t>>> packetIds;
   // flags indicating priority routings
   std::vector<std::vector<bool>> isPriority;
 
@@ -78,7 +82,7 @@ using SwitchboxConnect = struct SwitchboxConnect {
                            std::vector<int>(dstPorts.size(), 0));
     packetGroupId.resize(srcPorts.size(), std::vector<int>(dstPorts.size(), 0));
     packetIds.resize(srcPorts.size(),
-                     std::vector<std::set<int>>(dstPorts.size()));
+                     std::vector<std::map<int, uint32_t>>(dstPorts.size()));
     isPriority.resize(srcPorts.size(),
                       std::vector<bool>(dstPorts.size(), false));
   }
@@ -314,7 +318,8 @@ private:
   // matrix cell (i, j). Shared by the Dijkstra trace and the pinned-route
   // replay so both consume a channel's capacity identically.
   void accountEdge(SwitchboxConnect &sb, int i, int j, bool isPriority,
-                   int packetGroupId, std::optional<int> packetId);
+                   int packetGroupId, std::optional<int> packetId,
+                   uint32_t flowStamp);
 
   // Replay a pinned flow's captured route: walk its intra-tile connections and
   // the implicit inter-tile hops (reconstructed with buildRoutingGraph's

@@ -17,6 +17,8 @@
 
 #include "llvm/ADT/MapVector.h"
 
+#include <set>
+
 using namespace mlir;
 using namespace xilinx;
 using namespace xilinx::AIE;
@@ -380,45 +382,58 @@ void Pathfinder::initialize(int maxCol, int maxRow,
 void Pathfinder::addFlow(TileID srcCoords, Port srcPort, TileID dstCoords,
                          Port dstPort, std::optional<int> packetId,
                          bool isPriorityFlow) {
-  // check if a flow with this source already exists
-  for (auto &[_, prioritized, src, dsts, pid, dstPids] : flows) {
-    if (src.coords == srcCoords && src.port == srcPort) {
+  // A flow from an existing source adds a destination to that source's
+  // routing tree; any other packet flow already ending at that destination
+  // joins the tree's group.
+  for (auto &flow : flows) {
+    if (flow.src.coords == srcCoords && flow.src.port == srcPort) {
       if (isPriorityFlow) {
-        prioritized = true;
-        dsts.emplace(dsts.begin(), dstCoords, dstPort);
-        dstPids.emplace(dstPids.begin(), packetId);
+        flow.isPriorityFlow = true;
+        flow.dsts.emplace(flow.dsts.begin(), dstCoords, dstPort);
+        flow.dstPacketIds.emplace(flow.dstPacketIds.begin(), packetId);
       } else {
-        dsts.emplace_back(dstCoords, dstPort);
-        dstPids.emplace_back(packetId);
+        flow.dsts.emplace_back(dstCoords, dstPort);
+        flow.dstPacketIds.emplace_back(packetId);
+      }
+      int groupId = flow.packetGroupId;
+      if (packetId.has_value() && groupId >= 0) {
+        std::set<int> joined;
+        for (auto &other : flows)
+          if (other.packetGroupId >= 0 && other.packetGroupId != groupId &&
+              llvm::any_of(other.dsts, [&](const PathEndPoint &d) {
+                return d.coords == dstCoords && d.port == dstPort;
+              }))
+            joined.insert(other.packetGroupId);
+        for (auto &f : flows)
+          if (joined.count(f.packetGroupId))
+            f.packetGroupId = groupId;
       }
       return;
     }
   }
 
-  // Assign a group ID for packet flows
-  // any overlapping in source/destination will lead to the same group ID
-  // channel sharing will happen within the same group ID
-  // for circuit flows, group ID is always -1, and no channel sharing
+  // Assign a packet group: channel sharing happens only within a group, so a
+  // flow joins the group of every existing flow that shares its destination,
+  // and those groups merge into one. A flow that overlaps nothing opens a
+  // new group. Circuit flows keep group -1 and never share.
   int packetGroupId = -1;
   if (packetId.has_value()) {
-    bool found = false;
+    std::set<int> joined;
+    int maxGroupId = -1;
     for (auto &[existingId, _prio, src, dsts, pid, dstPids] : flows) {
-      if (src.coords == srcCoords && src.port == srcPort) {
-        packetGroupId = existingId;
-        found = true;
-        break;
-      }
-      for (auto &dst : dsts) {
-        if (dst.coords == dstCoords && dst.port == dstPort) {
-          packetGroupId = existingId;
-          found = true;
-          break;
-        }
-      }
-      packetGroupId = std::max(packetGroupId, existingId);
+      maxGroupId = std::max(maxGroupId, existingId);
+      if (existingId >= 0 && llvm::any_of(dsts, [&](const PathEndPoint &d) {
+            return d.coords == dstCoords && d.port == dstPort;
+          }))
+        joined.insert(existingId);
     }
-    if (!found) {
-      packetGroupId++;
+    if (joined.empty()) {
+      packetGroupId = maxGroupId + 1;
+    } else {
+      packetGroupId = *joined.begin();
+      for (auto &f : flows)
+        if (joined.count(f.packetGroupId))
+          f.packetGroupId = packetGroupId;
     }
   }
   // If no existing flow was found with this source, create a new flow.
@@ -833,20 +848,28 @@ void Pathfinder::dijkstraShortestPaths(int srcId) {
 // hence a single shared implementation).
 void Pathfinder::accountEdge(SwitchboxConnect &sb, int i, int j,
                              bool isPriority, int packetGroupId,
-                             std::optional<int> packetId) {
+                             std::optional<int> packetId, uint32_t flowStamp) {
   sb.isPriority[i][j] = isPriority;
   // Packet flows in the same group may share a channel, but only if their ids
   // differ, so two same-id flows never merge onto a channel and then fan back
-  // out to separate destinations.
+  // out to separate destinations. An id stamped by this same flow (flowStamp)
+  // is not a collision: it is the flow's own tree fanning out from a slave
+  // port it already drives.
+  auto idIt = packetId.has_value() ? sb.packetIds[i][j].find(*packetId)
+                                   : sb.packetIds[i][j].end();
+  bool idFree = idIt == sb.packetIds[i][j].end() || idIt->second == flowStamp;
   if (packetGroupId >= 0 && packetId.has_value() &&
       (sb.packetGroupId[i][j] == -1 ||
        sb.packetGroupId[i][j] == packetGroupId) &&
-      sb.packetIds[i][j].count(*packetId) == 0) {
+      idFree) {
     for (size_t k = 0; k < sb.srcPorts.size(); k++) {
       for (size_t l = 0; l < sb.dstPorts.size(); l++) {
         if (k == static_cast<size_t>(i) || l == static_cast<size_t>(j)) {
           sb.packetGroupId[k][l] = packetGroupId;
-          sb.packetIds[k][l].insert(*packetId);
+          auto [it, inserted] =
+              sb.packetIds[k][l].try_emplace(*packetId, flowStamp);
+          if (!inserted && it->second != flowStamp)
+            it->second = 0;
         }
       }
     }
@@ -904,7 +927,7 @@ void Pathfinder::replayPinnedRoute(bool isPriority, int packetGroupId,
       int i = portIndex(intra.srcPorts, sp);
       int j = portIndex(intra.dstPorts, dp);
       if (i >= 0 && j >= 0)
-        accountEdge(intra, i, j, isPriority, packetGroupId, packetId);
+        accountEdge(intra, i, j, isPriority, packetGroupId, packetId, curStamp);
       // inter-tile hop leaving this tile's output port `dp`. Only a directional
       // (North/South/East/West) output has a neighbor; terminal ports (DMA,
       // TileControl, ...) match none and are a natural no-op.
@@ -920,7 +943,8 @@ void Pathfinder::replayPinnedRoute(bool isPriority, int packetGroupId,
         int ii = portIndex(sb.srcPorts, dp);
         int jj = portIndex(sb.dstPorts, neighborPort);
         if (ii >= 0 && jj >= 0)
-          accountEdge(sb, ii, jj, isPriority, packetGroupId, packetId);
+          accountEdge(sb, ii, jj, isPriority, packetGroupId, packetId,
+                      curStamp);
         break;
       }
     }
@@ -1129,7 +1153,8 @@ Pathfinder::findPaths(const int maxIterations) {
             const Edge &e = predEdge[currId];
             int predId = preds[currId];
             const PathEndPoint &pred = nodes[stateNode(predId)];
-            accountEdge(*e.sb, e.i, e.j, isPriority, packetGroupId, accountId);
+            accountEdge(*e.sb, e.i, e.j, isPriority, packetGroupId, accountId,
+                        curStamp);
             if (consolidate) {
               // Discount this edge so the next same-flow destination reuses it.
               // Only this flow's unique tails are touched (shared-trunk edges

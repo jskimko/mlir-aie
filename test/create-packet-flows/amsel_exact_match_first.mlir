@@ -5,12 +5,12 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Two multicast groups plus per-tile residuals from one shim DMA. At tile
-// (0,2) the destination sets {Ctrl,N,E}, {Ctrl,N}, {Ctrl} and {N} form one
-// overlap component of four sets, which one arbiter's four msels hold when
-// each flow reuses the amsel whose destination set equals its own. The
-// design still needs five rule slots at (0,0) DMA:0, so the pass fails on
-// rules and on nothing else.
+// Two multicast groups, per-tile residuals and one more single-tile flow
+// (id 2 to (1,1)) from one shim DMA. The destination sets through tile (0,2)
+// form one overlap component, which arbiter 5's four msels hold when each
+// flow reuses the amsel whose destination set equals its own before taking a
+// new one. The design needs five rule slots at (0,0) DMA:0, so the pass fails
+// on rules and on nothing else.
 
 // RUN: not aie-opt --aie-create-pathfinder-flows %s 2>&1 | FileCheck %s
 // RUN: not aie-opt --aie-create-pathfinder-flows %s 2>&1 | FileCheck %s --check-prefix=NOMSEL
@@ -69,5 +69,6 @@ module {
     aie.packet_flow(31) { aie.packet_source<%t3_0, DMA : 0> aie.packet_dest<%t3_5, TileControl : 0> } {keep_pkt_header = true, priority_route = true}
     aie.packet_flow(1) { aie.packet_source<%t0_0, DMA : 0> aie.packet_dest<%t0_2, TileControl : 0> aie.packet_dest<%t0_3, TileControl : 0> aie.packet_dest<%t0_4, TileControl : 0> aie.packet_dest<%t0_5, TileControl : 0> aie.packet_dest<%t1_2, TileControl : 0> aie.packet_dest<%t1_3, TileControl : 0> aie.packet_dest<%t1_4, TileControl : 0> aie.packet_dest<%t1_5, TileControl : 0> aie.packet_dest<%t2_2, TileControl : 0> aie.packet_dest<%t2_3, TileControl : 0> aie.packet_dest<%t2_4, TileControl : 0> aie.packet_dest<%t2_5, TileControl : 0> } {keep_pkt_header = true, priority_route = true}
     aie.packet_flow(5) { aie.packet_source<%t0_0, DMA : 0> aie.packet_dest<%t0_2, TileControl : 0> aie.packet_dest<%t0_3, TileControl : 0> aie.packet_dest<%t0_4, TileControl : 0> aie.packet_dest<%t0_5, TileControl : 0> aie.packet_dest<%t3_2, TileControl : 0> aie.packet_dest<%t3_3, TileControl : 0> aie.packet_dest<%t3_4, TileControl : 0> aie.packet_dest<%t3_5, TileControl : 0> } {keep_pkt_header = true, priority_route = true}
+    aie.packet_flow(2) { aie.packet_source<%t0_0, DMA : 0> aie.packet_dest<%t1_1, TileControl : 0> } {keep_pkt_header = true, priority_route = true}
   }
 }
