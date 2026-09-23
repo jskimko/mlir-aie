@@ -740,12 +740,12 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
     // at a switchbox on ONE shared amsel (a single arbiter+msel drives
     // every forked master); that is only possible if the multicast claims
     // those ports before a single-dest flow pins one of them onto a
-    // DIFFERENT arbiter. The amsel loop below is order-dependent and skips
-    // a port already committed to another arbiter (assignPortsToAmsel), so
-    // a multicast processed after its co-located residuals would silently
-    // lose a fork branch (e.g. a column control multicast whose spare
-    // id sorts after the per-tile residual ids: the North-trunk
-    // continuation to the upper core is dropped and that core starves).
+    // DIFFERENT arbiter. The amsel loop below is order-dependent and
+    // rejects a port already committed to another arbiter
+    // (assignPortsToAmsel), so a multicast processed after its co-located
+    // residuals would fail to route (e.g. a column control multicast whose
+    // spare id sorts after the per-tile residual ids: the North-trunk
+    // continuation to the upper core cannot join the multicast's amsel).
     // stable_sort keeps the map's deterministic order among equal-fanout
     // flows; single-dest builds (all size 1, incl. multicast=off)
     // are a no-op -> byte-identical.
@@ -762,30 +762,27 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
 
   packetFlows.insert(ctrlPacketFlows.begin(), ctrlPacketFlows.end());
 
-  // Helper function to assign ports to a given amsel value
-  // Updates masterAMSels and portToArbiter, skipping ports already on different
-  // arbiters
-  auto assignPortsToAmsel = [&](TileID tileId, int amselValue,
-                                const SmallVector<PhysPort, 4> &destinations) {
+  // Assign a flow's master ports to its amsel. A master port listens to
+  // exactly one arbiter, so a port already bound to another arbiter cannot
+  // receive this flow: that fork branch would be dropped, so fail instead.
+  auto assignPortsToAmsel =
+      [&](TileOp tileOp, int amselValue,
+          const SmallVector<PhysPort, 4> &destinations) -> LogicalResult {
+    TileID tileId = tileOp.getTileID();
     int targetArbiter = getArbiterIDFromAmsel(amselValue);
     for (auto dest : destinations) {
       Port port = dest.second;
       PhysPort physPort = {tileId, port};
-
-      // Skip this port if it's already assigned to a different arbiter
       if (portToArbiter.count(physPort) &&
-          portToArbiter[physPort] != targetArbiter) {
-        LLVM_DEBUG(llvm::dbgs()
-                   << "Skipping port " << stringifyWireBundle(port.bundle)
-                   << ":" << port.channel << " - already on arbiter "
-                   << portToArbiter[physPort] << ", target is " << targetArbiter
-                   << "\n");
-        continue;
-      }
-
+          portToArbiter[physPort] != targetArbiter)
+        return tileOp->emitOpError("packet flow cannot reach master port ")
+               << stringifyWireBundle(port.bundle) << ":" << port.channel
+               << ": the port listens to arbiter " << portToArbiter[physPort]
+               << " but the flow's amsel is on arbiter " << targetArbiter;
       masterAMSels[{tileId, amselValue}].push_back(port);
       portToArbiter[physPort] = targetArbiter;
     }
+    return success();
   };
 
   // Helper function to find existing arbiter assignment for ports in a flow
@@ -837,43 +834,65 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
     // Check if any ports in this flow already have arbiter assignments
     int existingArbiter = findExistingArbiter(tileId, packetFlow.second);
 
-    // Search for matching amsel entries, prioritizing those that match the
-    // existing arbiter
+    // An amsel whose destination set EQUALS this flow's is the flow's own and
+    // is reused as a complete match; only without one does the scan below
+    // look for a partial overlap, which opens a new msel on that arbiter.
     for (const auto &amselEntry : masterAMSels) {
       if (amselEntry.first.first != tileId)
         continue;
-      amselValue = amselEntry.first.second;
-      int thisArbiter = getArbiterIDFromAmsel(amselValue);
-
-      // If we have an existing arbiter assignment, only consider amsels from
-      // that arbiter
+      int candidate = amselEntry.first.second;
       if (existingArbiter != INVALID_ARBITER_VALUE &&
-          existingArbiter != thisArbiter) {
+          existingArbiter != getArbiterIDFromAmsel(candidate))
         continue;
-      }
-
-      // Check if destinations match (completely or partially)
-      const SmallVector<Port, 4> &existingPorts =
-          masterAMSels[{tileId, amselValue}];
-      bool hasOverlap = false;
-      bool hasNonOverlap = false;
-
-      for (auto dest : packetFlow.second) {
-        Port port = dest.second;
-        if (llvm::find(existingPorts, port) == existingPorts.end())
-          hasNonOverlap = true;
-        else
-          hasOverlap = true;
-      }
-
-      if (hasOverlap) {
+      const SmallVector<Port, 4> &existingPorts = amselEntry.second;
+      if (existingPorts.size() == packetFlow.second.size() &&
+          llvm::all_of(packetFlow.second, [&](const PhysPort &dest) {
+            return llvm::is_contained(existingPorts, dest.second);
+          })) {
+        amselValue = candidate;
         hasMatchingAmselEntry = true;
-        // Partial match if some ports don't overlap or sizes differ
-        if (hasNonOverlap || existingPorts.size() != packetFlow.second.size())
-          partialMatchArbiterID = thisArbiter;
         break;
       }
     }
+
+    // Search for matching amsel entries, prioritizing those that match the
+    // existing arbiter
+    if (!hasMatchingAmselEntry)
+      for (const auto &amselEntry : masterAMSels) {
+        if (amselEntry.first.first != tileId)
+          continue;
+        amselValue = amselEntry.first.second;
+        int thisArbiter = getArbiterIDFromAmsel(amselValue);
+
+        // If we have an existing arbiter assignment, only consider amsels from
+        // that arbiter
+        if (existingArbiter != INVALID_ARBITER_VALUE &&
+            existingArbiter != thisArbiter) {
+          continue;
+        }
+
+        // Check if destinations match (completely or partially)
+        const SmallVector<Port, 4> &existingPorts =
+            masterAMSels[{tileId, amselValue}];
+        bool hasOverlap = false;
+        bool hasNonOverlap = false;
+
+        for (auto dest : packetFlow.second) {
+          Port port = dest.second;
+          if (llvm::find(existingPorts, port) == existingPorts.end())
+            hasNonOverlap = true;
+          else
+            hasOverlap = true;
+        }
+
+        if (hasOverlap) {
+          hasMatchingAmselEntry = true;
+          // Partial match if some ports don't overlap or sizes differ
+          if (hasNonOverlap || existingPorts.size() != packetFlow.second.size())
+            partialMatchArbiterID = thisArbiter;
+          break;
+        }
+      }
 
     if (!hasMatchingAmselEntry) {
       // This packet flow switchbox's output ports completely mismatches with
@@ -909,9 +928,10 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
         }
       }
 
-      // Update masterAMSels with new amsel, skipping ports already assigned to
-      // different arbiters
-      assignPortsToAmsel(tileId, amselValue, packetFlow.second);
+      // Update masterAMSels with the new amsel; a port already on a different
+      // arbiter fails the pass
+      if (failed(assignPortsToAmsel(tileOp, amselValue, packetFlow.second)))
+        return failure();
     } else if (partialMatchArbiterID != INVALID_ARBITER_VALUE) {
       // This packet flow switchbox's output ports partially overlaps with
       // some existing amsel. Create a NEW amsel with the SAME arbiter for this
@@ -932,10 +952,14 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
 
       amselValue =
           getNewUniqueAmselPerArbiterID(masterAMSels, tileOp, targetArbiter);
+      // getNewUniqueAmselPerArbiterID has emitted the diagnostic.
+      if (amselValue == INVALID_AMSEL_VALUE)
+        return failure();
 
-      // Update masterAMSels with new amsel, skipping ports already assigned to
-      // different arbiters
-      assignPortsToAmsel(tileId, amselValue, packetFlow.second);
+      // Update masterAMSels with the new amsel; a port already on a different
+      // arbiter fails the pass
+      if (failed(assignPortsToAmsel(tileOp, amselValue, packetFlow.second)))
+        return failure();
     } else {
       // Complete match - reuse the existing amsel
       // Track arbiter assignments for all ports in this flow
