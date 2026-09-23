@@ -606,7 +606,7 @@ struct AIECtrlPacketToDmaPass
         // phase that carries any prefix delivers every prefix BD first, one
         // source shim at a time, each drained, then the rest. The split keeps
         // each BD's DDR offset; only issue order and chaining change. A phase
-        // without one is emitted exactly as before.
+        // without one is emitted as one push-all/await-all phase.
         auto emitPhase = [&](std::vector<TileGroup> &groups) {
           if (llvm::none_of(groups,
                             [](const TileGroup &g) { return g.xcolPrefix; })) {

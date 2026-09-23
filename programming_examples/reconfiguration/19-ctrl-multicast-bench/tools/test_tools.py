@@ -65,6 +65,61 @@ def r17(mode):
     return f"{d}/build_t0d_r17{mode}/overlay_1_ctrlpkt.prj"
 
 
+def r16():
+    """Rung 16's default build: XCOL_R16, else the sibling of XCOL_R17."""
+    d = os.environ.get("XCOL_R16")
+    if not d:
+        r = os.environ.get("XCOL_R17")
+        if not r:
+            raise AssertionError("set XCOL_R16 (or XCOL_R17) to locate rung 16")
+        d = f"{os.path.dirname(os.path.abspath(r))}/16-shared-shim-channel"
+    prj = f"{d}/build/overlay_1_ctrlpkt.prj"
+    if not os.path.isdir(prj):
+        raise AssertionError(f"rung 16 fixture missing: {prj}")
+    return prj
+
+
+def device_edit(name, fn):
+    """Apply fn to the text of `aie.device(npu2) @name` only."""
+
+    def edit(text):
+        i = text.index(f"aie.device(npu2) @{name} {{")
+        m = re.compile(r"aie\.device\(npu2\)( @\w+)? \{").search(text, i + 1)
+        j = m.start() if m else len(text)
+        return text[:i] + fn(text[i:j]) + text[j:]
+
+    return edit
+
+
+def drop_walked_rule(prj, entry, device):
+    """An edit dropping, on `device` only, the rule the first control
+    transfer of `entry` matches at the last slave port its walk visits."""
+    al = sbx_model.allocs(prj)
+    w = sbx_model.words(prj, entry)
+    alloc, off, n = sbx_model.epochs(prj, entry)[0][0]
+    pid = sbx_model.packets(w, off, n)[0][0]
+    dev = sbx_model.Device(open(f"{prj}/input_physical.mlir").read(), device)
+    _, hops, probs = dev.walk(*al[alloc], pid)
+    assert hops and not probs, probs
+    c, r, b, ch, _ = hops[-1]
+
+    def fn(t):
+        span = sbx_span(t, f"switchbox_{c}_{r}")
+        body = t[span[0] : span[1]]
+        blk = re.search(
+            rf"aie\.packet_rules\({b} : {ch}\) \{{(.*?)\n      \}}", body, re.S
+        )
+        for ru in re.finditer(
+            r"\n[^\n]*aie\.rule\((\d+), (\d+), %\w+\)[^\n]*", blk.group(1)
+        ):
+            if pid & int(ru.group(1)) == int(ru.group(2)):
+                i = span[0] + blk.start(1) + ru.start()
+                return t[:i] + t[span[0] + blk.start(1) + ru.end() :]
+        raise AssertionError(f"no rule for id {pid} at ({c},{r}) {b}:{ch}")
+
+    return device_edit(device, fn), (c, r, b, ch, pid)
+
+
 def run(tool, prj):
     r = subprocess.run(
         ["python3", f"{HERE}/{tool}", prj], capture_output=True, text=True
@@ -455,7 +510,10 @@ class Artifacts(unittest.TestCase):
         with Planted(prj, edit) as p:
             rc, out = run("deliver.py", p)
         self.assertEqual(rc, 1, out)
-        self.assertIn("config_1: ORDER epoch 2 tile (1, 2): 2 unordered routes", out)
+        self.assertIn(
+            "config_1 [ctrl_pkt_overlay]: ORDER epoch 2 tile (1, 2): 2 unordered routes",
+            out,
+        )
 
     def test_no_payloads_fails(self):
         # A prj with the MLIR but no shipped payloads checks nothing: FAIL.
@@ -480,6 +538,153 @@ class Artifacts(unittest.TestCase):
             rc, out = run("deliver.py", dst)
         self.assertEqual(rc, 1, out)
         self.assertIn("ENTRY-MISMATCH", out)
+
+
+class DesignDevice(unittest.TestCase):
+    """deliver.py walks the design device each entry loads as well as the
+    overlay; wormhole.py and deliver.py resolve that device themselves."""
+
+    def test_planted_design_only_dropped_rule_is_red(self):
+        # Rung 17 span: a control rule dropped from @sequence_config only.
+        # The overlay still routes the transfer; the design device, whose
+        # routes the switches run once its switch writes land, does not.
+        prj = r17("span")
+        edit, (c, r, b, ch, pid) = drop_walked_rule(prj, "sequence", "sequence_config")
+        rc, out = run("deliver.py", prj)
+        self.assertEqual(rc, 0, out)
+        with Planted(prj, edit, "input_physical.mlir") as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(
+            f"sequence [sequence_config]: UNMATCHED id {pid} at ({c},{r}) {b}:{ch}", out
+        )
+        self.assertNotIn("[ctrl_pkt_overlay]: UNMATCHED", out)
+
+    def test_design_device_is_resolved_from_the_load_pdi(self):
+        # Rung 16's design device is @baseline_1, not @<entry>_config.
+        prj = r16()
+        rc, out = run("deliver.py", prj)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("config_1: walked ctrl_pkt_overlay, baseline_1", out)
+        rc, out = run("wormhole.py", prj)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("config_1: config device baseline_1", out)
+        self.assertIn("SAFE (0 findings)", out)
+
+    def test_ambiguous_design_device_fails_naming_candidates(self):
+        def edit(text):
+            return text.replace(
+                "aiex.npu.load_pdi {device_ref = @baseline_1}",
+                "aiex.npu.load_pdi {device_ref = @baseline_1}\n"
+                "      aiex.npu.load_pdi {device_ref = @bogus_2}",
+                1,
+            )
+
+        with Planted(r16(), edit, "npu_materialized.mlir") as p:
+            for tool in ("deliver.py", "wormhole.py"):
+                rc, out = run(tool, p)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIn(
+                    "config_1: AMBIGUOUS design device: baseline_1, bogus_2", out
+                )
+
+
+class SerialSync(unittest.TestCase):
+    """A serial control transfer is closed only by an npu.sync on its own
+    (column, MM2S channel)."""
+
+    def test_planted_wrong_channel_sync_is_red(self):
+        # The first control transfer's sync moved from channel 0 to channel 1
+        # (its direction constant, 1, reused as the channel operand): nothing
+        # control is in flight there, so it closes nothing. Each later sync on
+        # column 0 channel 0 then consumes the transfer before its own, the
+        # last column-0 transfer is never closed, and every epoch after the
+        # first push holds that channel's transfers alongside the others.
+        prj = fixture("span_ser")
+        rc, out = run("deliver.py", prj)
+        self.assertEqual(rc, 0, out)
+
+        def edit(text):
+            i = text.index("aie.runtime_sequence @config_1(")
+            m = re.compile(r"aiex\.npu\.sync\((%\w+), (%\w+), (%\w+), (%\w+),").search(
+                text, i
+            )
+            j = m.start(4)
+            return text[:j] + m.group(3) + text[m.end(4) :]
+
+        with Planted(prj, edit) as p:
+            rc, out = run("deliver.py", p)
+            rcw, outw = run("wormhole.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(
+            out,
+            r"config_1: UNCLOSED control transfer @\d+\+\d+ on ctrlpkt_col0_mm2s_chan0",
+        )
+        self.assertIn("config_1 [ctrl_pkt_overlay]: ORDER", out)
+        self.assertEqual(rcw, 1, outw)
+        self.assertIn("UNCLOSED", outw)
+
+    def test_real_serial_syncs_pair(self):
+        prj = fixture("span_ser")
+        for entry in sbx_model.entries(prj):
+            eps, probs = sbx_model.schedule(prj, entry)
+            self.assertEqual(probs, [], entry)
+            # serial: one transfer per epoch
+            self.assertTrue(all(len(e) == 1 for e in eps), entry)
+
+
+class Reach(unittest.TestCase):
+    def test_real_builds_reach(self):
+        for prj in (
+            fixture("span"),
+            fixture("span_ser"),
+            fixture("col4"),
+            fixture("off4"),
+            r17("span"),
+            r17("column"),
+            r16(),
+        ):
+            rc, out = run("reach.py", prj)
+            self.assertEqual(rc, 0, f"{prj}\n{out}")
+            self.assertIn("0 mismatched", out)
+
+    def test_planted_extra_master_is_extra(self):
+        # (0,2)'s control amsel also drives a DMA master on the overlay.
+        def fn(t):
+            span = sbx_span(t, "switchbox_0_2")
+            body = t[span[0] : span[1]]
+            m = re.search(r"aie\.masterset\(TileControl : 0, (%\w+)", body)
+            return insert_before_close(
+                t, (span, f"      %plant = aie.masterset(DMA : 1, {m.group(1)})\n")
+            )
+
+        with Planted(
+            fixture("col4"), device_edit("ctrl_pkt_overlay", fn), "input_physical.mlir"
+        ) as p:
+            rc, out = run("reach.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(
+            out, r"ctrl_pkt_overlay id \d+ src .*EXTRA \[\(0, 2, 'DMA', 1\)\]"
+        )
+
+    def test_planted_dropped_rule_is_missing(self):
+        def fn(t):
+            return re.sub(r"\n[^\n]*aie\.rule\(31, 28, %\w+\)[^\n]*", "", t, count=1)
+
+        with Planted(
+            fixture("span"), device_edit("ctrl_pkt_overlay", fn), "input_physical.mlir"
+        ) as p:
+            rc, out = run("reach.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"ctrl_pkt_overlay id 28 src .*MISSING \[\(")
+        self.assertIn("UNMATCHED", out)
+
+    def test_planted_design_only_dropped_rule_is_missing(self):
+        edit, _ = drop_walked_rule(r17("span"), "sequence", "sequence_config")
+        with Planted(r17("span"), edit, "input_physical.mlir") as p:
+            rc, out = run("reach.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"sequence_config id \d+ src .*MISSING")
 
 
 class Deadlock(unittest.TestCase):

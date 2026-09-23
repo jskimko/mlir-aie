@@ -15,7 +15,11 @@
 # completion-token leg (a control flow sourced at a TileControl port). Control
 # worms and TCT legs are walked on both the ctrl_pkt_overlay and the config
 # device (control rides the overlay routes until the config's switch writes
-# land) and hold the union of their resources.
+# land) and hold the union of their resources. The config device is the
+# design device the entry loads (its npu.load_pdi target, see
+# sbx_model.design_device); --config-device overrides it. Epochs come from
+# sbx_model.schedule, whose problems (an unclosed serial transfer) are
+# findings.
 #   python3 wormhole.py <prj> [--config-device NAME]
 import sys
 
@@ -44,7 +48,7 @@ def cycles(worms):
     return found
 
 
-OVERLAY = "ctrl_pkt_overlay"
+OVERLAY = sbx_model.OVERLAY
 
 
 def epoch_worms(prj, entry, device):
@@ -83,8 +87,10 @@ def epoch_worms(prj, entry, device):
                                 tct.setdefault(f"tct:({c},{r}):{pid}", set()).update(
                                     ((hc, hr), a[0]) for hc, hr, _, _, a in hops
                                 )
+    eps, sched = sbx_model.schedule(prj, entry)
+    problems += sched
     out = []
-    for e, epoch in enumerate(sbx_model.epochs(prj, entry)):
+    for e, epoch in enumerate(eps):
         worms = {k: (False, set(v)) for k, v in data.items()}
         worms.update({k: (True, set(v)) for k, v in tct.items()})
         for alloc, off, n in epoch:
@@ -110,7 +116,9 @@ def main():
     (prj,) = args
     bad = []
     for entry in sbx_model.entries(prj):
-        per_epoch, problems = epoch_worms(prj, entry, forced or f"{entry}_config")
+        cfg = forced or sbx_model.design_device(prj, entry)
+        print(f"{entry}: config device {cfg}")
+        per_epoch, problems = epoch_worms(prj, entry, cfg)
         bad += [f"{entry}: {p}" for p in problems]
         for e, worms in per_epoch:
             bad += [f"{entry} epoch {e}: {c}" for c in cycles(worms)]

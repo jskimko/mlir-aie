@@ -17,8 +17,14 @@
 # (DUPLICATE; the repeated writes also enter the tile's sequence), a route
 # LOOP, EXIT or NO-MUX, a payload set that is empty or differs from the main
 # device's runtime sequences, and an ORDER hazard -- a tile reached within one
-# epoch from two shims or over two routes, where nothing orders the writes.
-#   python3 deliver.py <prj> [--device ctrl_pkt_overlay]
+# epoch from two shims or over two routes, where nothing orders the writes --
+# and the schedule's own problems (a serial transfer no npu.sync on its
+# channel closes). Every entry is walked on the ctrl_pkt_overlay AND on the
+# design device it loads (its npu.load_pdi target; the switches run that
+# device's routes once its switch writes land); delivery and the sequence
+# comparison must hold on each, and problems carry the device's name.
+# --device walks that one device instead.
+#   python3 deliver.py <prj> [--device NAME]
 import re
 import subprocess
 import sys
@@ -51,19 +57,28 @@ def reference(prj, entry):
     return want
 
 
-def received(prj, entry, device):
+def mixed_ids(prj, entry, eps):
+    """Transfers carrying more than one packet id (BD == packet id)."""
+    w = sbx_model.words(prj, entry)
+    out = []
+    for epoch in eps:
+        for _alloc, off, n in epoch:
+            ids = {p[0] for p in sbx_model.packets(w, off, n)}
+            if len(ids) != 1:
+                out.append(f"{entry}: MIXED-ID transfer @{off}+{n} ids {sorted(ids)}")
+    return out
+
+
+def received(prj, entry, device, eps):
+    """tile -> the writes its control port receives on `device`'s routes
+    over the epochs `eps`, and the walk + ORDER problems, tagged."""
     dev = sbx_model.Device(open(f"{prj}/input_physical.mlir").read(), device)
     al = sbx_model.allocs(prj)
     w = sbx_model.words(prj, entry)
     seq, arrivals, problems = {}, [], []
-    for e, epoch in enumerate(sbx_model.epochs(prj, entry)):
+    for e, epoch in enumerate(eps):
         for alloc, off, n in epoch:
             pk = sbx_model.packets(w, off, n)
-            ids = {p[0] for p in pk}
-            if len(ids) != 1:
-                problems.append(
-                    f"{entry}: MIXED-ID transfer @{off}+{n} ids {sorted(ids)}"
-                )
             col, ch = al[alloc]
             tiles, _, probs = dev.walk_all(col, ch, pk[0][0])
             problems += [f"{entry} [{device}]: {p}" for p in probs]
@@ -74,7 +89,7 @@ def received(prj, entry, device):
                     seq.setdefault(t, []).extend(
                         (hdr & 0xFFFFF, data) for _, hdr, data in pk
                     )
-    problems += [f"{entry}: {h}" for h in order_hazards(arrivals)]
+    problems += [f"{entry} [{device}]: {h}" for h in order_hazards(arrivals)]
     return seq, problems
 
 
@@ -113,23 +128,33 @@ def entry_problems(prj):
 
 def main():
     args = sys.argv[1:]
-    device = "ctrl_pkt_overlay"
+    forced = None
     if "--device" in args:
         i = args.index("--device")
-        device = args[i + 1]
+        forced = args[i + 1]
         del args[i : i + 2]
     (prj,) = args
     bad = entry_problems(prj)
     for entry in sbx_model.entries(prj):
-        got, probs = received(prj, entry, device)
+        devices = (
+            [forced]
+            if forced
+            else [sbx_model.OVERLAY, sbx_model.design_device(prj, entry)]
+        )
+        print(f"{entry}: walked {', '.join(devices)}")
+        eps, probs = sbx_model.schedule(prj, entry)
+        bad += [f"{entry}: {p}" for p in probs]
+        bad += mixed_ids(prj, entry, eps)
         want = reference(prj, entry)
-        bad += probs
-        for t in sorted(set(got) | set(want)):
-            if got.get(t, []) != want.get(t, []):
-                bad.append(
-                    f"{entry}: tile {t} receives {len(got.get(t, []))} writes, reference "
-                    f"{len(want.get(t, []))}; sequences differ"
-                )
+        for device in devices:
+            got, probs = received(prj, entry, device, eps)
+            bad += probs
+            for t in sorted(set(got) | set(want)):
+                if got.get(t, []) != want.get(t, []):
+                    bad.append(
+                        f"{entry} [{device}]: tile {t} receives {len(got.get(t, []))} "
+                        f"writes, reference {len(want.get(t, []))}; sequences differ"
+                    )
     for b in bad:
         print(b)
     print(f"{prj}: {'PASS' if not bad else 'FAIL'} ({len(bad)} problems)")

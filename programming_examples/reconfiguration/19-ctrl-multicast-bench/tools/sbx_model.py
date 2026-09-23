@@ -4,7 +4,7 @@
 #
 # Routed stream-switch model of one device in a built overlay's
 # input_physical.mlir, and the control transfers of one runtime entry in
-# ctrlpkt_to_dma.mlir. Shared by deliver.py and wormhole.py.
+# ctrlpkt_to_dma.mlir. Shared by deliver.py, wormhole.py and reach.py.
 #
 # A switchbox slave port holds packet rules (mask, value) -> amsel; an amsel
 # <arbiter>(msel) drives every master whose masterset lists it. Masters
@@ -43,16 +43,40 @@ def seq_text(text, entry):
     raise SystemExit(f"no runtime sequence {entry!r} in the main device")
 
 
+OVERLAY = "ctrl_pkt_overlay"
+
+
+def design_device(prj, entry):
+    """The design (config) device runtime entry `entry` loads: the one
+    npu.load_pdi target of its sequence in npu_materialized.mlir that is not
+    a control overlay. Zero or several candidates is an error naming them."""
+    seq = seq_text(open(f"{prj}/npu_materialized.mlir").read(), entry)
+    refs = re.findall(r"npu\.load_pdi \{device_ref = @(\w+)", seq)
+    cands = sorted({r for r in refs if not r.startswith(OVERLAY)})
+    if len(cands) != 1:
+        raise SystemExit(
+            f"{entry}: {'AMBIGUOUS' if cands else 'NO'} design device: "
+            f"{', '.join(cands) or '(load_pdi targets: ' + ', '.join(refs) + ')'}"
+        )
+    return cands[0]
+
+
 class Device:
     def __init__(self, text, name):
         seg = device_segment(text, name)
-        tiles = {
+        self.name = name
+        self.tiles = tiles = {
             m.group(1): (int(m.group(2)), int(m.group(3)))
             for m in re.finditer(r"%(\w+) = aie\.tile\((\d+), (\d+)\)", seg)
         }
         self.rules = {}  # (c, r, bundle, ch) -> [(mask, value, amsel, is_ctrl)]
         self.masters = {}  # (c, r, amsel) -> [(bundle, ch)]
         self.mux = {}  # (col, dma_ch) -> shim-switch South slave channel
+        self.rmux = {}  # (col, S2MM dma_ch) -> shim-switch South master channel
+        # (source port, id) -> declared destination ports; a port is
+        # (c, r, bundle, ch), a shim DMA destination given as the South
+        # master its shim_mux connects to that DMA.
+        self.flows = {}
         for m in re.finditer(r"aie\.switchbox\(%(\w+)\)\s*\{(.*?)\n    \}", seg, re.S):
             c, r = tiles[m.group(1)]
             body = m.group(2)
@@ -87,6 +111,50 @@ class Device:
                 r"aie\.connect<DMA : (\d+), North : (\d+)>", m.group(2)
             ):
                 self.mux[(c, int(cn.group(1)))] = int(cn.group(2))
+            for cn in re.finditer(
+                r"aie\.connect<North : (\d+), DMA : (\d+)>", m.group(2)
+            ):
+                self.rmux[(c, int(cn.group(2)))] = int(cn.group(1))
+        for m in re.finditer(r"aie\.packet_flow\((\d+)\) \{(.*?)\n    \}", seg, re.S):
+            pid, body = int(m.group(1)), m.group(2)
+            s = re.search(r"packet_source<%(\w+), (\w+) : (\d+)>", body)
+            src = (*tiles[s.group(1)], s.group(2), int(s.group(3)))
+            dsts = self.flows.setdefault((src, pid), set())
+            for d in re.finditer(r"packet_dest<%(\w+), (\w+) : (\d+)>", body):
+                c, r = tiles[d.group(1)]
+                b, ch = d.group(2), int(d.group(3))
+                if r == 0 and b == "DMA":
+                    b, ch = "South", self.rmux.get((c, ch), -1)
+                dsts.add((c, r, b, ch))
+
+    def reach(self, src, pid):
+        """The ports packet `pid` from flow source `src` (c, r, bundle, ch)
+        leaves the routed switches on: every non-neighbour master, and a shim
+        South master (out of the array). Each port is visited once. Returns
+        (set of ports, problems)."""
+        c, r, b, ch = src
+        if r == 0 and b == "DMA":
+            if (c, ch) not in self.mux:
+                return set(), [f"NO-MUX column {c} DMA:{ch}"]
+            src = (c, 0, "South", self.mux[(c, ch)])
+        got, stack, seen, problems = set(), [src], set(), []
+        while stack:
+            port = stack.pop()
+            if port in seen:
+                continue
+            seen.add(port)
+            pc, pr, pb, pch = port
+            match = [ru for ru in self.rules.get(port, []) if (pid & ru[0]) == ru[1]]
+            if not match:
+                problems.append(f"UNMATCHED id {pid} at ({pc},{pr}) {pb}:{pch}")
+                continue
+            for mb, mch in self.masters.get((pc, pr, match[0][2]), []):
+                if mb in DIR and not (mb == "South" and pr == 0):
+                    dc, dr, sb = DIR[mb]
+                    stack.append((pc + dc, pr + dr, sb, mch))
+                else:
+                    got.add((pc, pr, mb, mch))
+        return got, problems
 
     def walk(self, col, dma_ch, pid):
         """Follow packet id `pid` from shim `col` MM2S `dma_ch`; see walk_from."""
@@ -204,19 +272,50 @@ PUSH = re.compile(
     r"(?P<ssa>%\w+) = aiex\.dma_start_bd_chain_for @(?P<chain>\w+)\((?P<carg>%\w+)\)[^@]*for\s+@(?P<alloc>\w+)"
     r"|dma_memcpy_nd\((?P<marg>%\w+)\[0, 0, 0, (?P<off>\d+)\]\[1, 1, 1, (?P<len>\d+)\][^{]*\{[^}]*metadata = @(?P<meta>\w+)"
     r"|dma_await_task\((?P<await>%\w+)\)"
-    r"|(?P<sync>npu\.sync)"
+    r"|dma_memcpy_nd\((?P<darg>%\w+)[^{\n]*\{(?P<dattr>[^}]*)\}"
+    r"|npu\.sync(?:\((?P<sops>[^)]*)\)| \{(?P<sattr>[^}]*)\})"
 )
+SYNC_FIELDS = ("column", "row", "direction", "channel", "column_num", "row_num")
+
+
+def sync_target(m, consts):
+    """(column, row, direction, channel, column_num, row_num) of an npu.sync
+    match: SSA operands resolved through their arith.constant, or the
+    attribute form. None if a field does not resolve."""
+    if m.group("sops") is not None:
+        vals = [consts.get(o.strip()) for o in m.group("sops").split(",")]
+    else:
+        attrs = dict(re.findall(r"(\w+) = (-?\d+) : i32", m.group("sattr")))
+        vals = [attrs.get(f) for f in SYNC_FIELDS]
+    if len(vals) != 6 or None in vals:
+        return None
+    return tuple(int(v) for v in vals)
 
 
 def epochs(prj, entry):
-    """Control transfers of `entry`, grouped into epochs of transfers in flight
-    together. Control transfers are those on the runtime argument whose
-    transfers exactly cover the shipped payload (control may ride a
-    data-named alloc). A chain push is in flight until dma_await_task on its
-    SSA value; a serial dma_memcpy_nd until the next npu.sync."""
+    """schedule's epochs; a schedule problem is fatal."""
+    out, problems = schedule(prj, entry)
+    if problems:
+        raise SystemExit("\n".join(f"{prj} {entry}: {p}" for p in problems))
+    return out
+
+
+def schedule(prj, entry):
+    """Control transfers of `entry`, grouped into epochs of transfers in
+    flight together, and the schedule's problems. Control transfers are those
+    on the runtime argument whose transfers exactly cover the shipped payload
+    (control may ride a data-named alloc). A chain push is in flight until
+    dma_await_task on its SSA value. A serial dma_memcpy_nd is in flight
+    until an npu.sync on its own shim (column, MM2S channel): each sync there
+    consumes the oldest token-issuing transfer on that channel (control or
+    data); a sync that matches no in-flight transfer is ignored. A control
+    transfer never closed by a matching sync is UNCLOSED; a sync whose
+    operands do not resolve while control is in flight is UNRESOLVED-SYNC."""
     txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
     seq = seq_text(txt, entry)
     nwords = len(words(prj, entry))
+    al = allocs(prj)
+    consts = dict(re.findall(r"(%\w+) = arith\.constant (-?\d+) : i32", seq))
 
     def chain_bds(name):
         body = txt.split(f"aie.bd_chain @{name}(")[1].split("\n    }")[0]
@@ -238,7 +337,8 @@ def epochs(prj, entry):
             f"{prj} {entry}: no unique argument covers the {nwords}-word payload: {total}"
         )
     arg = payload[0]
-    out, cur, inflight, covered = [], [], set(), 0
+    out, cur, inflight, covered, problems = [], [], set(), 0, []
+    queues, nctl = {}, 0  # (col, MM2S ch) -> [control transfer | None (data)]
     for m in PUSH.finditer(seq):
         if m.group("chain") and m.group("carg") == arg:
             for o, n in chain_bds(m.group("chain")):
@@ -246,20 +346,53 @@ def epochs(prj, entry):
                 covered += n
             inflight.add(m.group("ssa"))
         elif m.group("meta") and m.group("marg") == arg:
-            cur.append((m.group("meta"), int(m.group("off")), int(m.group("len"))))
-            covered += int(m.group("len"))
-            inflight.add("serial")
+            tr = (m.group("meta"), int(m.group("off")), int(m.group("len")))
+            cur.append(tr)
+            covered += tr[2]
+            if tr[0] not in al:
+                problems.append(
+                    f"NO-ALLOC control transfer @{tr[1]}+{tr[2]} on {tr[0]}"
+                )
+            else:
+                queues.setdefault(al[tr[0]], []).append(tr)
+                nctl += 1
+        elif m.group("meta") or m.group("darg"):
+            line = seq[m.start() : seq.find("\n", m.start())]
+            meta = re.search(r"metadata = @(\w+)", line)
+            if "issue_token = true" in line and meta and meta.group(1) in al:
+                queues.setdefault(al[meta.group(1)], []).append(None)
         elif m.group("await"):
             inflight.discard(m.group("await"))
-        elif m.group("sync"):
-            inflight.discard("serial")
-        if cur and not inflight:
+        elif m.group("sops") is not None or m.group("sattr") is not None:
+            tgt = sync_target(m, consts)
+            if tgt is None:
+                if nctl:
+                    problems.append(
+                        f"UNRESOLVED-SYNC {m.group(0)!r} with control in flight"
+                    )
+                continue
+            col, row, direction, chan, ncol, nrow = tgt
+            if direction != 1 or not row <= 0 < row + nrow:
+                continue
+            for c in range(col, col + ncol):
+                q = queues.get((c, chan))
+                if q:
+                    if q.pop(0) is not None:
+                        nctl -= 1
+        if cur and not inflight and not nctl:
             out.append(cur)
             cur = []
     if cur:
         out.append(cur)
+    for q in queues.values():
+        for tr in q:
+            if tr is not None:
+                problems.append(
+                    f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
+                    "no npu.sync on its (column, MM2S channel) follows"
+                )
     if covered != nwords:
         raise SystemExit(
             f"{prj} {entry}: control transfers cover {covered} of {nwords} payload words"
         )
-    return out
+    return out, problems
