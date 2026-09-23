@@ -1068,11 +1068,12 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    // --ctrlpkt-auto-packetize=false).
                    autoPkt = doAutoPacketizeControlIngress,
                    xtileDma = dmaFenceSharedMem.getValue(),
-                   ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
+                   ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast),
+                   spanSrc = ctrlpktSpanSrcCol.getValue()](
                       mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
-                        skipVerify, autoPkt, xtileDma, ctrlMcast);
+                        skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc);
                   }});
 
   // Scratchpad run-time parameters sidecar file
@@ -2362,6 +2363,11 @@ int main(int argc, char **argv) {
     llvm::errs() << "aiecc: --ctrlpkt-multicast="
                  << ctrlpktMulticastName(ctrlpktMulticast)
                  << " requires --reconfig-method=ctrlpkt\n";
+    return 1;
+  }
+  if (ctrlpktSpanSrcCol >= 0 && ctrlpktMulticast != CtrlpktMulticast::Span) {
+    llvm::errs() << "aiecc: --ctrlpkt-span-src-col requires "
+                    "--ctrlpkt-multicast=span\n";
     return 1;
   }
 

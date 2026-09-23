@@ -778,7 +778,8 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool dynamicObjFifos, bool packetSwObjFifos, bool ctrlPktOverlay,
     bool bf16Emulation, bool loadPdiToCtrlPkt = false,
     bool skipObjectFifoVerify = false, bool autoPacketizeControlIngress = false,
-    bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off") {
+    bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off",
+    int ctrlpktSpanSrcCol = -1) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -856,8 +857,9 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     if (mlir::failed(mlir::parsePassPipeline(
             llvm::formatv(
                 "aie-generate-column-control-overlay{{route-shim-to-tile-ctrl="
-                "true emit-standalone-overlay={0} multicast={1}}",
-                loadPdiToCtrlPkt, ctrlpktMulticast)
+                "true emit-standalone-overlay={0} multicast={1} "
+                "span-src-col={2}}",
+                loadPdiToCtrlPkt, ctrlpktMulticast, ctrlpktSpanSrcCol)
                 .str(),
             *pm)))
       return nullptr;

@@ -622,6 +622,10 @@ def AIEGenerateColumnControlOverlay
            "shim. 'span' (experimental) routes that one cross-column "
            "multicast flow while every tile keeps its residual on its own "
            "column's trunk and native id. Any other value is an error.">,
+       Option<"clSpanSrcCol", "span-src-col", "int", /*default=*/"-1",
+              "multicast=span: the column whose shim sources the group's "
+              "common prefix (default -1: the lowest core column). Must be a "
+              "column of the device.">,
   ];
 }
 

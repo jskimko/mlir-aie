@@ -206,6 +206,11 @@ inline cl::opt<CtrlpktMulticast> ctrlpktMulticast(
                           "Experimental: one multicast across columns, "
                           "residuals on each column's own trunk")),
     cl::init(CtrlpktMulticast::Off));
+inline cl::opt<int> ctrlpktSpanSrcCol(
+    "ctrlpkt-span-src-col",
+    cl::desc("With --ctrlpkt-multicast=span: the column whose shim sources "
+             "the group's common prefix (default: the lowest core column)"),
+    cl::init(-1));
 inline cl::opt<bool> xchesscc(
     "xchesscc",
     cl::desc("Compile cores with the Chess toolchain (xchesscc) instead of the "

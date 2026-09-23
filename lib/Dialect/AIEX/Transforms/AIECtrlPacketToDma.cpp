@@ -132,6 +132,19 @@ struct AIECtrlPacketToDmaPass
       return it == srcColOf.end() ? col : it->second;
     };
 
+    // multicast=span: a group's common packets (mcast_pkt_id) leave from the
+    // group's source column, which need not be the representative's column.
+    std::map<TileID, int> mcastSrcColOf;
+    for (auto tileOp : device.getOps<AIE::TileOp>())
+      if (auto a = tileOp->getAttrOfType<IntegerAttr>(kCtrlPktMcastSrcColAttr))
+        mcastSrcColOf[{tileOp.colIndex(), tileOp.rowIndex()}] = (int)a.getInt();
+    auto issueCol = [&](int col, int row, int mcastId) {
+      if (mcastId >= 0)
+        if (auto it = mcastSrcColOf.find({col, row}); it != mcastSrcColOf.end())
+          return it->second;
+      return srcCol(col, row);
+    };
+
     // Resolve a controlled tile's shim MM2S channel and the allocation that
     // owns it: read the column's published control-ingress channel, then look
     // up whatever allocation owns that physical (col, 0, MM2S, chan) -- the
@@ -280,7 +293,7 @@ struct AIECtrlPacketToDmaPass
             // Start a new batch on the channel + allocation this tile resolves
             // to (shared with the shim-parallel path).
             auto [shimChan, shimDmaAllocName] =
-                resolveShimAlloc(srcCol(col, row));
+                resolveShimAlloc(issueCol(col, row, mcastId));
             batches.push_back({TileID{col, row}, ddrOffset, ctrlPktSize,
                                shimDmaAllocName, shimChan, &o, mcastId});
             new_batch = false;
@@ -307,7 +320,8 @@ struct AIECtrlPacketToDmaPass
           if (batchIt->first != &o)
             continue;
 
-          int col = srcCol(batchIt->tileId.col, batchIt->tileId.row);
+          int col = issueCol(batchIt->tileId.col, batchIt->tileId.row,
+                             batchIt->mcastId);
 
           // Emit the batched DMA operation for this (col, row) pair
           const std::vector<int64_t> staticOffsets = {0, 0, 0,
@@ -415,7 +429,7 @@ struct AIECtrlPacketToDmaPass
         struct TileGroup {
           int col;
           int row;
-          int srcCol; // the column whose chain carries this BD (srcCol above)
+          int srcCol; // the column whose chain carries this BD (issueCol above)
           int64_t startOffset;
           int64_t totalSize;
           int shimChan;
@@ -450,15 +464,14 @@ struct AIECtrlPacketToDmaPass
             int col = cp.getColumnFromAddr();
             int row = cp.getRowFromAddr();
             int64_t sz = ctrlPacketSize(cp);
-            int src = srcCol(col, row);
-            auto [shimChan, allocName] = resolveShimAlloc(src);
-
             // Effective routing id: the dedup retags a COMMON packet with the
             // group's spare multicast id while leaving its ADDRESS on the
             // representative tile, so address and routing id no longer agree.
             int mcastId = -1;
             if (auto mc = cp->getAttrOfType<mlir::IntegerAttr>("mcast_pkt_id"))
               mcastId = (int)mc.getUInt();
+            int src = issueCol(col, row, mcastId);
+            auto [shimChan, allocName] = resolveShimAlloc(src);
             bool xcolPrefix = cp->hasAttr(AIE::kCtrlPktXcolPrefixAttr);
 
             // Merge only CONTIGUOUS same-tile packets into one linear BD, and
@@ -482,8 +495,8 @@ struct AIECtrlPacketToDmaPass
             // per-tile rule above rests on. Without a multicast (every id -1)
             // the condition is unchanged, so the p2p path stays byte-identical.
             if (targetModel.getTargetArch() == AIEArch::AIE2p && !cur.empty() &&
-                cur.back().col == col && cur.back().row == row &&
-                cur.back().mcastId == mcastId &&
+                cur.back().srcCol == src && cur.back().col == col &&
+                cur.back().row == row && cur.back().mcastId == mcastId &&
                 cur.back().xcolPrefix == xcolPrefix)
               cur.back().totalSize += sz;
             else
@@ -587,22 +600,32 @@ struct AIECtrlPacketToDmaPass
           for (Value t : tasks)
             AIEX::DMAAwaitTaskOp::create(builder, loc, t);
         };
-        // A cross-column multicast prefix (xcolPrefix) comes from one shim
-        // while its members' residuals come from their own columns' shims, and
-        // order holds only within one shim's stream. So a phase that carries
-        // any prefix is delivered in two: every prefix BD first, drained, then
-        // the rest. The split keeps each BD's DDR offset; only issue order and
-        // chaining change. A phase without one is emitted exactly as before.
+        // A cross-column multicast prefix (xcolPrefix) comes from its group's
+        // source shim while its members' residuals come from their own
+        // columns' shims, and order holds only within one shim's stream. So a
+        // phase that carries any prefix delivers every prefix BD first, one
+        // source shim at a time, each drained, then the rest. The split keeps
+        // each BD's DDR offset; only issue order and chaining change. A phase
+        // without one is emitted exactly as before.
         auto emitPhase = [&](std::vector<TileGroup> &groups) {
           if (llvm::none_of(groups,
                             [](const TileGroup &g) { return g.xcolPrefix; })) {
             emitOne(groups);
             return;
           }
-          std::vector<TileGroup> prefix, rest;
+          // Prefixes from different source shims are delivered one source at a
+          // time: a switch arbiter holds its grant until the end of a packet,
+          // so two prefix packets streaming at once that share arbiters at two
+          // switchboxes can each hold one and wait for the other.
+          std::map<int, std::vector<TileGroup>> prefixBySrc;
+          std::vector<TileGroup> rest;
           for (auto &g : groups)
-            (g.xcolPrefix ? prefix : rest).push_back(g);
-          emitOne(prefix);
+            if (g.xcolPrefix)
+              prefixBySrc[g.srcCol].push_back(g);
+            else
+              rest.push_back(g);
+          for (auto &entry : prefixBySrc)
+            emitOne(entry.second);
           emitOne(rest);
         };
 

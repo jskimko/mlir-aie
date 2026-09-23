@@ -236,6 +236,16 @@ struct AIEGenerateColumnControlOverlayPass
           << "' (expected 'off', 'column', 'xroute', 'array' or 'span')";
       return signalPassFailure();
     }
+    if (clSpanSrcCol < -1) {
+      module.emitError("aie-generate-column-control-overlay: span-src-col ")
+          << (int)clSpanSrcCol << " is not a column of the device";
+      return signalPassFailure();
+    }
+    if (clSpanSrcCol >= 0 && clMulticast != "span") {
+      module.emitError("aie-generate-column-control-overlay: span-src-col "
+                       "requires multicast=span");
+      return signalPassFailure();
+    }
 
     // Gather source devices in module order. Skip a previously-generated
     // overlay device so the pass is idempotent on its own output.
@@ -321,12 +331,19 @@ struct AIEGenerateColumnControlOverlayPass
         failed(planXroute(participating)))
       return signalPassFailure();
 
-    // multicast=span: the lowest core column's shim sources ONE multicast to
-    // every real core; each core keeps its residual on its own column's trunk.
+    // multicast=span: the source column's shim (span-src-col, by default the
+    // lowest core column) sources ONE multicast to every real core; each core
+    // keeps its residual on its own column's trunk.
     spanSrcCol = -1;
     spanMembers.clear();
     if (clMulticast == "span" && !moduleCoreTiles.empty()) {
-      spanSrcCol = moduleCoreTiles.begin()->first;
+      spanSrcCol = clSpanSrcCol >= 0 ? (int)clSpanSrcCol
+                                     : moduleCoreTiles.begin()->first;
+      if (spanSrcCol >= participating.front().getTargetModel().columns()) {
+        module.emitError("aie-generate-column-control-overlay: span-src-col ")
+            << spanSrcCol << " is not a column of the device";
+        return signalPassFailure();
+      }
       for (auto &ct : moduleCoreTiles)
         if (ct.first != spanSrcCol)
           spanMembers.insert(ct);

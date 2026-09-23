@@ -202,6 +202,11 @@ struct AIECtrlPacketDedupMulticastPass
         groups[{src, (uint32_t)a.getInt()}].push_back(
             {tile.getCol(), tile.getRow()});
         issueCols[{src, (uint32_t)a.getInt()}].insert(issue);
+        // A span prefix leaves from the source column's shim, so that shim is
+        // one of the group's issuers: a group whose residuals all come from
+        // one other shim still has its prefix drained first.
+        if (tile->hasAttr(AIE::kCtrlPktMcastSrcColAttr))
+          issueCols[{src, (uint32_t)a.getInt()}].insert(src);
       }
     if (groups.empty())
       return;

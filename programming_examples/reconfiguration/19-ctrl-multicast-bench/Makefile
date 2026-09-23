@@ -101,6 +101,13 @@ mcast_on    := $(if $(filter ctrlpkt,$(METHOD)),$(filter column,$(CTRL_MCAST)))
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-multicast=$(CTRL_MCAST) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
+# multicast=span: the column whose shim sources the prefix (-1 = lowest core
+# column). It changes only aiecc flags, not gen.py's, so give each value its
+# own BUILDDIR.
+SPAN_SRC_COL ?= -1
+ifneq ($(SPAN_SRC_COL),-1)
+overlay_sel += --ctrlpkt-span-src-col=$(SPAN_SRC_COL)
+endif
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
 mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute array span,$(CTRL_MCAST)),_$(CTRL_MCAST)))
