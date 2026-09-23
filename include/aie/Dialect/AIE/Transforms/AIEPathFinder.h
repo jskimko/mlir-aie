@@ -247,8 +247,9 @@ public:
   virtual void setCoherentControlCapture(bool on) {}
   // Mark this a control-overlay (reconfiguration) routing run. Scopes the
   // multi-destination packet trunk consolidation to control-overlay compiles
-  // (pinning on OR off) so a plain, non-reconfiguration design routes
-  // byte-identically to upstream. Default off.
+  // (pinning on OR off); a plain, non-reconfiguration design keeps upstream's
+  // single-Dijkstra path, and its output follows this router's group and
+  // fan-out accounting. Default off.
   virtual void setControlOverlayRouting(bool on) {}
   virtual std::optional<std::map<PathEndPoint, SwitchSettings>>
   findPaths(int maxIterations) = 0;
@@ -362,8 +363,9 @@ private:
   bool coherentControlCapture = false;
 
   // Control-overlay (reconfiguration) routing run: gates the multi-destination
-  // packet trunk consolidation so a plain, non-reconfiguration design routes
-  // byte-identically to upstream. Set for control-overlay compiles (pinning on
+  // packet trunk consolidation; a plain, non-reconfiguration design keeps
+  // upstream's single-Dijkstra path, and its output follows this router's
+  // group and fan-out accounting. Set for control-overlay compiles (pinning on
   // or off) and the adaptive capture.
   bool controlOverlayRouting = false;
 
