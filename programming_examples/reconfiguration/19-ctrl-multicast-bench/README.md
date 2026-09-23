@@ -783,6 +783,15 @@ divergent, in writes):
 | rung 15, 2 x 4 | C68 D16 | C1 | C1 D15 |
 | rung 15 variant, a different constant per row | **C5 D1 C1 D77** | C1 | C1 D15 |
 
+- Tools, in `tools/payload/`:
+  - `expand.sh <prj> <out>` regenerates the pre-dedup stream, sorted as aiecc sorts it and in natural order.
+  - `drive.py <name> <out>.sorted.mlir [--off] [--nat <out>.nat.mlir]` prints the per-design summary.
+  - `segs.py` holds the segment and saving analysis.
+  - `rounds.py` prints the order-preserving round structure.
+  - `extra.py` checks the sort's effect, reorder safety and repeated writes.
+  - Example: `drive.py core_f4 ...` on `buildR_core_f4_column` gives 288 extra words (2.8%).
+- The heterogeneous variant is rung 15's `gen.py` with the per-core body's constant `add_k` replaced by
+  `add_k + 1000 * r` (r = the core's row), so every core's program differs.
 - Every real design is one common prefix followed by one per-tile residual.
 - The residual is entirely stream-switch writes.
 - Dedup across several rounds, or ignoring order, would save 0.7-4% more on these designs.
