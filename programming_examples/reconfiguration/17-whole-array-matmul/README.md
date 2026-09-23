@@ -54,6 +54,12 @@ METRICS ... result=PASS
 PASS, 0 timeouts: the dense tiled matmul delivers its config and data over the
 auto-packetized shared shim channels on both columns, and `C = A @ B` holds on device.
 
+Device status: this result and the multicast table below are from builds before the
+pathfinder's packet-group fixes (`c55973a7c`); the fixed router re-picks channels in the
+`sequence_config` of every arm that builds, so the builds change and are device-verified
+again only after a re-run on device, serial path first (rung 19 README, "Cross-column
+Phase A").
+
 ## Gates
 
 ```

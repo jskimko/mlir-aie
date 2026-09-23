@@ -728,6 +728,10 @@ make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 - `phase_order.py`: the push/await order of one config.
 - `serial_sync.py`: that each serial transfer awaits its own column.
 
+The correctness instruments beside them (`sbx_model.py`, `deliver.py`, `wormhole.py`, `router_diff.py` and their
+tests in `test_tools.py`) are described in "Cross-column Phase A" below, section "Correctness instruments in
+`tools/`".
+
 ## Cross-column decision evidence (2026-09-22, offline, npu2)
 
 These are the measurements behind `../docs/xcol-multicast-spec.md`. That spec is the design the cross-column work
@@ -796,6 +800,265 @@ divergent, in writes):
 - The residual is entirely stream-switch writes.
 - Dedup across several rounds, or ignoring order, would save 0.7-4% more on these designs.
 - Heterogeneous cores break the prefix. On the variant, a multi-round dedup would save 21%.
+
+## Cross-column Phase A (2026-09-23, offline, npu2) -- instruments, router correctness, per-group source shim
+
+Phase A is `../docs/xcol-multicast-plan-phase-a.md`: step 0 (instruments and router correctness) and step 1 (a
+per-group source shim) of `../docs/xcol-multicast-spec.md`. Every result in this section is offline: a built or
+routed artifact read back, a lit test, or a router run. Nothing in Phase A ran on device.
+
+| commit | what |
+|---|---|
+| `27ec701e6` | rung 17 `COLS=4\|8` offline vehicles and `CTRL_MCAST` / `PIN` knobs (see rung 17 README) |
+| `b70b99ef1`, `9c4b48226` | delivery and order oracle (`deliver.py`) |
+| `11df66988`, `1f3297c78` | wormhole deadlock check (`wormhole.py`) |
+| `9eb7dcb18` | amsel allocator: exact match first; loud failure on an unreachable master port and an exhausted arbiter |
+| `887f7a9fa` | span source shim as a parameter (`SPAN_SRC_COL`) |
+| `c55973a7c`, `b0a8fad93`, `892a763d7` | packet groups: a flow joins the groups sharing its destinations; a tree's own fan-out is not circuit use |
+
+The rung 17 vehicle builds every arm with rc 0 except `COLS=4 CTRL_MCAST=span`, which fails with `exceed the 4-slot
+limit (4 + 1)`; its `PIN=blind` arm builds. This reproduces the decision-session measurements.
+
+### Correctness instruments in `tools/`
+
+Each instrument reads a built `.prj` offline and is shown red on planted defects before any green verdict is taken
+from it.
+
+- **`sbx_model.py`** models the routed stream switches of one device in `input_physical.mlir` and the control
+  transfers of one runtime entry in `ctrlpkt_to_dma.mlir`. It walks every path a packet id takes (`walk`,
+  `walk_all`). `deliver.py` and `wormhole.py` share it.
+- **`deliver.py <prj> [--device ctrl_pkt_overlay]`** proves delivery and order. For every runtime entry it rebuilds
+  the write sequence each tile's control port receives and compares it with the SAME build's control stream before
+  multicast dedup. That reference is `aie-opt` on the build's `npu_materialized.mlir` with aiecc's expand, legalize
+  and sort passes and without the dedup; it equals `getExpandLoadPdiPipeline` minus the dedup. So the oracle checks
+  the dedup, the DMA lowering and the routing, and takes materialize, expand, legalize and sort as given (reference
+  and payload share them). It compares address and data. Besides sequence differences it flags:
+
+  | flag | meaning |
+  |---|---|
+  | `MIXED-ID` | a transfer carries more than one packet id (the BD == packet-id invariant) |
+  | `UNMATCHED` | no rule at a port matches the id |
+  | `MULTIMATCH` | several rules at a walked port match the id |
+  | `NONCONTROL` | a route ends at a master other than TileControl |
+  | `EXIT` | a route leaves the array |
+  | `NO-MUX` | a shim DMA channel has no `shim_mux` connect |
+  | `LOOP` | a route returns to a port it has left |
+  | `DUPLICATE` | a packet reaches a port, or a tile, twice (including branches that rejoin before a tile) |
+  | `ORDER` | a tile is reached in one epoch from two shims or over two routes, where nothing orders the writes |
+  | `NO-ENTRIES`, `ENTRY-MISMATCH` | the payload set is empty, or differs from the main device's runtime sequences |
+
+- **`wormhole.py <prj> [--config-device NAME]`** is a conservative deadlock check. A switch arbiter holds its grant
+  until the end of a packet, and a control transfer is one packet, so a worm holds every (switchbox, arbiter) on
+  every branch of its route at once. Per epoch it builds the bipartite graph worm -- resource and reports every cycle
+  a control worm closes; no cycle means no wait-for cycle. The worms are: one control worm per shim alloc (the union
+  of its transfers, all branches); every non-control rule of the `{entry}_config` device as a data worm, always in
+  flight; and every completion-token leg (a control flow sourced at a TileControl port). Control worms and
+  completion-token legs are walked on both `ctrl_pkt_overlay` and the config device, and hold the union of their
+  resources. `--config-device` names the config device where it is not `{entry}_config` (rung 16: `baseline_1`).
+- **`router_diff.py <old aie-opt> <new aie-opt> [test root]`** runs every lit input that mentions
+  `--aie-create-pathfinder-flows` through two binaries with the pass alone and reports each file whose stdout,
+  stderr or exit code differs. It is the coarse net for a router change; the lit suite is the fine one.
+- **`test_tools.py`** holds the unit tests and the planted-defect tests. The artifact tests read built fixtures and
+  FAIL, never skip, when the fixture variables are unset.
+
+```sh
+# fixtures (rung 19 dir, then rung 17 dir)
+b() { n=$1; shift; make BUILDDIR=build_t0d_$n NUM=2 "$@" all; }
+b span     CTRL_MCAST=span   COLS=2 FANOUT=2 PARALLEL_SHIMS=1
+b span_ser CTRL_MCAST=span   COLS=2 FANOUT=2 PARALLEL_SHIMS=0
+b col4     CTRL_MCAST=column COLS=1 FANOUT=4 PARALLEL_SHIMS=1
+b off4     CTRL_MCAST=off    COLS=1 FANOUT=4 PARALLEL_SHIMS=1
+(cd ../17-whole-array-matmul && for m in span column; do
+  make BUILDDIR=build_t0d_r17$m CTRL_MCAST=$m build_t0d_r17$m/overlay_1_ctrlpkt.elf; done)
+# the suite
+cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools -v
+```
+
+**Planted defects.** Each plant is asserted red for its own string:
+
+| plant | red for |
+|---|---|
+| a BD fusing a multicast prefix with the representative's own residual (the merge defect of the fanout-3 wedge) | `MIXED-ID`, and the member sequences differ |
+| the prefix pushed on a non-source shim | `UNMATCHED` |
+| a catch-all rule | `MULTIMATCH` |
+| the id-28 rule dropped | `UNMATCHED` |
+| a TileControl masterset retargeted | `NONCONTROL` |
+| the prefix await dropped | `ORDER` |
+| a branch that rejoins | `DUPLICATE` |
+| a back edge | `LOOP` |
+| a shim South master added | `EXIT` |
+| a `shim_mux` connect removed | `NO-MUX` |
+| the serial `npu.sync`s dropped | `ORDER` (no single sync of the 42 creates the hazard; 4 are needed) |
+| an empty or mismatched payload set | `NO-ENTRIES`, `ENTRY-MISMATCH` |
+| the prefix await dropped in rung 19 `span` (wormhole) | a cycle closed by `ctl:ctrlpkt_col1_mm2s_chan0` (arbiter 5 at (1,2) and (1,3)) |
+| an overlay-only amsel re-encode in rung 17 `column` (wormhole) | a cycle; a config-only walk would call it SAFE |
+
+**Real builds, green.** `deliver.py` passes on rung 19 `span`, `span_ser` (serial), `col4` and `off4`, and on rung
+17 `span` and `column` (an unnamed runtime sequence, with control on the data-named alloc `B_L3L2_*`).
+
+**What the oracle covers, and its limits.**
+- An `npu.sync` ends a serial epoch whichever column or channel it waits on. That can hide a serial `ORDER` hazard,
+  and serial is the device-first path, so this is to be fixed before a serial PASS on a new build is trusted.
+- `ORDER` keys sources by alloc name; the error direction is red.
+- `MULTIMATCH` covers the walked ports.
+- The control opcode is taken as given; address and data are compared.
+
+### Wormhole verdicts
+
+| prj | verdict |
+|---|---|
+| rung 19 `build_t0d_span`, `build_t0d_span_ser`, `build_t0d_col4`, `build_t0d_off4` | SAFE |
+| rung 17 `build_c2_off`, `build_c2_column`, `build_c2_span` | SAFE |
+| rung 17 `build_c4_off`, `build_c4_column`, `build_c4_spanblind` | SAFE |
+| rung 17 `build_c8_off`, `build_c8_column`, `build_c8_span` | SAFE |
+
+13 SAFE, 0 UNSAFE, so there is nothing to classify (0 false alarms, 0 latent hazards). `build_c4_span` has no prj: it
+fails at build. The one shared resource seen is in the rung 17 `c2` arms: `ctl:B_L3L2_1_shim_alloc` and `data1` both
+hold arbiter 4 at (1,0). One resource cannot close a cycle.
+
+What a SAFE verdict rests on:
+- It is weak evidence: no current schedule makes two worms share two resources, so the check has not met a real
+  two-resource share. Concurrent cross-column schedules (Phase B) are where it bites.
+- The completion-token legs present are shim host-return legs, one resource each; no build has a core-tile leg.
+- The coupling from a tile's control port to its response or completion-token wait-for is not modelled.
+- Data worms take the data-flagged rules.
+- Slave-FIFO buffering is argued, not proven.
+
+### Router correctness: the amsel allocator (spec 0a, 0b)
+
+Three lit tests in `test/create-packet-flows/`, each red on the base router:
+
+| test | base router | this router |
+|---|---|---|
+| `amsel_exact_match_first` | `arbiter 5 has used up all its msels`, plus `(4 + 1)` | only `(4 + 1)`: exact-match reuse removes the msel error; the rule budget stays |
+| `amsel_exhausted_arbiter` | prints the error, then segfaults | a clean error (`CHECK-NOT: Stack dump`) |
+| `amsel_port_other_arbiter` | emits id 3's amsel on North:3 only; the East branch is dropped | `packet flow cannot reach master port East:3` |
+
+`router_diff.py` differs on the three new files only, and lit has no new failures. The 21 artifact arms are
+byte-identical except PDI header bytes 152-155 and 204-207 and the ELF `.note.xrt.UID`, which also differ between two
+builds from the same binary (build noise, measured; root cause not traced).
+
+### Router correctness: packet groups (spec 0c) -- two defects
+
+The spec's "packet-group assignment defect" is two bookkeeping defects in the pathfinder, each fixed at its own site
+and each with its own lit test, red on a binary that lacks that fix.
+
+1. **Group partition (`Pathfinder::addFlow`).** A flow added to an existing source's tree took the same-source early
+   return without comparing destinations, and a new flow took the maximum group id. Pinned control trees ending at
+   the same TileControl ports therefore landed in different groups, and `accountEdge` forbade them to share a cell.
+   The fix: a packet flow joins, and merges, the groups of every flow sharing one of its destinations, on both paths.
+   It applies to data flows as well as control. Test: `test/dialect/AIE/pathfinder_packet_group_shared_cell.mlir`.
+2. **Own fan-out counted as circuit use (`accountEdge`).** The row/column packet-id stamp (upstream #3472) made a
+   tree's own second fan-out branch count as circuit use, so a group-mate on the cell reached 2 against capacity 1.
+   The fix: the id stamp records the flow's per-iteration stamp, and a cell is free to a flow of the same group when
+   the id is absent or is this flow's own stamp. Two different flows with the same id still count as circuit use, so
+   #3472's `same_id_shared_link` passes. Test: `test/dialect/AIE/pathfinder_packet_own_fanout.mlir`.
+
+**Evidence.** Patch experiments confirm each fix separately (variants B, AB, C and CB). On the decision session's
+audit inputs:
+
+| input | base router | this router |
+|---|---|---|
+| `e01` | `Unable to find a legal routing` | routes legally (fix 1) |
+| `ss4` | `Unable to find a legal routing` | routes legally (fix 2) |
+| `v1` | `Unable to find a legal routing` | routes legally (fixes 1 and 2) |
+| `ss3`, `vn`, `vs` | fail | fail on an input alias: their South:3 source is the shim DMA:0 slave, so the rule builder sees two rule blocks there |
+| `v2`, `v2c` | fail | fail on an illegal hand-pinned memtile cell (0,1) South:2 -> North:1 (the toolchain locks memtile North/South to the same channel); keeping the channel routes |
+
+Trees in different groups that share a cell but no destination fail on both routers; the reduced repros in the next
+paragraph are such a case. Groups are the router's sharing model, and cross-group sharing is refused by design;
+relaxing it is a redesign.
+
+**A deferral, overturned.** The first pass deferred this fix at its cause-check gate. It reduced the cross-group
+failure to a minimal repro whose failing trees declared no shared destination, which a join on destinations cannot
+reach, and it found the other failure (the `ss3` shape) to be within-group accounting, outside the planned fix. An
+independent check traced the first reading to the reduction: the repro's declared `packet_dest` lines had been
+trimmed while it kept the full 8-destination pinned tree, so its declared destinations did not match its pinned
+route. On the unreduced inputs the join routes `e01`, and the within-group accounting is defect 2. The lesson: a
+reduction keeps its declared destinations consistent with its pinned route.
+
+**Lit.** Two upstream-derived inputs change:
+- `test_congestion_flow_pktflow_cascade_all_in_one`: the join merges data flows 0-7 (they pairwise share tile DMA:0
+  destinations) into one group. The new routing is checked legal and fully connected (32 circuits, 9 packet flows,
+  every flow reaches every declared destination); one CHECK line changes (`tile_3_1` circuit `North:3 -> DMA:2`
+  becomes `North:0 -> DMA:2`), and the rule count goes 51 -> 57.
+- `amsel_exact_match_first` gains one flow, `packet_flow(2)` (0,0) DMA:0 -> (1,1) TileControl:0, so its input still
+  overflows 4 rules.
+
+The lit suite is 287 tests: 286 PASS, 1 XFAIL (`badswitchbox_dmanoc-vc1902`), 0 FAIL.
+
+**Artifacts.** Of 23 arms, 11 are identical (mask as above): rung 19 `build_t0d_{span,span_ser,col4,off4}`,
+`build_t4_array`, `build_t4_xroute`, `build_t6_src1_ps1`, `build_t6_src1_ps0`; rung 17 `build_c4_span` (the same
+`(4 + 1)` failure); rungs 15 and 18. The 12 that change all deliver (`deliver.py` 0 problems), stay SAFE under
+`wormhole.py`, and have 0 legality violations on every device:
+
+| arm | overlay max rules (ports at max), base -> fixed | all devices | counts | cause |
+|---|---|---|---|---|
+| rung 17 `build_t0d_r17span`, `build_c2_span` | 4 (1) -> 4 (1) | 4 (4) -> 4 (4) | overlay rules/mastersets 114/101 -> 113/100 | the own fan-out shares its branch channel; design circuits re-pick channels |
+| rung 17 `build_t0d_r17column`, `build_c2_off`, `build_c2_column` | unchanged | unchanged | `sequence_config` connects 92 -> 93 | circuit channel re-pick |
+| rung 17 `build_c4_off`, `build_c4_column` | unchanged | unchanged | `sequence_config` connects 187 -> 182 | circuit channel re-pick |
+| rung 17 `build_c8_off`, `build_c8_column` | unchanged | unchanged | `sequence_config` connects 417 -> 416 | circuit channel re-pick |
+| rung 17 `build_c8_span` | 4 (2) -> 4 (5) | 4 (6) -> 4 (15) | overlay rules/mastersets/amsels 164/150/141 -> 150/126/131 | merged groups and own fan-out sharing put the trunk on fewer channels |
+| rung 17 `build_c4_spanblind` | 4 (1) -> 4 (1) | 4 (3) -> 4 (3) | 125/112/108 -> 121/108/106 | own fan-out sharing |
+| rung 16 default build | 3 (8) -> 3 (8) | 3 (25) -> 3 (25) | equal | `baseline_1` shim (0,0): a circuit and one data packet flow move channel |
+
+In the `off` and `column` arms the design devices' rule, masterset and amsel counts are equal; only circuit
+connects move. These changes come with fix 2 (under fix 1 alone rung 16, `build_t0d_r17*` and the `off`/`column` arms
+are identical). Rung 17 `build_c4_span` still fails `(4 + 1)`: that is the rule budget, which Phase B's class split
+addresses. `build_c8_span` has less headroom: 5 overlay ports at the 4-rule maximum against 2 (15 against 6 over all
+devices).
+
+**Device status.** The device results of rung 17 (`off`, `column`, `span`) and rung 16 come from builds before these
+router fixes. Their builds change, so they are device-verified again only after a re-run on device, serial path
+first. The rung 19 arms checked here build byte-identically across the fixes (mask as above).
+
+**Upstream.** Source reading of `gh-upstream/main` `661e5b6b1`: both defects and all three allocator defects are
+present there. Upstream has no pinned routes.
+
+### Per-group source shim: `SPAN_SRC_COL` (spec step 1)
+
+`SPAN_SRC_COL=<col>` (aiecc `--ctrlpkt-span-src-col=<col>`, overlay pass option `span-src-col`) names the column
+whose shim sources the `span` prefix; the default -1 is the lowest core column. It changes aiecc flags only, so give
+each value its own `BUILDDIR`.
+- The prefix is issued from the source shim under both schedules.
+- It is drained whenever the source differs from any member's residual shim.
+- Prefixes from different source shims are delivered one source at a time, with an await between sources.
+- Out of range, negative, or without `CTRL_MCAST=span`: a clean error, at the pass and at aiecc.
+
+Four lit tests go red to green (including the `PARALLEL` chain-name line). All 21 artifact arms are byte-identical
+(mask as above).
+
+```sh
+make BUILDDIR=build_t6_src1_ps1 NUM=2 COLS=2 FANOUT=2 CTRL_MCAST=span SPAN_SRC_COL=1 PARALLEL_SHIMS=1 all
+make BUILDDIR=build_t6_src1_ps0 NUM=2 COLS=2 FANOUT=2 CTRL_MCAST=span SPAN_SRC_COL=1 PARALLEL_SHIMS=0 all
+```
+
+| arm | build | `deliver.py` | `wormhole.py` |
+|---|---|---|---|
+| `build_t6_src1_ps1` (shim-parallel) | rc 0 | PASS, 0 problems | SAFE, 0 findings |
+| `build_t6_src1_ps0` (serial) | rc 0 | PASS, 0 problems | SAFE, 0 findings |
+
+In the shim-parallel build every member tile carries `ctrl_pkt_mcast_src_col = 1` (the default build carries 0), and
+the config_1 prefix chain runs on `ctrlpkt_col1_mm2s_chan0`, pushed and awaited before the residual chains.
+
+**Positive control.** The lowering and dedup without the source-shim change, on the same build, give `deliver.py`
+RED with 12 problems: `UNMATCHED id 28 at (0,1) South:2`, and member tiles receive fewer writes than the reference
+((0,2) 32 of 101). The prefix left from column 0's shim, where id 28 has no route.
+
+**Coverage.** The range check runs when the design has cores. The tested source column holds cores; a source column
+with no core is untested. With a single core and a foreign source column, an unused duplicate-id flow remains.
+
+### Open after Phase A
+
+- F1 with two groups on whole_array `COLS=8` needs a multi-group interface (Phase B).
+- Selecting each group's multicast net (spec section 7); spec section 8's decisions (co-residency; blind pinning has
+  never run on device).
+- Pinned-route replay accounts a pinned tree under its representative packet id. With the join, a group-mate
+  carrying the id of a non-representative pinned leg could share a link unflagged. Not demonstrated; the fix is to
+  account replayed edges per leg id.
+- `deliver.py`'s `npu.sync` channel-blindness (above).
+- PDI header bytes 152-155 and 204-207 differ between same-binary builds (root cause not traced).
+- Device re-verification of rungs 16 and 17.
 
 ## Offline multicast masterset check (independent)
 

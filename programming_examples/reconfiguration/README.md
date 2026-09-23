@@ -110,6 +110,10 @@ both the single- and two-shim-ingress-per-column design variants (the latter cap
 by rung 15/Phase 0's MemTile DMA-budget finding). Device-latency sweeps across these axes are a
 deferred follow-up (offline sizing first, since device time is serial and a wedge costs a reboot).
 
+Cross-column control multicast: the design is [`docs/xcol-multicast-spec.md`](./docs/xcol-multicast-spec.md), its first
+phase [`docs/xcol-multicast-plan-phase-a.md`](./docs/xcol-multicast-plan-phase-a.md), and the results are in the
+[`19-ctrl-multicast-bench`](./19-ctrl-multicast-bench) README, "Cross-column Phase A".
+
 ## The reconfiguration protocol
 
 Every class rung uses one protocol:

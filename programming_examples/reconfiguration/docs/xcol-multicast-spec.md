@@ -55,6 +55,10 @@ with how each was produced.
 - **Packet-group assignment defect.** In `Pathfinder::addFlow`, a flow that overlaps an existing flow only at a
   destination takes the maximum group id over all flows, not the overlapped flow's group. Two pinned trees that
   share a cell are then counted as over capacity.
+  - Phase A measurement: the failure is two defects. The group partition in `addFlow`, including the same-source
+    early return, which takes no account of destinations; and a tree's own fan-out counted as circuit use in
+    `accountEdge`. Both are fixed; see the rung 19 README, "Cross-column Phase A", "Router correctness: packet
+    groups".
 - **Order holds along one path only.** The lowering drains a prefix only when a group's residuals come from more than
   one shim. Anything that sends one member's prefix and residual down two paths needs a drain.
 - **Prefix issue column.** The lowering issues a tile's packets from `ctrl_pkt_src_col` or the tile's own column. A

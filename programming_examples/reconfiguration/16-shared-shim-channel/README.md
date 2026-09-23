@@ -82,6 +82,11 @@ METRICS ... result=PASS
 PASS, 0 timeouts: the shared shim channel delivers both the overlay config and in1's data,
 and the core's `out = in0 + in1` holds over the full output slice.
 
+Device status: this result is from a build before the pathfinder's packet-group fixes
+(`c55973a7c`); the fixed router re-picks channels in `baseline_1`, so the build changes and
+is device-verified again only after a re-run on device, serial path first (rung 19 README,
+"Cross-column Phase A").
+
 ## Run
 
 ```
