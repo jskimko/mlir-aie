@@ -101,6 +101,29 @@ class Planted:
         self.tmp.cleanup()
 
 
+def sbx_span(t, name):
+    """(start, end) of the `%name = ...` switchbox/shim_mux block in t, end at
+    its closing `\n    }`."""
+    i = t.index(f"%{name} = ")
+    return i, t.index("\n    }", i)
+
+
+def rule_ref(body, pid):
+    """The amsel ref of the first rule in `body` that matches `pid`."""
+    for m, v, ref in re.findall(r"aie\.rule\((\d+), (\d+), (%\w+)\)", body):
+        if pid & int(m) == int(v):
+            return ref
+    raise AssertionError(f"no rule matches id {pid}")
+
+
+def insert_before_close(t, *edits):
+    """edits: (span, line) pairs; insert each `line` just before its block's
+    closing brace, highest offset first so earlier spans stay valid."""
+    for span, line in sorted(edits, key=lambda e: -e[0][1]):
+        t = t[: span[1] + 1] + line + t[span[1] + 1 :]
+    return t
+
+
 class Artifacts(unittest.TestCase):
     def test_real_builds_deliver(self):
         for prj in (
@@ -242,6 +265,192 @@ class Artifacts(unittest.TestCase):
             rc, out = run("deliver.py", p)
         self.assertEqual(rc, 1, out)
         self.assertIn("ORDER", out)
+
+    def test_planted_rejoin_is_duplicate(self):
+        # A second branch of the column multicast (id 28) from (0,2) up to
+        # (0,3) on a fresh channel K. (0,3) routes it onto a fresh amsel that
+        # drives only (0,3)'s existing North master, so (0,3) itself is
+        # reached once and the branches rejoin at (0,4)'s South slave: (0,4)
+        # and (0,5) receive the multicast twice. A walk that visits each port
+        # once is blind to this.
+        prj = fixture("col4")
+
+        def fn(t):
+            below, above = sbx_span(t, "switchbox_0_2"), sbx_span(t, "switchbox_0_3")
+            lo, hi = t[below[0] : below[1]], t[above[0] : above[1]]
+            a, b = rule_ref(lo, 28), rule_ref(hi, 28)
+            used = set(re.findall(r"masterset\(North : (\d+),", lo))
+            used |= set(re.findall(r"packet_rules\(South : (\d+)\)", hi))
+            k = min(set(map(str, range(6))) - used)
+            taken = set(re.findall(r"aie\.amsel<(\d+)> \((\d+)\)", hi))
+            arb, msel = min(
+                (str(x), str(y))
+                for x in range(6)
+                for y in range(4)
+                if (str(x), str(y)) not in taken
+            )
+            up = next(
+                m
+                for m in re.finditer(r"aie\.masterset\(North : \d+, ([^)]*)\)", hi)
+                if b in re.findall(r"%\w+", m.group(1))
+            )
+            j = above[0] + up.end(1)
+            t = t[:j] + ", %plant_am" + t[j:]
+            above = sbx_span(t, "switchbox_0_3")
+            below = sbx_span(t, "switchbox_0_2")
+            return insert_before_close(
+                t,
+                (
+                    above,
+                    f"      %plant_am = aie.amsel<{arb}> ({msel})\n"
+                    f"      aie.packet_rules(South : {k}) {{\n        aie.rule(31, 28, %plant_am)\n      }}\n",
+                ),
+                (below, f"      %plant = aie.masterset(North : {k}, {a})\n"),
+            )
+
+        with Planted(prj, self.overlay_edit(fn), "input_physical.mlir") as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("DUPLICATE id 28 reaches port (0,4) South:0 2 times", out)
+        self.assertIn("DUPLICATE id 28 reaches tile (0, 4) 2 times", out)
+        self.assertNotIn("DUPLICATE id 28 reaches tile (0, 3)", out)
+        self.assertIn("tile (0, 4) receives", out)  # the repeat enters the sequence
+
+    def test_planted_back_edge_is_loop(self):
+        # (0,3)'s multicast amsel also drives South:K back into (0,2), which
+        # routes id 28 onto its multicast amsel again: a cycle.
+        prj = fixture("col4")
+
+        def fn(t):
+            below, above = sbx_span(t, "switchbox_0_2"), sbx_span(t, "switchbox_0_3")
+            a = rule_ref(t[below[0] : below[1]], 28)
+            b = rule_ref(t[above[0] : above[1]], 28)
+            used = set(re.findall(r"masterset\(South : (\d+),", t[above[0] : above[1]]))
+            used |= set(
+                re.findall(r"packet_rules\(North : (\d+)\)", t[below[0] : below[1]])
+            )
+            k = min(set(map(str, range(4))) - used)
+            return insert_before_close(
+                t,
+                (above, f"      %plant = aie.masterset(South : {k}, {b})\n"),
+                (
+                    below,
+                    f"      aie.packet_rules(North : {k}) {{\n        aie.rule(31, 28, {a})\n      }}\n",
+                ),
+            )
+
+        with Planted(prj, self.overlay_edit(fn), "input_physical.mlir") as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("LOOP id 28 returns to (0,3) South:", out)
+
+    def test_planted_shim_south_master_is_exit(self):
+        # The source shim's walked North amsel (the one carrying id 28) also
+        # listed on its South:0 master: the multicast leaves the array.
+        def fn(t):
+            span = sbx_span(t, "switchbox_0_0")
+            body = t[span[0] : span[1]]
+            a = rule_ref(body, 28)
+            m = re.search(r"aie\.masterset\(South : 0, ([^)]*)\)", body)
+            assert m and a not in re.findall(r"%\w+", m.group(1)), m
+            j = span[0] + m.end(1)
+            return t[:j] + f", {a}" + t[j:]
+
+        with Planted(
+            fixture("span"), self.overlay_edit(fn), "input_physical.mlir"
+        ) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("EXIT id 28 leaves the array at (0,0) South:0", out)
+
+    def test_planted_missing_shim_mux_is_no_mux(self):
+        # Column 0's shim_mux loses its DMA:0 -> North connect, the channel
+        # every column-0 control transfer is pushed on.
+        def fn(t):
+            span = sbx_span(t, "shim_mux_0_0")
+            body = t[span[0] : span[1]]
+            m = re.search(r"\n[^\n]*aie\.connect<DMA : 0, North : \d+>[^\n]*", body)
+            assert m, body
+            return t[: span[0] + m.start()] + t[span[0] + m.end() :]
+
+        with Planted(
+            fixture("span"), self.overlay_edit(fn), "input_physical.mlir"
+        ) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("NO-MUX column 0 DMA:0", out)
+
+    def test_planted_dropped_serial_syncs_is_order(self):
+        # Serial schedule: each transfer is its own epoch, closed by an
+        # npu.sync, and no single dropped sync merges two transfers that reach
+        # one tile over different routes (adjacent transfers either share the
+        # route or reach disjoint tiles). So drop EVERY sync from the multicast
+        # prefix transfer (column 0, id 28, which also reaches column 1's
+        # members) up to column 1's own residual for member (1,2): prefix and
+        # residual then share an epoch and reach (1,2) from two shims.
+        prj = fixture("span_ser")
+        w = sbx_model.words(prj, "config_1")
+        phys = open(f"{prj}/input_physical.mlir").read()
+        member = int(
+            re.search(
+                r"aie\.tile\(1, 2\) \{controller_id = #aie\.packet_info<pkt_type = 0, pkt_id = (\d+)>, ctrl_pkt_mcast_group = 28",
+                phys,
+            ).group(1)
+        )
+        copy = re.compile(
+            r"dma_memcpy_nd\(%\w+\[0, 0, 0, (\d+)\][^\n]*metadata = @(\w+)"
+        )
+
+        def edit(text):
+            start = text.index("aie.runtime_sequence @config_1(")
+            first = last = None
+            for m in copy.finditer(text, start):
+                pid = w[int(m.group(1))] & 0x1F
+                if (
+                    first is None
+                    and pid == 28
+                    and m.group(2) == "ctrlpkt_col0_mm2s_chan0"
+                ):
+                    first = m.end()
+                elif (
+                    first is not None
+                    and pid == member
+                    and m.group(2) == "ctrlpkt_col1_mm2s_chan0"
+                ):
+                    last = m.start()
+                    break
+            assert first is not None and last is not None, (first, last)
+            mid = re.sub(r"\n[^\n]*aiex\.npu\.sync\([^\n]*", "", text[first:last])
+            return text[:first] + mid + text[last:]
+
+        with Planted(prj, edit) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("config_1: ORDER epoch 2 tile (1, 2): 2 unordered routes", out)
+
+    def test_no_payloads_fails(self):
+        # A prj with the MLIR but no shipped payloads checks nothing: FAIL.
+        prj = fixture("span")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+            dst = f"{tmp}/p.prj"
+            os.makedirs(dst)
+            for f in KEEP:
+                shutil.copy(f"{prj}/{f}", dst)
+            rc, out = run("deliver.py", dst)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("NO-ENTRIES", out)
+
+    def test_missing_payload_fails(self):
+        # One runtime sequence's payload missing: the entry sets differ.
+        prj = fixture("span")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+            dst = f"{tmp}/p.prj"
+            os.makedirs(dst)
+            for f in KEEP + ("full_elf_main_config_1.ctrlpkt.bin",):
+                shutil.copy(f"{prj}/{f}", dst)
+            rc, out = run("deliver.py", dst)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("ENTRY-MISMATCH", out)
 
 
 if __name__ == "__main__":

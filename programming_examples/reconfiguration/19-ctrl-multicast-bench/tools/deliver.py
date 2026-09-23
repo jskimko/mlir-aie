@@ -13,9 +13,12 @@
 # materialize, expand, legalize or sort, which reference and payload share.
 # (Address and data are compared; the control opcode is not.) Also flags: a transfer carrying more than one packet id
 # (the BD == packet-id invariant), an id matching several rules at a port, a
-# route ending at a non-control master, and an ORDER hazard -- a tile reached
-# within one epoch from two shims or over two routes, where nothing orders
-# the writes.   python3 deliver.py <prj> [--device ctrl_pkt_overlay]
+# route ending at a non-control master, a packet reaching a port or tile twice
+# (DUPLICATE; the repeated writes also enter the tile's sequence), a route
+# LOOP, EXIT or NO-MUX, a payload set that is empty or differs from the main
+# device's runtime sequences, and an ORDER hazard -- a tile reached within one
+# epoch from two shims or over two routes, where nothing orders the writes.
+#   python3 deliver.py <prj> [--device ctrl_pkt_overlay]
 import re
 import subprocess
 import sys
@@ -62,13 +65,15 @@ def received(prj, entry, device):
                     f"{entry}: MIXED-ID transfer @{off}+{n} ids {sorted(ids)}"
                 )
             col, ch = al[alloc]
-            tiles, _, probs = dev.walk(col, ch, pk[0][0])
+            tiles, _, probs = dev.walk_all(col, ch, pk[0][0])
             problems += [f"{entry} [{device}]: {p}" for p in probs]
-            for t, trail in tiles.items():
-                arrivals.append((e, t, alloc, trail))
-                seq.setdefault(t, []).extend(
-                    (hdr & 0xFFFFF, data) for _, hdr, data in pk
-                )
+            # A tile reached k times by one packet receives its writes k times.
+            for t, trails in tiles.items():
+                for trail in trails:
+                    arrivals.append((e, t, alloc, trail))
+                    seq.setdefault(t, []).extend(
+                        (hdr & 0xFFFFF, data) for _, hdr, data in pk
+                    )
     problems += [f"{entry}: {h}" for h in order_hazards(arrivals)]
     return seq, problems
 
@@ -86,6 +91,26 @@ def order_hazards(arrivals):
     ]
 
 
+def entry_problems(prj):
+    """The shipped payloads must be exactly the main device's runtime
+    sequences (an unnamed sequence is entry 'sequence'), and there must be at
+    least one: an empty or mismatched set checks nothing."""
+    ents = set(sbx_model.entries(prj))
+    main = sbx_model.device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+    seqs = {
+        n or "sequence"
+        for n in re.findall(r"aie\.runtime_sequence(?: @(\w+))?\(", main)
+    }
+    out = []
+    if not ents:
+        out.append(f"NO-ENTRIES: no full_elf_main_*.ctrlpkt.bin in {prj}")
+    if ents != seqs:
+        out.append(
+            f"ENTRY-MISMATCH: payloads {sorted(ents)} vs runtime sequences {sorted(seqs)}"
+        )
+    return out
+
+
 def main():
     args = sys.argv[1:]
     device = "ctrl_pkt_overlay"
@@ -94,7 +119,7 @@ def main():
         device = args[i + 1]
         del args[i : i + 2]
     (prj,) = args
-    bad = []
+    bad = entry_problems(prj)
     for entry in sbx_model.entries(prj):
         got, probs = received(prj, entry, device)
         want = reference(prj, entry)

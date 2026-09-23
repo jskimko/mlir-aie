@@ -90,27 +90,44 @@ class Device:
 
     def walk(self, col, dma_ch, pid):
         """Follow packet id `pid` from shim `col` MM2S `dma_ch`; see walk_from."""
+        tiles, hops, problems = self.walk_all(col, dma_ch, pid)
+        return {t: trails[0] for t, trails in tiles.items()}, hops, problems
+
+    def walk_all(self, col, dma_ch, pid):
+        """walk, keeping EVERY arrival: tile -> [trail per delivery]."""
         if (col, dma_ch) not in self.mux:
             return {}, (), [f"NO-MUX column {col} DMA:{dma_ch}"]
-        return self.walk_from((col, 0, "South", self.mux[(col, dma_ch)]), pid)
+        return self.walk_from_all((col, 0, "South", self.mux[(col, dma_ch)]), pid)
 
     def walk_from(self, start, pid, exit_ok=False):
         """Follow packet id `pid` from slave port `start` (c, r, bundle, ch).
         Returns (tile -> the slave ports it was reached through, sorted hops
-        with amsels, problems). The trail is PHYSICAL (ports only): ids that
-        share every port on the way to a tile arrive there in order even on
-        different amsels. A tile whose control port the walk reaches more than
-        once is a DUPLICATE delivery. A shim South master leaves the array: an
-        EXIT, which is a problem unless exit_ok (completion-token legs)."""
+        with amsels, problems); walk_from_all keeps every arrival."""
+        tiles, hops, problems = self.walk_from_all(start, pid, exit_ok)
+        return {t: trails[0] for t, trails in tiles.items()}, hops, problems
+
+    def walk_from_all(self, start, pid, exit_ok=False):
+        """Follow packet id `pid` from slave port `start` (c, r, bundle, ch).
+        Returns (tile -> [the slave ports each delivery was reached through],
+        sorted distinct hops with amsels, problems). The trail is PHYSICAL
+        (ports only): ids that share every port on the way to a tile arrive
+        there in order even on different amsels. Every path is followed, so
+        branches of one packet that rejoin are all counted: a slave port or a
+        tile control port reached more than once is a DUPLICATE (the packet
+        arrives there twice). A port already on the current trail is a LOOP,
+        which ends that path (so the walk terminates). A shim South master
+        leaves the array: an EXIT, which is a problem unless exit_ok
+        (completion-token legs)."""
         stack = [(start, ())]
-        seen, reach, hops, problems = set(), {}, [], []
+        arrivals, reach, hops, problems = {}, {}, set(), []
         while stack:
             port, trail = stack.pop()
-            if port in seen:
-                continue
-            seen.add(port)
-            trail = trail + (port,)
             c, r, b, ch = port
+            if port in trail:
+                problems.append(f"LOOP id {pid} returns to ({c},{r}) {b}:{ch}")
+                continue
+            arrivals[port] = arrivals.get(port, 0) + 1
+            trail = trail + (port,)
             match = [ru for ru in self.rules.get(port, []) if (pid & ru[0]) == ru[1]]
             if not match:
                 problems.append(f"UNMATCHED id {pid} at ({c},{r}) {b}:{ch}")
@@ -120,7 +137,7 @@ class Device:
                     f"MULTIMATCH id {pid} at ({c},{r}) {b}:{ch} ({len(match)} rules)"
                 )
             am = match[0][2]
-            hops.append((c, r, b, ch, am))
+            hops.add((c, r, b, ch, am))
             for mb, mch in self.masters.get((c, r, am), []):
                 if mb == "TileControl":
                     reach.setdefault((c, r), []).append(trail)
@@ -134,16 +151,17 @@ class Device:
                     stack.append(((c + dc, r + dr, sb, mch), trail))
                 else:
                     problems.append(f"NONCONTROL id {pid} reaches ({c},{r}) {mb}:{mch}")
-        for t, trails in reach.items():
+        for (c, r, b, ch), n in sorted(arrivals.items()):
+            if n > 1:
+                problems.append(
+                    f"DUPLICATE id {pid} reaches port ({c},{r}) {b}:{ch} {n} times"
+                )
+        for t, trails in sorted(reach.items()):
             if len(trails) > 1:
                 problems.append(
                     f"DUPLICATE id {pid} reaches tile {t} {len(trails)} times"
                 )
-        return (
-            {t: trails[0] for t, trails in reach.items()},
-            tuple(sorted(hops)),
-            problems,
-        )
+        return reach, tuple(sorted(hops)), problems
 
 
 def entries(prj):
