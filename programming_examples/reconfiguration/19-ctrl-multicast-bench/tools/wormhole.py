@@ -12,7 +12,10 @@
 # are reported too. Worms per epoch: one per shim alloc (the union of its
 # transfers, which run one after another), plus every packet DATA flow of the
 # config device, always in flight (the running design may be), plus every
-# completion-token leg (a control flow sourced at a TileControl port).
+# completion-token leg (a control flow sourced at a TileControl port). Control
+# worms and TCT legs are walked on both the ctrl_pkt_overlay and the config
+# device (control rides the overlay routes until the config's switch writes
+# land) and hold the union of their resources.
 #   python3 wormhole.py <prj> [--config-device NAME]
 import sys
 
@@ -41,33 +44,45 @@ def cycles(worms):
     return found
 
 
+OVERLAY = "ctrl_pkt_overlay"
+
+
 def epoch_worms(prj, entry, device):
-    dev = sbx_model.Device(open(f"{prj}/input_physical.mlir").read(), device)
+    """Worms per epoch of `entry`. An entry starts on the ctrl_pkt_overlay
+    routes and switches to the config device's routes as its switch writes
+    land, so each control worm and TCT leg holds the UNION of its resources
+    on both devices. Data worms come from the config device `device`. Walk
+    problems are tagged with the device they were found on."""
+    text = open(f"{prj}/input_physical.mlir").read()
+    cfg = sbx_model.Device(text, device)
+    ctl_devs = [(OVERLAY, sbx_model.Device(text, OVERLAY)), (device, cfg)]
     al = sbx_model.allocs(prj)
     w = sbx_model.words(prj, entry)
     data = {}
-    for (c, r, _b, _ch), rules in dev.rules.items():
+    for (c, r, _b, _ch), rules in cfg.rules.items():
         for mask, value, am, is_ctl in rules:
             if not is_ctl:
                 for pid in range(32):
                     if (pid & mask) == value:
                         data.setdefault(f"data{pid}", set()).add(((c, r), am[0]))
     # Completion-token (TCT) legs: control flows sourced at a TileControl port,
-    # always in flight; one worm per (port, id), walked from its source.
+    # always in flight; one worm per (port, id), walked from its source on
+    # every device that routes it.
     tct, problems = {}, []
-    for (c, r, b, ch), rules in dev.rules.items():
-        if b == "TileControl":
-            for mask, value, am, is_ctl in rules:
-                if is_ctl:
-                    for pid in range(32):
-                        if (pid & mask) == value:
-                            _, hops, probs = dev.walk_from(
-                                (c, r, b, ch), pid, exit_ok=True
-                            )
-                            problems += probs
-                            tct[f"tct:({c},{r}):{pid}"] = {
-                                ((hc, hr), a[0]) for hc, hr, _, _, a in hops
-                            }
+    for name, dev in ctl_devs:
+        for (c, r, b, ch), rules in dev.rules.items():
+            if b == "TileControl":
+                for mask, value, am, is_ctl in rules:
+                    if is_ctl:
+                        for pid in range(32):
+                            if (pid & mask) == value:
+                                _, hops, probs = dev.walk_from(
+                                    (c, r, b, ch), pid, exit_ok=True
+                                )
+                                problems += [f"[{name}] {p}" for p in probs]
+                                tct.setdefault(f"tct:({c},{r}):{pid}", set()).update(
+                                    ((hc, hr), a[0]) for hc, hr, _, _, a in hops
+                                )
     out = []
     for e, epoch in enumerate(sbx_model.epochs(prj, entry)):
         worms = {k: (False, set(v)) for k, v in data.items()}
@@ -75,11 +90,12 @@ def epoch_worms(prj, entry, device):
         for alloc, off, n in epoch:
             pid = sbx_model.packets(w, off, n)[0][0]
             col, ch = al[alloc]
-            _, hops, probs = dev.walk(col, ch, pid)
-            problems += probs
-            worms.setdefault(f"ctl:{alloc}", (True, set()))[1].update(
-                ((c, r), am[0]) for c, r, _, _, am in hops
-            )
+            for name, dev in ctl_devs:
+                _, hops, probs = dev.walk(col, ch, pid)
+                problems += [f"[{name}] {p}" for p in probs]
+                worms.setdefault(f"ctl:{alloc}", (True, set()))[1].update(
+                    ((c, r), am[0]) for c, r, _, _, am in hops
+                )
         out.append((e, worms))
     return out, problems
 

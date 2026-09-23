@@ -203,6 +203,34 @@ class Artifacts(unittest.TestCase):
 
         return edit
 
+    def test_planted_overlay_only_reencode_is_a_cycle(self):
+        # The overlay alone re-encodes memtile (1,1)'s control cube onto
+        # arbiter 0, which the design's data flow into (1,1) uses; the config
+        # device keeps arbiter 4. Column 1's control worm then shares arbiter 4
+        # at (1,0) and arbiter 0 at (1,1) with that data worm, a cycle seen
+        # only by walking the overlay's routes as well as the config's.
+        prj = r17("column")
+        rc, out = run("wormhole.py", prj)
+        self.assertEqual(rc, 0, out)
+
+        def fn(t):
+            span = sbx_span(t, "switchbox_1_1")
+            body = t[span[0] : span[1]]
+            ref = rule_ref(body, 26)
+            m = re.search(rf"{ref} = aie\.amsel<4> \((\d)\)", body)
+            assert m, body
+            j = span[0] + m.start()
+            return t[:j] + t[j:].replace(
+                m.group(0), f"{ref} = aie.amsel<0> ({m.group(1)})", 1
+            )
+
+        with Planted(prj, self.overlay_edit(fn), "input_physical.mlir") as p:
+            rc, out = run("wormhole.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(
+            "sequence epoch 0: CYCLE closed by worm ctl:B_L3L2_1_shim_alloc", out
+        )
+
     def test_planted_overlapping_rule_is_multimatch(self):
         # A catch-all rule added beside the first control rule of the source
         # shim's switchbox, a port every control route walks (the check covers
