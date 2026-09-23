@@ -18,10 +18,11 @@
 # auto-packetize + freeze -- the real-workload counterpart to rung 15's linear
 # add and rung 16's single-column demonstrator.
 #
-# Geometry is pinned small for a device test: n_aie_cols=2 (n_aie_rows=4 fixed),
-# micro-tile (m, k, n) = (8, 4, 16) (the aie2p i16->i32 kernel shape rung 13
-# device-verified), M=K=N=64. Constraints: N % (n*cols)==0, M % (m*4)==0,
-# K % k==0.
+# Geometry is pinned small for a device test: n_aie_rows=4 fixed, micro-tile
+# (m, k, n) = (8, 4, 16) (the aie2p i16->i32 kernel shape rung 13
+# device-verified), M=K=64. n_aie_cols is a flag (--cols, default 2, the
+# device-verified fixture); N grows with it (64 up to 4 columns, 128 at 8) to
+# hold N % (n*cols)==0. Constraints: M % (m*4)==0, K % k==0.
 
 import argparse
 import importlib.util
@@ -38,10 +39,10 @@ DESIGN = os.path.join(
     "whole_array.py",
 )
 
-# Pinned shape (see header).
-M, K, N = 64, 64, 64
+# Pinned shape (see header). N grows with the column count so that
+# N % (nn * cols) == 0 holds: 64 up to 4 columns, 128 at 8.
+M, K = 64, 64
 mm, kk, nn = 8, 4, 16
-COLS = 2
 DTYPE_IN, DTYPE_OUT = "i16", "i32"
 
 
@@ -66,7 +67,18 @@ def main():
         help="compile the design's external kernel object(s) into this "
         "directory instead of printing MLIR (the Makefile's kernel rule)",
     )
+    p.add_argument(
+        "--cols",
+        type=int,
+        default=2,
+        choices=(2, 4, 8),
+        help="whole_array n_aie_cols (2 = the device-verified fixture; 4 and 8 "
+        "are offline congested vehicles)",
+    )
     a = p.parse_args()
+
+    cols = a.cols
+    N = max(64, nn * cols)
 
     wa = load_wa()
     import aie.iron as iron
@@ -85,7 +97,7 @@ def main():
         mm,
         kk,
         nn,
-        COLS,
+        cols,
         DTYPE_IN,
         DTYPE_OUT,
         0,

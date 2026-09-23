@@ -16,11 +16,20 @@ verifies that dense tiled-BD delivery over a shared shim channel is correct on s
 
 ## What runs
 
-`gen.py` extracts whole_array's MLIR via its `_build_design()` at `n_aie_cols=2`
-(`n_aie_rows=4`), `M=K=N=64`, micro-tile `(m,k,n)=(8,4,16)` (the aie2p `i16->i32` kernel
-shape rung 13 device-verified), and compiles its matmul kernel (`--kernel-dir`). One
-`aiecc --get-full-elf --reconfig-method=ctrlpkt` call folds it into a self-contained overlay
-ELF (`main:init` + the design's `main:sequence` config entry).
+`gen.py` extracts whole_array's MLIR via its `_build_design()` at `n_aie_rows=4`,
+`M=K=64`, micro-tile `(m,k,n)=(8,4,16)` (the aie2p `i16->i32` kernel shape rung 13
+device-verified), and compiles its matmul kernel (`--kernel-dir`). `n_aie_cols` is a
+`--cols` flag (`COLS` in the Makefile): 2 is the device-verified fixture; 4 and 8 widen
+it into offline congested vehicles (`N` grows with `COLS` to hold `N % (n*cols) == 0` --
+64 up to 4 columns, 128 at 8). One `aiecc --get-full-elf --reconfig-method=ctrlpkt` call
+folds the design into a self-contained overlay ELF (`main:init` + the design's
+`main:sequence` config entry).
+
+The kernel object gen.py's MLIR actually references is `matmul_i16_i32_5013e89c.o` at
+every `COLS` value (the kernel shape, hence its digest, does not depend on `N`/`COLS`);
+the Makefile's `KOBJ` variable names a different, pre-existing digest
+(`matmul_i16_i32_37063c06.o`) that no rule ever produces, so the kernel-compile recipe
+reruns on every build. Pre-existing, not a `COLS` regression.
 
 Each column streams **A + B** into its memtile (2 shim MM2S per column) and fans to its 4
 cores, so both shim channels per column are claimed for data. aiecc's **default-on
@@ -53,14 +62,26 @@ make wall        # negative gate: AUTOPKT=0 -> per-column shim-MM2S wall
 make wall-auto   # positive gate: auto-packetize (default-on) routes the same design
 ```
 
-The geometry (`n_aie_cols`, `M/K/N`, micro-tile) is pinned in `gen.py` for a bounded device
-test; the mechanism (one boundary-packetized shim leg per column + freeze) is column-count
-independent.
+`run`/`wall`/`wall-auto` refuse at `COLS != 2` (parse-time `$(error ...)`): `test.cpp` is
+sized for the `COLS=2` device fixture, so the `COLS=4|8` vehicles below are compile-only.
+The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the mechanism
+(one boundary-packetized shim leg per column + freeze) is column-count independent.
 
-## Control multicast on this design (2026-09-22, npu2)
+## Knobs
 
-The same fold with `aiecc --ctrlpkt-multicast=<mode>` (the Makefile does not pass
-it; fold `build/design_c1.mlir` by hand). This is the congested regime for the
+| knob | values | default | effect |
+|---|---|---|---|
+| `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`). 2 is the device-verified fixture; 4 and 8 are offline congested vehicles (`run`/`wall`/`wall-auto` refuse them). |
+| `CTRL_MCAST` | off, column, span, array | off | `--ctrlpkt-multicast=<mode>` -- control-packet multicast grouping (aiecc `--help`). |
+| `PIN` | adapt, blind, off | adapt | `--ctrlpkt-pinned-overlay=<mode>` -- control-overlay pinning mode. |
+
+`BUILDDIR` (default `build`) lets every `COLS`/`CTRL_MCAST`/`PIN` combination build out
+of this one rung dir with no collisions, e.g.
+`make BUILDDIR=build_c4_span COLS=4 CTRL_MCAST=span build_c4_span/overlay_1_ctrlpkt.elf`.
+
+## Control multicast on this design (2026-09-22, npu2, COLS=2)
+
+The same fold with `make CTRL_MCAST=<mode>`. This is the congested regime for the
 multicast work: data takes both shim input channels in each column, and control
 rides an auto-packetized data leg.
 
@@ -78,3 +99,26 @@ packetized data leg. `span`'s cross-column net climbs column 0, crosses East at
 row 5 and descends column 1. It does not run along the shim row, because data
 holds those channels. With its prefix phase (rung 19 README, step 3) `span`
 multicasts across both columns, 22.7% below `column`.
+
+## COLS=4|8 offline congested vehicles (2026-09-23, npu2, compile-only)
+
+`make BUILDDIR=build_c<COLS>_<CTRL_MCAST> COLS=<cols> CTRL_MCAST=<mode>
+build_c<COLS>_<CTRL_MCAST>/overlay_1_ctrlpkt.elf` for every `(COLS, CTRL_MCAST)` pair
+below, plus one `PIN=blind` arm:
+
+| COLS | CTRL_MCAST | PIN | result |
+|---|---|---|---|
+| 2 | off | adapt | builds |
+| 2 | column | adapt | builds |
+| 2 | span | adapt | builds |
+| 4 | off | adapt | builds |
+| 4 | column | adapt | builds |
+| 4 | span | adapt | fails: `aie.packet_rules` slave port rules exceed the 4-slot limit (4 + 1) |
+| 4 | span | blind | builds |
+| 8 | off | adapt | builds |
+| 8 | column | adapt | builds |
+| 8 | span | adapt | builds |
+
+At `COLS=4`, `span`'s cross-column net (the same shape that routes at `COLS=2`) pushes a
+slave port over aiecc's 4-slot packet-rule ceiling under adaptive pinning; `PIN=blind`
+clears it. At `COLS=8` the same `span` net builds under the default `PIN=adapt`.
