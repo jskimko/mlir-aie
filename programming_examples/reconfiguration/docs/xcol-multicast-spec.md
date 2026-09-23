@@ -208,4 +208,6 @@ step 4's group search and net selection are one search or two nested ones is par
   - where the multicast shares a slave port or arbiter with the live point-to-point trunk, its rule, msel and
     masterset writes land on a switch that is forwarding control traffic, which needs its own device test;
   - the rewrite adds switch writes to every reconfiguration, against the payload the multicast saves.
-- Open: device-check blind pinning before any step relies on it.
+- Blind pinning: device-verified at two columns (rung 17 `COLS=2 PIN=blind`, every mode, both schedules, 2026-09-23).
+  Wider blind builds, such as the 4-column `span` that routes only under blind pinning, need a host that drives
+  them before a step relies on them.

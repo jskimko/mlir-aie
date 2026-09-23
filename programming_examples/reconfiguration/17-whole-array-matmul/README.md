@@ -91,6 +91,35 @@ and `test.exe` are byte-identical, and the ELFs differ only in PDI header bytes 
 204-207 and the `.note.xrt.UID` descriptor. A second `make all` then rebuilds nothing, so
 `make run` runs the existing build.
 
+## Blind pinning on device (2026-09-23, COLS=2, npu2)
+
+`PIN=blind` pins the control overlay without seeing the design's data routes. This is its first
+device run. Every mode on both schedules, built with the current toolchain, serial first and
+one at a time; `xrt-smi validate` passed before and after:
+
+```sh
+make BUILDDIR=build_blind_<mode>_ps<0|1> COLS=2 CTRL_MCAST=<mode> PIN=blind PARALLEL_SHIMS=<0|1> run
+```
+
+| arm | schedule | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|
+| `build_blind_off_ps0` | serial | PASS | 0 | 684 / 318 us |
+| `build_blind_column_ps0` | serial | PASS | 0 | 456 / 216 us |
+| `build_blind_span_ps0` | serial | PASS | 0 | 223 / 188 us |
+| `build_blind_off_ps1` | shim-parallel | PASS | 0 | 130 / 115 us |
+| `build_blind_column_ps1` | shim-parallel | PASS | 0 | 132 / 121 us |
+| `build_blind_span_ps1` | shim-parallel | PASS | 0 | 128 / 110 us |
+
+PASS means every element of C matched the host reference. Latency: warmup 1, iters 6, clock
+not pinned; a smoke figure. Every blind arm differs from its adapt sibling (`build_c2_<mode>`,
+`build_ser_<mode>`) in the ELF and the control and instruction streams, so this runs the blind
+routes, not a copy of adapt. The `main:sequence` control stream is 12 B shorter than adapt
+in each mode. Before the run each arm passed `deliver.py` (overlay and `sequence_config`),
+`wormhole.py` (SAFE) and `reach.py` (170 / 176 / 173 flows for `off` / `column` / `span`).
+
+Blind pinning at `COLS=2` is device-verified. The case that motivates it, `COLS=4 span`
+(which routes only under blind pinning), still needs a host that drives four columns.
+
 ## Gates
 
 ```

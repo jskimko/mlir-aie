@@ -720,6 +720,27 @@ make COLS=4 FANOUT=1 CTRL_MCAST=span NUM=2 bdcheck run
 make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 ```
 
+**Both schedules at 4x1 and 5x1 (2026-09-23).** The table's 4x1 and 5x1 arms had run shim-parallel only. They
+were rebuilt with the current toolchain, serial and shim-parallel:
+`make BUILDDIR=build_v_span_c<C>f1_ps<0|1> COLS=<C> FANOUT=1 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=<0|1> all bdcheck`.
+- 4x1 shim-parallel is identical to the device-run build (`build_pp_c4f1`; ELF within the mask below).
+- 5x1 changed since its device run (`build_pp_c5f1`). The multicast prefix is unchanged (138 packets per config on
+  spare 28). The residual's stream-switch writes land on other port registers (core-tile and memtile switches in
+  columns 0-4), with 16 fewer packets per config: 5968 B -> 5872 B. That is the design's routes being re-picked,
+  consistent with the router fixes (spec 0c) that re-pick circuit channels; not bisected.
+
+All four pass `bdcheck`, `deliver.py`, `wormhole.py` (SAFE) and `reach.py` (228 flows). On device, serial first,
+`xrt-smi validate` passing before and after:
+
+| arm | schedule | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|
+| `build_v_span_c4f1_ps0` | serial | PASS, both configs, every row gated per dispatch | 0 | 129 / 117 us |
+| `build_v_span_c5f1_ps0` | serial | PASS, both configs, every row gated per dispatch | 0 | 165 / 134 us |
+| `build_v_span_c4f1_ps1` | shim-parallel | PASS, both configs, every row gated per dispatch | 0 | 86 / 67 us |
+| `build_v_span_c5f1_ps1` | shim-parallel | PASS, both configs, every row gated per dispatch | 0 | 122 / 74 us |
+
+`span` now delivers on both schedules at 2x2, 4x1 and 5x1. Latency: warmup 1, iters 6, clock not pinned.
+
 `tools/` holds the offline readers these sections used on a built `.prj`:
 - `net_stats.py`: max rules per slave port, packet channels by direction, and the route of one id.
 - `route_ids.py`: the switchbox rules matching given ids.
@@ -1101,8 +1122,9 @@ SPAN_SRC_COL=1 PARALLEL_SHIMS=<0|1> run` issues. Latency: warmup 1, iters 6, clo
 ### Open after Phase A
 
 - F1 with two groups on whole_array `COLS=8` needs a multi-group interface (Phase B).
-- Selecting each group's multicast net (spec section 7); blind pinning has never run on device (spec section 8,
-  which also records that the point-to-point control routes stay co-resident).
+- Selecting each group's multicast net (spec section 7). Blind pinning is device-verified at two columns only (rung 17
+  README, "Blind pinning on device"); spec section 8 also records that the point-to-point control routes stay
+  co-resident.
 - Pinned-route replay accounts a pinned tree under its representative packet id. With the join, a group-mate
   carrying the id of a non-representative pinned leg could share a link unflagged. Not demonstrated; the fix is to
   account replayed edges per leg id.
