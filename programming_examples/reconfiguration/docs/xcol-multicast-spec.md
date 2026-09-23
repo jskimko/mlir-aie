@@ -154,6 +154,10 @@ limits rather than hardware ones. Without step 2: one heterogeneous group per so
 - **Device safety:** runs use the serial per-batch path first. A concurrent schedule runs only where the deadlock
   check is green with data included. Never build a deliberate cycle on device. Run `xrt-smi validate` to a file
   before and after. Never pipe `xrt-smi` or a `test.exe` into an early-exiting consumer.
+- **Done means a device PASS:** a step, or any increment that changes an emitted artifact, is done only when every
+  arm it changes has passed on device. Offline gates (the oracle, the deadlock check, legality) decide whether an arm
+  is fit to run on device; they do not close it. An arm whose host cannot drive it (for example rung 17 at
+  `COLS=4|8`) is not done until the host can.
 
 ## 6. Falsifiers (each must be shown able to go red)
 
@@ -193,8 +197,15 @@ from the oracle, and safety from the deadlock check.
 This is a design-space exploration with research value of its own. It follows Phase A and has no plan yet. Whether
 step 4's group search and net selection are one search or two nested ones is part of the item.
 
-## 8. Open decisions (the user's)
+## 8. Decisions (the user's)
 
-- Keep all configurations' routes co-resident, as today, or load them per configuration (that risks stale rules no
-  single-config oracle sees).
-- Device-check blind pinning before any step relies on it.
+- **Decided (2026-09-23): the point-to-point control routes stay co-resident in the overlay** loaded by `main:init`.
+  Control packets arrive over those routes, and a route cannot be reconfigured by the packets it is carrying, so no
+  configuration's control packets may rewrite them. Only the multicast routes could be rewritten per configuration,
+  over the resident point-to-point routes. That option is open, and three conditions would bind it, none of them
+  tested:
+  - a multicast net's rules are written, and settled, before any prefix rides it, never over the net itself;
+  - where the multicast shares a slave port or arbiter with the live point-to-point trunk, its rule, msel and
+    masterset writes land on a switch that is forwarding control traffic, which needs its own device test;
+  - the rewrite adds switch writes to every reconfiguration, against the payload the multicast saves.
+- Open: device-check blind pinning before any step relies on it.

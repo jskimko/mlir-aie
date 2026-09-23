@@ -1082,16 +1082,32 @@ RED with 12 problems: `UNMATCHED id 28 at (0,1) South:2`, and member tiles recei
 **Coverage.** The range check runs when the design has cores. The tested source column holds cores; a source column
 with no core is untested. With a single core and a foreign source column, an unused duplicate-id flow remains.
 
+**Device result (2026-09-23, npu2).** Both arms were rebuilt with the current toolchain (the router fixes through
+`892a763d7`) into `build_t6h_src1_ps{0,1}`: the control streams, instruction streams and `test.exe` are byte-identical
+to `build_t6_src1_ps{0,1}`, and the ELFs differ only in the mask above. On the rebuilt arms `deliver.py` PASSES (0
+problems), `wormhole.py` is SAFE (0 findings) and `reach.py` PASSES (228 flows, 0 mismatched), and every member
+carries `ctrl_pkt_mcast_src_col = 1`. Serial first, one at a time, `xrt-smi validate` passing before and after
+(XRT 2.25.0, amdxdna 2.25.0_20260922, NPU firmware 1.1.2.65):
+
+| arm | schedule | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|
+| `build_t6h_src1_ps0` | serial | PASS, both configs, every row gated per dispatch | 0 | 114 / 111 us |
+| `build_t6h_src1_ps1` | shim-parallel | PASS, both configs, every row gated per dispatch | 0 | 75 / 72 us |
+
+Command: `cd <arm> && ./test.exe 2 --cols 4 --ccols 2 --depth 1 --n 4 --class core --tag "_ctrlpkt_c2_span[_ser]"
+--pad 0 --warmup 1 --iters 6 --timeout 60000`, the command `make BUILDDIR=<arm> NUM=2 COLS=2 FANOUT=2 CTRL_MCAST=span
+SPAN_SRC_COL=1 PARALLEL_SHIMS=<0|1> run` issues. Latency: warmup 1, iters 6, clock not pinned; a smoke figure.
+
 ### Open after Phase A
 
 - F1 with two groups on whole_array `COLS=8` needs a multi-group interface (Phase B).
-- Selecting each group's multicast net (spec section 7); spec section 8's decisions (co-residency; blind pinning has
-  never run on device).
+- Selecting each group's multicast net (spec section 7); blind pinning has never run on device (spec section 8,
+  which also records that the point-to-point control routes stay co-resident).
 - Pinned-route replay accounts a pinned tree under its representative packet id. With the join, a group-mate
   carrying the id of a non-representative pinned leg could share a link unflagged. Not demonstrated; the fix is to
   account replayed edges per leg id.
 - PDI header bytes 152-155 and 204-207 differ between same-binary builds (root cause not traced).
-- Device re-verification of rungs 16 and 17, serial arms first (below).
+- Device re-verification of rungs 16 and 17: done, all eight arms PASS (below).
 
 ### Serial arms of rungs 16 and 17: offline gate
 
