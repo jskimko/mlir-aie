@@ -23,6 +23,9 @@
 // CHECK: aie.packet_rules(South : 3) {
 // CHECK-NEXT: aie.rule(31, 28, %[[N3]])
 // CHECK-NEXT: aie.rule(31, 31, %[[N3]])
+// The next switchbox bounds the block, so the checks above match only inside
+// (0,3)'s switchbox.
+// CHECK-LABEL: aie.switchbox(%tile_0_4)
 aie.device(npu2) {
   %mem_tile_0_1 = aie.tile(0, 1)
   %shim_noc_tile_0_0 = aie.tile(0, 0)

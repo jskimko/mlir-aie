@@ -17,8 +17,6 @@
 
 #include "llvm/ADT/MapVector.h"
 
-#include <set>
-
 using namespace mlir;
 using namespace xilinx;
 using namespace xilinx::AIE;
@@ -83,8 +81,9 @@ LogicalResult DynamicTileAnalysis::runAnalysis(DeviceOp &device,
   // Consolidate a control multicast onto a shared trunk for any control-overlay
   // (reconfiguration) compile: the adaptive capture (baseline) or a device
   // carrying the generated control overlay (has_ctrl_pkt_overlay, set for
-  // pinning on OR off). A plain, non-reconfiguration design has neither, so its
-  // packet routing stays byte-identical to upstream.
+  // pinning on OR off). A plain, non-reconfiguration design has neither, so it
+  // keeps upstream's single-Dijkstra packet routing path (its output still
+  // follows this router's group and fan-out accounting).
   bool devHasCtrlPktOverlay = false;
   if (auto a = device->getAttrOfType<mlir::BoolAttr>(kHasCtrlPktOverlayAttr))
     devHasCtrlPktOverlay = a.getValue();
@@ -404,6 +403,8 @@ void Pathfinder::addFlow(TileID srcCoords, Port srcPort, TileID dstCoords,
                 return d.coords == dstCoords && d.port == dstPort;
               }))
             joined.insert(other.packetGroupId);
+        // Relabel to this tree's own group (the new-flow path below takes the
+        // lowest joined id instead); either target gives the same partition.
         for (auto &f : flows)
           if (joined.count(f.packetGroupId))
             f.packetGroupId = groupId;
@@ -430,6 +431,8 @@ void Pathfinder::addFlow(TileID srcCoords, Port srcPort, TileID dstCoords,
     if (joined.empty()) {
       packetGroupId = maxGroupId + 1;
     } else {
+      // Relabel to the lowest joined id (the same-source path above keeps the
+      // tree's own group instead); either target gives the same partition.
       packetGroupId = *joined.begin();
       for (auto &f : flows)
         if (joined.count(f.packetGroupId))
@@ -1071,9 +1074,8 @@ Pathfinder::findPaths(const int maxIterations) {
         // multicast needs a coherent trunk only when the compile carries the
         // control overlay (controlOverlayRouting, set for pinning on OR off) or
         // replays a pinned control route. A plain, non-reconfiguration compile
-        // keeps the upstream single-Dijkstra, all-dsts-against-one-tree path,
-        // so generic packet routing stays byte-identical to upstream. Circuit
-        // flows (no packet id) never consolidate.
+        // keeps upstream's single-Dijkstra, all-dsts-against-one-tree path.
+        // Circuit flows (no packet id) never consolidate.
         const bool isPacketFlow = packetId.has_value();
         const bool consolidate =
             isPacketFlow && (controlOverlayRouting || !pinnedRoutes.empty());
@@ -1121,10 +1123,9 @@ Pathfinder::findPaths(const int maxIterations) {
           // consolidated (reconfiguration) path routes each co-sourced
           // destination on its own Dijkstra pass, so it accounts under that
           // destination's DISTINCT id. The non-consolidated path routes all
-          // destinations against one tree exactly like upstream, so it accounts
-          // under the flow's representative packetId -- keeping generic
-          // (non-reconfiguration) packet routing byte-identical to upstream
-          // even when one source drives distinct ids.
+          // destinations against one tree, as upstream does, so it accounts
+          // under the flow's representative packetId, even when one source
+          // drives distinct ids.
           std::optional<int> accountId =
               consolidate ? dstPacketIds[di] : packetId;
           if (endPoint == src) {

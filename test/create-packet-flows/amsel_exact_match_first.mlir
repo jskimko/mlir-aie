@@ -5,12 +5,12 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Two multicast groups, per-tile residuals and one more single-tile flow
-// (id 2 to (1,1)) from one shim DMA. The destination sets through tile (0,2)
-// form one overlap component, which arbiter 5's four msels hold when each
-// flow reuses the amsel whose destination set equals its own before taking a
-// new one. The design needs five rule slots at (0,0) DMA:0, so the pass fails
-// on rules and on nothing else.
+// Two multicast groups plus per-tile residuals from one shim DMA, with the
+// msel allocator reusing the amsel whose destination set equals a flow's own
+// before taking a new one. The extra flow packet_flow(2)
+// (0,0) DMA:0 -> (1,1) TileControl:0 supplies the fifth rule slot at
+// (0,0) DMA:0, so the design needs five rule slots there and the pass fails on
+// rules and on nothing else: no arbiter runs out of msels.
 
 // RUN: not aie-opt --aie-create-pathfinder-flows %s 2>&1 | FileCheck %s
 // RUN: not aie-opt --aie-create-pathfinder-flows %s 2>&1 | FileCheck %s --check-prefix=NOMSEL

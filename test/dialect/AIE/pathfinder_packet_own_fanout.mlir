@@ -25,6 +25,7 @@
 // CHECK-NEXT: aie.rule(31, 28, %[[A28]])
 // CHECK-NEXT: aie.rule(31, 27, %[[A27]])
 // CHECK-NEXT: {{^ *}}}
+// CHECK-LABEL: aie.switchbox(%tile_0_3)
 aie.device(npu2) {
   %t00 = aie.tile(0, 0)
   %t01 = aie.tile(0, 1)
