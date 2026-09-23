@@ -82,12 +82,25 @@ METRICS ... result=PASS
 PASS, 0 timeouts: the shared shim channel delivers both the overlay config and in1's data,
 and the core's `out = in0 + in1` holds over the full output slice.
 
-Device status: this result is from a build before the pathfinder's packet-group fixes
-(`c55973a7c`); the fixed router re-picks channels in `baseline_1`, so the build changes and
-is device-verified again only after a re-run on device, serial path first:
-`make BUILDDIR=build_ser PARALLEL_SHIMS=0 run`, whose build passes the offline gate
-(`deliver.py` on the overlay and `baseline_1`, `wormhole.py`, `reach.py`; rung 19 README,
-"Serial arms of rungs 16 and 17: offline gate"), then the default `make run`.
+That result is from a build before the pathfinder's packet-group fixes (`c55973a7c`). The
+fixed router re-picks channels in `baseline_1`, so the build changed; the re-run below is the
+device result for the current router.
+
+## Device result on the fixed router (2026-09-23, NUM=1, npu2)
+
+Both schedules, serial first, on the builds that pass the offline gate (`deliver.py` on the
+overlay and `baseline_1`, `wormhole.py`, `reach.py`; rung 19 README, "Serial arms of rungs 16
+and 17: offline gate"). `make -q all` was 0 for both, so `make run` ran the gated artifacts
+without rebuilding. XRT 2.25.0, amdxdna 2.25.0_20260922, NPU firmware 1.1.2.65;
+`xrt-smi validate` passed before and after the runs.
+
+| arm | command | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|
+| serial | `make BUILDDIR=build_ser PARALLEL_SHIMS=0 run` | PASS | 0 | 185 / 165 us |
+| shim-parallel | `make run` | PASS | 0 | 136 / 125 us |
+
+PASS means `out = in0 + in1` held over the full output slice. Latency is warmup 1, iters 6,
+clock not pinned: a smoke figure, not a measurement.
 
 ## Knobs
 

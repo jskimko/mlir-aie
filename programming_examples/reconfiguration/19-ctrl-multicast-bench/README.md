@@ -1119,8 +1119,9 @@ files, 0 differ, and rung 19 `build_t0d_span_ser` rebuilds byte-identical.
 | rung 16 `build_ser` | 20, one per epoch | 20 / 0 | PASS | SAFE | PASS (169 flows) |
 | rung 16 `build` | parallel | 0 / 10 | PASS | SAFE | PASS (169 flows) |
 
-The design device walked is `sequence_config` (rung 17) and `baseline_1` (rung 16). These are offline verdicts; the
-device run is next.
+The design device walked is `sequence_config` (rung 17) and `baseline_1` (rung 16). These are offline verdicts. On
+device (2026-09-23), all eight arms PASS with 0 timeouts, serial first, and `xrt-smi validate` passed before and
+after the runs: rung 17 README, "Device result on the fixed router"; rung 16 README, the same section.
 
 ## Offline multicast masterset check (independent)
 

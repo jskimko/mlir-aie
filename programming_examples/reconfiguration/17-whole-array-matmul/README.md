@@ -54,13 +54,37 @@ METRICS ... result=PASS
 PASS, 0 timeouts: the dense tiled matmul delivers its config and data over the
 auto-packetized shared shim channels on both columns, and `C = A @ B` holds on device.
 
-Device status: this result and the multicast table below are from builds before the
-pathfinder's packet-group fixes (`c55973a7c`); the fixed router re-picks channels in the
-`sequence_config` of every arm that builds, so the builds change and are device-verified
-again only after a re-run on device, serial path first: `build_ser_{off,column,span}`
-(`COLS=2 PARALLEL_SHIMS=0`), which pass the offline gate (`deliver.py` on the overlay and
-`sequence_config`, `wormhole.py`, `reach.py`; rung 19 README, "Serial arms of rungs 16 and
-17: offline gate"), then the parallel `build_c2_{off,column,span}`.
+This result and the multicast table below are from builds before the pathfinder's
+packet-group fixes (`c55973a7c`). The fixed router re-picks channels in the
+`sequence_config` of every arm that builds, so the builds changed; the re-run below is the
+device result for the current router.
+
+## Device result on the fixed router (2026-09-23, COLS=2, npu2)
+
+Every `COLS=2` arm, serial first and one at a time, on the builds that pass the offline gate
+(`deliver.py` on the overlay and `sequence_config`, `wormhole.py`, `reach.py`; rung 19
+README, "Serial arms of rungs 16 and 17: offline gate"; re-run green on these exact
+artifacts just before the device session). XRT 2.25.0, amdxdna 2.25.0_20260922, NPU
+firmware 1.1.2.65; `xrt-smi validate` passed before and after the runs.
+
+| arm | `CTRL_MCAST` | schedule | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|---|
+| `build_ser_off` | off | serial | PASS | 0 | 538 / 307 us |
+| `build_ser_column` | column | serial | PASS | 0 | 265 / 210 us |
+| `build_ser_span` | span | serial | PASS | 0 | 210 / 204 us |
+| `build_c2_off` | off | shim-parallel | PASS | 0 | 190 / 141 us |
+| `build_c2_column` | column | shim-parallel | PASS | 0 | 148 / 122 us |
+| `build_c2_span` | span | shim-parallel | PASS | 0 | 172 / 140 us |
+
+PASS means every element of C matched the host reference. Latency is warmup 1, iters 6,
+clock not pinned: a smoke figure, not a measurement.
+
+Each arm ran as `cd <arm> && ./test.exe 1 --tag "_ctrlpkt[_ser]" --warmup 1 --iters 6
+--timeout 60000`, the command `make run` issues (`make -n run`), not through `make run`
+itself: `KOBJ` names `matmul_i16_i32_37063c06.o`, but gen.py now emits and the design
+links `matmul_i16_i32_5013e89c.o`, so the kernel target never exists and every `make all`
+(hence `make run`) rebuilds the kernel object and the overlay ELF. Running `test.exe`
+directly kept the gated artifacts.
 
 ## Gates
 
