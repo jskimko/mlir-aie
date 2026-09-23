@@ -76,11 +76,21 @@ ifneq ($(PIN),adapt)
 aiecc_flags += --ctrlpkt-pinned-overlay=$(PIN)
 endif
 
+# PARALLEL_SHIMS -- control delivery schedule: 1 (default) = shim-parallel, 0 =
+# serial (--ctrlpkt-parallel-shims=false; each control transfer is pushed and
+# synced on its own shim channel before the next). A ctrlpkt delivery mode, as
+# in rung 19; the serial arm carries _ser in its artifact names.
+PARALLEL_SHIMS ?= 1
+ser_tag := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))
+ifneq ($(ser_tag),)
+aiecc_flags += --ctrlpkt-parallel-shims=false
+endif
+
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD)
 
-overlay_elf := overlay_$(NUM)$(tag).elf
-overlay_prj := overlay_$(NUM)$(tag).prj
-run_args    := $(NUM) --tag "$(tag)" --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
+overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
+overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
+run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
 CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
 

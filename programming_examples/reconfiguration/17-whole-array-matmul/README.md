@@ -57,8 +57,10 @@ auto-packetized shared shim channels on both columns, and `C = A @ B` holds on d
 Device status: this result and the multicast table below are from builds before the
 pathfinder's packet-group fixes (`c55973a7c`); the fixed router re-picks channels in the
 `sequence_config` of every arm that builds, so the builds change and are device-verified
-again only after a re-run on device, serial path first (rung 19 README, "Cross-column
-Phase A").
+again only after a re-run on device, serial path first: `build_ser_{off,column,span}`
+(`COLS=2 PARALLEL_SHIMS=0`), which pass the offline gate (`deliver.py` on the overlay and
+`sequence_config`, `wormhole.py`, `reach.py`; rung 19 README, "Serial arms of rungs 16 and
+17: offline gate"), then the parallel `build_c2_{off,column,span}`.
 
 ## Gates
 
@@ -80,10 +82,12 @@ The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the m
 | `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`). 2 is the device-verified fixture; 4 and 8 are offline congested vehicles (`run`/`wall`/`wall-auto` refuse them). |
 | `CTRL_MCAST` | off, column, span, array | off | `--ctrlpkt-multicast=<mode>` -- control-packet multicast grouping (aiecc `--help`). |
 | `PIN` | adapt, blind, off | adapt | `--ctrlpkt-pinned-overlay=<mode>` -- control-overlay pinning mode. |
+| `PARALLEL_SHIMS` | 1, 0 | 1 | control delivery schedule: 1 shim-parallel, 0 serial (`--ctrlpkt-parallel-shims=false`; artifacts `overlay_1_ctrlpkt_ser.*`, and `make run` finds them). |
 
-`BUILDDIR` (default `build`) lets every `COLS`/`CTRL_MCAST`/`PIN` combination build out
-of this one rung dir with no collisions, e.g.
-`make BUILDDIR=build_c4_span COLS=4 CTRL_MCAST=span build_c4_span/overlay_1_ctrlpkt.elf`.
+`BUILDDIR` (default `build`) lets every `COLS`/`CTRL_MCAST`/`PIN`/`PARALLEL_SHIMS`
+combination build out of this one rung dir with no collisions, e.g.
+`make BUILDDIR=build_c4_span COLS=4 CTRL_MCAST=span build_c4_span/overlay_1_ctrlpkt.elf` or
+`make BUILDDIR=build_ser_span CTRL_MCAST=span PARALLEL_SHIMS=0 run`.
 
 ## Control multicast on this design (2026-09-22, npu2, COLS=2)
 

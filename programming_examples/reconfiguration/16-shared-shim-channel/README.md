@@ -84,8 +84,19 @@ and the core's `out = in0 + in1` holds over the full output slice.
 
 Device status: this result is from a build before the pathfinder's packet-group fixes
 (`c55973a7c`); the fixed router re-picks channels in `baseline_1`, so the build changes and
-is device-verified again only after a re-run on device, serial path first (rung 19 README,
-"Cross-column Phase A").
+is device-verified again only after a re-run on device, serial path first:
+`make BUILDDIR=build_ser PARALLEL_SHIMS=0 run`, whose build passes the offline gate
+(`deliver.py` on the overlay and `baseline_1`, `wormhole.py`, `reach.py`; rung 19 README,
+"Serial arms of rungs 16 and 17: offline gate"), then the default `make run`.
+
+## Knobs
+
+| knob | values | default | effect |
+|---|---|---|---|
+| `PKTIN` | 0, 1 | 0 | 1 = hand-packetize in1's shim-ingress hop (`gen.py --packetize-input`). |
+| `AUTOPKT` | 1, 0 | 1 | 0 = `--ctrlpkt-auto-packetize=false`, exposing the shim-MM2S wall (`make wall`). |
+| `PARALLEL_SHIMS` | 1, 0 | 1 | control delivery schedule: 1 shim-parallel, 0 serial (`--ctrlpkt-parallel-shims=false`; artifacts `overlay_1_ctrlpkt_ser.*`, and `make run` finds them). |
+| `BUILDDIR` | dir | `build` | output dir, so another arm (e.g. `PARALLEL_SHIMS=0`) builds beside the default one. |
 
 ## Run
 

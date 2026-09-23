@@ -726,7 +726,9 @@ make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 - `ctrl_flows.py`: delivery flows per device.
 - `chain_ids.py`: the packet ids per shim BD chain.
 - `phase_order.py`: the push/await order of one config.
-- `serial_sync.py`: that each serial transfer awaits its own column.
+- `serial_sync.py`: that each serial transfer on a `@ctrlpkt_col<C>_` alloc awaits its own column. It sees no
+  other alloc and always exits 0, so it reports nothing on rung 17 (control on `B_L3L2_*`); `sbx_model.schedule`
+  pairs every serial transfer with its sync.
 
 The correctness instruments beside them (`sbx_model.py`, `deliver.py`, `wormhole.py`, `router_diff.py` and their
 tests in `test_tools.py`) are described in "Cross-column Phase A" below, section "Correctness instruments in
@@ -815,6 +817,7 @@ routed artifact read back, a lit test, or a router run. Nothing in Phase A ran o
 | `9eb7dcb18` | amsel allocator: exact match first; loud failure on an unreachable master port and an exhausted arbiter |
 | `887f7a9fa` | span source shim as a parameter (`SPAN_SRC_COL`) |
 | `c55973a7c`, `b0a8fad93`, `892a763d7` | packet groups: a flow joins the groups sharing its destinations; a tree's own fan-out is not circuit use |
+| `a8e3b7c18` | `deliver.py` walks the design device too; serial `npu.sync`s pair by (column, channel); design-device resolution; `reach.py` |
 
 The rung 17 vehicle builds every arm with rc 0 except `COLS=4 CTRL_MCAST=span`, which fails with `exceed the 4-slot
 limit (4 + 1)`; its `PIN=blind` arm builds. This reproduces the decision-session measurements.
@@ -826,8 +829,18 @@ from it.
 
 - **`sbx_model.py`** models the routed stream switches of one device in `input_physical.mlir` and the control
   transfers of one runtime entry in `ctrlpkt_to_dma.mlir`. It walks every path a packet id takes (`walk`,
-  `walk_all`). `deliver.py` and `wormhole.py` share it.
-- **`deliver.py <prj> [--device ctrl_pkt_overlay]`** proves delivery and order. For every runtime entry it rebuilds
+  `walk_all`) and the routed reach of a declared flow (`reach`). `schedule` groups an entry's control transfers
+  into epochs: a chain push is in flight until its `dma_await_task`; a serial `dma_memcpy_nd` until an `npu.sync`
+  on its own shim (column, MM2S channel), its operands resolved through their `arith.constant`s. Each such sync
+  consumes the oldest token-issuing transfer on that channel, and a sync that matches no in-flight transfer is
+  ignored. `design_device` names the design device an entry loads: the one `npu.load_pdi` target of its sequence
+  in `npu_materialized.mlir` other than the control overlay, or an error naming the candidates (`AMBIGUOUS`, `NO`).
+  `deliver.py`, `wormhole.py` and `reach.py` share it.
+- **`deliver.py <prj> [--device NAME]`** proves delivery and order. It walks every runtime entry on
+  `ctrl_pkt_overlay` AND on the design device the entry loads (rung 19 `config_<i>_config`, rung 17
+  `sequence_config`, rung 16 `baseline_1`): the switches run the design device's routes once its switch writes land.
+  Delivery and the sequence comparison must hold on each device, and each problem names its device
+  (`config_1 [ctrl_pkt_overlay]: ...`). `--device` walks that one device instead. For every entry it rebuilds
   the write sequence each tile's control port receives and compares it with the SAME build's control stream before
   multicast dedup. That reference is `aie-opt` on the build's `npu_materialized.mlir` with aiecc's expand, legalize
   and sort passes and without the dedup; it equals `getExpandLoadPdiPipeline` minus the dedup. So the oracle checks
@@ -846,15 +859,25 @@ from it.
   | `DUPLICATE` | a packet reaches a port, or a tile, twice (including branches that rejoin before a tile) |
   | `ORDER` | a tile is reached in one epoch from two shims or over two routes, where nothing orders the writes |
   | `NO-ENTRIES`, `ENTRY-MISMATCH` | the payload set is empty, or differs from the main device's runtime sequences |
+  | `UNCLOSED` | a serial control transfer that no `npu.sync` on its (column, MM2S channel) closes |
+  | `UNRESOLVED-SYNC` | an `npu.sync` whose operands do not resolve to constants while control is in flight |
+  | `NO-ALLOC` | a control transfer whose metadata names no MM2S `shim_dma_allocation` |
 
 - **`wormhole.py <prj> [--config-device NAME]`** is a conservative deadlock check. A switch arbiter holds its grant
   until the end of a packet, and a control transfer is one packet, so a worm holds every (switchbox, arbiter) on
   every branch of its route at once. Per epoch it builds the bipartite graph worm -- resource and reports every cycle
   a control worm closes; no cycle means no wait-for cycle. The worms are: one control worm per shim alloc (the union
-  of its transfers, all branches); every non-control rule of the `{entry}_config` device as a data worm, always in
+  of its transfers, all branches); every non-control rule of the config device as a data worm, always in
   flight; and every completion-token leg (a control flow sourced at a TileControl port). Control worms and
   completion-token legs are walked on both `ctrl_pkt_overlay` and the config device, and hold the union of their
-  resources. `--config-device` names the config device where it is not `{entry}_config` (rung 16: `baseline_1`).
+  resources. The config device is the design device the entry loads (`sbx_model.design_device`; rung 16:
+  `baseline_1`), printed per entry; `--config-device` overrides it. The schedule's problems (`UNCLOSED`) are
+  findings.
+- **`reach.py <prj>`** checks routed reach against declared destinations. For every (source, id) `packet_flow` of
+  every device, including the main one, the ports the routed switches deliver that id to from that source (every
+  master that is not a neighbour link, and a shim South master into the DMA its `shim_mux` connects) must be
+  exactly the flow's declared destinations. A routed port no flow declares is `EXTRA`; a declared one the routes
+  miss is `MISSING`, with the `UNMATCHED` ports that stopped it. rc 0 when every reach matches.
 - **`router_diff.py <old aie-opt> <new aie-opt> [test root]`** runs every lit input that mentions
   `--aie-create-pathfinder-flows` through two binaries with the pass alone and reports each file whose stdout,
   stderr or exit code differs. It is the coarse net for a router change; the lit suite is the fine one.
@@ -870,6 +893,7 @@ b col4     CTRL_MCAST=column COLS=1 FANOUT=4 PARALLEL_SHIMS=1
 b off4     CTRL_MCAST=off    COLS=1 FANOUT=4 PARALLEL_SHIMS=1
 (cd ../17-whole-array-matmul && for m in span column; do
   make BUILDDIR=build_t0d_r17$m CTRL_MCAST=$m build_t0d_r17$m/overlay_1_ctrlpkt.elf; done)
+(cd ../16-shared-shim-channel && make all)   # rung 16 build/ (XCOL_R16, default: beside XCOL_R17)
 # the suite
 cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools -v
 ```
@@ -889,16 +913,26 @@ cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m uni
 | a shim South master added | `EXIT` |
 | a `shim_mux` connect removed | `NO-MUX` |
 | the serial `npu.sync`s dropped | `ORDER` (no single sync of the 42 creates the hazard; 4 are needed) |
+| one serial `npu.sync` moved to channel 1 (`span_ser`) | `UNCLOSED` on `ctrlpkt_col0_mm2s_chan0`, and `ORDER` (wormhole: `UNCLOSED`) |
+| a control rule dropped from rung 17's `sequence_config` only | `sequence [sequence_config]: UNMATCHED`; the overlay walk stays clean |
+| a second design-device `npu.load_pdi` (rung 16) | `AMBIGUOUS design device: baseline_1, bogus_2` (deliver and wormhole) |
+| an extra DMA master on (0,2)'s control amsel (`col4`, reach) | `EXTRA [(0, 2, 'DMA', 1)]` |
+| the id-28 overlay rule dropped (`span`, reach), a `sequence_config` rule dropped (rung 17, reach) | `MISSING`, with `UNMATCHED` |
 | an empty or mismatched payload set | `NO-ENTRIES`, `ENTRY-MISMATCH` |
 | the prefix await dropped in rung 19 `span` (wormhole) | a cycle closed by `ctl:ctrlpkt_col1_mm2s_chan0` (arbiter 5 at (1,2) and (1,3)) |
 | an overlay-only amsel re-encode in rung 17 `column` (wormhole) | a cycle; a config-only walk would call it SAFE |
 
-**Real builds, green.** `deliver.py` passes on rung 19 `span`, `span_ser` (serial), `col4` and `off4`, and on rung
-17 `span` and `column` (an unnamed runtime sequence, with control on the data-named alloc `B_L3L2_*`).
+Each new plant was run red against the tools before `a8e3b7c18`: the old `deliver.py` passes the channel-moved sync
+and the `sequence_config`-only dropped rule (`PASS (0 problems)`), and the old `wormhole.py` stops on rung 16 with
+`no device 'config_1_config'`.
+
+**Real builds, green.** `deliver.py` (both devices) and `reach.py` pass on rung 19 `span`, `span_ser` (serial),
+`col4` and `off4`, on rung 17 `span` and `column` (an unnamed runtime sequence, with control on the data-named
+alloc `B_L3L2_*`), and on rung 16; `wormhole.py` resolves rung 16's `baseline_1` without flags and is SAFE.
 
 **What the oracle covers, and its limits.**
-- An `npu.sync` ends a serial epoch whichever column or channel it waits on. That can hide a serial `ORDER` hazard,
-  and serial is the device-first path, so this is to be fixed before a serial PASS on a new build is trusted.
+- A serial transfer is closed only by an `npu.sync` on its own (column, MM2S channel); syncs pair with the oldest
+  token-issuing transfer on the channel in issue order, which is the order a channel's completion tokens return.
 - `ORDER` keys sources by alloc name; the error direction is red.
 - `MULTIMATCH` covers the walked ports.
 - The control opcode is taken as given; address and data are compared.
@@ -1056,9 +1090,37 @@ with no core is untested. With a single core and a foreign source column, an unu
 - Pinned-route replay accounts a pinned tree under its representative packet id. With the join, a group-mate
   carrying the id of a non-representative pinned leg could share a link unflagged. Not demonstrated; the fix is to
   account replayed edges per leg id.
-- `deliver.py`'s `npu.sync` channel-blindness (above).
 - PDI header bytes 152-155 and 204-207 differ between same-binary builds (root cause not traced).
-- Device re-verification of rungs 16 and 17.
+- Device re-verification of rungs 16 and 17, serial arms first (below).
+
+### Serial arms of rungs 16 and 17: offline gate
+
+Rungs 16 and 17 take `PARALLEL_SHIMS` (1 default, 0 = `--ctrlpkt-parallel-shims=false`, artifacts tagged `_ser`), so
+the device session can run their serial path first. Each default build is byte-identical to the previous Makefile's
+(masking PDI header bytes 152-155/204-207 and the ELF UID note): rung 17 `build_c2_off`, `build_c2_column`,
+`build_c2_span` and rung 16 `build`. The comment-only edit to `AIECtrlPacketToDma.cpp` in `a8e3b7c18` leaves `router_diff.py` at 70
+files, 0 differ, and rung 19 `build_t0d_span_ser` rebuilds byte-identical.
+
+```sh
+(cd ../17-whole-array-matmul && for m in off column span; do
+  make BUILDDIR=build_ser_$m COLS=2 CTRL_MCAST=$m PARALLEL_SHIMS=0 all
+  make BUILDDIR=build_c2_$m  COLS=2 CTRL_MCAST=$m all; done)
+(cd ../16-shared-shim-channel && make BUILDDIR=build_ser PARALLEL_SHIMS=0 all && make all)
+```
+
+| arm | control transfers | `npu.sync` / chain pushes | `deliver.py` (overlay + design) | `wormhole.py` | `reach.py` |
+|---|---|---|---|---|---|
+| rung 17 `build_ser_off` | 77, one per epoch | 77 / 0 | PASS | SAFE | PASS (170 flows) |
+| rung 17 `build_ser_column` | 34, one per epoch | 34 / 0 | PASS | SAFE | PASS (176 flows) |
+| rung 17 `build_ser_span` | 32, one per epoch | 32 / 0 | PASS | SAFE | PASS (173 flows) |
+| rung 17 `build_c2_off` | parallel | 0 / 12 | PASS | SAFE | PASS (170 flows) |
+| rung 17 `build_c2_column` | parallel | 0 / 12 | PASS | SAFE | PASS (176 flows) |
+| rung 17 `build_c2_span` | parallel | 0 / 12 | PASS | SAFE | PASS (173 flows) |
+| rung 16 `build_ser` | 20, one per epoch | 20 / 0 | PASS | SAFE | PASS (169 flows) |
+| rung 16 `build` | parallel | 0 / 10 | PASS | SAFE | PASS (169 flows) |
+
+The design device walked is `sequence_config` (rung 17) and `baseline_1` (rung 16). These are offline verdicts; the
+device run is next.
 
 ## Offline multicast masterset check (independent)
 

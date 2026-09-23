@@ -8,6 +8,9 @@ name := shared-shim-channel
 # Single-configuration fixture: ONE 2-input design (both legs relayed through the
 # memtile), folded into one overlay ELF. The design is inherently 2-ingress -- that
 # is the point (a shared data+control shim channel), so there is no INPUTS knob.
+# Output dir (see common.mk). Override BUILDDIR=build_<qual> to build another
+# arm (e.g. PARALLEL_SHIMS=0) beside the default one.
+BUILDDIR ?= build
 NUM   ?= 1
 PKTIN ?= 0                       # 1 = hand-packetize in1's shim-ingress hop ({packet})
 
@@ -38,22 +41,32 @@ ifeq ($(AUTOPKT),0)
 aiecc_flags += --ctrlpkt-auto-packetize=false
 endif
 
+# PARALLEL_SHIMS -- control delivery schedule: 1 (default) = shim-parallel, 0 =
+# serial (--ctrlpkt-parallel-shims=false; each control transfer is pushed and
+# synced on its own shim channel before the next). A ctrlpkt delivery mode, as
+# in rung 19; the serial arm carries _ser in its artifact names.
+PARALLEL_SHIMS ?= 1
+ser_tag := $(if $(filter ctrlpkt,$(METHOD)),$(if $(filter 0,$(PARALLEL_SHIMS)),_ser))
+ifneq ($(ser_tag),)
+aiecc_flags += --ctrlpkt-parallel-shims=false
+endif
+
 # ONE aiecc --get-full-elf --reconfig-method=$(METHOD) call folds the single design_c1.mlir
 # into ONE self-contained ELF (ctrlpkt default). Self-clear applies for write32/ctrlpkt.
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD)
 
-overlay_elf := overlay_$(NUM)$(tag).elf
-overlay_prj := overlay_$(NUM)$(tag).prj
+overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
+overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
 # --inputs 2: the host oracle is always out = in0 + in1 (this rung is always 2-input).
-run_args    := $(NUM) --tag "$(tag)" --n $(NELEM) --inputs 2 --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
+run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --n $(NELEM) --inputs 2 --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
-CONFIG_DESIGNS := build/design_c1.mlir
+CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
 
-all: build/$(overlay_elf) build/test.exe
+all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
-build/$(overlay_elf): $(CONFIG_DESIGNS)
+$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@"
-	$(Q)cd build && aiecc $(aiecc_flags) $(overlay_sel) \
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
 
@@ -68,18 +81,18 @@ build/$(overlay_elf): $(CONFIG_DESIGNS)
 .PHONY: wall
 wall:
 	@echo "==>  wall     expect both-circuit 2-input (auto-packetize OFF) to fail at the shim-MM2S wall"
-	$(Q)mkdir -p build
-	$(Q)rm -f build/design_c1.mlir build/$(overlay_elf) build/wall.log
-	$(Q)rm -rf build/$(overlay_prj)
-	$(Q)if $(MAKE) PKTIN=0 AUTOPKT=0 > build/wall.log 2>&1; then \
+	$(Q)mkdir -p $(BUILDDIR)
+	$(Q)rm -f $(BUILDDIR)/design_c1.mlir $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/wall.log
+	$(Q)rm -rf $(BUILDDIR)/$(overlay_prj)
+	$(Q)if $(MAKE) PKTIN=0 AUTOPKT=0 > $(BUILDDIR)/wall.log 2>&1; then \
 	    echo "FAIL: 2-input build unexpectedly succeeded -- the shim-MM2S wall is gone"; \
 	    exit 1; \
 	  fi; \
-	  if grep -q "shim mm2s dma channels for column 0 are reserved by circuit-switched flows" build/wall.log; then \
+	  if grep -q "shim mm2s dma channels for column 0 are reserved by circuit-switched flows" $(BUILDDIR)/wall.log; then \
 	    echo "PASS: 2-input hit the wall with the expected shim-MM2S diagnostic"; \
 	  else \
 	    echo "FAIL: 2-input failed, but not with the expected shim-MM2S diagnostic:"; \
-	    cat build/wall.log; \
+	    cat $(BUILDDIR)/wall.log; \
 	    exit 1; \
 	  fi
 
@@ -89,13 +102,13 @@ wall:
 .PHONY: wall-auto
 wall-auto:
 	@echo "==>  wall-auto  expect both-circuit 2-input to ROUTE via auto-packetize (AUTOPKT=1)"
-	$(Q)mkdir -p build
-	$(Q)rm -f build/design_c1.mlir build/$(overlay_elf) build/wall-auto.log
-	$(Q)rm -rf build/$(overlay_prj)
-	$(Q)if $(MAKE) PKTIN=0 AUTOPKT=1 > build/wall-auto.log 2>&1; then \
+	$(Q)mkdir -p $(BUILDDIR)
+	$(Q)rm -f $(BUILDDIR)/design_c1.mlir $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/wall-auto.log
+	$(Q)rm -rf $(BUILDDIR)/$(overlay_prj)
+	$(Q)if $(MAKE) PKTIN=0 AUTOPKT=1 > $(BUILDDIR)/wall-auto.log 2>&1; then \
 	    echo "PASS: 2-input (both circuit) routed with auto-packetize"; \
 	  else \
 	    echo "FAIL: auto-packetize did not make the both-circuit 2-input build route"; \
-	    cat build/wall-auto.log; \
+	    cat $(BUILDDIR)/wall-auto.log; \
 	    exit 1; \
 	  fi
