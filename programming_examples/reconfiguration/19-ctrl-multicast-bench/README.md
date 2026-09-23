@@ -728,6 +728,66 @@ make COLS=2 FANOUT=2 CTRL_MCAST=span NUM=2 PARALLEL_SHIMS=0 run
 - `phase_order.py`: the push/await order of one config.
 - `serial_sync.py`: that each serial transfer awaits its own column.
 
+## Cross-column decision evidence (2026-09-22, offline, npu2)
+
+These are the measurements behind `../docs/xcol-multicast-spec.md`. That spec is the design the cross-column work
+argues from, and `../docs/xcol-multicast-plan-phase-a.md` implements its first phase. Every figure is offline: a
+routed or lowered artifact read back, never a device run. The session's scratch scripts are not committed; each
+entry names its method.
+
+**The whole-array matmul at 2, 4 and 8 columns** (rung 17's generator with `n_aie_cols` widened; N = max(64, 16 x
+cols); adapt pinning unless stated):
+
+| cols | `off` | `column` | `span` | `span`, blind pinning | `array` |
+|---|---|---|---|---|---|
+| 2 | 35220 B, max 4 rules | 14916 B, 4 | 11532 B, 4 | 11568 B, 4 | fails, 4 + 1 rules |
+| 4 | 94080 B, 3 | 35328 B, 4 | **fails, 4 + 1** at the source shim's DMA input | 20496 B, 4 | fails, msels and rules |
+| 8 | 188976 B, 3 | 71472 B, 4 | 37200 B, 4 | 38304 B, 4 | fails, no globally-unique controller id |
+
+- Method: aiecc `--get-full-elf --reconfig-method=ctrlpkt --ctrlpkt-multicast=<mode>`, then `tools/net_stats.py` on
+  every device of the routed `input_physical.mlir`. Payload is the size of `full_elf_main_sequence.ctrlpkt.bin`.
+- At 2 columns the generated design is byte-identical to rung 17's `design_c1.mlir`.
+- The 4-column `span` overflow holds, at one port, the column-0 cores (split into two rules by spare 28), the shim's
+  own id 15, the spare, and the packetized data leg.
+- Data never uses the shim-row East/West channels in the `off` and `column` builds.
+
+**Ids.** Rung 17 `span` goes from 4 to 3 rules per port on every device with relabelled controller and spare ids.
+Method: ids rewritten in the pre-routing checkpoint, then the real pathfinder. This is routing only; the lowering was
+not run.
+
+**Class split** (method: the multicast class's `packet_flow` re-keyed onto the same physical source port with its own
+hand-pinned tree, then the real pathfinder and rule builder):
+- A fork at the memtile does not route. The toolchain's connectivity table locks memtile North/South to the same
+  channel.
+- Rung 19's 4-column `array` overflow, class {7, 17, 22} split at the shim: routes on all 4 devices under 4 channel
+  choices. The hot port goes from 5 rules to 4, with no headroom.
+- Rung 17 `span`, split at the shim: needs 5 rules on the overlay and 6 in `sequence_config`, counted jointly on the
+  shared shim port, because the trunk's cube also covers the split id.
+
+**Router allocator** (method: synthetic multi-group `packet_flow` designs through `aie-opt
+--aie-create-pathfinder-flows`):
+- Two groups: `arbiter 5 has used up all its msels` plus `packet rules exceed the 4-slot limit (4 + 1)`. With
+  exact-match-first amsel reuse (a patched scratch build) only the rule error remains. The lit corpus (73 RUN lines)
+  is byte-identical under that patch.
+- Four groups: a 5-set overlap component at one switchbox, and a crash (rc 139) from an unchecked invalid amsel.
+
+**Payload structure** (method: each build's pre-dedup control stream, regenerated from `npu_materialized.mlir` by the
+expand + legalize + sort passes; member tiles aligned per group and phase; C = common at the same position, D =
+divergent, in writes):
+
+| design | config | enable | teardown |
+|---|---|---|---|
+| rung 19 core / dma / switch / full, fanout 4, 8 configs | C68-85 D16 | C1 | C1 D15-16 |
+| rung 19 `span` 2x2 / 5x1 | C68 D16 | C1 | C1 D15 / D16 |
+| rung 17 at 2 / 4 / 8 columns | C162-225 D14-32 | C1 | C1 D13-31 |
+| rung 15, 2 x 4 | C68 D16 | C1 | C1 D15 |
+| rung 15 variant, a different constant per row | **C5 D1 C1 D77** | C1 | C1 D15 |
+
+- Every real design is one common prefix followed by one per-tile residual.
+- The residual is entirely stream-switch writes.
+- Dedup across several rounds, or ignoring order, would save 0.7-4% more on these designs.
+- Heterogeneous cores break the prefix. On the variant, a multi-round dedup would save 21%.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST
