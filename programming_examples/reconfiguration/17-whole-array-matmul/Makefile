@@ -18,10 +18,13 @@ name := whole-array-matmul
 NUM   ?= 1
 NELEM ?= 4
 
-# link_with object name gen.py's MLIR references. Same digest as rung 13: the
-# micro-tile (m=8, k=4, n=16) + dtypes (i16, i32) match, so kernels.mm() gives the
-# same deterministic symbol_prefix/object_file_name.
-KOBJ := matmul_i16_i32_37063c06.o
+# The kernel's stamp. kernels.mm() gives the kernel a content digest
+# symbol_prefix/object_file_name (the same one as rung 13: the micro-tile
+# (m=8, k=4, n=16) and dtypes (i16, i32) match), which moves with the kernel
+# source or its compile configuration. gen.py --kernel-dir writes the object
+# under the name the design's link_with references, so make tracks the compile
+# by this stamp, not by the digest name.
+KSTAMP := .kernel.stamp
 
 # Offline congested vehicles (docs/xcol-multicast-spec.md): COLS=4|8 widen
 # the whole_array design. The host (test.cpp) is sized for COLS=2, so those
@@ -99,11 +102,11 @@ all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 # Compile the design's external matmul kernel (aie2p mm.cc) to the exact link_with
 # object name via gen.py --kernel-dir (IRON's compile_external_kernel gives the
 # digest-renamed symbol the design references). --kernel-dir must be absolute.
-$(BUILDDIR)/$(KOBJ): gen.py $(MAKEFILE_LIST)
+$(BUILDDIR)/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	@echo "==>  kernel   $@"
-	$(Q)mkdir -p $(BUILDDIR) && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/$(BUILDDIR)
+	$(Q)mkdir -p $(BUILDDIR) && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/$(BUILDDIR) && touch $@
 
-$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(BUILDDIR)/$(KOBJ)
+$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(BUILDDIR)/$(KSTAMP)
 	@echo "==>  aiecc    $@"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \

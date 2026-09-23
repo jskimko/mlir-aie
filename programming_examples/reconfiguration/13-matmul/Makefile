@@ -13,13 +13,13 @@ name := matmul
 NUM   ?= 1
 NELEM ?= 4
 
-# link_with object name gen.py's MLIR references. kernels.mm() parameterizes
-# _make_extern with real arg_types + compile_flags, so it always gives it a
-# digest symbol_prefix/object_file_name (deterministic for the fixed micro-tile
-# dims (m=8, k=4, n=16) and dtypes (i16, i32) gen.py pins -- see gen.py's header
-# comment); discovered once by running gen.py by hand and reading its `link_with`
-# attribute.
-KOBJ := matmul_i16_i32_37063c06.o
+# The kernel's stamp. kernels.mm() parameterizes _make_extern with real
+# arg_types + compile_flags, so it gives it a content digest
+# symbol_prefix/object_file_name, which moves with the kernel source or its
+# compile configuration. gen.py --kernel-dir writes the object under the name
+# the design's link_with references, so make tracks the compile by this stamp,
+# not by the digest name.
+KSTAMP := .kernel.stamp
 
 include ../common/common.mk
 
@@ -59,18 +59,18 @@ all: build/$(overlay_elf) build/test.exe
 # Compile the design's external matmul kernel (kernels.mm ->
 # aie_kernels/aie2p/mm.cc, which exports both the digest-renamed matmul_* symbol
 # and the sibling unprefixed zero_* symbol from the SAME object) to the exact
-# link_with object name above, via gen.py --kernel-dir. This calls IRON's own
+# link_with object name, via gen.py --kernel-dir. This calls IRON's own
 # compile_external_kernel instead of invoking clang++ directly here, so the
 # object gets the digest symbol_prefix rename (llvm-objcopy --redefine-sym) the
 # design's link_with/func.call expect -- a bare clang++ compile would export the
 # unprefixed symbol and fail to link. --kernel-dir must be absolute:
 # compile_cxx_core_function chdirs into it, so a relative path double-nests
 # against the new cwd.
-build/$(KOBJ): gen.py $(MAKEFILE_LIST)
+build/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	@echo "==>  kernel   $@"
-	$(Q)mkdir -p build && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/build
+	$(Q)mkdir -p build && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/build && touch $@
 
-build/$(overlay_elf): $(CONFIG_DESIGNS) build/$(KOBJ)
+build/$(overlay_elf): $(CONFIG_DESIGNS) build/$(KSTAMP)
 	@echo "==>  aiecc    $@"
 	$(Q)cd build && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \

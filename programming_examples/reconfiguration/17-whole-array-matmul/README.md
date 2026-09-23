@@ -81,10 +81,15 @@ clock not pinned: a smoke figure, not a measurement.
 
 Each arm ran as `cd <arm> && ./test.exe 1 --tag "_ctrlpkt[_ser]" --warmup 1 --iters 6
 --timeout 60000`, the command `make run` issues (`make -n run`), not through `make run`
-itself: `KOBJ` names `matmul_i16_i32_37063c06.o`, but gen.py now emits and the design
-links `matmul_i16_i32_5013e89c.o`, so the kernel target never exists and every `make all`
-(hence `make run`) rebuilds the kernel object and the overlay ELF. Running `test.exe`
-directly kept the gated artifacts.
+itself. At the time the Makefile named the kernel object by a hard-coded digest
+(`matmul_i16_i32_37063c06.o`) that gen.py no longer emitted (the design links
+`matmul_i16_i32_5013e89c.o`), so the kernel target never existed and every `make all`
+rebuilt the kernel and the overlay ELF. The kernel rule now writes `.kernel.stamp` and
+the ELF depends on that (rungs 12 and 13 had the same stale digest and take the same fix).
+Rebuilding the six arms under it reproduces the device-run artifacts: the control streams
+and `test.exe` are byte-identical, and the ELFs differ only in PDI header bytes 152-155 /
+204-207 and the `.note.xrt.UID` descriptor. A second `make all` then rebuilds nothing, so
+`make run` runs the existing build.
 
 ## Gates
 

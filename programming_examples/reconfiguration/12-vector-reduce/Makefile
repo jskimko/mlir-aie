@@ -17,19 +17,18 @@ name := vector-reduce
 #
 # NOTE: no inline "VAR := value  # comment" on these two lines -- GNU Make
 # keeps the trailing whitespace before an unescaped "#" as part of the
-# assigned value, which corrupted the overlay_elf/KOBJ string concatenation
+# assigned value, which corrupted the overlay_elf string concatenation
 # below (a stray run of spaces landed between "1024" and ".elf").
 NUM   ?= 1
 NELEM ?= 1024
 
-# link_with object name gen.py's MLIR references. kernels.reduce_add()
-# parameterizes the kernel factory with real arg_types, so
-# aie.iron.kernels._common._make_extern always gives it a digest
-# symbol_prefix/object_file_name (deterministic for a fixed
-# (func_name, source_path, arg_types) -- see gen.py's header comment);
-# discovered once by running gen.py by hand and reading its `link_with`
-# attribute (docs/superpowers/sdd task-2-report.md records the discovery).
-KOBJ := reduce_add_vector_abaef754.o
+# The kernel's stamp. kernels.reduce_add() parameterizes the kernel factory with
+# real arg_types, so aie.iron.kernels._common._make_extern gives it a content
+# digest symbol_prefix/object_file_name, which moves with NELEM and with the
+# kernel source or its compile configuration. gen.py --kernel-dir writes the
+# object under the name the design's link_with references, so make tracks the
+# compile by this stamp, not by the digest name.
+KSTAMP := .kernel_n$(NELEM).stamp
 
 include ../common/common.mk
 
@@ -55,18 +54,18 @@ CONFIG_DESIGNS := build/design_c1.mlir
 all: build/$(overlay_elf) build/test.exe
 
 # Compile the design's external reduce kernel (kernels.reduce_add ->
-# aie_kernels/aie2/reduce_add.cc) to the exact link_with object name above, via
+# aie_kernels/aie2/reduce_add.cc) to the exact link_with object name, via
 # gen.py --kernel-dir. This calls IRON's own compile_external_kernel instead of
 # invoking clang++ directly here, so the object gets the digest symbol_prefix
 # rename (llvm-objcopy --redefine-sym) the design's link_with/func.call expect
 # -- a bare clang++ compile would export the unprefixed symbol and fail to
 # link. --kernel-dir must be absolute: compile_cxx_core_function chdirs into
 # it, so a relative path double-nests against the new cwd.
-build/$(KOBJ): gen.py $(MAKEFILE_LIST)
+build/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	@echo "==>  kernel   $@"
-	$(Q)mkdir -p build && python3 gen.py --i 1 --n $(NELEM) --dev $(DEV) --kernel-dir $(srcdir)/build
+	$(Q)mkdir -p build && python3 gen.py --i 1 --n $(NELEM) --dev $(DEV) --kernel-dir $(srcdir)/build && touch $@
 
-build/$(overlay_elf): $(CONFIG_DESIGNS) build/$(KOBJ)
+build/$(overlay_elf): $(CONFIG_DESIGNS) build/$(KSTAMP)
 	@echo "==>  aiecc    $@"
 	$(Q)cd build && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
