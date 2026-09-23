@@ -16,6 +16,7 @@ import unittest
 
 import deliver
 import sbx_model
+import wormhole
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -451,6 +452,65 @@ class Artifacts(unittest.TestCase):
             rc, out = run("deliver.py", dst)
         self.assertEqual(rc, 1, out)
         self.assertIn("ENTRY-MISMATCH", out)
+
+
+class Deadlock(unittest.TestCase):
+    def test_two_shared_arbiters_is_a_cycle(self):
+        w = {
+            "g1": (True, {((1, 2), 5), ((2, 2), 5)}),
+            "g2": (True, {((1, 2), 5), ((2, 2), 5)}),
+        }
+        self.assertEqual(len(wormhole.cycles(w)), 1)
+
+    # A tree worm holds every arbiter on every branch, so its resources are one
+    # unordered set: a cross-branch cycle is the two-shared case above by
+    # construction.
+
+    def test_single_shared_arbiter_is_safe(self):
+        w = {"a": (True, {("s1", 5), ("s2", 5)}), "b": (True, {("s2", 5), ("s3", 4)})}
+        self.assertEqual(wormhole.cycles(w), [])
+
+    def test_control_vs_data_cycle(self):
+        w = {"ctl": (True, {("m", 5), ("c", 5)}), "dat": (False, {("m", 5), ("c", 5)})}
+        self.assertEqual(len(wormhole.cycles(w)), 1)
+
+    def test_data_only_cycle_is_not_reported(self):
+        w = {"d1": (False, {("m", 0), ("c", 0)}), "d2": (False, {("m", 0), ("c", 0)})}
+        self.assertEqual(wormhole.cycles(w), [])
+
+    def test_tct_legs_are_modelled(self):
+        # The completion-token legs are in the graph of every epoch.
+        prj = fixture("span")
+        for entry in sbx_model.entries(prj):
+            per_epoch, _ = wormhole.epoch_worms(prj, entry, f"{entry}_config")
+            for e, worms in per_epoch:
+                self.assertTrue(
+                    any(k.startswith("tct:") for k in worms), f"{entry} epoch {e}"
+                )
+
+    def test_planted_undrained_prefix_is_a_cycle(self):
+        # The span fixture is SAFE: its column-0 multicast prefix is drained
+        # before column 1's residuals start. Dropping that await puts both in
+        # one epoch, where the prefix (entering (1,2) from the West) and the
+        # residual worm (from (1,1) below) both hold arbiter 5 at (1,2) and
+        # (1,3): a control-vs-control two-resource share.
+        prj = fixture("span")
+        rc, out = run("wormhole.py", prj)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SAFE (0 findings)", out)
+
+        def edit(text):
+            return re.sub(
+                r"\n[^\n]*aiex\.dma_await_task\(%0\)[^\n]*", "", text, count=1
+            )
+
+        with Planted(prj, edit) as p:
+            rc, out = run("wormhole.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(
+            "config_1 epoch 0: CYCLE closed by worm ctl:ctrlpkt_col1_mm2s_chan0", out
+        )
+        self.assertIn("UNSAFE", out)
 
 
 if __name__ == "__main__":
