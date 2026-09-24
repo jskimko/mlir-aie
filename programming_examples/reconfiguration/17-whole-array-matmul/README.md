@@ -344,3 +344,14 @@ enable (8 chains), await; the matmul's data tasks, await; teardown, await. `span
 residual, await; enable (one 12 B multicast chain), await; the matmul; teardown, await. So every mode drains the
 enable phase once; the drain multicast adds over `column` is the config prefix's. Delivering the enable phase per
 tile instead of by multicast would change what that one drain carries, not how many drains there are.
+
+**Correction (independent review, same day).** "Every mode drains the enable phase once" holds for `off`, `column`
+and a single span group, not for every group build. `emitPhase` drains each prefix batch and then the rest, so a
+build where some columns' enables are in a group and others' are not drains the enable phase twice: `g4_ps1`
+(`SPAN_GROUPS=0-3`) pushes col0's 12 B enable prefix, drains, then columns 4-7's per-tile enables, drains
+(`d_g4_ps1` epochs 4884 / 99276 / 12 / 192 / 11172 B). There, delivering the enable phase per tile would save a
+drain. In the `column` build 5 of the 8 enable chains ride data-named shim allocs (`A_L3L2_1`, `A_L3L2_2`,
+`A_L3L2_3`, `B_L3L2_1`, `B_L3L2_5`), not 6. The review also found that a drain confirms the shim chain finished
+issuing (its tail task-complete token), not that the writes landed: where a member's residual and its enable leave
+from different shims (span), config-before-enable at the tile rests on the host round trip outlasting stream
+transit, not on stream order.
