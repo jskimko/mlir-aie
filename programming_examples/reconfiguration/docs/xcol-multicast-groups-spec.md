@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 **Status.** Decided design, 2026-09-23 (user). It extends `xcol-multicast-spec.md`, which stays the authority for the
 budgets (§1), the constraints every step honours (§5) and the falsifier discipline (§6). Before the design was fixed,
 three independent reviews compared the interface options: compiler architecture, a search driver's needs, and
-regression risk. The spec was then revised through converging independent review. The vault record is
+regression risk. The spec was then revised through three rounds of converging independent review (the last found no Critical or Important issue). The vault record is
 `3-lab/ctrl-pkt/lab-ctrl-xcol-rule-slots.md`.
 
 **Goal.** Let a build split the array's real cores into several multicast groups. Each group is a contiguous range of
@@ -64,7 +64,8 @@ are its two ends.
     `FANOUT=1`. A group may include a column with no real core; that column contributes no member;
   - the option without `multicast=span`, or together with `span-src-col`.
 - **Spares.** One per group, from the Phase B1 picker, unchanged. Groups are processed in ascending order of `a`, and
-  each group's pick sees only its own columns' control tiles, the way `column` mode picks one spare per column. Each
+  each group's pick scores the group's leg as built: the source column's control tiles plus the other member
+  columns' cores (as unset `span` builds its leg today), the way `column` mode picks one spare per column. Each
   pick comes after the previous group's flow exists, so spares are distinct. Width 1 thus reproduces `column`'s picks
   (G1). Today's unset `span` scores all its columns in one pick, and stays as it is.
   - On the 8-column rung 17 matmul, 19 ids >= 7 are free before any pick (7-14, 16-25, 28; Phase B1 sweep), which is
@@ -110,9 +111,11 @@ are its two ends.
   gate.
 - **The net check** (`19-ctrl-multicast-bench/tools/net_check.py <prj>`, a deliverable of this work):
   - It reads each group's spare and column range from the member stamps and the `ctrl_pkt_span_groups` attribute.
+    Without the attribute (unset `span`), it infers one group spanning the lowest to the highest stamped member column.
   - It walks every device in `input_physical.mlir`, not only the overlay (B1 showed `sequence_config` differs).
-  - It follows a spare through masked rules (a rule matches the spare when `spare & mask == value`), so a spare folded
-    into a wider cube is still followed; `net_stats.py`'s exact-rule view would miss it.
+  - It follows a spare with the per-port walk `sbx_model.py` already implements (shared by `deliver.py`, `wormhole.py`
+    and `reach.py`), which matches masked rules, so a spare folded into a wider cube is still followed;
+    `net_stats.py`'s exact-rule view would miss it.
   - It fails on: any East or West master for a spare above row 0; any hop of a spare at a tile outside its group's
     column range. A westward hop counts as East/West.
   - Its red proof is G3a's unconstrained arm.
