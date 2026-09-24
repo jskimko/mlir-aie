@@ -927,6 +927,7 @@ b col4     CTRL_MCAST=column COLS=1 FANOUT=4 PARALLEL_SHIMS=1
 b off4     CTRL_MCAST=off    COLS=1 FANOUT=4 PARALLEL_SHIMS=1
 (cd ../17-whole-array-matmul && for m in span column; do
   make BUILDDIR=build_t0d_r17$m CTRL_MCAST=$m build_t0d_r17$m/overlay_1_ctrlpkt.elf; done)
+(cd ../17-whole-array-matmul && make BUILDDIR=d_g3_ps1 COLS=8 CTRL_MCAST=span SPAN_GROUPS=0-3/4-7 PARALLEL_SHIMS=1 all)
 (cd ../16-shared-shim-channel && make all)   # rung 16 build/ (XCOL_R16, default: beside XCOL_R17)
 # the suite
 cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools -v
@@ -1377,6 +1378,51 @@ overflowed, so these builds give step 2 no new gate design; G3a and G3 each hold
 been passing on stale fixtures: six planted tests hard-coded spare 28, which the Phase B1 picker moved to 23, and the
 fixtures were last rebuilt before the picker. Rebuilt now, they failed under the unchanged test file; they now read
 the fixture's spare from its stamps (43 tests OK).
+
+### Shared prefix drain (2026-09-24)
+
+Plan `../docs/xcol-multicast-plan-shared-prefix-drain.md` (mlir-aie `54607c4a8`). In the shim-parallel schedule,
+`AIECtrlPacketToDma`'s `emitPhase` packs the prefix source columns of a phase first-fit, in ascending column order,
+into batches whose trees share no tile, and gives each batch one push-all/await-all. A tree is the tile set of the
+`ctrl_pkt_pinned_route` on the spare flow sourced at the group's source shim (adaptive and blind pinning both write
+it). A source with no decodable route (`PIN=off`, hand-written IR) gets a batch of its own. A source column that
+carries prefixes on two spares is an error. The serial schedule, a phase with one prefix source, the config -> enable
+barrier and the residual phase are unchanged. Disjoint trees exclude a cycle between the prefixes only; `wormhole.py`
+on each changed build is what excludes a longer one through data or completion-token worms. Lit
+`ctrl_pkt_to_dma_prefix_{disjoint,overlap,noroute,two_spares}.mlir` (routes taken by round trip from
+`pin_control_overlay_span_groups_shim_row.mlir` with `span-groups=0-1/2-3`); `overlap` and `noroute` were shown red
+with every source forced into the first batch.
+
+**Identity.** The groups plan's 62 builds (56 `g0_*`/`g1w*` regression arms and the 6 `g3a`/`g3`/`g4` arms), rebuilt:
+61 identical under `artifact_diff.py`, and only `g3_ps1` changed, the one arm with two prefix sources in a phase. Lit
+suite 381 -> 385 discovered (the 4 new tests), 374 PASS, 1 XFAIL, 10 UNSUPPORTED.
+
+**Drained epochs** (rung 17, `COLS=8`, bytes pushed per epoch, decoded with `sbx_model.epochs`):
+
+| arm | groups | epochs | per epoch |
+|---|---|---|---|
+| `g3_ps1` (before) | `0-3/4-7` | 6 | 4884, 4884, 21060, 12, 12, 11100 |
+| `d_g3_ps1` | `0-3/4-7` | 4 | 9768, 21060, 24, 11100 |
+| `g1w8_ps1` (one group) | `0-7` | 4 | 4884, 21156, 12, 11196 |
+| `d_w2_ps1` | `0-1/2-3/4-5/6-7` | 4 | 19536, 21132, 48, 11172 |
+
+In `d_g3_ps1`'s trees, spare 23 from (0,0) and spare 22 from (4,0) cover 24 tiles each, columns 0-3 and 4-7. In
+`d_w2` the four trees are adjacent (each meets the next at neighbouring shims), share no tile, and merge into one
+epoch per phase. Column 4's prefix rides `A_L3L2_2_shim_alloc`, the shim channel it shares with data.
+
+**Gates and device.** `net_check`, `deliver`, `wormhole` (SAFE, 0 findings) and `reach` pass on `d_g3_ps1`,
+`d_w2_ps0` and `d_w2_ps1`. Maximum rules per slave port are 4 in `sequence_config` (the source shims' South:3: (4,0)
+for `d_g3`, (2,0), (4,0), (6,0) for `d_w2`) and 3 on the overlay; nothing overflowed. `xrt-smi validate` passed 3/3
+before, between and after the batches; serial first; every arm passed on its first run, 0 timeouts.
+
+| arm | schedule | device | smoke latency med / min (us) |
+|---|---|---|---|
+| `d_w2_ps0` | serial | PASS | 518 / 454 |
+| `d_g3_ps1` | shim-parallel | PASS | 143 / 127 |
+| `d_w2_ps1` | shim-parallel | PASS | 165 / 148 |
+
+The latencies are smoke (warmup 1, iters 6, clock unpinned) and support no comparison; the groups plan's `g3_ps1`
+read 192 / 162 us on another day.
 
 ## Offline multicast masterset check (independent)
 

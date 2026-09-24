@@ -145,6 +145,8 @@ are its two ends.
     disjoint groups would not wait on each other.
 - **Not changed here.** Relaxing the drain is a separate, later increment. It is gated on the wormhole check with data
   included (spec §5).
+- **Status (2026-09-24).** Done for disjoint groups: prefix sources whose pinned trees share no tile share one drain
+  (plan `xcol-multicast-plan-shared-prefix-drain.md`; rung 19 README, "Shared prefix drain").
 
 ## 6. Harness defect fixed alongside
 
