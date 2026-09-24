@@ -899,6 +899,29 @@ class Deadlock(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("SAFE (0 findings)", out)
 
+    def test_independent_rest_joins_prefix_epoch_and_is_safe(self):
+        # rung 17 SPAN_GROUPS=0-3 on 8 columns: columns 4-7 hold no prefix
+        # tree tile, so their enable chains ride the prefix epoch; the enable
+        # phase is one epoch and the wormhole check finds no cycle.
+        prj = r17c("d3_g4_ps1")
+        eps = sbx_model.epochs(prj, "sequence")
+        self.assertEqual(len(eps), 4)
+        rc, out = run("wormhole.py", prj)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SAFE (0 findings)", out)
+
+        # red side: the prefix epoch's await dropped keeps the prefix in
+        # flight with the residuals, which the check must call a cycle
+        def edit(text):
+            return re.sub(
+                r"\n[^\n]*aiex\.dma_await_task\(%0\)[^\n]*", "", text, count=1
+            )
+
+        with Planted(prj, edit) as p:
+            rc, out = run("wormhole.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("UNSAFE", out)
+
 
 if __name__ == "__main__":
     unittest.main()
