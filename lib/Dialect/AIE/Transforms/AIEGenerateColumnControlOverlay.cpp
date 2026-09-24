@@ -189,12 +189,54 @@ struct AIEGenerateColumnControlOverlayPass
   int xrouteSrcCol = -1;
   std::map<std::pair<int, int>, int> xrouteIds;
 
-  // multicast=span (experimental): the source column, and the real cores in
-  // OTHER columns that join its multicast. Unlike xroute/array, a member keeps
-  // its native id and its residual flow on its own column's trunk; only the
-  // multicast flow crosses columns.
-  int spanSrcCol = -1;
+  // multicast=span (experimental): the multicast groups, each a source column
+  // and the member columns whose real cores join its multicast, and the real
+  // cores that join a group sourced in ANOTHER column. Unlike xroute/array, a
+  // member keeps its native id and its residual flow on its own column's
+  // trunk; only the multicast flow crosses columns. Without span-groups there
+  // is one group of every core column; with it, one group per column range,
+  // sourced at its lowest column. spanGroupOfCol maps a member column to its
+  // group. Rebuilt each runOnOperation().
+  struct SpanGroup {
+    int src;
+    std::set<int> cols;
+  };
+  SmallVector<SpanGroup> spanGroups;
+  llvm::DenseMap<int, int> spanGroupOfCol;
   std::set<std::pair<int, int>> spanMembers;
+
+  // span-groups "a-b/c/..." -> ranges in the order given. Returns the first
+  // token that is not `a` or `a-b` (decimal), or "" when every token parses.
+  static std::string parseSpanGroups(StringRef s,
+                                     SmallVector<std::pair<int, int>> &out) {
+    SmallVector<StringRef> toks;
+    s.split(toks, '/');
+    for (StringRef tok : toks) {
+      auto [a, b] = tok.split('-');
+      bool ranged = tok.contains('-');
+      int lo, hi;
+      if (a.empty() || a.getAsInteger(10, lo) ||
+          (ranged && (b.empty() || b.getAsInteger(10, hi))))
+        return tok.str();
+      out.push_back({lo, ranged ? hi : lo});
+    }
+    return "";
+  }
+
+  // Canonical span-groups string: groups sorted by lowest column, a single
+  // column written `a`.
+  static std::string canonicalSpanGroups(SmallVector<std::pair<int, int>> r) {
+    llvm::sort(r);
+    std::string out;
+    for (auto [a, b] : r) {
+      if (!out.empty())
+        out += "/";
+      out += std::to_string(a);
+      if (b != a)
+        out += "-" + std::to_string(b);
+    }
+    return out;
+  }
 
   LogicalResult planXroute(ArrayRef<DeviceOp> participating) {
     xrouteSrcCol = -1;
@@ -247,6 +289,38 @@ struct AIEGenerateColumnControlOverlayPass
       module.emitError("aie-generate-column-control-overlay: span-src-col "
                        "requires multicast=span");
       return signalPassFailure();
+    }
+    // span-groups: parse and check what needs no device here; the column,
+    // overlap and core-count checks follow once the real cores are known.
+    SmallVector<std::pair<int, int>> spanRanges;
+    std::string spanGroupsStr;
+    auto spanGroupsError = [&]() {
+      return module.emitError(
+                 "aie-generate-column-control-overlay: span-groups '")
+             << spanGroupsStr << "': ";
+    };
+    if (!clSpanGroups.empty()) {
+      std::string bad = parseSpanGroups(clSpanGroups, spanRanges);
+      spanGroupsStr = bad.empty() ? canonicalSpanGroups(spanRanges)
+                                  : clSpanGroups.getValue();
+      if (clMulticast != "span") {
+        spanGroupsError() << "span-groups requires multicast=span";
+        return signalPassFailure();
+      }
+      if (clSpanSrcCol >= 0) {
+        spanGroupsError() << "span-groups and span-src-col are exclusive";
+        return signalPassFailure();
+      }
+      if (!bad.empty()) {
+        spanGroupsError() << "span-groups: malformed group '" << bad << "'";
+        return signalPassFailure();
+      }
+      for (auto [a, b] : spanRanges)
+        if (a > b) {
+          spanGroupsError()
+              << "span-groups: range " << a << "-" << b << " is reversed";
+          return signalPassFailure();
+        }
     }
 
     // Gather source devices in module order. Skip a previously-generated
@@ -333,21 +407,67 @@ struct AIEGenerateColumnControlOverlayPass
         failed(planXroute(participating)))
       return signalPassFailure();
 
-    // multicast=span: the source column's shim (span-src-col, by default the
-    // lowest core column) sources ONE multicast to every real core; each core
-    // keeps its residual on its own column's trunk.
-    spanSrcCol = -1;
+    // multicast=span: without span-groups, the source column's shim
+    // (span-src-col, by default the lowest core column) sources ONE multicast
+    // to every real core. With span-groups, each column range is a group of
+    // the real cores in its columns, sourced at its lowest column; cores in no
+    // group get per-tile delivery. Either way each core keeps its residual on
+    // its own column's trunk.
+    spanGroups.clear();
+    spanGroupOfCol.clear();
     spanMembers.clear();
-    if (clMulticast == "span" && !moduleCoreTiles.empty()) {
-      spanSrcCol = clSpanSrcCol >= 0 ? (int)clSpanSrcCol
-                                     : moduleCoreTiles.begin()->first;
-      if (spanSrcCol >= participating.front().getTargetModel().columns()) {
+    if (!clSpanGroups.empty() && !participating.empty()) {
+      int columns = participating.front().getTargetModel().columns();
+      for (auto [a, b] : spanRanges)
+        if (b >= columns) {
+          spanGroupsError() << "span-groups: column " << (a >= columns ? a : b)
+                            << " is not a column of the device";
+          return signalPassFailure();
+        }
+      SmallVector<std::pair<int, int>> sorted(spanRanges);
+      llvm::sort(sorted);
+      for (size_t i = 1; i < sorted.size(); i++)
+        if (sorted[i].first <= sorted[i - 1].second) {
+          spanGroupsError()
+              << "span-groups: groups overlap at column " << sorted[i].first;
+          return signalPassFailure();
+        }
+      for (auto [a, b] : sorted) {
+        int lo = a, hi = b;
+        int cores = llvm::count_if(moduleCoreTiles, [&](auto &ct) {
+          return ct.first >= lo && ct.first <= hi;
+        });
+        if (cores < 2) {
+          std::string g = canonicalSpanGroups({{a, b}});
+          spanGroupsError()
+              << "span-groups: group " << g << " has " << cores << " real core"
+              << (cores == 1 ? "" : "s") << "; omit column"
+              << (a == b ? " " : "s ") << g << " for per-tile delivery";
+          return signalPassFailure();
+        }
+        SpanGroup grp{a, {}};
+        for (int c = a; c <= b; c++)
+          grp.cols.insert(c);
+        spanGroups.push_back(grp);
+      }
+    } else if (clMulticast == "span" && !moduleCoreTiles.empty()) {
+      int src = clSpanSrcCol >= 0 ? (int)clSpanSrcCol
+                                  : moduleCoreTiles.begin()->first;
+      if (src >= participating.front().getTargetModel().columns()) {
         module.emitError("aie-generate-column-control-overlay: span-src-col ")
-            << spanSrcCol << " is not a column of the device";
+            << src << " is not a column of the device";
         return signalPassFailure();
       }
+      SpanGroup grp{src, {}};
       for (auto &ct : moduleCoreTiles)
-        if (ct.first != spanSrcCol)
+        grp.cols.insert(ct.first);
+      spanGroups.push_back(grp);
+    }
+    for (auto [i, g] : llvm::enumerate(spanGroups)) {
+      for (int c : g.cols)
+        spanGroupOfCol[c] = i;
+      for (auto &ct : moduleCoreTiles)
+        if (g.cols.count(ct.first) && ct.first != g.src)
           spanMembers.insert(ct);
     }
 
@@ -363,6 +483,9 @@ struct AIEGenerateColumnControlOverlayPass
         return signalPassFailure();
       if (clEmitStandaloneOverlay)
         dev->setAttr(kHasCtrlPktOverlayAttr, builder.getBoolAttr(true));
+      if (!clSpanGroups.empty())
+        dev->setAttr(kCtrlPktSpanGroupsAttr,
+                     builder.getStringAttr(spanGroupsStr));
     }
 
     // Emit standalone `@ctrl_pkt_overlay` device.
@@ -370,6 +493,10 @@ struct AIEGenerateColumnControlOverlayPass
       if (failed(createOverlayDevice(module, builder, participating))) {
         return signalPassFailure();
       }
+      if (!clSpanGroups.empty())
+        if (auto overlay = module.lookupSymbol<DeviceOp>("ctrl_pkt_overlay"))
+          overlay->setAttr(kCtrlPktSpanGroupsAttr,
+                           builder.getStringAttr(spanGroupsStr));
     }
   }
 
@@ -599,12 +726,15 @@ struct AIEGenerateColumnControlOverlayPass
         // (read back as the flow id by generatePacketFlowsForControl, and by
         // the later id-assignment and lowering passes, which keep an existing
         // controller_id) and stamped with the column whose shim issues it.
-        // multicast=span: the source column's leg also names every other
-        // column's real core, as a multicast-only member (groupControlTiles).
-        if (col == spanSrcCol)
-          for (auto &ct : spanMembers)
-            tilesOnCol.push_back(
-                TileOp::getOrCreate(builder, device, ct.first, ct.second));
+        // multicast=span: a group's source column's leg also names every
+        // other member column's real core, as a multicast-only member
+        // (groupControlTiles).
+        for (auto &g : spanGroups)
+          if (col == g.src)
+            for (auto &ct : spanMembers)
+              if (g.cols.count(ct.first))
+                tilesOnCol.push_back(
+                    TileOp::getOrCreate(builder, device, ct.first, ct.second));
         if (col == xrouteSrcCol)
           for (auto &[ct, id] : xrouteIds) {
             auto tOp =
@@ -819,13 +949,17 @@ struct AIEGenerateColumnControlOverlayPass
   groupControlTiles(const SmallVector<AIE::TileOp> &ctrlTiles,
                     bool isShimMM2S) {
     SmallVector<SmallVector<AIE::TileOp>> groups;
-    // multicast=span folds only in the source column's leg (row 0 is its
-    // shim); every other column keeps the identity grouping, i.e. residuals.
-    bool spanSource = false;
+    // multicast=span folds only in a group's source column's leg (row 0 is
+    // its shim), and only that group's member cores; every other column keeps
+    // the identity grouping, i.e. residuals.
+    const SpanGroup *legGroup = nullptr;
     if (clMulticast == "span" && !ctrlTiles.empty()) {
       AIE::TileOp head = ctrlTiles.front();
-      spanSource = head.colIndex() == spanSrcCol;
+      for (auto &g : spanGroups)
+        if (head.colIndex() == g.src)
+          legGroup = &g;
     }
+    bool spanSource = legGroup != nullptr;
     if ((clMulticast != "column" && clMulticast != "array" && !spanSource) ||
         !isShimMM2S) {
       for (auto tOp : ctrlTiles)
@@ -841,13 +975,16 @@ struct AIEGenerateColumnControlOverlayPass
     // them would over-deliver config content to idle cores and make the
     // downstream dedup no-op (a coverage member contributes zero packets, so
     // nothing is common on the shared id). Excluded from the fold, a coverage
-    // core-row tile keeps its single-dest IDENTITY control route.
+    // core-row tile keeps its single-dest IDENTITY control route. Under span,
+    // a real core outside the leg's group is not folded either: it keeps an
+    // identity route rather than silently merging groups.
     SmallVector<AIE::TileOp> computeGroup;
     SmallVector<SmallVector<AIE::TileOp>> identityGroups;
     for (auto tOp : ctrlTiles) {
       bool realReconfigCore =
           tOp.isCoreTile() &&
-          moduleCoreTiles.count({tOp.colIndex(), tOp.rowIndex()}) > 0;
+          moduleCoreTiles.count({tOp.colIndex(), tOp.rowIndex()}) > 0 &&
+          (!legGroup || legGroup->cols.count(tOp.colIndex()));
       if (realReconfigCore)
         computeGroup.push_back(tOp);
       else
@@ -1120,9 +1257,11 @@ struct AIEGenerateColumnControlOverlayPass
                         builder.getI32IntegerAttr(ctrlPktFlowID));
             // multicast=span: record the group's source column so the dedup
             // groups members across columns (their residuals stay home).
-            if (spanSrcCol >= 0)
-              ct->setAttr(kCtrlPktMcastSrcColAttr,
-                          builder.getI32IntegerAttr(spanSrcCol));
+            if (!spanGroups.empty())
+              ct->setAttr(
+                  kCtrlPktMcastSrcColAttr,
+                  builder.getI32IntegerAttr(
+                      spanGroups[spanGroupOfCol.at(ct.colIndex())].src));
           }
       } else {
         chosenChan = rowToShimChanMap[tOp.rowIndex()];

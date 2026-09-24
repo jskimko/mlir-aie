@@ -55,6 +55,12 @@ constexpr llvm::StringLiteral kCtrlPktSrcColAttr = "ctrl_pkt_src_col";
 // own column.
 constexpr llvm::StringLiteral kCtrlPktMcastSrcColAttr =
     "ctrl_pkt_mcast_src_col";
+// Device attribute: the canonical multicast=span group string (span-groups,
+// e.g. "0-3/4-7") a build's groups were formed from. Set by
+// AIEGenerateColumnControlOverlay on every participating device and on
+// @ctrl_pkt_overlay only when span-groups is given; AIEPinControlOverlay reads
+// it on @ctrl_pkt_overlay to keep cross-column control legs on the shim row.
+constexpr llvm::StringLiteral kCtrlPktSpanGroupsAttr = "ctrl_pkt_span_groups";
 // Unit attribute on a control packet that carries a cross-column multicast
 // group's common prefix (AIECtrlPacketDedupMulticast). Its members' residuals
 // come from other shims, so AIECtrlPacketToDma issues these packets in their

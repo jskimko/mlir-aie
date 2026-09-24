@@ -626,6 +626,10 @@ def AIEGenerateColumnControlOverlay
               "multicast=span: the column whose shim sources the group's "
               "common prefix (default -1: the lowest core column). Must be a "
               "column of the device.">,
+       Option<"clSpanGroups", "span-groups", "std::string", /*default=*/"\"\"",
+              "multicast=span: '/'-separated contiguous column ranges a-b (or "
+              "a single column a), each one multicast group sourced from its "
+              "lowest column's shim. Unset: one group of every core column.">,
   ];
 }
 
