@@ -18,30 +18,39 @@
 // AUTOPKT=1`) packetizes one input leg so control time-shares it instead of
 // double-booking a channel, and the design routes.
 //
-// Dims (see gen.py): M=16, K=4, N=16, per-core micro-tile m=8, k=4, n=16 (one
-// row-tile-group of 2 MMUL tiles, dtype_in=i16, dtype_out=i32). The design's
-// own runtime_sequence binds A, B, C in that order; the host binds the three
-// XRT buffers the same way.
+// Dims (see gen.py): M = K = 64, N = max(64, 16 * cols) (64 at 2 and 4
+// columns, 128 at 8), per-core micro-tile m=8, k=4, n=16, dtype_in=i16,
+// dtype_out=i32. The design's own runtime_sequence binds A, B, C in that
+// order; the host binds the three XRT buffers the same way. --cols is required
+// (2, 4 or 8) and must match the build dir's COLS, read from ./.genflags, so
+// test.exe runs from its build dir.
 //
 // Oracle: C[i*N + j] == sum_k A[i*K + k] * B[k*N + j].
 //
-//   ./test [N] [--tag T] [--warmup W] [--iters R] [--timeout MS]
+//   ./test [N] --cols C [--tag T] [--warmup W] [--iters R] [--timeout MS]
 //     N       distinct baked configs cycled (always 1 here; the Makefile
 //             passes NUM=1)
+//     C       whole_array n_aie_cols: 2, 4 or 8, the build's COLS
 //     T       artifact-name tag (finds overlay_<N><T>.elf)
 //     W       untimed warmup passes                     (default 1)
 //     R       timed passes (median + CI + min)           (default 6)
 //     MS      per-dispatch timeout in ms, 0 = block      (default 60000)
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <optional>
 #include <sched.h>
 #include <stdexcept>
 #include <string>
+#include <sys/stat.h>
+#include <utility>
 #include <vector>
 
 #include <xrt/experimental/xrt_elf.h>
@@ -53,13 +62,58 @@
 #include "../common/harness.h"
 
 namespace {
-constexpr int M = 64, K = 64, N = 64;
+// gen.py's pinned shape: M = K = 64 and micro-tile n = 16 at every width;
+// N = max(64, n * cols) so that N % (n * cols) == 0.
+constexpr int M = 64, K = 64, kMicroN = 16;
 using A_T = int16_t;
 using C_T = int32_t;
+
+// The column count this build dir was generated for: the Makefile's
+// .genflags holds gen.py's extra flags, empty at COLS=2 and " --cols C"
+// otherwise. -1 if the file is missing or unreadable.
+int build_cols() {
+  std::ifstream f(".genflags");
+  if (!f)
+    return -1;
+  std::string tok;
+  int cols = 2;
+  while (f >> tok)
+    if (tok == "--cols" && f >> tok)
+      cols = std::atoi(tok.c_str());
+  return cols;
+}
 } // namespace
 
 int main(int argc, char **argv) {
   Config cfg = parse_args(argc, argv);
+  if (cfg.cols != 2 && cfg.cols != 4 && cfg.cols != 8) {
+    fprintf(stderr, "error: --cols must be 2, 4 or 8 (got %d)\n", cfg.cols);
+    return 2;
+  }
+  // A host N smaller than the build's would let the design DMA past B and C.
+  const int built = build_cols();
+  if (built != cfg.cols) {
+    fprintf(stderr,
+            "error: --cols %d does not match this build dir's COLS (%d from "
+            "./.genflags; -1 = missing); run test.exe from its build dir\n",
+            cfg.cols, built);
+    return 2;
+  }
+  // .genflags is rewritten at the start of a make, before gen.py and aiecc:
+  // an interrupted rebuild can leave an older, wider ELF behind it.
+  const std::string elf =
+      "overlay_" + std::to_string(cfg.num) + cfg.tag + ".elf";
+  struct stat gs, es;
+  if (stat(".genflags", &gs) != 0 || stat(elf.c_str(), &es) != 0 ||
+      std::make_pair(gs.st_mtim.tv_sec, gs.st_mtim.tv_nsec) >
+          std::make_pair(es.st_mtim.tv_sec, es.st_mtim.tv_nsec)) {
+    fprintf(stderr,
+            "error: %s is missing or older than ./.genflags; rebuild this "
+            "arm (make all) before running it\n",
+            elf.c_str());
+    return 2;
+  }
+  const int N = std::max(64, kMicroN * cfg.cols);
   const int Ncfg = cfg.num, timeout_ms = cfg.timeout_ms;
   const size_t a_bytes = (size_t)M * K * sizeof(A_T);
   const size_t b_bytes = (size_t)K * N * sizeof(A_T);
@@ -88,7 +142,8 @@ int main(int argc, char **argv) {
                " config(s) baked in ONE overlay ELF (main:sequence.." +
                std::to_string(Ncfg) + "), " + std::to_string(M) + "x" +
                std::to_string(K) + " @ " + std::to_string(K) + "x" +
-               std::to_string(N) + ", warmup " + std::to_string(cfg.warmup) +
+               std::to_string(N) + ", " + std::to_string(cfg.cols) +
+               " columns, warmup " + std::to_string(cfg.warmup) +
                ", iters " + std::to_string(cfg.iters) + ", timeout " +
                std::to_string(timeout_ms) + " ms";
   rpt.init_note = "init overlay";

@@ -13,8 +13,8 @@ name := whole-array-matmul
 # multi-column stress of auto-packetize + design-aware freeze: each column
 # streams A + B (2 shim ingress), so aiecc auto-packetizes one shim-ingress leg
 # per column and control time-shares it. NUM is not a sweep axis here (guarded
-# below). COLS=2 is the device-verified fixture; COLS=4|8 are offline congested
-# vehicles (see the COLS block below).
+# below). COLS=2, 4 and 8 all run on device (the host takes --cols and checks
+# it against .genflags; see the COLS block below).
 NUM   ?= 1
 NELEM ?= 4
 
@@ -26,9 +26,9 @@ NELEM ?= 4
 # by this stamp, not by the digest name.
 KSTAMP := .kernel.stamp
 
-# Offline congested vehicles (docs/xcol-multicast-spec.md): COLS=4|8 widen
-# the whole_array design. The host (test.cpp) is sized for COLS=2, so those
-# builds are offline-only.
+# Congested vehicles (docs/xcol-multicast-spec.md): COLS=4|8 widen the
+# whole_array design. The host (test.cpp) takes the same value as --cols and
+# derives N from it.
 BUILDDIR ?= build
 COLS ?= 2
 GEN_FLAGS = $(if $(filter-out 2,$(COLS)), --cols $(COLS))
@@ -40,11 +40,10 @@ ifneq ($(NUM),1)
 $(error 17-whole-array-matmul is a single-configuration fixture: NUM must be 1 (got $(NUM)).)
 endif
 
-# COLS=4|8 widen the design past what test.cpp (sized for COLS=2) can drive,
-# so a device target at those widths is refused before any prerequisite builds.
+# wall / wall-auto are the two-column shim-MM2S gates; they are defined at COLS=2.
 ifneq ($(COLS),2)
-ifneq ($(filter run wall wall-auto,$(MAKECMDGOALS)),)
-$(error 17-whole-array-matmul: COLS=$(COLS) is an offline vehicle; the host is sized for COLS=2)
+ifneq ($(filter wall wall-auto,$(MAKECMDGOALS)),)
+$(error 17-whole-array-matmul: wall and wall-auto are defined at COLS=2 (got COLS=$(COLS)))
 endif
 endif
 
@@ -93,7 +92,7 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD)
 
 overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
 overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
-run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
+run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
 CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
 
