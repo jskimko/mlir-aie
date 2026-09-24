@@ -608,7 +608,8 @@ struct AIECtrlPacketToDmaPass
         // columns' shims, and order holds only within one shim's stream. So a
         // phase that carries any prefix delivers every prefix BD first,
         // grouped into batches of sources whose trees share no tile, each
-        // batch drained, then the rest. The split keeps
+        // batch drained, then the rest that a prefix orders; rest chains no
+        // prefix orders ride the first batch. The split keeps
         // each BD's DDR offset; only issue order and chaining change. A phase
         // without one is emitted as one push-all/await-all phase.
         auto emitPhase = [&](std::vector<TileGroup> &groups) {
@@ -635,7 +636,8 @@ struct AIECtrlPacketToDmaPass
           // spare flow's pinned route from the source shim; a source with no
           // decodable route is delivered on its own. Sources are packed
           // first-fit in ascending column order; each batch is one
-          // push-all/await-all.
+          // push-all/await-all. Rest chains that no prefix orders are pushed
+          // with the first batch (below).
           auto treeOf = [&](int srcCol,
                             int spare) -> std::optional<std::set<TileID>> {
             for (auto flow : device.getOps<AIE::PacketFlowOp>()) {
@@ -699,14 +701,42 @@ struct AIECtrlPacketToDmaPass
             if (tree)
               fit->tiles.insert(tree->begin(), tree->end());
           }
+          // A rest chain waits for the prefixes only if one orders it: its
+          // source column holds a tile of a prefix tree (its path may share a
+          // switch with a prefix, and a prefix may write the tiles it
+          // configures there), or it configures a tile outside its own column
+          // (a cross-sourced tile, whose route crosses other columns). A rest
+          // multicast stays inside its source column, so its representative
+          // stands for its members. Any other chain is pushed with the first
+          // batch.
+          // A batch with no decodable route leaves the trees unknown, so then
+          // every rest chain waits. Decided per source column, so a column's
+          // chain is never split.
+          bool treesKnown = true;
+          std::set<int> treeCols;
+          for (auto &b : batches) {
+            treesKnown &= !b.alone;
+            for (auto &t : b.tiles)
+              treeCols.insert(t.col);
+          }
+          std::set<int> dependentCols;
+          for (auto &g : rest)
+            if (!treesKnown || treeCols.count(g.srcCol) || g.srcCol != g.col)
+              dependentCols.insert(g.srcCol);
+          std::vector<TileGroup> after;
+          for (auto &g : rest)
+            (dependentCols.count(g.srcCol) ? after : batches.front().groups)
+                .push_back(g);
           for (auto &b : batches)
             emitOne(b.groups);
-          emitOne(rest);
+          emitOne(after);
         };
 
         // Two-phase per-column chained emission. Config first, fully drained,
-        // then the enable phase (enable-last is the one load-bearing barrier --
-        // enables only after all config has landed). Each phase pushes every
+        // then the enable phase (enable-last is the one load-bearing barrier:
+        // enables are issued only after every config chain has drained, i.e.
+        // its tail completion token has returned; arrival at the tile is not
+        // awaited). Each phase pushes every
         // column's next_bd chain, then defers all completion syncs so the
         // independent per-column shim MM2S channels overlap. Peak live control
         // BDs per column is the physical tile count (<= 6, a shim + a memtile +
