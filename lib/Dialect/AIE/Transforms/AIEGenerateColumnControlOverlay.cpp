@@ -666,6 +666,11 @@ struct AIEGenerateColumnControlOverlayPass
       for (auto &[tId, tOp] : tiles)
         if (!llvm::is_contained(colsToCover, tId.col))
           colsToCover.push_back(tId.col);
+      // multicast=span: a group's source column issues its multicast even
+      // when it declares no tile of its own.
+      for (auto &g : spanGroups)
+        if (!llvm::is_contained(colsToCover, g.src))
+          colsToCover.push_back(g.src);
     }
 
     auto tileIDMap = getTileToControllerIdMap(true, targetModel);
