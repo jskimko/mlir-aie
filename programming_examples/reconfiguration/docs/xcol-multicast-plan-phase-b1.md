@@ -37,7 +37,8 @@ build, which F3 ("byte-identity where global spares fit") does not allow. The op
 - **C. Re-pick only for cross-column groups** (`span`, `array`). Column-mode arms stay identical, and the pick rule
   depends on the mode.
 
-Pending: the executor must not start Task 3 until this is recorded here.
+**Decided (user, 2026-09-23): A, re-pick everywhere.** Every changed arm is re-run on device (Task 5), and Task 7
+amends F3's byte-identity clause to the measured state.
 
 **Architecture:**
 - **Picker:** `pickSpareCtrlPktId` (`lib/Dialect/AIE/Transforms/AIEGenerateColumnControlOverlay.cpp:898-925`)
@@ -678,7 +679,9 @@ block in `input_physical.mlir`: `route_ids.py` reads only `@ctrl_pkt_overlay`, l
 - Modify: `programming_examples/reconfiguration/17-whole-array-matmul/README.md`: the `COLS=4 span` adapt row, both
   in the four- and eight-column device table and in the offline-vehicles table, gets its new result.
 - Modify: `programming_examples/reconfiguration/docs/xcol-multicast-spec.md`: §3 step 3, a line saying 3a is
-  implemented (score, tie rule), with its F3 status; §6 F2b's "rung 17 split fits after 3a" gets the measured
+  implemented (score, tie rule), with its F3 status; §6 F3 amended per the Decision (re-pick everywhere: every
+  multicast build's spare may change, each change reported with its cause and device-run; the planted-alias half
+  stands, evidenced by the re-planted `control_multicast_spare_avoids_data_id.mlir`); §6 F2b's "rung 17 split fits after 3a" gets the measured
   answer.
 - Modify (vault, workspace worktree): `3-lab/ctrl-pkt/lab-ctrl-xcol-rule-slots.md`:
   - a dated Progress entry;
