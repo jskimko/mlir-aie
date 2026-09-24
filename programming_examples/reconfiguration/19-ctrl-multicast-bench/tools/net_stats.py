@@ -16,7 +16,10 @@ s = open(sys.argv[1]).read()
 spare = int(sys.argv[2])
 opt = sys.argv[3:]
 devs = [(m.group(1), m.start()) for m in re.finditer(r"aie\.device\(\w+\) @(\w+)", s)]
-bounds = {n: (st, devs[i + 1][1] if i + 1 < len(devs) else len(s)) for i, (n, st) in enumerate(devs)}
+bounds = {
+    n: (st, devs[i + 1][1] if i + 1 < len(devs) else len(s))
+    for i, (n, st) in enumerate(devs)
+}
 if opt[:1] == ["--all"]:
     names = [n for n, _ in devs]
 elif opt[:1] == ["--device"]:
@@ -38,7 +41,11 @@ for name in names:
                 masters.setdefault(am, []).append(f"{ms.group(1)}:{ms.group(2)}")
         parts = re.split(r"aie\.packet_rules\((\w+)\s*:\s*(\d+)\)", body)
         for k in range(1, len(parts), 3):
-            port, ch, rules = parts[k], parts[k + 1], parts[k + 2].split("aie.masterset")[0]
+            port, ch, rules = (
+                parts[k],
+                parts[k + 1],
+                parts[k + 2].split("aie.masterset")[0],
+            )
             rl = re.findall(r"aie\.rule\((\d+),\s*(\d+),\s*%(\w+)\)", rules)
             n = len(rl)
             if n > maxr:
@@ -48,7 +55,9 @@ for name in names:
             for mask, val, am in rl:
                 if (spare & int(mask)) == int(val) and int(mask) == 31:
                     route.append(f"  {tile:20s} {port}:{ch:2s} -> {masters.get(am)}")
-    print(f"device @{name}: max rules on a slave port: {maxr} at {len(at)} port(s): {', '.join(at)}")
+    print(
+        f"device @{name}: max rules on a slave port: {maxr} at {len(at)} port(s): {', '.join(at)}"
+    )
     print(f"packet master channels by direction: {dict(chan)}")
     print(f"route of id {spare} (exact rules only):")
     print("\n".join(route))

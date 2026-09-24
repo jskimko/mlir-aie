@@ -122,7 +122,10 @@ in the compiler (extend the false-packet-id-match guard) and shim ids exempt.
 - 3a is implemented (Phase B1, 2026-09-23): the spare is the free id >= 7 whose exclusion costs the controlled
   columns' id clusters the fewest cubes, scored with the router's own cover; ties go to the highest id. It moves the
   spare in every multicast build, and every changed arm passed on device (F3 below). The score groups ids by each
-  tile's column; cross-sourced ids that ride another column's trunk (`array`) are not grouped with that trunk.
+  tile's column; cross-sourced ids that ride another column's trunk (`array`) are not grouped with that trunk. It
+  models the source-shim port, where the spare is its own class; at a memtile or core trunk port the spare rides
+  inside the trunk class against the tile's own id, which the score does not model (rung 19 README, "Cross-column
+  Phase B1").
 
 **Step 4: group search.** Greedy decomposition with the router as the legality oracle, at most 3G + 1 compiles, in a
 canonical order. The fallback ladder per group is span -> decomposed -> column -> per-tile, so the result is never
@@ -173,7 +176,7 @@ limits rather than hardware ones. Without step 2: one heterogeneous group per so
 | F1 | 1 | a group whose source is not its lowest column: oracle red on the pre-step-1 code, green after; two groups from two source shims are delivered one source at a time. Two such groups on whole_array C=8 needs a multi-group interface and moves to Phase B. |
 | F2a' | 2a | the joint shim-port count reproduces rung 17's 5 (overlay) / 6 (sequence_config) and the 4-column `array` shim port's 3, with its hot port at 4 |
 | F2b | 2b | the order check red on an undrained split, green drained; whole_array C=4 `span` under adapt routes; rung 17 split fits after 3a; builds that fit are byte-identical. After 3a (Phase B1): whole_array C=4 `span` under adapt routes and passes on device without a split; its source-shim port remains at 4 rules, one cube per class (trunk, shim id, multicast, data leg), so the split is still what gives it headroom |
-| F3 | 3 | a planted spare alias rejected by the compiler; byte-identity where global spares fit. Amended (user decision, 2026-09-23, re-pick everywhere): 3a's spare may change in every multicast build; each change is reported with its cause and passes on device. Measured: 50 of 54 regression arms changed, only in the spare, and all pass on device; the planted-alias half is evidenced by the re-planted `control_multicast_spare_avoids_data_id.mlir` (red on the old picker, green on 3a) |
+| F3 | 3 | a planted spare alias rejected by the compiler; byte-identity where global spares fit. Amended (user decision, 2026-09-23, re-pick everywhere): 3a's spare may change in every multicast build; each change is reported with its cause and passes on device. Measured: 50 of 54 regression arms changed, only as a consequence of the spare, and all pass on device; the planted-alias half is evidenced by the re-planted `control_multicast_spare_avoids_data_id.mlir` (red on the old picker, green on 3a) |
 | F4s | 4 | whole_array C=8 with 2-6 arbitrary groups (groups <= source channels if step 2's gate is red): rules <= 4, overlap components <= 4 sets, oracle and deadlock check green, at least one shape beats `column` bytes |
 | F5, F6 | 5, 6 | hot-port count before/after native re-coding; rung 17 prefix-on-second-channel routed through the real pipeline with the replay fix |
 | FD | device | serial per-batch path first, concurrent only where the deadlock check is green with data; never a deliberate cycle |

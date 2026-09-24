@@ -883,10 +883,10 @@ struct AIEGenerateColumnControlOverlayPass
   // absorbed into the multicast masterset -> cross-write; a spare keeps every
   // native id (incl. the representative's) free for its residual.
   // Deterministic (the selection rule is in the body); never 0, the
-  // unstamped-tile misroute sentinel (see AITargetNPU bake). Column-local uniqueness suffices --
-  // routing disambiguates per physical switchbox, so the spare need not be
-  // module-wide unique. Returns -1 if all 5-bit ids are claimed on the leg
-  // (fail loud at the call site).
+  // unstamped-tile misroute sentinel (see AITargetNPU bake). The avoid-set
+  // below makes the spare unique across the device, so each column's spare in
+  // `column` mode differs from the earlier columns'. Returns -1 if no id in
+  // 7..31 is free (fail loud at the call site).
   //
   // The avoid-set is BOTH the controlled tiles' controller_ids AND every
   // aie.packet_flow id already in the device. aie.packet_flow $ID is a single
@@ -917,7 +917,12 @@ struct AIEGenerateColumnControlOverlayPass
     // a spare inside a column's cluster rides that column's trunk ports and
     // forbids the cube that would cover the cluster whole. The score is the
     // cover size, summed over columns, of each column's controlled ids with the
-    // candidate to avoid. Ties go to the highest id.
+    // candidate to avoid. Ties go to the highest id. The score models the
+    // port where the spare is a class of its own beside the trunk (the source
+    // shim). It does not model a memtile or core trunk port, where the spare
+    // rides inside the trunk class and the tile's own id is what that class
+    // must avoid; there a spare the score ties with the best can still cost the
+    // port an extra cube.
     DenseMap<int, SmallVector<int, 4>> clusters;
     for (auto ct : ctrlTiles) {
       int id = -1;

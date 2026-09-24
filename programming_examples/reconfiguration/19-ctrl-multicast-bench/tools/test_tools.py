@@ -648,7 +648,9 @@ class SerialSync(unittest.TestCase):
         def edit(text):
             i = text.index("aie.runtime_sequence @config_1(")
             j = text.index("issue_token = true", i)
-            return text[:j] + "issue_token = false" + text[j + len("issue_token = true") :]
+            return (
+                text[:j] + "issue_token = false" + text[j + len("issue_token = true") :]
+            )
 
         with Planted(prj, edit) as p:
             rc, out = run("deliver.py", p)
@@ -669,11 +671,17 @@ class NetStats(unittest.TestCase):
         # rung 17 span: the design device holds a 4-rule memtile port the
         # overlay device does not (the data leg merges there).
         path = r17("span") + "/input_physical.mlir"
-        out = subprocess.run(["python3", f"{HERE}/net_stats.py", path, "28", "--all"],
-                             capture_output=True, text=True).stdout
+        out = subprocess.run(
+            ["python3", f"{HERE}/net_stats.py", path, "28", "--all"],
+            capture_output=True,
+            text=True,
+        ).stdout
         self.assertIn("device @ctrl_pkt_overlay:", out)
         self.assertIn("device @sequence_config:", out)
-        self.assertRegex(out, r"device @sequence_config: max rules on a slave port: 4 at \d+ port\(s\):.*mem_tile_1_1 South:2")
+        self.assertRegex(
+            out,
+            r"device @sequence_config: max rules on a slave port: 4 at \d+ port\(s\):.*mem_tile_1_1 South:2",
+        )
 
 
 class Reach(unittest.TestCase):

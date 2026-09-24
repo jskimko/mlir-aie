@@ -1206,6 +1206,12 @@ scores each free id from 31 down to 7: the total, over the controlled columns, o
 (`computeSubcubeCover`, now declared in `AIEPathFinder.h`) of that column's controlled ids with the candidate to avoid.
 The lowest score wins; ties go to the highest id. Column 0's cluster {15, 26, 27, 29, 30, 31} has bit 3 set
 throughout, so a spare with bit 3 clear (7, 16-23) leaves it one cube and 23 wins; 28 split it in two.
+The score models the port where the spare is a class of its own beside the trunk, the source shim, which is where
+the four-column `span` overflowed. It does not model a memtile or core trunk port, where the spare rides inside the
+trunk class and the tile's own id (the memtile's 26) is what that class must avoid, nor does the shim's id 15 ride
+the trunk. So the score ties spares the sweep separates: it scores 16 and 18 like 23, though they leave a second
+device at 4 in every design, and scores 9 and 11-14 worse, though they are among the best. Of the builds here this
+costs rung 17's 8-column `column`, whose later columns get 16 and 18 (see the step 2 census).
 Lit: `column_control_overlay_spare_cube_aligned.mlir` (new) and `control_multicast_spare_avoids_data_id.mlir`
 (re-planted: the data flow moved to 23, the spare expected 22) are red on the old binary and green on the new; the
 suite is the Phase A baseline plus the new test (288: 287 PASS, 1 XFAIL). In each probe design the new build is
@@ -1218,7 +1224,8 @@ x FANOUT 2/3/4, NUM=8), `xroute`, `array`, `span` 2x2 / 4x1 / 5x1 and `SPAN_SRC_
 `column` and `span` at COLS 2/4/8, blind `column`/`span` at 2 and `span` at 4. Baselines (`b0_*`) with the pre-change
 toolchain, then `b1_*`:
 - 2 identical: `xroute` (no multicast group);
-- 50 changed, each only in its spare (one spare per column in `column` mode): 40 arms 28 -> 23; rung 17 2-column
+- 50 changed, each only as a consequence of its spare (the spare id and the rules and switch writes it moves; one
+  spare per column in `column` mode): 40 arms 28 -> 23; rung 17 2-column
   `column` and blind `column` 25,28 -> 22,23; 4-column `column` 23,24,25,28 -> 20-23; 8-column `column` 19-25,28 ->
   16-23; rung 19 `array` 28 -> 21;
 - 2 newly building: rung 17 `COLS=4 span` adapt, both schedules (spare 23).
@@ -1274,11 +1281,14 @@ cause is not attributed. The baseline's run reported `init_us=4791`, against abo
 ### The step 2 decision
 
 Ports still at 4 rules on any device, from each build's `aie.packet_rules` (serial and shim-parallel builds give the
-same census): none on rung 17 `COLS=8 span` or rung 19 `span` 2x2 / 4x1 / 5x1. The rest:
+same census), on every changed or new arm: none on rung 17 `COLS=8 span`, rung 19 `span` 2x2 / 4x1 / 5x1, or any
+rung 19 `column` arm or rung 17 `column` arm below 8 columns except the one listed. The rest:
 
 | build | port | classes | the fourth rule |
 |---|---|---|---|
 | rung 17 `COLS=2 span` | `sequence_config` memtile (1,1) South:2 | 3 | the trunk takes 2 cubes around the memtile's own id 26, plus the data leg (id 1); unchanged by the spare |
+| rung 17 `COLS=2 column` | `sequence_config` memtile (1,1) South:2 | 3 | the trunk takes 2 cubes around the memtile's own id 26 (the spares 22, 23 fold into one), plus the data leg (id 1); 4 in b0 too |
+| rung 17 `COLS=8 column` | memtile (7,1) South:0 and (5,1) South:5, both devices | 2 | the trunk {27, 29, 30, 31} plus its column's spare (16, 18) takes 3 cubes around the memtile's own id 26; column 6's spare 17 folds into the trunk at 3 rules. 4 in b0 too. The score's memtile gap (above) |
 | rung 17 `COLS=4 span` | `sequence_config` shim (0,0) South:3 | 4, one cube each | trunk, shim id 15, multicast (spare 23) and data leg 0 on the source port |
 | rung 19 `array` 2 columns | tile (0,3) South:5, every device | 4, one cube each | trunk North, cross-sourced ids East, own id, multicast fork |
 | rung 19 `array` 2 columns | tile (0,2) South:2, every device | 3 | spare 21 sits in the cube column 1's ids 22, 23 join on column 0's trunk |
@@ -1289,7 +1299,8 @@ where no id choice lowers the count. The next plan is step 2, F2a' first, with t
 shim (0,0) South:3 and rung 19 `array` tile (0,3) South:5) as its gate designs. The `array` tile (0,2) port is a gap in
 the picker's proxy: it scores clusters by each tile's column, while `array`'s cross-sourced ids ride column 0's
 trunk. Scoring by the trunk (the tile's `ctrl_pkt_src_col`) would move that spare out of the cube; that is a
-hypothesis, not built.
+hypothesis, not built. The 8-column `column` ports are the other gap: a score that covers each trunk's ids plus the
+spare against the memtile's own id would avoid 16 and 18 there (free ids 7, 9 and 11-14 remain); also a hypothesis.
 
 ## Offline multicast masterset check (independent)
 
