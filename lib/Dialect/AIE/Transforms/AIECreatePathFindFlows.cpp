@@ -350,7 +350,7 @@ static void bnbMinCover(ArrayRef<CoverCube> cubes,
 //   3. Tighten each chosen cube to the smallest enclosing cube of the ids it
 //      took, so it claims no more don't-cares than necessary; the one-cube case
 //      reduces to the old common-bits mask.
-static SmallVector<std::pair<int, int>>
+SmallVector<std::pair<int, int>>
 computeSubcubeCover(const SmallVector<int, 4> &matchIds,
                     const llvm::SmallSet<int, 8> &avoidIds, int idBits) {
 

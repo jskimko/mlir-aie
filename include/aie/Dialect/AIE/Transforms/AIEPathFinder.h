@@ -12,6 +12,8 @@
 #include "aie/Dialect/AIE/IR/AIEDialect.h"
 #include "aie/Dialect/AIE/IR/AIETargetModel.h"
 
+#include "llvm/ADT/SmallSet.h"
+
 #include <algorithm>
 #include <array>
 #include <iostream>
@@ -453,6 +455,13 @@ mlir::Attribute encodePinnedRoute(mlir::MLIRContext *ctx, TileID srcCoords,
 // Decode a kPinnedRouteAttr ArrayAttr back into (source, captured route) pairs.
 std::vector<std::pair<PathEndPoint, SwitchSettings>>
 decodePinnedRoutes(mlir::Attribute attr);
+
+/// The fewest (mask, value) packet rules that match every id in `matchIds`
+/// and no id in `avoidIds`; ids in neither set are don't-cares. `idBits` is
+/// the target's packet-id width (Log2_32_Ceil(getMaxPacketId() + 1)).
+llvm::SmallVector<std::pair<int, int>>
+computeSubcubeCover(const llvm::SmallVector<int, 4> &matchIds,
+                    const llvm::SmallSet<int, 8> &avoidIds, int idBits);
 
 } // namespace xilinx::AIE
 

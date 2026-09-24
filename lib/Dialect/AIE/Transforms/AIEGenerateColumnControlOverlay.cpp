@@ -8,6 +8,7 @@
 #include "aie/Dialect/AIE/Transforms/AIEGenerateColumnControlOverlay.h"
 #include "aie/Dialect/AIE/IR/AIEDialect.h"
 #include "aie/Dialect/AIE/Transforms/AIEPasses.h"
+#include "aie/Dialect/AIE/Transforms/AIEPathFinder.h"
 
 #include "mlir/IR/Attributes.h"
 #include "mlir/Pass/Pass.h"
@@ -15,6 +16,7 @@
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/SetVector.h"
 #include "llvm/ADT/SmallSet.h"
+#include "llvm/Support/MathExtras.h"
 
 #include <map>
 #include <set>
@@ -880,8 +882,8 @@ struct AIEGenerateColumnControlOverlayPass
   // (the former group.front() id) let that member's per-core residual flow be
   // absorbed into the multicast masterset -> cross-write; a spare keeps every
   // native id (incl. the representative's) free for its residual.
-  // Deterministic: lowest unused id, skipping 0 (the unstamped-tile misroute
-  // sentinel, see AITargetNPU bake). Column-local uniqueness suffices --
+  // Deterministic (the selection rule is in the body); never 0, the
+  // unstamped-tile misroute sentinel (see AITargetNPU bake). Column-local uniqueness suffices --
   // routing disambiguates per physical switchbox, so the spare need not be
   // module-wide unique. Returns -1 if all 5-bit ids are claimed on the leg
   // (fail loud at the call site).
@@ -907,23 +909,43 @@ struct AIEGenerateColumnControlOverlayPass
         used.insert(it->second);
     }
     device.walk([&](AIE::PacketFlowOp f) { used.insert(f.IDInt()); });
-    // Scan DOWN from 31, and never below 7. The controller-id table this spare
-    // sits alongside is not an arbitrary numbering: getTileToControllerIdMap
-    // states its combinations are "chosen to avoid packet flow deadlock due to
-    // single-level LUT bit-masking on packet header", and every id it hands out
-    // is >= 7. A spare drawn from the low ids is outside that vetted space, and
-    // it degrades the switchbox rule COVER: the pathfinder folds the ids headed
-    // for one amsel into mask/value slots, so a sparse low id forces a wide
-    // mask (id 1 alongside the 26..31 controller cluster yields mask=1 -- every
-    // ODD id -- at the memtile, and mask=3 at a core row). A wide mask claims
-    // ids that are not supposed to pass that port, which is the exact hazard
-    // the false-packet-id-match guard in AIECreatePathFindFlows rejects when it
-    // can see the colliding id. Scanning down keeps the spare in the high
-    // cluster the controller ids already occupy, so its cover stays tight.
-    for (int id = 31; id >= 7; --id)
-      if (!used.count(id))
-        return id;
-    return -1;
+    // Among the free ids >= 7 (the controller-id table's vetted space: every
+    // id it hands out is >= 7, chosen against LUT bit-masking on the packet
+    // header), take the one that splits the controlled columns' id clusters
+    // least. The router covers each class of ids on a slave port with
+    // (mask, value) cubes whose don't-cares are the ids absent from that port;
+    // a spare inside a column's cluster rides that column's trunk ports and
+    // forbids the cube that would cover the cluster whole. The score is the
+    // cover size, summed over columns, of each column's controlled ids with the
+    // candidate to avoid. Ties go to the highest id.
+    DenseMap<int, SmallVector<int, 4>> clusters;
+    for (auto ct : ctrlTiles) {
+      int id = -1;
+      if (auto attr = ct->getAttrOfType<AIE::PacketInfoAttr>("controller_id"))
+        id = (int)attr.getPktId();
+      else if (auto it = tileIDMap.find({ct.colIndex(), ct.rowIndex()});
+               it != tileIDMap.end())
+        id = it->second;
+      if (id >= 0)
+        clusters[ct.colIndex()].push_back(id);
+    }
+    int idBits =
+        llvm::Log2_32_Ceil(device.getTargetModel().getMaxPacketId() + 1);
+    int best = -1, bestCost = 0;
+    for (int id = 31; id >= 7; --id) {
+      if (used.count(id))
+        continue;
+      llvm::SmallSet<int, 8> avoid;
+      avoid.insert(id);
+      int cost = 0;
+      for (auto &c : clusters)
+        cost += computeSubcubeCover(c.second, avoid, idBits).size();
+      if (best < 0 || cost < bestCost) {
+        best = id;
+        bestCost = cost;
+      }
+    }
+    return best;
   }
 
   // Create packet flows per col which moves control packets to and from shim
