@@ -8,20 +8,22 @@ arm is run on device, so the Phase A router fixes are device-verified on every b
 device vehicle at eight columns.
 
 **Architecture:** the host's only column-dependent quantity is `N` (gen.py: `N = max(64, nn * cols)`, `nn = 16`; `M =
-K = 64` fixed; A, B and C are flat row-major buffers at every width). The host takes the column count from the shared
-harness's existing `--cols` option, derives `N` from it, and the Makefile passes `--cols $(COLS)` and stops refusing
-`make run` at `COLS=4|8`. Everything else is device runs of builds that already exist in the toolchain's output.
+K = 64` fixed; A, B and C are flat row-major buffers at every width, argument order A, B, C). The host takes the
+column count from the shared harness's existing `--cols` option, derives `N` from it, and refuses to run when that
+disagrees with the build it is in (the build dir's `.genflags`). The Makefile passes `--cols $(COLS)` and stops
+refusing `make run` at `COLS=4|8`. Everything else is builds, offline gates and device runs.
 
 **Tech Stack:** C++17 host on XRT (`common/harness.h`), GNU make, aiecc, rung 19 `tools/` (`deliver.py`,
 `wormhole.py`, `reach.py`), `xrt-smi`.
 
-**Spec:** `programming_examples/reconfiguration/docs/xcol-multicast-spec.md` (§5 constraints, in particular "Done
-means a device PASS" and "Device safety").
+**Spec:** `programming_examples/reconfiguration/docs/xcol-multicast-spec.md` (§5 constraints, in particular "No
+regressions", "Device safety" and "Done means a device PASS").
 
 ## Global Constraints
 
 - Done means a device PASS: an arm is done only when it has passed on device; offline gates decide only whether it
   may run (spec §5).
+- No regressions (spec §5): an arm whose build changes reports every diff with its cause.
 - Device safety (spec §5): serial per-batch path first; a shim-parallel schedule runs only where `wormhole.py` is
   SAFE with data included; never a deliberate cycle on device.
 - `xrt-smi validate` to a file before and after every device task; read it and confirm all three tests PASS.
@@ -29,6 +31,13 @@ means a device PASS" and "Device safety").
   PreToolUse hook refuses `xrt-smi` with a pipe or `timeout`).
 - One arm at a time; read each result before the next. Stop at the first failure or hang: there is no
   `xrt-smi reset`, a wedge means a reboot.
+- **No build step runs on the way to the device.** Every device run is: a real `make ... all` for that arm, a check
+  that its log has no `==>` line (nothing rebuilt), then `test.exe` started directly in the build dir. Never `make
+  run`: a mistyped flag changes `.genflags` or the aiecc flags, and `make run` would then build and run an ungated
+  ELF in one command. `make -q` / `make -n` cannot serve as the check: the phony `force-genflags` prerequisite
+  makes them always report work.
+- Every `$(MAKEFILE_LIST)` edit rebuilds every arm's design, kernel, ELF and host (`common/common.mk:122,126`,
+  `17-whole-array-matmul/Makefile:105`). Back up an arm's artifacts before such an edit.
 - A build run on device must postdate the installed `install/bin/aie-opt` and `aiecc` (make does not track them).
 - All scratch output under the workspace `tmp/` (`$TMPDIR`), never bare `/tmp`.
 - Commits: subject line only, no trailers (enforced by the `commit-msg` hook). The what and why go in the READMEs.
@@ -36,35 +45,48 @@ means a device PASS" and "Device safety").
 
 ## Review Focus
 
-- A host whose `N` disagrees with the build silently passing: the oracle must go red. Pinned by Task 2's red
-  control (2-column ELF under `--cols 8` reports a mismatch).
-- `--cols` absent (the harness default is 1): the host must refuse loudly before touching the device. Pinned by
-  Task 1 Step 2.
-- `make run` at a new width silently rebuilding the ELF it is about to run. Pinned by Task 3 Step 4 (a second
-  `make all` touches no file).
-- A shim-parallel arm at 4 or 8 columns run without a SAFE deadlock verdict. Pinned by Tasks 4 and 5 (the run
-  list is filtered on `wormhole.py`).
+- A host whose `N` is SMALLER than the build's: the design would DMA past the host's B and C buffers. The host
+  must refuse before opening the device. Pinned by Task 1 Step 4 (a `--cols 2` host in an eight-column build dir
+  refuses).
+- A host whose `N` is LARGER than the build's silently passing: the oracle must go red. Pinned by Task 2 Step 8
+  (a two-column ELF under an eight-column host reports mismatches).
+- `--cols` absent (the harness default is 1): the host must refuse before touching the device. Pinned by Task 1
+  Step 4.
+- A rebuild on the way to the device running an ungated ELF. Pinned by the "no build step" constraint and each
+  device step's pre-run `make all` with no `==>` line.
 - An 8-column build that the device cannot host in one hardware context (never run wider than five columns here)
   reading as a delivery failure. Pinned by Task 5 Step 2 (context-creation errors are stop-and-report).
-- An 8-column dispatch that exceeds the 60 s per-dispatch timeout reading as a pass. The harness reports timeouts
-  separately from `result=PASS`; every task reads both the `timeouts` count and `result=` (Tasks 4, 5).
 
 ---
 
-### Task 1: host takes the column count; `make run` allowed at 4 and 8 columns
+### Task 1: host takes the column count and checks it against its build; `make run` allowed at 4 and 8 columns
 
 **Files:**
 - Modify: `programming_examples/reconfiguration/17-whole-array-matmul/test.cpp` (header comment, the `namespace {}`
-  constants, top of `main`, the report header)
+  block, top of `main`, the report header)
 - Modify: `programming_examples/reconfiguration/17-whole-array-matmul/Makefile` (`run_args`, the `COLS != 2` guard
   and its comment, the file header comment)
 - Modify: `programming_examples/reconfiguration/17-whole-array-matmul/gen.py` (the `--cols` help text only)
 
 **Interfaces:**
-- Consumes: `Config::cols` from `common/harness.h` (parsed from `--cols`, default 1).
-- Produces: `test.exe ... --cols {2,4,8}`; `make run COLS={2,4,8}` passes `--cols $(COLS)`.
+- Consumes: `Config::cols` from `common/harness.h` (parsed from `--cols`, default 1, clamped to >= 1); the build
+  dir's `.genflags`, written by the Makefile's `$(BUILDDIR)/.genflags` rule: empty at `COLS=2`, ` --cols <C>`
+  otherwise.
+- Produces: `test.exe ... --cols {2,4,8}`, run from its build dir, refusing (exit 2, before any XRT call) a value
+  outside {2, 4, 8} or one that disagrees with `./.genflags`; `make run COLS={2,4,8}` passes `--cols $(COLS)`.
 
-- [ ] **Step 1: Change the host.** In `test.cpp`, replace the constants block
+- [ ] **Step 1: Back up every two-column arm's device-run artifacts** (the Makefile edit in Step 5 rebuilds them
+all). For each dir in `build_ser_{off,column,span}`, `build_c2_{off,column,span}`,
+`build_blind_{off,column,span}_ps0`, `build_blind_{off,column,span}_ps1`:
+
+```bash
+B=$TMPDIR/hw_c2_baseline; mkdir -p $B/<dir>
+cp <dir>/*.elf <dir>/test.exe $B/<dir>/ && cp <dir>/*.prj/*.bin $B/<dir>/
+```
+
+Expected: 12 dirs, each with one ELF, `test.exe` and the `.prj`'s `.bin` files.
+
+- [ ] **Step 2: Change the host.** In `test.cpp`, replace the constants block
 
 ```cpp
 namespace {
@@ -83,6 +105,21 @@ namespace {
 constexpr int M = 64, K = 64, kMicroN = 16;
 using A_T = int16_t;
 using C_T = int32_t;
+
+// The column count this build dir was generated for: the Makefile's
+// .genflags holds gen.py's extra flags, empty at COLS=2 and " --cols C"
+// otherwise. -1 if the file is missing or unreadable.
+int build_cols() {
+  std::ifstream f(".genflags");
+  if (!f)
+    return -1;
+  std::string tok;
+  int cols = 2;
+  while (f >> tok)
+    if (tok == "--cols" && f >> tok)
+      cols = std::atoi(tok.c_str());
+  return cols;
+}
 } // namespace
 ```
 
@@ -92,43 +129,66 @@ and make the first lines of `main`
 int main(int argc, char **argv) {
   Config cfg = parse_args(argc, argv);
   if (cfg.cols != 2 && cfg.cols != 4 && cfg.cols != 8) {
+    fprintf(stderr, "error: --cols must be 2, 4 or 8 (got %d)\n", cfg.cols);
+    return 2;
+  }
+  // A host N smaller than the build's would let the design DMA past B and C.
+  const int built = build_cols();
+  if (built != cfg.cols) {
     fprintf(stderr,
-            "error: --cols must be 2, 4 or 8 and match the build's COLS "
-            "(got %d)\n",
-            cfg.cols);
+            "error: --cols %d does not match this build dir's COLS (%d from "
+            "./.genflags; -1 = missing); run test.exe from its build dir\n",
+            cfg.cols, built);
     return 2;
   }
   const int N = std::max(64, kMicroN * cfg.cols);
   const int Ncfg = cfg.num, timeout_ms = cfg.timeout_ms;
 ```
 
-Add `#include <algorithm>` and `#include <cstdio>` to the includes. In `rpt.header`, after the `"x" +
-std::to_string(N)` term, add `+ ", " + std::to_string(cfg.cols) + " columns"`. Rewrite the header comment's `Dims`
-paragraph to the current state: `M = K = 64`, `N = max(64, 16 * cols)` (64 at 2 and 4 columns, 128 at 8), micro-tile
-`m=8, k=4, n=16`, i16 in, i32 out, `--cols` required (2, 4 or 8, the build's `COLS`); add `--cols C` to the usage
-lines.
+Add `#include <algorithm>`, `#include <cstdio>`, `#include <cstdlib>` and `#include <fstream>`. In `rpt.header`,
+after the `"x" + std::to_string(N)` term, add `+ ", " + std::to_string(cfg.cols) + " columns"`. Rewrite the header
+comment's `Dims` paragraph to the current state: `M = K = 64`, `N = max(64, 16 * cols)` (64 at 2 and 4 columns, 128
+at 8), micro-tile `m=8, k=4, n=16`, i16 in, i32 out; `--cols` is required (2, 4 or 8) and must match the build dir's
+`COLS`, read from `./.genflags`, so `test.exe` runs from its build dir. Add `--cols C` to the usage lines.
 
-- [ ] **Step 2: Verify the refusal offline** (no device is opened before the check).
+- [ ] **Step 3: Build the new host in a scratch copy, not in a device-run dir.** Compile it by hand with the
+Makefile's own host command so no build dir is touched:
 
 ```bash
-source $WS/tmp/env.sh; cd programming_examples/reconfiguration/17-whole-array-matmul
-make BUILDDIR=build_c2_off CTRL_MCAST=off all > $TMPDIR/hw_t1_build.log 2>&1; echo rc=$?
-grep '==>' $TMPDIR/hw_t1_build.log          # expect ONLY the test.exe line (the ELF is untouched)
-(cd build_c2_off && ./test.exe 1 --tag _ctrlpkt > $TMPDIR/hw_t1_nocols.log 2>&1; echo rc=$?)
-(cd build_c2_off && ./test.exe 1 --cols 3 --tag _ctrlpkt > $TMPDIR/hw_t1_c3.log 2>&1; echo rc=$?)
-cat $TMPDIR/hw_t1_nocols.log $TMPDIR/hw_t1_c3.log
+cd programming_examples/reconfiguration/17-whole-array-matmul
+make -n BUILDDIR=build_c2_off all 2>/dev/null | grep -- '-o build_c2_off/test.exe' > $TMPDIR/hw_t1_hostcmd.txt
+cat $TMPDIR/hw_t1_hostcmd.txt
 ```
 
-Expected: build rc 0 with only the `test.exe` step; both runs rc 2 with `error: --cols must be 2, 4 or 8 ... (got
-1)` and `(got 3)`, and nothing else in the logs (no XRT output: the device was not opened).
+Take that `clang -o build_c2_off/test.exe test.cpp ...` line, change only the output to `$TMPDIR/hw_t1/test.exe`,
+and run it (`mkdir -p $TMPDIR/hw_t1` first). Expected: rc 0.
 
-- [ ] **Step 3: Change the Makefile.** Append `--cols $(COLS)` to `run_args`:
+- [ ] **Step 4: Verify every refusal offline** (each must exit 2 before any XRT output).
+
+```bash
+cd $TMPDIR/hw_t1
+printf '\n' > .genflags                      # a COLS=2 build dir
+./test.exe 1 --tag _ctrlpkt > nocols.log 2>&1; echo "nocols rc=$?"
+./test.exe 1 --tag _ctrlpkt --cols 3 > c3.log 2>&1; echo "c3 rc=$?"
+./test.exe 1 --tag _ctrlpkt --cols 8 > c8on2.log 2>&1; echo "c8on2 rc=$?"
+printf ' --cols 8\n' > .genflags             # an eight-column build dir
+./test.exe 1 --tag _ctrlpkt --cols 2 > c2on8.log 2>&1; echo "c2on8 rc=$?"
+rm .genflags
+./test.exe 1 --tag _ctrlpkt --cols 2 > nofile.log 2>&1; echo "nofile rc=$?"
+cat *.log
+```
+
+Expected: all five rc 2, each log a single `error:` line: `--cols must be 2, 4 or 8 (got 1)`, `(got 3)`, then
+`--cols 8 does not match this build dir's COLS (2 ...)`, `--cols 2 does not match ... (8 ...)`, `--cols 2 does not
+match ... (-1 ...)`. No other output (the device was not opened).
+
+- [ ] **Step 5: Change the Makefile.** Append `--cols $(COLS)` to `run_args`:
 
 ```make
 run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 ```
 
-Narrow the guard to the two gates that are defined at two columns, and fix its comment:
+Narrow the guard to the two gates defined at two columns, and fix its comment:
 
 ```make
 # wall / wall-auto are the two-column shim-MM2S gates; they are defined at COLS=2.
@@ -140,81 +200,193 @@ endif
 ```
 
 In the file header comment, replace "COLS=2 is the device-verified fixture; COLS=4|8 are offline congested vehicles"
-with "COLS=2, 4 and 8 all run on device (the host takes --cols)". In `gen.py`, change the `--cols` help to
-`"whole_array n_aie_cols (2, 4 or 8; the host takes the same value as --cols)"`.
+with "COLS=2, 4 and 8 all run on device (the host takes --cols and checks it against .genflags)". In `gen.py`, change
+the `--cols` help to `"whole_array n_aie_cols (2, 4 or 8; the host takes the same value as --cols)"`.
 
-- [ ] **Step 4: Verify the Makefile offline.**
+- [ ] **Step 6: Verify the Makefile offline** (dry runs only; no build dir is modified).
 
 ```bash
-make -n BUILDDIR=build_c2_off run 2>/dev/null | grep test.exe          # contains --cols 2
-make -n BUILDDIR=build_c8_off COLS=8 CTRL_MCAST=off run 2>/dev/null | grep test.exe   # contains --cols 8, no $(error)
-make BUILDDIR=build_c8_off COLS=8 wall > $TMPDIR/hw_t1_wall.log 2>&1; echo rc=$?; cat $TMPDIR/hw_t1_wall.log
+make -n BUILDDIR=build_c2_off run 2>/dev/null | grep 'test.exe 1'                        # contains --cols 2
+make -n BUILDDIR=build_c8_off COLS=8 CTRL_MCAST=off run 2>/dev/null | grep 'test.exe 1'   # contains --cols 8, no $(error)
+make -n BUILDDIR=build_c8_off COLS=8 wall > $TMPDIR/hw_t1_wall.log 2>&1; echo rc=$?; cat $TMPDIR/hw_t1_wall.log
 ```
 
 Expected: the first two print the `test.exe` command with `--cols 2` / `--cols 8`; the third fails with
 `wall and wall-auto are defined at COLS=2 (got COLS=8)`.
 
-- [ ] **Step 5: Commit.**
+- [ ] **Step 7: Commit.**
 
 ```bash
 git add programming_examples/reconfiguration/17-whole-array-matmul/{test.cpp,Makefile,gen.py}
-git commit -m "reconfig: rung 17 host takes --cols and derives N; make run allowed at COLS=4|8"
+git commit -m "reconfig: rung 17 host takes --cols, derives N and checks it against the build; make run allowed at COLS=4|8"
 ```
 
-### Task 2: the two-column arms still pass with the new host, and the oracle goes red on a width mismatch
+### Task 2: the two-column arms rebuilt, compared, gated and re-run; the oracle goes red on a width mismatch
 
-Every two-column build dir's `test.exe` changed in Task 1, so each two-column arm is re-run on device.
+Task 1's Makefile edit rebuilds every two-column arm in full, so each is compared with its baseline, gated and
+re-run on device.
 
-**Files:** none modified (device runs; results recorded in Task 6).
+**Files:**
+- Create: `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/artifact_diff.py` (Step 2)
+- Otherwise builds, verdicts and device runs; results recorded in Task 6.
 
 **Interfaces:**
-- Consumes: Task 1's `test.exe --cols`.
-- Produces: device results for the 12 two-column arms and the red control, in `$TMPDIR/hw_t2_*.log`.
+- Consumes: Task 1's host and Makefile; Task 1 Step 1's baselines in `$TMPDIR/hw_c2_baseline/<dir>/`.
+- Produces: per arm, a line in `$TMPDIR/hw_t2_table.txt`:
+  `<dir> identical|changed(<cause>) deliver=<v> wormhole=<v> reach=<v> device=<result>/<timeouts>`; the red-control
+  log `$TMPDIR/hw_t2_red.log`.
 
-- [ ] **Step 1: Rebuild each two-column `test.exe`, and confirm nothing else rebuilds.** For each of
-`build_ser_{off,column,span}` (`PARALLEL_SHIMS=0`), `build_c2_{off,column,span}`, `build_blind_{off,column,span}_ps0`
-and `_ps1` (`PIN=blind`, `PARALLEL_SHIMS` from the suffix), with that dir's own `CTRL_MCAST`:
+The 12 arms and their flags:
+
+| dir | flags |
+|---|---|
+| `build_ser_<m>` (m = off, column, span) | `COLS=2 CTRL_MCAST=<m> PARALLEL_SHIMS=0` |
+| `build_c2_<m>` | `COLS=2 CTRL_MCAST=<m>` |
+| `build_blind_<m>_ps0` | `COLS=2 CTRL_MCAST=<m> PIN=blind PARALLEL_SHIMS=0` |
+| `build_blind_<m>_ps1` | `COLS=2 CTRL_MCAST=<m> PIN=blind PARALLEL_SHIMS=1` |
+
+- [ ] **Step 1: Rebuild each arm** (the full rebuild is expected):
 
 ```bash
-make BUILDDIR=<dir> COLS=2 CTRL_MCAST=<mode> [PIN=blind] PARALLEL_SHIMS=<0|1> all > $TMPDIR/hw_t2_b_<dir>.log 2>&1
-grep '==>' $TMPDIR/hw_t2_b_<dir>.log        # expect ONLY the test.exe line
+make BUILDDIR=<dir> <flags> all > $TMPDIR/hw_t2_b_<dir>.log 2>&1; echo "<dir> rc=$?"
 ```
 
-Expected: rc 0 and only `test.exe` rebuilt in each. Any other rebuilt target: stop, re-run `deliver.py` (overlay and
-`--device sequence_config`), `wormhole.py` and `reach.py` on that `.prj` before its device run.
+Expected: rc 0 for all 12.
 
-- [ ] **Step 2: `xrt-smi validate` to a file; confirm gemm, latency and throughput PASS.**
+- [ ] **Step 2: Add the masked artifact comparison as a tool, and prove it can go red.** Create
+`programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/artifact_diff.py`:
+
+```python
+#!/usr/bin/env python3
+# Copyright (C) 2026 Advanced Micro Devices, Inc.
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# Build identity of two build dirs of one arm, up to the measured build noise:
+# every .bin in the overlay .prj must match byte for byte, and the overlay ELF
+# may differ only in PDI header bytes 152-155 and 204-207 of each .pdi.*
+# section and in the .note.xrt.UID descriptor (bytes 16-31 of the note), which
+# also differ between two builds from the same binary. test.exe is not compared.
+#   python3 artifact_diff.py <old build dir> <new build dir>
+# Prints "identical" or one line per difference; exit 0 identical, 1 otherwise.
+import glob
+import os
+import struct
+import sys
+
+
+def sections(b):
+    shoff = struct.unpack_from("<I", b, 0x20)[0]
+    es, n, si = struct.unpack_from("<HHH", b, 0x2E)
+    hdrs = [struct.unpack_from("<IIIIII", b, shoff + i * es) for i in range(n)]
+    so = hdrs[si][4]
+    name = lambda x: b[so + x : b.index(b"\0", so + x)].decode()
+    # (name, file offset, size); SHT_NOBITS (8) has no file bytes
+    return [(name(h[0]), h[4], h[5]) for h in hdrs if h[1] != 8]
+
+
+def noise(sec, rel):
+    if sec.startswith(".pdi."):
+        return 152 <= rel <= 155 or 204 <= rel <= 207
+    return sec == ".note.xrt.UID" and 16 <= rel < 32
+
+
+def elf_diffs(a, b):
+    if len(a) != len(b):
+        return [f"elf size {len(a)} -> {len(b)}"]
+    secs = sections(b)
+    out = []
+    for o in (i for i in range(len(a)) if a[i] != b[i]):
+        hit = [(s, o - off) for s, off, sz in secs if off <= o < off + sz]
+        sec, rel = hit[0] if hit else ("<none>", o)
+        if not noise(sec, rel):
+            out.append(f"elf {sec}+{rel}")
+    return out
+
+
+def main():
+    old, new = sys.argv[1], sys.argv[2]
+    diffs = []
+    elfs = [os.path.basename(p) for p in glob.glob(os.path.join(new, "*.elf"))]
+    for e in elfs:
+        diffs += elf_diffs(open(os.path.join(old, e), "rb").read(),
+                           open(os.path.join(new, e), "rb").read())
+        po, pn = os.path.join(old, e[:-4] + ".prj"), os.path.join(new, e[:-4] + ".prj")
+        for f in sorted(glob.glob(os.path.join(pn, "*.bin"))):
+            g = os.path.join(po, os.path.basename(f))
+            if not os.path.exists(g) or open(f, "rb").read() != open(g, "rb").read():
+                diffs.append(f"bin {os.path.basename(f)}")
+    if not elfs:
+        diffs.append("no .elf in new dir")
+    print("\n".join(diffs) if diffs else "identical")
+    sys.exit(1 if diffs else 0)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+The Task 1 Step 1 baselines are flat (the `.bin` files beside the ELF), so for this step lay each baseline out as a
+build dir first: `mkdir -p $B/<dir>/<elf stem>.prj && mv $B/<dir>/*.bin $B/<dir>/<elf stem>.prj/`.
+
+Prove it: (a) a dir against itself prints `identical`, exit 0; (b) a copy with one byte flipped inside the ELF's
+`.ctrltext.1` section (offset from `readelf -S`) prints `elf .ctrltext.1+<n>`, exit 1; (c) a copy with PDI header
+byte 152 of `.pdi.1` flipped prints `identical`; (d) a copy with one `.bin` byte flipped prints `bin <name>`, exit 1.
+Commit: `git commit -m "reconfig: rung 19 tools -- artifact_diff.py, build identity up to the measured noise"`.
+
+- [ ] **Step 3: Compare each arm with its baseline** with `python3 $T/artifact_diff.py $B/<dir> <dir>` (`T` as in
+Step 4). Record `identical` or `changed` per arm; for `changed`, a cause line naming the tiles and registers that
+differ in the expanded control stream (`<prj>/ctrlpkt_expanded_seq_*.mlir`), as in the rung 19 README's 5x1 note.
+
+- [ ] **Step 4: Gate each arm.** With `T=../19-ctrl-multicast-bench/tools` and `PRJ=$(ls -d <dir>/*.prj)`:
+
+```bash
+python3 $T/deliver.py $PRJ > $TMPDIR/hw_t2_<dir>.dl 2>&1
+python3 $T/wormhole.py $PRJ > $TMPDIR/hw_t2_<dir>.wh 2>&1
+python3 $T/reach.py $PRJ > $TMPDIR/hw_t2_<dir>.rc 2>&1
+```
+
+(`deliver.py <prj>` walks the overlay and the design device.) Expected: `PASS (0 problems)`, `SAFE (0 findings)`,
+`PASS (170|176|173 flows, 0 mismatched)` for off / column / span. An arm not green on all three does not go on
+device; stop and report.
+
+- [ ] **Step 5: `xrt-smi validate` to a file; confirm gemm, latency and throughput PASS.**
 
 ```bash
 xrt-smi validate > $TMPDIR/hw_t2_validate_pre.log 2>&1; echo rc=$?
 ```
 
-- [ ] **Step 3: Run the six serial arms, one at a time**, in the order `build_ser_off`, `build_ser_column`,
-`build_ser_span`, `build_blind_off_ps0`, `build_blind_column_ps0`, `build_blind_span_ps0`:
+- [ ] **Step 6: Run the six serial arms, one at a time**, in the order `build_ser_off`, `build_ser_column`,
+`build_ser_span`, `build_blind_off_ps0`, `build_blind_column_ps0`, `build_blind_span_ps0`. For each:
 
 ```bash
-make BUILDDIR=<dir> COLS=2 CTRL_MCAST=<mode> [PIN=blind] PARALLEL_SHIMS=0 run > $TMPDIR/hw_t2_run_<dir>.log 2>&1; echo rc=$?
-grep -E 'summary|latency per|result=|PASS!|mismatch' $TMPDIR/hw_t2_run_<dir>.log
+make BUILDDIR=<dir> <flags> all > $TMPDIR/hw_t2_pre_<dir>.log 2>&1; grep -c '==>' $TMPDIR/hw_t2_pre_<dir>.log   # expect 0
+(cd <dir> && ./test.exe 1 --tag _ctrlpkt_ser --cols 2 --warmup 1 --iters 6 --timeout 60000 > $TMPDIR/hw_t2_run_<dir>.log 2>&1; echo rc=$?)
+grep -E 'summary|latency per|result=|PASS!|FAIL' $TMPDIR/hw_t2_run_<dir>.log
 ```
 
-Expected each: rc 0, `0 timeouts`, `result=PASS`. The log's first `==>` line must be the `run` line (no rebuild).
+Expected each: 0 `==>` lines, rc 0, `0 timeouts`, `result=PASS`. A nonzero `==>` count: do not run; the arm rebuilt,
+go back to Steps 3-4 for it.
 
-- [ ] **Step 4: Run the six shim-parallel arms, one at a time**: `build_c2_off`, `build_c2_column`, `build_c2_span`,
-`build_blind_{off,column,span}_ps1`, the same way with `PARALLEL_SHIMS=1`. Expected the same.
+- [ ] **Step 7: Run the six shim-parallel arms, one at a time**: `build_c2_off`, `build_c2_column`, `build_c2_span`,
+`build_blind_{off,column,span}_ps1`, the same way with `--tag _ctrlpkt`. Expected the same.
 
-- [ ] **Step 5: The red control.** The two-column `off` ELF under an eight-column host: its buffers are larger than
-the design uses, so the dispatch completes, and the host checks row stride 128 against a result written at stride
-64, so it must report a mismatch.
+- [ ] **Step 8: The red control.** A two-column ELF under an eight-column host. The host's buffers are twice what
+the design uses, so every DMA stays inside them and the dispatch completes. The host checks row stride 128 against
+a result written at stride 64, and the upper half of C, which the design never writes, stays 0 while every expected
+value there is nonzero. So it must report mismatches. The host's width check would refuse this in the real build
+dir, so run it from a scratch dir whose `.genflags` names eight columns:
 
 ```bash
-(cd build_c2_off && ./test.exe 1 --tag _ctrlpkt --cols 8 --warmup 1 --iters 6 --timeout 60000 > $TMPDIR/hw_t2_red.log 2>&1; echo rc=$?)
-grep -E 'summary|timeouts|result=|mismatch' $TMPDIR/hw_t2_red.log
+R=$TMPDIR/hw_t2_redrun; mkdir -p $R
+cp build_c2_off/overlay_1_ctrlpkt.elf build_c2_off/test.exe $R/ && printf ' --cols 8\n' > $R/.genflags
+(cd $R && ./test.exe 1 --tag _ctrlpkt --cols 8 --warmup 1 --iters 6 --timeout 60000 > $TMPDIR/hw_t2_red.log 2>&1; echo rc=$?)
+grep -E 'summary|timeouts|result=|FAIL' $TMPDIR/hw_t2_red.log
 ```
 
-Expected: `whole-array-matmul mismatch` and `result=` not `PASS`, with `0 timeouts` (a timeout would mean the control
-proved nothing about the oracle; stop and report it).
+Expected: `FAIL! <n> mismatch(es)` and `result=FAIL`, with `0 timeouts`. A timeout means the control proved nothing
+about the oracle: stop and report it.
 
-- [ ] **Step 6: `xrt-smi validate` to a file again; confirm all three PASS.**
+- [ ] **Step 9: `xrt-smi validate` to a file again; confirm all three PASS.**
 
 ```bash
 xrt-smi validate > $TMPDIR/hw_t2_validate_post.log 2>&1; echo rc=$?
@@ -226,78 +398,72 @@ xrt-smi validate > $TMPDIR/hw_t2_validate_post.log 2>&1; echo rc=$?
 
 **Interfaces:**
 - Consumes: Task 1's Makefile.
-- Produces: build dirs `build_w_c<C>_<mode>_ps<0|1>` and a verdict table in `$TMPDIR/hw_t3_gate.txt`: one line per
-  arm, `<dir> build=<rc> deliver=<ov>/<design> wormhole=<SAFE|findings> reach=<verdict>`.
+- Produces: build dirs `build_w_c<C>_<name>_ps<S>` and a verdict table `$TMPDIR/hw_t3_gate.txt`, one line per arm:
+  `<dir> build=<rc> deliver=<v> wormhole=<v> reach=<v> vs_old=identical|changed(<cause>)|none`.
 
-The arms are the existing four- and eight-column vehicles, each on both schedules:
+The arms, each on both schedules `S` in 0, 1:
 
-| C | mode | PIN |
-|---|---|---|
-| 4 | off | adapt |
-| 4 | column | adapt |
-| 4 | span | blind (adapt fails at build with `(4 + 1)`; that is Phase B's step 2) |
-| 8 | off | adapt |
-| 8 | column | adapt |
-| 8 | span | adapt |
+| C | name | flags | expectation |
+|---|---|---|---|
+| 4 | off | `CTRL_MCAST=off` | builds |
+| 4 | column | `CTRL_MCAST=column` | builds |
+| 4 | span | `CTRL_MCAST=span` | recorded to fail at build with `(4 + 1)` (Phase B step 2), on builds older than the current toolchain; re-measured here |
+| 4 | spanblind | `CTRL_MCAST=span PIN=blind` | builds |
+| 8 | off | `CTRL_MCAST=off` | builds |
+| 8 | column | `CTRL_MCAST=column` | builds |
+| 8 | span | `CTRL_MCAST=span` | builds |
 
 - [ ] **Step 1: Confirm the toolchain is current.** `ls -l install/bin/aie-opt install/bin/aiecc`; the build dirs
 below are all new, so every build postdates them.
 
-- [ ] **Step 2: Build the 12 arms.** For each row and `P` in 0, 1 (dir suffix `blind` added for the `PIN=blind`
-row, e.g. `build_w_c4_spanblind_ps0`):
+- [ ] **Step 2: Build the 14 arms.**
 
 ```bash
-make BUILDDIR=build_w_c<C>_<mode>_ps<P> COLS=<C> CTRL_MCAST=<mode> [PIN=blind] PARALLEL_SHIMS=<P> all \
+make BUILDDIR=build_w_c<C>_<name>_ps<S> COLS=<C> <flags> PARALLEL_SHIMS=<S> all \
   > $TMPDIR/hw_t3_b_<dir>.log 2>&1; echo "<dir> rc=$?"
 ```
 
 A build that fails is a result, not an arm: record its last diagnostic line (`grep -E 'error|exceed' <log> | tail -1`)
-and drop it from Tasks 4 and 5.
+and drop it from Tasks 4 and 5. If `c4 span` (adapt) now builds, it is a gated arm like the others; record that the
+`(4 + 1)` failure no longer reproduces.
 
-- [ ] **Step 3: Gate each arm that built.** With `T=../19-ctrl-multicast-bench/tools` and `P=$(ls -d <dir>/*.prj)`:
+- [ ] **Step 3: Gate each arm that built.** With `T=../19-ctrl-multicast-bench/tools` and `PRJ=$(ls -d <dir>/*.prj)`:
 
 ```bash
-python3 $T/deliver.py $P > $TMPDIR/hw_t3_<dir>.dov 2>&1
-python3 $T/deliver.py $P --device sequence_config > $TMPDIR/hw_t3_<dir>.ddev 2>&1
-python3 $T/wormhole.py $P > $TMPDIR/hw_t3_<dir>.wh 2>&1
-python3 $T/reach.py $P > $TMPDIR/hw_t3_<dir>.rc 2>&1
+python3 $T/deliver.py $PRJ > $TMPDIR/hw_t3_<dir>.dl 2>&1
+python3 $T/wormhole.py $PRJ > $TMPDIR/hw_t3_<dir>.wh 2>&1
+python3 $T/reach.py $PRJ > $TMPDIR/hw_t3_<dir>.rc 2>&1
 ```
 
-Write one line per arm into `$TMPDIR/hw_t3_gate.txt` from the last line of each file. Expected: `PASS (0 problems)`
-twice, `SAFE (0 findings)`, `PASS (<n> flows, 0 mismatched)`. An arm that is not green on all four does not go on
-device; record why.
+Expected: `PASS (0 problems)`, `SAFE (0 findings)`, `PASS (<n> flows, 0 mismatched)`. An arm not green on all
+three does not go on device; record why. A serial arm that is green but whose shim-parallel sibling is not SAFE
+still runs (serial only).
 
-- [ ] **Step 4: Confirm `make run` will not rebuild.** For each arm that built: `touch $TMPDIR/hw_t3_mark`, run the
-same `make ... all` again to `$TMPDIR/hw_t3_b2_<dir>.log`, then
-`find <dir> -maxdepth 1 -type f -newer $TMPDIR/hw_t3_mark`. Expected: no `==>` lines and no files listed.
-
-- [ ] **Step 5: Confirm the arms differ from the router-fix-era builds only where expected.** For each arm whose
-old sibling exists (`build_c4_off`, `build_c4_column`, `build_c4_spanblind`, `build_c8_{off,column,span}`, shim-parallel
-only), compare the ELF under the build-noise mask (PDI header bytes 152-155 / 204-207 of each `.pdi.*` section, the
-`.note.xrt.UID` descriptor) and every `.bin` in the `.prj`. Record identical or changed; a changed arm needs a cause
-line (which registers or ids) in Task 6, as in the rung 19 README's 5x1 note.
+- [ ] **Step 4: Compare with the older builds where one exists** (`build_c4_off`, `build_c4_column`,
+`build_c4_spanblind`, `build_c8_{off,column,span}`, shim-parallel only), with `artifact_diff.py` as in Task 2 Step 3. Record `identical`,
+`changed(<cause>)` or `none`.
 
 ### Task 4: four-column arms on device
 
 **Files:** none modified.
 
 **Interfaces:**
-- Consumes: Task 3's gate table (only arms green on all four checks).
+- Consumes: Task 3's gate table (serial: green on all three; shim-parallel: green on all three, including SAFE).
 - Produces: `$TMPDIR/hw_t4_run_<dir>.log` per arm.
 
 - [ ] **Step 1: `xrt-smi validate` to `$TMPDIR/hw_t4_validate_pre.log`; confirm all three PASS.**
-- [ ] **Step 2: Serial arms, one at a time**: `build_w_c4_off_ps0`, `build_w_c4_column_ps0`,
-`build_w_c4_spanblind_ps0`:
+- [ ] **Step 2: Serial arms, one at a time**, in the order off, column, spanblind (and span if it built):
 
 ```bash
-make BUILDDIR=<dir> COLS=4 CTRL_MCAST=<mode> [PIN=blind] PARALLEL_SHIMS=0 run > $TMPDIR/hw_t4_run_<dir>.log 2>&1; echo rc=$?
-grep -E '==>|summary|latency per|result=|PASS!|mismatch' $TMPDIR/hw_t4_run_<dir>.log
+make BUILDDIR=<dir> COLS=4 <flags> PARALLEL_SHIMS=0 all > $TMPDIR/hw_t4_pre_<dir>.log 2>&1; grep -c '==>' $TMPDIR/hw_t4_pre_<dir>.log   # expect 0
+(cd <dir> && ./test.exe 1 --tag _ctrlpkt_ser --cols 4 --warmup 1 --iters 6 --timeout 60000 > $TMPDIR/hw_t4_run_<dir>.log 2>&1; echo rc=$?)
+grep -E 'summary|latency per|result=|PASS!|FAIL' $TMPDIR/hw_t4_run_<dir>.log
 ```
 
-Expected each: only the `run` `==>` line, rc 0, `0 timeouts`, `result=PASS`. Stop at the first other outcome.
+Expected each: 0 `==>` lines, rc 0, `0 timeouts`, `result=PASS`. Stop at the first other outcome.
 
-- [ ] **Step 3: Shim-parallel arms, one at a time**, only those whose `wormhole.py` verdict is SAFE:
-`build_w_c4_off_ps1`, `build_w_c4_column_ps1`, `build_w_c4_spanblind_ps1`, the same way with `PARALLEL_SHIMS=1`.
+- [ ] **Step 3: Shim-parallel arms, one at a time, gated only**: the same order with `PARALLEL_SHIMS=1` in the
+`make all` and `--tag _ctrlpkt` on `test.exe`.
 - [ ] **Step 4: `xrt-smi validate` to `$TMPDIR/hw_t4_validate_post.log`; confirm all three PASS.**
 
 ### Task 5: eight-column arms on device
@@ -309,12 +475,12 @@ Expected each: only the `run` `==>` line, rc 0, `0 timeouts`, `result=PASS`. Sto
 - Produces: `$TMPDIR/hw_t5_run_<dir>.log` per arm.
 
 - [ ] **Step 1: `xrt-smi validate` to `$TMPDIR/hw_t5_validate_pre.log`; confirm all three PASS.**
-- [ ] **Step 2: Serial arms, one at a time**: `build_w_c8_off_ps0`, `build_w_c8_column_ps0`, `build_w_c8_span_ps0`,
-as in Task 4 Step 2 with `COLS=8`. Nothing has run wider than five columns on this box (rung 19's 5x1). If the first
-arm fails at hardware-context creation (an XRT exception before any dispatch, with no timeout in the event table),
-that is a partition limit, not a delivery result: stop, run the post-validate, and record the exception text.
-- [ ] **Step 3: Shim-parallel arms, one at a time, SAFE only**: `build_w_c8_off_ps1`, `build_w_c8_column_ps1`,
-`build_w_c8_span_ps1`.
+- [ ] **Step 2: Serial arms, one at a time**, in the order off, column, span, as in Task 4 Step 2 with `COLS=8` and
+`--cols 8`. Nothing has run wider than five columns on this box (rung 19's 5x1). If the first arm fails at
+hardware-context creation (an XRT exception before any dispatch, with no timeout in the event table), that is a
+partition limit, not a delivery result: stop, run the post-validate, and record the exception text.
+- [ ] **Step 3: Shim-parallel arms, one at a time, gated only**: the same order with `PARALLEL_SHIMS=1` and
+`--tag _ctrlpkt`.
 - [ ] **Step 4: `xrt-smi validate` to `$TMPDIR/hw_t5_validate_post.log`; confirm all three PASS.**
 
 ### Task 6: record
@@ -322,22 +488,23 @@ that is a partition limit, not a delivery result: stop, run the post-validate, a
 **Files:**
 - Modify: `programming_examples/reconfiguration/17-whole-array-matmul/README.md` (Knobs `COLS` row; the
   "`run`/`wall`/`wall-auto` refuse at `COLS != 2`" paragraph; the "COLS=4|8 offline congested vehicles" section; a
-  new "Device result at four and eight columns" section; the two-column tables get a line that they were re-run
-  with the `--cols` host in Task 2, with the red control's result)
+  new "Device result at four and eight columns" section; the two-column device sections get Task 2's rebuild
+  identity or change causes, the re-run results and the red control)
 - Modify: `programming_examples/reconfiguration/docs/xcol-multicast-spec.md` §5 (the "for example rung 17 at
   `COLS=4|8`" clause) and §8 (the blind-pinning line: the four-column blind `span` result)
 - Modify (vault, on the workspace branch worktree): `3-lab/ctrl-pkt/lab-ctrl-xcol-rule-slots.md` (dated Progress
   entry), `1-maps/ctrl-pkt/ctrl-pkt.md` (Latest line)
 
-- [ ] **Step 1: Write the README sections.** Per arm: build rc, the four offline verdicts, device result, timeouts,
-latency med/min (labelled a smoke figure: warmup 1, iters 6, clock not pinned), and the Task 3 Step 5 identity or
-change cause. The stack line: XRT, amdxdna and NPU firmware versions from `xrt-smi examine` to a file.
+- [ ] **Step 1: Write the README sections.** Per arm: build rc, the three offline verdicts, the comparison with the
+older build, device result, timeouts, latency med/min (labelled a smoke figure: warmup 1, iters 6, clock not pinned).
+State that device runs start `test.exe` directly after a no-op `make all`, and why. The stack line: XRT, amdxdna and
+NPU firmware versions from `xrt-smi examine` to a file.
 - [ ] **Step 2: Update the spec lines** to the measured state.
 - [ ] **Step 3: Commit mlir-aie.**
 
 ```bash
 git add programming_examples/reconfiguration/17-whole-array-matmul/README.md programming_examples/reconfiguration/docs/xcol-multicast-spec.md
-git commit -m "reconfig: rung 17 at COLS=4|8 device results; two-column arms re-run on the --cols host"
+git commit -m "reconfig: rung 17 at COLS=4|8 device results; two-column arms rebuilt and re-run on the --cols host"
 ```
 
 - [ ] **Step 4: Vault.** A dated Progress entry: what ran, the verdicts, anything that failed and where it stopped,
