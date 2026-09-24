@@ -305,3 +305,36 @@ Red before the fix (`same=0 changed=0` for `CTRL_MCAST`); green after for `CTRL_
 `SPAN_SRC_COL`, `SPAN_GROUPS` here and `SPAN_SRC_COL`, `SPAN_GROUPS` in rung 19. A real rebuild with only
 `CTRL_MCAST` changed is binary-identical to the device-run `column` build; toggling rung 19 between two ELF names in
 one dir rebuilds neither. An existing build dir without a stamp rebuilds once.
+
+## Latency: a drain against a byte (2026-09-24, npu2, COLS=8, shim-parallel)
+
+What one drained epoch costs next to control payload, on device. Default power mode (clock not pinned), host wall
+time of one `main:sequence` dispatch (config, enable, the matmul, teardown), every dispatch correctness-gated. Ten
+repetitions; each runs the six arms once in a seeded random order, `WARMUP=5 ITERS=30` per invocation, so drift
+hits each pair alike. The unit is the invocation's median; differences are paired within a repetition, with a
+bootstrap 95% interval. Raw logs were persisted and parsed offline. All 60 invocations passed on their first run;
+`xrt-smi validate` 3/3 before and after.
+
+| arm | drains | control payload | median of medians (us) [95%] | min (us) |
+|---|---|---|---|---|
+| `off` | 3 | 188928 B | 136.5 [134.0, 139.0] | 115 |
+| `column` | 3 | 71424 B | 118.5 [116.5, 121.5] | 107 |
+| `span` 0-7 | 4 | 37248 B | 117.5 [114.0, 127.5] | 102 |
+| groups 0-3/4-7, before the shared drain (`g3_ps1`) | 6 | 41952 B | 119.5 [118.0, 136.0] | 104 |
+| groups 0-3/4-7, shared drain (`d_g3_ps1`) | 4 | 41952 B | 115.5 [112.0, 119.5] | 94 |
+| groups 0-1/2-3/4-5/6-7 (`d_w2_ps1`) | 4 | 51888 B | 114.0 [112.0, 116.0] | 101 |
+
+| contrast | what differs | paired median difference [95%] | sign |
+|---|---|---|---|
+| `g3_ps1` - `d_g3_ps1` | 2 drains only: routes and payload identical, only the sequence instructions differ | **+8.5 us** [+3.0, +15.5] | 8+ / 2- |
+| `off` - `column` | +117504 B at 3 drains (routes differ too) | **+18.5 us** [+14.0, +21.0] | 9+ / 1- |
+| `d_w2` - `span` 0-7 | +14640 B at 4 drains (groups differ) | -4.0 us [-15.0, +2.0], unresolved | 4+ / 6- |
+| `d_g3` - `span` 0-7 | +4704 B at 4 drains (groups differ) | -3.0 us [-15.5, +2.5], unresolved | 3+ / 6- |
+
+**Reading.** A drain costs about 4 us (8.5 us for two), and a control byte about 0.16 us per KB, so one drain
+weighs about as much as 27 KB of payload. The payload differences between group widths (5-15 KB) predict 1-2 us,
+below what this instrument resolves, so a width sweep here would measure drain counts. Every arm sits on a floor
+of about 115 us (dispatch plus the matmul); control delivery moves it by at most about 20 us. The byte slope comes
+from `off` against `column`, whose routes also differ, so it is an estimate, not a clean slope. The two drains
+removed are the config prefix's (4884 B) and the enable prefix's (12 B); whether a drain's cost depends on its
+payload is not separated.
