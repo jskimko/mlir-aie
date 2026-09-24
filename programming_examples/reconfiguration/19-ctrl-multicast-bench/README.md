@@ -928,6 +928,7 @@ b off4     CTRL_MCAST=off    COLS=1 FANOUT=4 PARALLEL_SHIMS=1
 (cd ../17-whole-array-matmul && for m in span column; do
   make BUILDDIR=build_t0d_r17$m CTRL_MCAST=$m build_t0d_r17$m/overlay_1_ctrlpkt.elf; done)
 (cd ../17-whole-array-matmul && make BUILDDIR=d_g3_ps1 COLS=8 CTRL_MCAST=span SPAN_GROUPS=0-3/4-7 PARALLEL_SHIMS=1 all)
+(cd ../17-whole-array-matmul && make BUILDDIR=d3_g4_ps1 COLS=8 CTRL_MCAST=span SPAN_GROUPS=0-3 PARALLEL_SHIMS=1 all)
 (cd ../16-shared-shim-channel && make all)   # rung 16 build/ (XCOL_R16, default: beside XCOL_R17)
 # the suite
 cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools -v
