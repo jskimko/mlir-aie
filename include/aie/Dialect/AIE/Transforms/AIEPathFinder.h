@@ -237,9 +237,10 @@ public:
   // byte-identical. Default no-op so routers that never seed are unaffected.
   virtual void seedDesignDemand(const DesignField &field) {}
   // Penalize cross-column (East/West) hops so an adaptive control capture
-  // stays column-local. Default no-op so unaffected routers stay
+  // stays column-local: `penalty` on the shim row (row 0), `abovePenalty` on
+  // every row above it. Default no-op so unaffected routers stay
   // byte-identical.
-  virtual void seedColumnLocalControl(double penalty) {}
+  virtual void seedColumnLocalControl(double penalty, double abovePenalty) {}
   // Route a priority control multicast's destinations farthest-first so the
   // longest path establishes the column trunk and nearer destinations reuse it
   // (one coherent output channel per source), instead of each destination
@@ -268,7 +269,7 @@ public:
   bool addFixedConnection(SwitchboxOp switchboxOp) override;
   void pinRoute(const PathEndPoint &src, const SwitchSettings &route) override;
   void seedDesignDemand(const DesignField &field) override;
-  void seedColumnLocalControl(double penalty) override;
+  void seedColumnLocalControl(double penalty, double abovePenalty) override;
   void setCoherentControlCapture(bool on) override {
     coherentControlCapture = on;
   }

@@ -40,6 +40,16 @@ static constexpr double kTrunkReuseDiscount = 0.001;
 // capture (alongside the design field), so blind/off routing is untouched.
 static constexpr double kControlCrossColumnPenalty = 1.0e6;
 
+// multicast=span with span-groups keeps a cross-column control leg on the shim
+// row, then up each member column: the East/West penalty above row 0 is raised
+// to this, far above the row-0 penalty (kControlCrossColumnPenalty) plus any
+// in-column data-avoid detour, so a cross-column leg costs least on the shim
+// row. Finite (INF is reserved for priority edges), so a route the router
+// cannot keep on the shim row falls back silently; net_check.py (rung 19
+// tools) gates the result. Seeded only when the overlay device carries
+// ctrl_pkt_span_groups.
+static constexpr double kShimRowOnlyPenalty = 1.0e9;
+
 std::array<std::pair<TileID, Port>, 4> AIE::getCardinalNeighbors(TileID coords,
                                                                  int channel) {
   return {{{{coords.col, coords.row - 1}, {WireBundle::North, channel}},
@@ -72,7 +82,11 @@ LogicalResult DynamicTileAnalysis::runAnalysis(DeviceOp &device,
     pathfinder->seedDesignDemand(*baseline);
     // Design-aware capture routes control only; keep it column-local so a
     // data-avoid detour never crosses columns and fragments control's cover.
-    pathfinder->seedColumnLocalControl(kControlCrossColumnPenalty);
+    // With span-groups, cross-column legs are also kept on the shim row.
+    double above = device->hasAttr(kCtrlPktSpanGroupsAttr)
+                       ? kShimRowOnlyPenalty
+                       : kControlCrossColumnPenalty;
+    pathfinder->seedColumnLocalControl(kControlCrossColumnPenalty, above);
     // Route each control multicast farthest-first so it commits one coherent
     // trunk per column instead of weaving onto free channels cell-by-cell.
     pathfinder->setCoherentControlCapture(true);
@@ -546,17 +560,21 @@ void Pathfinder::seedDesignDemand(const DesignField &field) {
   }
 }
 
-// Add `penalty` to every cross-column (East/West) output cell so an adaptive
-// control capture keeps control column-local (see kControlCrossColumnPenalty).
-// Additive so it composes with the per-cell design field; finite so a column
-// with no in-column path can still fall back to a cross-column hop.
-void Pathfinder::seedColumnLocalControl(double penalty) {
-  for (auto &[key, sb] : graph)
+// Add `penalty` to every cross-column (East/West) output cell on the shim row
+// and `abovePenalty` to those above it, so an adaptive control capture keeps
+// control column-local (see kControlCrossColumnPenalty) and, with span-groups,
+// cross-column legs on the shim row (kShimRowOnlyPenalty). Additive so it
+// composes with the per-cell design field; finite so a column with no in-column
+// path can still fall back to a cross-column hop.
+void Pathfinder::seedColumnLocalControl(double penalty, double abovePenalty) {
+  for (auto &[key, sb] : graph) {
+    double p = sb.srcCoords.row > 0 ? abovePenalty : penalty;
     for (size_t j = 0; j < sb.dstPorts.size(); j++)
       if (sb.dstPorts[j].bundle == WireBundle::East ||
           sb.dstPorts[j].bundle == WireBundle::West)
         for (size_t i = 0; i < sb.srcPorts.size(); i++)
-          sb.designDemand[i][j] += penalty;
+          sb.designDemand[i][j] += p;
+  }
 }
 
 // See the header for the invariant. Two passes over `pinnedRoutes`: collect
