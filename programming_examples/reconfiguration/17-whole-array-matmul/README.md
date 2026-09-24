@@ -338,3 +338,9 @@ of about 115 us (dispatch plus the matmul); control delivery moves it by at most
 from `off` against `column`, whose routes also differ, so it is an estimate, not a clean slope. The two drains
 removed are the config prefix's (4884 B) and the enable prefix's (12 B); whether a drain's cost depends on its
 payload is not separated.
+
+**Where the drains sit** (main sequence, shim-parallel, read from `ctrlpkt_to_dma.mlir`). `column`: config, await;
+enable (8 chains), await; the matmul's data tasks, await; teardown, await. `span` 0-7: config prefix, await; config
+residual, await; enable (one 12 B multicast chain), await; the matmul; teardown, await. So every mode drains the
+enable phase once; the drain multicast adds over `column` is the config prefix's. Delivering the enable phase per
+tile instead of by multicast would change what that one drain carries, not how many drains there are.
