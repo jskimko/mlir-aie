@@ -29,7 +29,7 @@ it. `g4_ps1` (`SPAN_GROUPS=0-3` on 8 columns) then drains its enable phase once 
   rest chain stays dependent: no merge on missing evidence.
 - **Per column.** Independence is decided per source column, so a column's chain moves whole; no column is split into
   two chains.
-- **Unchanged.** The serial schedule; phases without a prefix; the config -> enable barrier; teardown (never
+- **Not touched by the rule** (so predicted unchanged; a prediction, not a requirement). The serial schedule; phases without a prefix; the config -> enable barrier; teardown (never
   deduplicated, so never has a prefix); every build where each rest column meets a prefix tree.
 - **Gate.** `wormhole.py` on every changed build (real switchboxes, data in flight, completion-token legs);
   `deliver.py` for order.
@@ -52,7 +52,11 @@ UNSAFE.
 - **Predicted change set** (offline predictor `$TMPDIR/d3_predict.py`, a model, not the gate): 10 shim-parallel
   builds, namely rung 17 `g0_r17_c2_span_ps1`, `g0_r17_c2_spanblind_ps1`, `g0_r17_c4_span_ps1`,
   `g0_r17_c4_spanblind_ps1`, `g3a_ps1`, `g4_ps1`, and rung 19 `g0_r19_span22_ps1`, `g0_r19_span41_ps1`,
-  `g0_r19_span51_ps1`, `g0_r19_src1_ps1`. Every other build must be binary-identical (`artifact_diff.py`).
+  `g0_r19_span51_ps1`, `g0_r19_src1_ps1`.
+- **Identity is a measurement, not a gate.** `artifact_diff.py` over every build says exactly which builds the change
+  touched, so that each one is gated and run on device, and it checks the predictor. A build is never kept or refused
+  for being byte-identical. An unpredicted change is traced to its cause: if the rule explains it and the gates pass,
+  it joins the run list; only a change the rule does not explain is a defect.
 - **Device safety** (parent §5):
   - `xrt-smi validate` to a file before and after each batch.
   - Shim-parallel arms only where `wormhole.py` is SAFE.
@@ -282,8 +286,10 @@ while read -r rung name flags; do d=$([ $rung = 17 ] && echo 17-whole-array-matm
 grep -c identical $TMPDIR/d3_t2_ident.txt; grep changed $TMPDIR/d3_t2_ident.txt
 ```
 
-  Expected: 65 `rc=0`; 55 identical; changed exactly the 10 predicted (`d_` prefixed). Any other change is a finding;
-  a predicted build that stays identical is a finding about the predictor. Trace either before continuing.
+  Expected: 65 `rc=0`; 55 identical; changed exactly the 10 predicted (`d_` prefixed). A mismatch either way is
+  traced before continuing: an unpredicted change the rule explains is admitted to Steps 2-5 (gated, then run on
+  device) and the predictor is corrected; a change the rule does not explain is a defect. A predicted build that stays
+  identical is a finding about the predictor.
 
 - [ ] **Step 2: Epochs of the changed builds.** For each changed build, print `sbx_model.epochs` bytes per epoch
   before and after (rung 19: every entry of `sbx_model.entries`). Expected: `d3_g4_ps1 [4884+x, 99276-x, 204, 11172]`
