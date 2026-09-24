@@ -201,6 +201,13 @@ All of it is subject to the switch budgets of §1 and to the deadlock check. The
 overlay-pinning seam can pin. The Phase A instruments are the judge: legality from the router, delivery and order
 from the oracle, and safety from the deadlock check.
 
+**Where the built modes sit (recorded 2026-09-23, user).** `column` forms one multicast group per column, each fed
+by that column's own shim. `span` and `array` each form ONE group for the whole design: one net from one source shim
+(the lowest core column, or `--ctrlpkt-span-src-col` for `span`; `AIEGenerateColumnControlOverlay.cpp`). So `span` and
+`array` are the single-net extreme of the space, which is what verifying the mechanism needs. They are not a proposed
+operating point. Finding good multicast sets (which tiles form each group, how many nets, which source shims) is a
+later task. It needs the multi-group interface first.
+
 This is a design-space exploration with research value of its own. It follows Phase A and has no plan yet. Whether
 step 4's group search and net selection are one search or two nested ones is part of the item.
 
