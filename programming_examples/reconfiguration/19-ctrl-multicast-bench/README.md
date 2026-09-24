@@ -1425,6 +1425,33 @@ before, between and after the batches; serial first; every arm passed on its fir
 The latencies are smoke (warmup 1, iters 6, clock unpinned) and support no comparison; the groups plan's `g3_ps1`
 read 192 / 162 us on another day.
 
+**Independent rest chains (2026-09-24).** Plan `../docs/xcol-multicast-plan-independent-chains.md` (mlir-aie
+`2a91f4182`). In a phase with prefixes, a rest column chain waits for the prefix batches only if a prefix orders it:
+its source column holds a tile of the union of the phase's prefix trees, or it configures a tile outside its own
+column (cross-sourced, `ctrl_pkt_src_col`). Every other rest chain is pushed with the first batch, and a column's
+chain moves whole. If any batch has no decodable route the trees are unknown and every rest chain waits. The shared
+drain is the case where every rest chain is dependent. Lit `ctrl_pkt_to_dma_prefix_rest_{free,column,xsrc,noroute}.mlir`;
+`rest_free` was red before the change, and dropping each of the three clauses in turn turns only its own test red
+(`noroute`, `column`, `xsrc`).
+
+- **Identity.** 65 builds rebuilt (the shared-drain plan's 62 plus `d_w2_ps0`, `d_w2_ps1`, `d_off8_ps1`): 55
+  identical, and exactly the 10 predicted changed, all shim-parallel. Rung 17: `g0_r17_c2_span_ps1`,
+  `g0_r17_c2_spanblind_ps1`, `g0_r17_c4_span_ps1`, `g0_r17_c4_spanblind_ps1`, `g3a_ps1`, `g4_ps1`. Rung 19:
+  `g0_r19_span22_ps1`, `g0_r19_span41_ps1`, `g0_r19_span51_ps1`, `g0_r19_src1_ps1`. Lit suite 390 discovered (379
+  PASS, 1 XFAIL, 10 UNSUPPORTED). Two tools-suite fixtures (`build_t0d_span`, `build_t0d_r17span`) changed too;
+  each has the flags of a run-list arm.
+- **Epochs.** `g4_ps1` (`SPAN_GROUPS=0-3` on 8 columns) goes from 5 epochs (4884 / 99276 / 12 / 192 / 11172 B) to 4
+  (93480 / 10680 / 204 / 11172 B): columns 4-7 hold no tree tile, so their config (88596 B) rides the config prefix
+  epoch and their enables ride the enable prefix epoch, which then drains once. The other nine keep their epoch
+  count; only bytes move from the rest epoch to the prefix epoch (36-72 B per entry).
+- **Gates.** `deliver`, `wormhole` (SAFE, 0 findings) and `reach` pass on all 10; `net_check` returns the same code
+  as each build's reference (0 for `g4`, `g3a`, `span51`; 1, `EW-ABOVE-SHIM`, for the other seven, as before). The
+  tools test `test_independent_rest_joins_prefix_epoch_and_is_safe` pins `g4`'s 4 epochs and SAFE, and goes UNSAFE
+  with the prefix epoch's await dropped (45 tests OK).
+- **Device.** `xrt-smi validate` 3/3 before and after. All 10 arms passed on their first run, 0 timeouts.
+- **Latency** (rung 17 README, "Latency: a drain against a byte"). Unresolved at 10 paired repetitions: `g4`
+  before - after +4.0 us [-2.5, +10.5], and the `g3a` contrast, which moves only 48 B, reads as large.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

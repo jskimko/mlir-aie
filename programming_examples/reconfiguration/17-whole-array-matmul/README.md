@@ -355,3 +355,9 @@ drain. In the `column` build 5 of the 8 enable chains ride data-named shim alloc
 issuing (its tail task-complete token), not that the writes landed: where a member's residual and its enable leave
 from different shims (span), config-before-enable at the tile rests on the host round trip outlasting stream
 transit, not on stream order.
+
+**Independent rest chains (same day, rung 19 README, "Shared prefix drain").** `g4_ps1` drains its enable phase
+once now (5 epochs -> 4). Paired against the build before, 10 repetitions, same protocol: `d_g4` - `d3_g4` **+4.0 us**
+[-2.5, +10.5], sign 7+ / 3-, unresolved. The `g3a` contrast, which moves only 48 B and no drain, reads +4.5 us
+[-0.5, +10.0], so at this sample size the `g4` difference is not attributable to the drain. All 40 invocations
+passed on their first run.
