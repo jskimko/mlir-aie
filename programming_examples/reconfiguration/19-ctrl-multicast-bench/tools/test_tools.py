@@ -624,6 +624,37 @@ class SerialSync(unittest.TestCase):
         self.assertEqual(rcw, 1, outw)
         self.assertIn("UNCLOSED", outw)
 
+    def test_planted_stray_sync_is_red(self):
+        # A copy of the first config_1 MM2S sync inserted just before it: the
+        # copy consumes the transfer, so the original then waits on a channel
+        # with nothing in flight -- a sync that would never fire on hardware.
+        prj = fixture("span_ser")
+
+        def edit(text):
+            i = text.index("aie.runtime_sequence @config_1(")
+            m = re.compile(r"\n(\s*aiex\.npu\.sync\([^\n]*)").search(text, i)
+            return text[: m.start()] + "\n" + m.group(1) + text[m.start() :]
+
+        with Planted(prj, edit) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("config_1: STRAY-SYNC", out)
+
+    def test_planted_control_without_token_is_red(self):
+        # The first config_1 control memcpy loses issue_token = true: no sync
+        # can close it on hardware.
+        prj = fixture("span_ser")
+
+        def edit(text):
+            i = text.index("aie.runtime_sequence @config_1(")
+            j = text.index("issue_token = true", i)
+            return text[:j] + "issue_token = false" + text[j + len("issue_token = true") :]
+
+        with Planted(prj, edit) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("config_1: NO-TOKEN control transfer", out)
+
     def test_real_serial_syncs_pair(self):
         prj = fixture("span_ser")
         for entry in sbx_model.entries(prj):
@@ -631,6 +662,18 @@ class SerialSync(unittest.TestCase):
             self.assertEqual(probs, [], entry)
             # serial: one transfer per epoch
             self.assertTrue(all(len(e) == 1 for e in eps), entry)
+
+
+class NetStats(unittest.TestCase):
+    def test_sequence_config_is_seen(self):
+        # rung 17 span: the design device holds a 4-rule memtile port the
+        # overlay device does not (the data leg merges there).
+        path = r17("span") + "/input_physical.mlir"
+        out = subprocess.run(["python3", f"{HERE}/net_stats.py", path, "28", "--all"],
+                             capture_output=True, text=True).stdout
+        self.assertIn("device @ctrl_pkt_overlay:", out)
+        self.assertIn("device @sequence_config:", out)
+        self.assertRegex(out, r"device @sequence_config: max rules on a slave port: 4 at \d+ port\(s\):.*mem_tile_1_1 South:2")
 
 
 class Reach(unittest.TestCase):

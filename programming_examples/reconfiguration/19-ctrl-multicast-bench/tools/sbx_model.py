@@ -308,8 +308,10 @@ def schedule(prj, entry):
     dma_await_task on its SSA value. A serial dma_memcpy_nd is in flight
     until an npu.sync on its own shim (column, MM2S channel): each sync there
     consumes the oldest token-issuing transfer on that channel (control or
-    data); a sync that matches no in-flight transfer is ignored. A control
-    transfer never closed by a matching sync is UNCLOSED; a sync whose
+    data); an MM2S sync on a (column, channel) with no token-issuing transfer
+    in flight is STRAY-SYNC, since it would wait forever. A control transfer
+    without issue_token = true is NO-TOKEN, since no sync can close it. A
+    control transfer never closed by a matching sync is UNCLOSED; a sync whose
     operands do not resolve while control is in flight is UNRESOLVED-SYNC."""
     txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
     seq = seq_text(txt, entry)
@@ -347,6 +349,12 @@ def schedule(prj, entry):
             inflight.add(m.group("ssa"))
         elif m.group("meta") and m.group("marg") == arg:
             tr = (m.group("meta"), int(m.group("off")), int(m.group("len")))
+            line = seq[m.start() : seq.find("\n", m.start())]
+            if "issue_token = true" not in line:
+                problems.append(
+                    f"NO-TOKEN control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
+                    "no sync can close it"
+                )
             cur.append(tr)
             covered += tr[2]
             if tr[0] not in al:
@@ -379,6 +387,11 @@ def schedule(prj, entry):
                 if q:
                     if q.pop(0) is not None:
                         nctl -= 1
+                else:
+                    problems.append(
+                        f"STRAY-SYNC on (column {c}, MM2S {chan}): no token-issuing "
+                        "transfer in flight, so it would wait forever"
+                    )
         if cur and not inflight and not nctl:
             out.append(cur)
             cur = []

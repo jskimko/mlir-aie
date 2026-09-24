@@ -742,7 +742,8 @@ All four pass `bdcheck`, `deliver.py`, `wormhole.py` (SAFE) and `reach.py` (228 
 `span` now delivers on both schedules at 2x2, 4x1 and 5x1. Latency: warmup 1, iters 6, clock not pinned.
 
 `tools/` holds the offline readers these sections used on a built `.prj`:
-- `net_stats.py`: max rules per slave port, packet channels by direction, and the route of one id.
+- `net_stats.py`: max rules per slave port (every port at the max), packet channels by direction, and the route of
+  one id, for `@ctrl_pkt_overlay` (default), one `--device NAME`, or `--all` devices.
 - `route_ids.py`: the switchbox rules matching given ids.
 - `ctrl_flows.py`: delivery flows per device.
 - `chain_ids.py`: the packet ids per shim BD chain.
@@ -881,6 +882,8 @@ from it.
   | `ORDER` | a tile is reached in one epoch from two shims or over two routes, where nothing orders the writes |
   | `NO-ENTRIES`, `ENTRY-MISMATCH` | the payload set is empty, or differs from the main device's runtime sequences |
   | `UNCLOSED` | a serial control transfer that no `npu.sync` on its (column, MM2S channel) closes |
+  | `STRAY-SYNC` | a serial `npu.sync` with no token-issuing transfer in flight on its (column, MM2S channel): it would wait forever |
+  | `NO-TOKEN` | a serial control transfer without `issue_token = true`: no sync can close it |
   | `UNRESOLVED-SYNC` | an `npu.sync` whose operands do not resolve to constants while control is in flight |
   | `NO-ALLOC` | a control transfer whose metadata names no MM2S `shim_dma_allocation` |
 
@@ -935,6 +938,8 @@ cd tools && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m uni
 | a `shim_mux` connect removed | `NO-MUX` |
 | the serial `npu.sync`s dropped | `ORDER` (no single sync of the 42 creates the hazard; 4 are needed) |
 | one serial `npu.sync` moved to channel 1 (`span_ser`) | `UNCLOSED` on `ctrlpkt_col0_mm2s_chan0`, and `ORDER` (wormhole: `UNCLOSED`) |
+| a copy of `config_1`'s first MM2S `npu.sync` inserted before it (`span_ser`) | `STRAY-SYNC` |
+| `config_1`'s first control transfer without `issue_token = true` (`span_ser`) | `NO-TOKEN` |
 | a control rule dropped from rung 17's `sequence_config` only | `sequence [sequence_config]: UNMATCHED`; the overlay walk stays clean |
 | a second design-device `npu.load_pdi` (rung 16) | `AMBIGUOUS design device: baseline_1, bogus_2` (deliver and wormhole) |
 | an extra DMA master on (0,2)'s control amsel (`col4`, reach) | `EXTRA [(0, 2, 'DMA', 1)]` |
