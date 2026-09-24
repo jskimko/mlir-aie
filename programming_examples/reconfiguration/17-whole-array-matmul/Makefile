@@ -83,6 +83,13 @@ SPAN_SRC_COL ?= -1
 ifneq ($(SPAN_SRC_COL),-1)
 aiecc_flags += --ctrlpkt-span-src-col=$(SPAN_SRC_COL)
 endif
+# SPAN_GROUPS -- multicast=span: '/'-separated column ranges (e.g. 0-3/4-7),
+# each one multicast group sourced from its lowest column's shim (empty = one
+# group of every core column).
+SPAN_GROUPS ?=
+ifneq ($(SPAN_GROUPS),)
+aiecc_flags += --ctrlpkt-span-groups=$(SPAN_GROUPS)
+endif
 
 # PARALLEL_SHIMS -- control delivery schedule: 1 (default) = shim-parallel, 0 =
 # serial (--ctrlpkt-parallel-shims=false; each control transfer is pushed and
@@ -112,9 +119,9 @@ $(BUILDDIR)/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	$(Q)mkdir -p $(BUILDDIR) && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/$(BUILDDIR) && touch $@
 
 # The ELF's aiecc flags, rewritten only when they change (cmp guard), so a
-# compile-only knob (CTRL_MCAST, PIN, AUTOPKT, SPAN_SRC_COL) that is not in the ELF name
-# still rebuilds it. One stamp per ELF name, so toggling between names in one
-# BUILDDIR rebuilds neither.
+# compile-only knob (CTRL_MCAST, PIN, AUTOPKT, SPAN_SRC_COL, SPAN_GROUPS) that
+# is not in the ELF name still rebuilds it. One stamp per ELF name, so toggling
+# between names in one BUILDDIR rebuilds neither.
 elf_flags  := $(strip $(aiecc_flags) $(overlay_sel))
 FLAGSTAMP  := $(BUILDDIR)/.aiecc_$(basename $(overlay_elf))
 .PHONY: force-aiecc-flags

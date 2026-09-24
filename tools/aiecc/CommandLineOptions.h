@@ -211,6 +211,13 @@ inline cl::opt<int> ctrlpktSpanSrcCol(
     cl::desc("With --ctrlpkt-multicast=span: the column whose shim sources "
              "the group's common prefix (default: the lowest core column)"),
     cl::init(-1));
+inline cl::opt<std::string> ctrlpktSpanGroups(
+    "ctrlpkt-span-groups",
+    cl::desc("With --ctrlpkt-multicast=span: '/'-separated contiguous column "
+             "ranges a-b (or a single column a), each one multicast group "
+             "sourced from its lowest column's shim (default: one group of "
+             "every core column)"),
+    cl::init(""));
 inline cl::opt<bool> xchesscc(
     "xchesscc",
     cl::desc("Compile cores with the Chess toolchain (xchesscc) instead of the "

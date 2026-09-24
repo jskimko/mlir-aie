@@ -76,8 +76,10 @@ endif
 # rung's design knobs, so the sweep's sub-makes would rebuild at Makefile
 # defaults. Ride them along (as rung 15 does).
 SPAN_SRC_COL ?= -1
+SPAN_GROUPS  ?=
 r19_args   := NUM=$(NUM) FANOUT=$(FANOUT) COLS=$(COLS) DEPTH=$(DEPTH) CLASS=$(CLASS) \
-	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS) SPAN_SRC_COL=$(SPAN_SRC_COL)
+	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS) SPAN_SRC_COL=$(SPAN_SRC_COL) \
+	      SPAN_GROUPS=$(SPAN_GROUPS)
 make_args  += $(r19_args)
 stats_args += $(r19_args)
 
@@ -107,6 +109,12 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 ifneq ($(SPAN_SRC_COL),-1)
 overlay_sel += --ctrlpkt-span-src-col=$(SPAN_SRC_COL)
 endif
+# multicast=span: '/'-separated column ranges (e.g. 0-1/2-3), each one group
+# sourced from its lowest column's shim (empty = one group of every core
+# column). Also aiecc-only, tracked by the same stamp.
+ifneq ($(SPAN_GROUPS),)
+overlay_sel += --ctrlpkt-span-groups=$(SPAN_GROUPS)
+endif
 # Artifact name carries method (arm_tag) + multicast mode so column and off
 # builds never collide in build/.
 mcast_tag   := $(if $(mcast_on),_mcast)$(if $(filter ctrlpkt,$(METHOD)),$(if $(filter xroute array span,$(CTRL_MCAST)),_$(CTRL_MCAST)))
@@ -131,7 +139,7 @@ CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mli
 all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
 # The ELF's aiecc flags, rewritten only when they change (cmp guard), so a
-# compile-only knob (SPAN_SRC_COL) that is not in the ELF name
+# compile-only knob (SPAN_SRC_COL, SPAN_GROUPS) that is not in the ELF name
 # still rebuilds it. One stamp per ELF name, so toggling between names in one
 # BUILDDIR rebuilds neither.
 elf_flags  := $(strip $(aiecc_flags) $(overlay_sel))
