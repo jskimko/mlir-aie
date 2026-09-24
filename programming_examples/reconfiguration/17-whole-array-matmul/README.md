@@ -134,12 +134,26 @@ The Makefile change rebuilt every `COLS=2` arm above. Each rebuild is identical 
 device-run build (`../19-ctrl-multicast-bench/tools/artifact_diff.py`: every `.bin`
 byte-identical, the ELF within the build-noise mask), passes `deliver.py`, `wormhole.py`
 (SAFE) and `reach.py`, and passes again on device with the new host, 0 timeouts, all
-twelve: `build_ser_{off,column,span}`, `build_c2_{off,column,span}`,
-`build_blind_{off,column,span}_ps{0,1}`.
+twelve (latency: warmup 1, iters 6, clock not pinned; a smoke figure):
+
+| arm | schedule | result | timeouts | latency per reconf (med / min) |
+|---|---|---|---|---|
+| `build_ser_off` | serial | PASS | 0 | 331 / 319 us |
+| `build_ser_column` | serial | PASS | 0 | 202 / 181 us |
+| `build_ser_span` | serial | PASS | 0 | 213 / 186 us |
+| `build_c2_off` | shim-parallel | PASS | 0 | 143 / 132 us |
+| `build_c2_column` | shim-parallel | PASS | 0 | 188 / 147 us |
+| `build_c2_span` | shim-parallel | PASS | 0 | 169 / 123 us |
+| `build_blind_off_ps0` | serial | PASS | 0 | 604 / 305 us |
+| `build_blind_column_ps0` | serial | PASS | 0 | 204 / 198 us |
+| `build_blind_span_ps0` | serial | PASS | 0 | 206 / 197 us |
+| `build_blind_off_ps1` | shim-parallel | PASS | 0 | 162 / 115 us |
+| `build_blind_column_ps1` | shim-parallel | PASS | 0 | 134 / 123 us |
+| `build_blind_span_ps1` | shim-parallel | PASS | 0 | 158 / 133 us |
 
 **Red control.** The `build_c2_off` ELF under an eight-column host (`--cols 8`, from a
-scratch dir whose `.genflags` names eight columns): the host's buffers are twice what the
-design uses, so the dispatch completes, and the oracle checks row stride 128 against a
+scratch dir whose `.genflags` names eight columns): the host's B and C buffers are twice what
+the design uses (A is the same size), so the dispatch completes, and the oracle checks row stride 128 against a
 result written at stride 64. It reports `FAIL! 6 mismatch(es)`, `result=FAIL`, 0 timeouts:
 the oracle goes red when the host's width is wrong.
 
@@ -182,13 +196,15 @@ columns, the full npu2 array, on both schedules and all three modes that build.
 ## Gates
 
 ```
-make run         # device: dense 2-column matmul via ctrlpkt (auto-packetize + freeze), C = A @ B
+make run         # device: dense COLS-column matmul via ctrlpkt (auto-packetize + freeze), C = A @ B
 make wall        # negative gate: AUTOPKT=0 -> per-column shim-MM2S wall
 make wall-auto   # positive gate: auto-packetize (default-on) routes the same design
 ```
 
 `wall`/`wall-auto` refuse at `COLS != 2` (parse-time `$(error ...)`): they are the
-two-column shim-MM2S gates. `run` works at `COLS=2|4|8` and passes `--cols $(COLS)`.
+two-column shim-MM2S gates. `run` works at `COLS=2|4|8` and passes `--cols $(COLS)`; it
+builds and runs in one command, so a recorded device result instead runs `test.exe` directly
+after a `make all` that rebuilt nothing ("The host takes `--cols`").
 The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the mechanism
 (one boundary-packetized shim leg per column + freeze) is column-count independent.
 
