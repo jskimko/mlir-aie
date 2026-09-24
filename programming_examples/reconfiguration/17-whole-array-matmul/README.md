@@ -19,9 +19,9 @@ verifies that dense tiled-BD delivery over a shared shim channel is correct on s
 `gen.py` extracts whole_array's MLIR via its `_build_design()` at `n_aie_rows=4`,
 `M=K=64`, micro-tile `(m,k,n)=(8,4,16)` (the aie2p `i16->i32` kernel shape rung 13
 device-verified), and compiles its matmul kernel (`--kernel-dir`). `n_aie_cols` is a
-`--cols` flag (`COLS` in the Makefile): 2 is the device-verified fixture; 4 and 8 widen
-it into offline congested vehicles (`N` grows with `COLS` to hold `N % (n*cols) == 0` --
-64 up to 4 columns, 128 at 8). One `aiecc --get-full-elf --reconfig-method=ctrlpkt` call
+`--cols` flag (`COLS` in the Makefile): 2, 4 and 8 all run on device, 4 and 8 being the
+congested vehicles (`N` grows with `COLS` to hold `N % (n*cols) == 0` -- 64 up to 4
+columns, 128 at 8). One `aiecc --get-full-elf --reconfig-method=ctrlpkt` call
 folds the design into a self-contained overlay ELF (`main:init` + the design's
 `main:sequence` config entry).
 
@@ -118,7 +118,66 @@ in each mode. Before the run each arm passed `deliver.py` (overlay and `sequence
 `wormhole.py` (SAFE) and `reach.py` (170 / 176 / 173 flows for `off` / `column` / `span`).
 
 Blind pinning at `COLS=2` is device-verified. The case that motivates it, `COLS=4 span`
-(which routes only under blind pinning), still needs a host that drives four columns.
+(which routes only under blind pinning), is in "Device result at four and eight columns"
+below.
+
+## The host takes `--cols` (2026-09-23)
+
+`test.cpp` takes `--cols C` (2, 4 or 8), derives `N = max(64, 16 * C)`, and refuses (exit 2,
+before any XRT call) a value outside {2, 4, 8}, a value that disagrees with its build dir's
+`.genflags` (empty at `COLS=2`, ` --cols C` otherwise), and an ELF missing or older than
+`.genflags`. A host `N` smaller than the build's would let the design DMA past B and C, so
+`test.exe` runs from its build dir; `make run` passes `--cols $(COLS)`. The seven refusal
+cases were run on a scratch build of the host, each exiting 2 with one error line.
+
+The Makefile change rebuilt every `COLS=2` arm above. Each rebuild is identical to its
+device-run build (`../19-ctrl-multicast-bench/tools/artifact_diff.py`: every `.bin`
+byte-identical, the ELF within the build-noise mask), passes `deliver.py`, `wormhole.py`
+(SAFE) and `reach.py`, and passes again on device with the new host, 0 timeouts, all
+twelve: `build_ser_{off,column,span}`, `build_c2_{off,column,span}`,
+`build_blind_{off,column,span}_ps{0,1}`.
+
+**Red control.** The `build_c2_off` ELF under an eight-column host (`--cols 8`, from a
+scratch dir whose `.genflags` names eight columns): the host's buffers are twice what the
+design uses, so the dispatch completes, and the oracle checks row stride 128 against a
+result written at stride 64. It reports `FAIL! 6 mismatch(es)`, `result=FAIL`, 0 timeouts:
+the oracle goes red when the host's width is wrong.
+
+Device runs in this and the next section start `test.exe` directly, after a real `make ...
+all` that rebuilt nothing (no `==>` line): `make run` would build and run in one command,
+so a mistyped flag would run an ungated ELF. `make -n` / `make -q` cannot check this, since
+the phony `force-genflags` prerequisite always reports work.
+
+## Device result at four and eight columns (2026-09-23, npu2)
+
+Every four- and eight-column arm, built with the current toolchain and green on
+`deliver.py`, `wormhole.py` (SAFE) and `reach.py`; serial first, one at a time, four
+columns before eight; `xrt-smi validate` passed before and after each batch (XRT 2.25.0,
+amdxdna 2.25.0_20260922, NPU firmware 1.1.2.65):
+
+```sh
+make BUILDDIR=build_w_c<C>_<mode>_ps<S> COLS=<C> CTRL_MCAST=<mode> [PIN=blind] PARALLEL_SHIMS=<S> all
+cd build_w_c<C>_<mode>_ps<S> && ./test.exe 1 --tag _ctrlpkt[_ser] --cols <C> --warmup 1 --iters 6 --timeout 60000
+```
+
+| COLS | mode | PIN | reach flows | serial (med / min) | shim-parallel (med / min) | `main:sequence` ctrlpkt.bin |
+|---|---|---|---|---|---|---|
+| 4 | off | adapt | 172 | PASS, 503 / 485 us | PASS, 206 / 150 us | 93840 B |
+| 4 | column | adapt | 184 | PASS, 321 / 277 us | PASS, 103 / 81 us | 35088 B (-62.6%) |
+| 4 | span | adapt | - | build fails: `(4 + 1)` | build fails: `(4 + 1)` | - |
+| 4 | span | blind | 175 | PASS, 252 / 241 us | PASS, 150 / 142 us | 20496 B (-78.2%) |
+| 8 | off | adapt | 173 | PASS, 1691 / 843 us | PASS, 182 / 158 us | 188928 B |
+| 8 | column | adapt | 197 | PASS, 595 / 401 us | PASS, 172 / 152 us | 71424 B (-62.2%) |
+| 8 | span | adapt | 176 | PASS, 391 / 357 us | PASS, 174 / 141 us | 37152 B (-80.3%) |
+
+PASS means every element of C matched the host reference, 0 timeouts. Latency: warmup 1,
+iters 6, clock not pinned; a smoke figure. Payload is the shim-parallel build's
+`full_elf_main_sequence.ctrlpkt.bin` size, percentages against `off` at the same width. The shim-parallel builds are identical
+(`artifact_diff.py`) to the offline vehicles below (`build_c<C>_<mode>`, `build_c4_spanblind`),
+which were built with the fixed router. The `COLS=4 span` adapt failure reproduces on the
+current toolchain on both schedules: it is the rule budget that Phase B's class split
+addresses (docs/xcol-multicast-spec.md step 2). The whole-array matmul now runs at eight
+columns, the full npu2 array, on both schedules and all three modes that build.
 
 ## Gates
 
@@ -128,8 +187,8 @@ make wall        # negative gate: AUTOPKT=0 -> per-column shim-MM2S wall
 make wall-auto   # positive gate: auto-packetize (default-on) routes the same design
 ```
 
-`run`/`wall`/`wall-auto` refuse at `COLS != 2` (parse-time `$(error ...)`): `test.cpp` is
-sized for the `COLS=2` device fixture, so the `COLS=4|8` vehicles below are compile-only.
+`wall`/`wall-auto` refuse at `COLS != 2` (parse-time `$(error ...)`): they are the
+two-column shim-MM2S gates. `run` works at `COLS=2|4|8` and passes `--cols $(COLS)`.
 The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the mechanism
 (one boundary-packetized shim leg per column + freeze) is column-count independent.
 
@@ -137,7 +196,7 @@ The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the m
 
 | knob | values | default | effect |
 |---|---|---|---|
-| `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`). 2 is the device-verified fixture; 4 and 8 are offline congested vehicles (`run`/`wall`/`wall-auto` refuse them). |
+| `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`, host `--cols`). All three run on device; `wall`/`wall-auto` refuse 4 and 8. |
 | `CTRL_MCAST` | off, column, span, array | off | `--ctrlpkt-multicast=<mode>` -- control-packet multicast grouping (aiecc `--help`). |
 | `PIN` | adapt, blind, off | adapt | `--ctrlpkt-pinned-overlay=<mode>` -- control-overlay pinning mode. |
 | `PARALLEL_SHIMS` | 1, 0 | 1 | control delivery schedule: 1 shim-parallel, 0 serial (`--ctrlpkt-parallel-shims=false`; artifacts `overlay_1_ctrlpkt_ser.*`, and `make run` finds them). |
@@ -169,6 +228,9 @@ holds those channels. With its prefix phase (rung 19 README, step 3) `span`
 multicasts across both columns, 22.7% below `column`.
 
 ## COLS=4|8 offline congested vehicles (2026-09-23, npu2, compile-only)
+
+These builds predate the host's `--cols`; their device results are in "Device result at four
+and eight columns" above.
 
 `make BUILDDIR=build_c<COLS>_<CTRL_MCAST> COLS=<cols> CTRL_MCAST=<mode>
 build_c<COLS>_<CTRL_MCAST>/overlay_1_ctrlpkt.elf` for every `(COLS, CTRL_MCAST)` pair

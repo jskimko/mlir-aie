@@ -156,8 +156,8 @@ limits rather than hardware ones. Without step 2: one heterogeneous group per so
   before and after. Never pipe `xrt-smi` or a `test.exe` into an early-exiting consumer.
 - **Done means a device PASS:** a step, or any increment that changes an emitted artifact, is done only when every
   arm it changes has passed on device. Offline gates (the oracle, the deadlock check, legality) decide whether an arm
-  is fit to run on device; they do not close it. An arm whose host cannot drive it (for example rung 17 at
-  `COLS=4|8`) is not done until the host can.
+  is fit to run on device; they do not close it. An arm whose host cannot drive it is not done until the host
+  can (rung 17's host drives `COLS=2|4|8` since 2026-09-23).
 
 ## 6. Falsifiers (each must be shown able to go red)
 
@@ -208,6 +208,6 @@ step 4's group search and net selection are one search or two nested ones is par
   - where the multicast shares a slave port or arbiter with the live point-to-point trunk, its rule, msel and
     masterset writes land on a switch that is forwarding control traffic, which needs its own device test;
   - the rewrite adds switch writes to every reconfiguration, against the payload the multicast saves.
-- Blind pinning: device-verified at two columns (rung 17 `COLS=2 PIN=blind`, every mode, both schedules, 2026-09-23).
-  Wider blind builds, such as the 4-column `span` that routes only under blind pinning, need a host that drives
-  them before a step relies on them.
+- Blind pinning: device-verified (2026-09-23) at two columns (rung 17 `COLS=2 PIN=blind`, every mode, both
+  schedules) and on the 4-column `span` that routes only under blind pinning (rung 17 `COLS=4 CTRL_MCAST=span
+  PIN=blind`, both schedules). Other wide blind builds have not run.
