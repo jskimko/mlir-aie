@@ -65,6 +65,29 @@ def r17(mode):
     return f"{d}/build_t0d_r17{mode}/overlay_1_ctrlpkt.prj"
 
 
+def spare(prj):
+    """The one multicast spare id the build's tiles are stamped with."""
+    ids = set(
+        re.findall(
+            r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+        )
+    )
+    if len(ids) != 1:
+        raise AssertionError(f"{prj}: spares {sorted(ids)}")
+    return int(ids.pop())
+
+
+def r17c(name):
+    """The single .prj of rung 17 build dir `name` (XCOL_R17)."""
+    d = os.environ.get("XCOL_R17")
+    if not d:
+        raise AssertionError("set XCOL_R17 to the rung 17 dir")
+    hits = glob.glob(f"{d}/{name}/*.prj")
+    if len(hits) != 1:
+        raise AssertionError(f"rung 17 build {name}: {hits}")
+    return hits[0]
+
+
 def r16():
     """Rung 16's default build: XCOL_R16, else the sibling of XCOL_R17."""
     d = os.environ.get("XCOL_R16")
@@ -310,9 +333,11 @@ class Artifacts(unittest.TestCase):
         self.assertIn("MULTIMATCH", out)
 
     def test_planted_dropped_rule_is_unmatched(self):
-        # The overlay's first multicast (id 28) rule removed.
+        # The overlay's first multicast (the spare) rule removed.
+        sp = spare(fixture("span"))
+
         def fn(t):
-            return re.sub(r"\n[^\n]*aie\.rule\(31, 28, %\w+\)[^\n]*", "", t, count=1)
+            return re.sub(rf"\n[^\n]*aie\.rule\(31, {sp}, %\w+\)[^\n]*", "", t, count=1)
 
         with Planted(
             fixture("span"), self.overlay_edit(fn), "input_physical.mlir"
@@ -351,18 +376,19 @@ class Artifacts(unittest.TestCase):
         self.assertIn("ORDER", out)
 
     def test_planted_rejoin_is_duplicate(self):
-        # A second branch of the column multicast (id 28) from (0,2) up to
+        # A second branch of the column multicast (the spare) from (0,2) up to
         # (0,3) on a fresh channel K. (0,3) routes it onto a fresh amsel that
         # drives only (0,3)'s existing North master, so (0,3) itself is
         # reached once and the branches rejoin at (0,4)'s South slave: (0,4)
         # and (0,5) receive the multicast twice. A walk that visits each port
         # once is blind to this.
         prj = fixture("col4")
+        sp = spare(prj)
 
         def fn(t):
             below, above = sbx_span(t, "switchbox_0_2"), sbx_span(t, "switchbox_0_3")
             lo, hi = t[below[0] : below[1]], t[above[0] : above[1]]
-            a, b = rule_ref(lo, 28), rule_ref(hi, 28)
+            a, b = rule_ref(lo, sp), rule_ref(hi, sp)
             used = set(re.findall(r"masterset\(North : (\d+),", lo))
             used |= set(re.findall(r"packet_rules\(South : (\d+)\)", hi))
             k = min(set(map(str, range(6))) - used)
@@ -387,7 +413,7 @@ class Artifacts(unittest.TestCase):
                 (
                     above,
                     f"      %plant_am = aie.amsel<{arb}> ({msel})\n"
-                    f"      aie.packet_rules(South : {k}) {{\n        aie.rule(31, 28, %plant_am)\n      }}\n",
+                    f"      aie.packet_rules(South : {k}) {{\n        aie.rule(31, {sp}, %plant_am)\n      }}\n",
                 ),
                 (below, f"      %plant = aie.masterset(North : {k}, {a})\n"),
             )
@@ -395,20 +421,21 @@ class Artifacts(unittest.TestCase):
         with Planted(prj, self.overlay_edit(fn), "input_physical.mlir") as p:
             rc, out = run("deliver.py", p)
         self.assertEqual(rc, 1, out)
-        self.assertIn("DUPLICATE id 28 reaches port (0,4) South:0 2 times", out)
-        self.assertIn("DUPLICATE id 28 reaches tile (0, 4) 2 times", out)
-        self.assertNotIn("DUPLICATE id 28 reaches tile (0, 3)", out)
+        self.assertIn(f"DUPLICATE id {sp} reaches port (0,4) South:0 2 times", out)
+        self.assertIn(f"DUPLICATE id {sp} reaches tile (0, 4) 2 times", out)
+        self.assertNotIn(f"DUPLICATE id {sp} reaches tile (0, 3)", out)
         self.assertIn("tile (0, 4) receives", out)  # the repeat enters the sequence
 
     def test_planted_back_edge_is_loop(self):
         # (0,3)'s multicast amsel also drives South:K back into (0,2), which
-        # routes id 28 onto its multicast amsel again: a cycle.
+        # routes the spare onto its multicast amsel again: a cycle.
         prj = fixture("col4")
+        sp = spare(prj)
 
         def fn(t):
             below, above = sbx_span(t, "switchbox_0_2"), sbx_span(t, "switchbox_0_3")
-            a = rule_ref(t[below[0] : below[1]], 28)
-            b = rule_ref(t[above[0] : above[1]], 28)
+            a = rule_ref(t[below[0] : below[1]], sp)
+            b = rule_ref(t[above[0] : above[1]], sp)
             used = set(re.findall(r"masterset\(South : (\d+),", t[above[0] : above[1]]))
             used |= set(
                 re.findall(r"packet_rules\(North : (\d+)\)", t[below[0] : below[1]])
@@ -419,22 +446,24 @@ class Artifacts(unittest.TestCase):
                 (above, f"      %plant = aie.masterset(South : {k}, {b})\n"),
                 (
                     below,
-                    f"      aie.packet_rules(North : {k}) {{\n        aie.rule(31, 28, {a})\n      }}\n",
+                    f"      aie.packet_rules(North : {k}) {{\n        aie.rule(31, {sp}, {a})\n      }}\n",
                 ),
             )
 
         with Planted(prj, self.overlay_edit(fn), "input_physical.mlir") as p:
             rc, out = run("deliver.py", p)
         self.assertEqual(rc, 1, out)
-        self.assertIn("LOOP id 28 returns to (0,3) South:", out)
+        self.assertIn(f"LOOP id {sp} returns to (0,3) South:", out)
 
     def test_planted_shim_south_master_is_exit(self):
-        # The source shim's walked North amsel (the one carrying id 28) also
-        # listed on its South:0 master: the multicast leaves the array.
+        # The source shim's walked North amsel (the one carrying the spare)
+        # also listed on its South:0 master: the multicast leaves the array.
+        sp = spare(fixture("span"))
+
         def fn(t):
             span = sbx_span(t, "switchbox_0_0")
             body = t[span[0] : span[1]]
-            a = rule_ref(body, 28)
+            a = rule_ref(body, sp)
             m = re.search(r"aie\.masterset\(South : 0, ([^)]*)\)", body)
             assert m and a not in re.findall(r"%\w+", m.group(1)), m
             j = span[0] + m.end(1)
@@ -445,7 +474,7 @@ class Artifacts(unittest.TestCase):
         ) as p:
             rc, out = run("deliver.py", p)
         self.assertEqual(rc, 1, out)
-        self.assertIn("EXIT id 28 leaves the array at (0,0) South:0", out)
+        self.assertIn(f"EXIT id {sp} leaves the array at (0,0) South:0", out)
 
     def test_planted_missing_shim_mux_is_no_mux(self):
         # Column 0's shim_mux loses its DMA:0 -> North connect, the channel
@@ -469,15 +498,16 @@ class Artifacts(unittest.TestCase):
         # npu.sync, and no single dropped sync merges two transfers that reach
         # one tile over different routes (adjacent transfers either share the
         # route or reach disjoint tiles). So drop EVERY sync from the multicast
-        # prefix transfer (column 0, id 28, which also reaches column 1's
+        # prefix transfer (column 0, the spare, which also reaches column 1's
         # members) up to column 1's own residual for member (1,2): prefix and
         # residual then share an epoch and reach (1,2) from two shims.
         prj = fixture("span_ser")
+        sp = spare(prj)
         w = sbx_model.words(prj, "config_1")
         phys = open(f"{prj}/input_physical.mlir").read()
         member = int(
             re.search(
-                r"aie\.tile\(1, 2\) \{controller_id = #aie\.packet_info<pkt_type = 0, pkt_id = (\d+)>, ctrl_pkt_mcast_group = 28",
+                rf"aie\.tile\(1, 2\) \{{controller_id = #aie\.packet_info<pkt_type = 0, pkt_id = (\d+)>, ctrl_pkt_mcast_group = {sp}",
                 phys,
             ).group(1)
         )
@@ -492,7 +522,7 @@ class Artifacts(unittest.TestCase):
                 pid = w[int(m.group(1))] & 0x1F
                 if (
                     first is None
-                    and pid == 28
+                    and pid == sp
                     and m.group(2) == "ctrlpkt_col0_mm2s_chan0"
                 ):
                     first = m.end()
@@ -672,7 +702,7 @@ class NetStats(unittest.TestCase):
         # overlay device does not (the data leg merges there).
         path = r17("span") + "/input_physical.mlir"
         out = subprocess.run(
-            ["python3", f"{HERE}/net_stats.py", path, "28", "--all"],
+            ["python3", f"{HERE}/net_stats.py", path, str(spare(r17("span"))), "--all"],
             capture_output=True,
             text=True,
         ).stdout
@@ -719,15 +749,17 @@ class Reach(unittest.TestCase):
         )
 
     def test_planted_dropped_rule_is_missing(self):
+        sp = spare(fixture("span"))
+
         def fn(t):
-            return re.sub(r"\n[^\n]*aie\.rule\(31, 28, %\w+\)[^\n]*", "", t, count=1)
+            return re.sub(rf"\n[^\n]*aie\.rule\(31, {sp}, %\w+\)[^\n]*", "", t, count=1)
 
         with Planted(
             fixture("span"), device_edit("ctrl_pkt_overlay", fn), "input_physical.mlir"
         ) as p:
             rc, out = run("reach.py", p)
         self.assertEqual(rc, 1, out)
-        self.assertRegex(out, r"ctrl_pkt_overlay id 28 src .*MISSING \[\(")
+        self.assertRegex(out, rf"ctrl_pkt_overlay id {sp} src .*MISSING \[\(")
         self.assertIn("UNMATCHED", out)
 
     def test_planted_design_only_dropped_rule_is_missing(self):
@@ -736,6 +768,64 @@ class Reach(unittest.TestCase):
             rc, out = run("reach.py", p)
         self.assertEqual(rc, 1, out)
         self.assertRegex(out, r"sequence_config id \d+ src .*MISSING")
+
+
+class NetCheck(unittest.TestCase):
+    def test_four_column_span_leaves_the_shim_row(self):
+        # measured: rung 17 COLS=4 span turns East at rows 3 and 4
+        prj = r17c("b1_r17_c4_span_ps1")
+        rc, out = run("net_check.py", prj)
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"EW-ABOVE-SHIM .*row [34]")
+
+    def test_eight_column_span_is_on_the_shim_row(self):
+        prj = r17c("b1_r17_c8_span_ps1")
+        rc, out = run("net_check.py", prj)
+        self.assertEqual(rc, 0, out)
+
+    def test_hop_outside_range_is_red(self):
+        # the 8-column net checked against a narrowed range: a hop past column 3
+        prj = r17c("b1_r17_c8_span_ps1")
+        r = subprocess.run(
+            ["python3", f"{HERE}/net_check.py", prj, "--range", "0-3"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("OUT-OF-RANGE", r.stdout)
+
+    @staticmethod
+    def sbx_edit(old, new):
+        # the overlay's switchbox (3,2) on rung 17 C=8 span: South:1 holds one
+        # rule, aie.rule(31, 23, %2), and %2 drives North:5 and TileControl
+        def fn(t):
+            span = sbx_span(t, "switchbox_3_2")
+            body = t[span[0] : span[1]]
+            assert body.count(old) == 1, body
+            return t[: span[0]] + body.replace(old, new) + t[span[1] :]
+
+        return device_edit("ctrl_pkt_overlay", fn)
+
+    def test_folded_spare_is_followed(self):
+        # a cube wider than exact that still matches 23 (23 & 28 == 20)
+        edit = self.sbx_edit("aie.rule(31, 23, %2)", "aie.rule(28, 20, %2)")
+        with Planted(r17c("b1_r17_c8_span_ps1"), edit, "input_physical.mlir") as p:
+            rc, out = run("net_check.py", p)
+        self.assertEqual(rc, 0, out)
+        self.assertIn(
+            "device @ctrl_pkt_overlay spare 23 src (0,DMA:0) cols 0-7: 48 hops", out
+        )
+
+    def test_east_master_above_the_shim_row_is_red(self):
+        edit = self.sbx_edit(
+            "aie.masterset(North : 5, %2)", "aie.masterset(East : 5, %2)"
+        )
+        with Planted(r17c("b1_r17_c8_span_ps1"), edit, "input_physical.mlir") as p:
+            rc, out = run("net_check.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(
+            "EW-ABOVE-SHIM device @ctrl_pkt_overlay spare 23 at (3,2) East:5 row 2", out
+        )
 
 
 class Deadlock(unittest.TestCase):
