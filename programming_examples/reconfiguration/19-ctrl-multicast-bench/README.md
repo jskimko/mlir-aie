@@ -1166,6 +1166,131 @@ The design device walked is `sequence_config` (rung 17) and `baseline_1` (rung 1
 device (2026-09-23), all eight arms PASS with 0 timeouts, serial first, and `xrt-smi validate` passed before and
 after the runs: rung 17 README, "Device result on the fixed router"; rung 16 README, the same section.
 
+## Cross-column Phase B1 (2026-09-23, npu2) -- the cube-aware spare
+
+Plan: `../docs/xcol-multicast-plan-phase-b1.md`; spec step 3a. The multicast spare id is now the free id that splits
+the controlled columns' id clusters least, and every multicast build of rungs 17 and 19 was rebuilt and re-run on
+device under it.
+
+### The serial oracle's two open checks
+
+`deliver.py` and `wormhole.py` now flag a serial `npu.sync` with nothing in flight on its (column, MM2S channel)
+(`STRAY-SYNC`) and a serial control transfer without `issue_token = true` (`NO-TOKEN`); see the flag table above.
+Each was run red on its planted defect first (the old oracle: `PASS (0 problems)` on both). The 15 serial arms already
+device-verified pass unchanged (rung 17 `build_ser_*`, `build_blind_*_ps0`, `build_w_c{4,8}_*_ps0`; rung 19
+`build_t6h_src1_ps0`, `build_v_span_c{4,5}f1_ps0`). `net_stats.py --all` reports every device of a build, and so
+sees the design device, where rung 17's data legs merge.
+
+### The gate: a spare sweep
+
+A throwaway probe (never committed; reverted, `aie-opt` proven identical to the pre-probe binary, a baseline arm
+rebuilt identical) forced each free spare from 7 to 31 on four designs, each built shim-parallel and gated with
+`deliver.py`, `wormhole.py` and `reach.py`:
+
+| design | builds and gates green with spare | overflows `(4 + 1)` | old pick | new pick |
+|---|---|---|---|---|
+| rung 17 `COLS=4 span` (adapt) | 7-14, 16-23 | 24, 25, 28 | 28 (fails) | 23 |
+| rung 17 `COLS=2 span` | 7-14, 16-25, 28 | - | 28 | 23 |
+| rung 17 `COLS=8 span` | 7-14, 16-25, 28 | - | 28 | 23 |
+| rung 19 `COLS=5 FANOUT=1 span` | 7-14, 16-25, 28 | - | 28 | 23 |
+
+15 is the shim's id, 26, 27 and 29-31 the column's controller ids. Ids 7, 9, 11-14, 17 and 19-23 give the lowest
+maximum rules on every device of all four designs; 8, 10, 16, 18, 24 and 28 leave a second device at 4 in every
+design that builds with them, and 25 in all but rung 17 `COLS=2`. The gate
+was GREEN: some spare fits the target, and the cause of its overflow was the spare.
+
+### The picker
+
+`pickSpareCtrlPktId` keeps its avoid set (every controlled tile's id and every `aie.packet_flow` id in the device) and
+scores each free id from 31 down to 7: the total, over the controlled columns, of the router's own cover
+(`computeSubcubeCover`, now declared in `AIEPathFinder.h`) of that column's controlled ids with the candidate to avoid.
+The lowest score wins; ties go to the highest id. Column 0's cluster {15, 26, 27, 29, 30, 31} has bit 3 set
+throughout, so a spare with bit 3 clear (7, 16-23) leaves it one cube and 23 wins; 28 split it in two.
+Lit: `column_control_overlay_spare_cube_aligned.mlir` (new) and `control_multicast_spare_avoids_data_id.mlir`
+(re-planted: the data flow moved to 23, the spare expected 22) are red on the old binary and green on the new; the
+suite is the Phase A baseline plus the new test (288: 287 PASS, 1 XFAIL). In each probe design the new build is
+identical (`artifact_diff.py`) to the probe's forced-23 build.
+
+### Regression: 54 arms
+
+Every arm that uses a spare, both schedules: rung 19 `column` (CLASS core/dma/switch x FANOUT 2/3/4, NUM=4; CLASS=full
+x FANOUT 2/3/4, NUM=8), `xroute`, `array`, `span` 2x2 / 4x1 / 5x1 and `SPAN_SRC_COL=1` (COLS 2-5, NUM=2); rung 17
+`column` and `span` at COLS 2/4/8, blind `column`/`span` at 2 and `span` at 4. Baselines (`b0_*`) with the pre-change
+toolchain, then `b1_*`:
+- 2 identical: `xroute` (no multicast group);
+- 50 changed, each only in its spare (one spare per column in `column` mode): 40 arms 28 -> 23; rung 17 2-column
+  `column` and blind `column` 25,28 -> 22,23; 4-column `column` 23,24,25,28 -> 20-23; 8-column `column` 19-25,28 ->
+  16-23; rung 19 `array` 28 -> 21;
+- 2 newly building: rung 17 `COLS=4 span` adapt, both schedules (spare 23).
+
+All 52 changed or new arms pass `deliver.py`, `wormhole.py` (SAFE) and `reach.py`, and rung 19's `bdcheck`. No
+device's maximum rules per slave port rose; 192 device maxima fell from 4 to 3 (every device of every rung 19 `column`
+and `span` arm, and 24 rung 17 devices).
+
+### On device
+
+| arm | spare (b0 -> b1) | serial med / min us | shim-parallel med / min us |
+|---|---|---|---|
+| `r19_core_f2` | 28 -> 23 | PASS, 100 / 99 | PASS, 56 / 55 |
+| `r19_core_f3` | 28 -> 23 | PASS, 108 / 104 | PASS, 67 / 58 |
+| `r19_core_f4` | 28 -> 23 | PASS, 115 / 113 | PASS, 71 / 69 |
+| `r19_dma_f2` | 28 -> 23 | PASS, 106 / 102 | PASS, 63 / 54 |
+| `r19_dma_f3` | 28 -> 23 | PASS, 112 / 109 | PASS, 70 / 68 |
+| `r19_dma_f4` | 28 -> 23 | PASS, 108 / 107 (re-run; the first run wedged) | PASS, 72 / 70 |
+| `r19_full_f2` | 28 -> 23 | PASS, 104 / 103 | PASS, 67 / 65 |
+| `r19_full_f3` | 28 -> 23 | PASS, 110 / 109 | PASS, 68 / 66 |
+| `r19_full_f4` | 28 -> 23 | PASS, 110 / 108 | PASS, 76 / 64 |
+| `r19_switch_f2` | 28 -> 23 | PASS, 109 / 102 | PASS, 66 / 66 |
+| `r19_switch_f3` | 28 -> 23 | PASS, 104 / 102 | PASS, 66 / 58 |
+| `r19_switch_f4` | 28 -> 23 | PASS, 115 / 113 | PASS, 72 / 68 |
+| `r19_array` | 28 -> 21 | PASS, 138 / 122 | PASS, 68 / 67 |
+| `r19_span22` | 28 -> 23 | PASS, 126 / 107 | PASS, 76 / 72 |
+| `r19_src1` | 28 -> 23 | PASS, 137 / 122 | PASS, 76 / 73 |
+| `r19_span41` | 28 -> 23 | PASS, 148 / 124 | PASS, 106 / 76 |
+| `r19_span51` | 28 -> 23 | PASS, 151 / 138 | PASS, 72 / 70 |
+| `r17_c2_column` | 25,28 -> 22,23 | PASS, 199 / 196 | PASS, 92 / 81 |
+| `r17_c2_columnblind` | 25,28 -> 22,23 | PASS, 184 / 166 | PASS, 90 / 85 |
+| `r17_c2_span` | 28 -> 23 | PASS, 210 / 177 | PASS, 89 / 84 |
+| `r17_c2_spanblind` | 28 -> 23 | PASS, 185 / 177 | PASS, 85 / 83 |
+| `r17_c4_column` | 23,24,25,28 -> 20,21,22,23 | PASS, 300 / 263 | PASS, 94 / 77 |
+| `r17_c4_span` | none (build failed) -> 23 | PASS, 258 / 246 | PASS, 98 / 94 |
+| `r17_c4_spanblind` | 28 -> 23 | PASS, 258 / 222 | PASS, 116 / 116 |
+| `r17_c8_column` | 19,20,21,22,23,24,25,28 -> 16,17,18,19,20,21,22,23 | PASS, 396 / 378 | PASS, 119 / 109 |
+| `r17_c8_span` | 28 -> 23 | PASS, 362 / 349 | PASS, 108 / 104 |
+
+All 52 arms PASS, 0 timeouts, every row gated per dispatch; serial first, one arm at a time, shim-parallel only on
+SAFE arms (all were); `xrt-smi validate` passed before, after, and between every stop (XRT 2.25.0, amdxdna
+2.25.0_20260922, firmware 1.1.2.65). Latency: warmup 1, iters 6, clock not pinned; a smoke figure.
+
+One wedge, not reproduced. The first run of `r19_dma_f4_ps0` (spare 23) wedged on `config_1`: timeout after 2.06 s,
+0 of 4 rows delivered, every row still poisoned. Its routes are identical to `r19_core_f4_ps0`'s, which passed on
+the same spare minutes before; its payload differs from the spare-28 baseline's only in the spare's bytes (same size,
+172 bytes differ). Three single runs followed, `validate` green between each: `r19_core_f4_ps0` again, PASS;
+`b0_r19_dma_f4_ps0` (spare 28), PASS; `r19_dma_f4_ps0` again, PASS. The rest of the batch ran with one re-run
+allowed per arm and needed none. So the arm has one wedge in two runs and its baseline one pass in one run; the
+cause is not attributed. The baseline's run reported `init_us=4791`, against about 41000 in every other run
+(unexplained).
+
+### The step 2 decision
+
+Ports still at 4 rules on any device, from each build's `aie.packet_rules` (serial and shim-parallel builds give the
+same census): none on rung 17 `COLS=8 span` or rung 19 `span` 2x2 / 4x1 / 5x1. The rest:
+
+| build | port | classes | the fourth rule |
+|---|---|---|---|
+| rung 17 `COLS=2 span` | `sequence_config` memtile (1,1) South:2 | 3 | the trunk takes 2 cubes around the memtile's own id 26, plus the data leg (id 1); unchanged by the spare |
+| rung 17 `COLS=4 span` | `sequence_config` shim (0,0) South:3 | 4, one cube each | trunk, shim id 15, multicast (spare 23) and data leg 0 on the source port |
+| rung 19 `array` 2 columns | tile (0,3) South:5, every device | 4, one cube each | trunk North, cross-sourced ids East, own id, multicast fork |
+| rung 19 `array` 2 columns | tile (0,2) South:2, every device | 3 | spare 21 sits in the cube column 1's ids 22, 23 join on column 0's trunk |
+
+Verdict: **3a clears the target, but step 2 is still needed.** The target builds and passes on device on both
+schedules, and two of the remaining hot ports hold a trunk class and a multicast class on one port at one cube each,
+where no id choice lowers the count. The next plan is step 2, F2a' first, with those two ports (rung 17 `COLS=4 span`
+shim (0,0) South:3 and rung 19 `array` tile (0,3) South:5) as its gate designs. The `array` tile (0,2) port is a gap in
+the picker's proxy: it scores clusters by each tile's column, while `array`'s cross-sourced ids ride column 0's
+trunk. Scoring by the trunk (the tile's `ctrl_pkt_src_col`) would move that spare out of the cube; that is a
+hypothesis, not built.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

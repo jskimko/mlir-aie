@@ -118,8 +118,8 @@ in each mode. Before the run each arm passed `deliver.py` (overlay and `sequence
 `wormhole.py` (SAFE) and `reach.py` (170 / 176 / 173 flows for `off` / `column` / `span`).
 
 Blind pinning at `COLS=2` is device-verified. The case that motivates it, `COLS=4 span`
-(which routes only under blind pinning), is in "Device result at four and eight columns"
-below.
+(which routed only under blind pinning until Phase B1's spare picker), is in "Device result at
+four and eight columns" below.
 
 ## The host takes `--cols` (2026-09-23)
 
@@ -178,7 +178,7 @@ cd build_w_c<C>_<mode>_ps<S> && ./test.exe 1 --tag _ctrlpkt[_ser] --cols <C> --w
 |---|---|---|---|---|---|---|
 | 4 | off | adapt | 172 | PASS, 503 / 485 us | PASS, 206 / 150 us | 93840 B |
 | 4 | column | adapt | 184 | PASS, 321 / 277 us | PASS, 103 / 81 us | 35088 B (-62.6%) |
-| 4 | span | adapt | - | build fails: `(4 + 1)` | build fails: `(4 + 1)` | - |
+| 4 | span | adapt | 175 | PASS, 258 / 246 us (Phase B1) | PASS, 98 / 94 us (Phase B1) | 20352 B (-78.3%) |
 | 4 | span | blind | 175 | PASS, 252 / 241 us | PASS, 150 / 142 us | 20496 B (-78.2%) |
 | 8 | off | adapt | 173 | PASS, 1691 / 843 us | PASS, 182 / 158 us | 188928 B |
 | 8 | column | adapt | 197 | PASS, 595 / 401 us | PASS, 172 / 152 us | 71424 B (-62.2%) |
@@ -188,10 +188,19 @@ PASS means every element of C matched the host reference, 0 timeouts. Latency: w
 iters 6, clock not pinned; a smoke figure. Payload is the shim-parallel build's
 `full_elf_main_sequence.ctrlpkt.bin` size, percentages against `off` at the same width. The shim-parallel builds are identical
 (`artifact_diff.py`) to the offline vehicles below (`build_c<C>_<mode>`, `build_c4_spanblind`),
-which were built with the fixed router. The `COLS=4 span` adapt failure reproduces on the
-current toolchain on both schedules: it is the rule budget that Phase B's class split
-addresses (docs/xcol-multicast-spec.md step 2). The whole-array matmul now runs at eight
-columns, the full npu2 array, on both schedules and all three modes that build.
+which were built with the fixed router. The `COLS=4 span` adapt failure reproduced on that
+toolchain on both schedules. The whole-array matmul now runs at eight columns, the full npu2
+array, on both schedules and all three modes that build.
+
+**Phase B1 (2026-09-23).** The multicast spare is now the free id that splits the controlled
+columns' id clusters least (spec step 3a; rung 19 README, "Cross-column Phase B1"). Under it
+the `COLS=4 span` adapt build fits: the old spare 28 sat inside column 0's cluster
+{26, 27, 29, 30, 31} and split the trunk's rule at shim (0,0) in two; the new spare, 23, does
+not. Its row above is from the Phase B1 builds (`b1_r17_c4_span_ps<S>`, spare 23). The change
+moves the spare in every multicast build, so every rung 17 multicast arm was rebuilt
+(`b1_r17_c<C>_<mode>[blind]_ps<S>`) and re-run on device: all 18 PASS, 0 timeouts, both
+schedules. The other rows' figures are the pre-B1 builds; the B1 re-run figures are in the rung
+19 README's Phase B1 device table.
 
 ## Gates
 
@@ -259,12 +268,12 @@ below, plus one `PIN=blind` arm:
 | 2 | span | adapt | builds |
 | 4 | off | adapt | builds |
 | 4 | column | adapt | builds |
-| 4 | span | adapt | fails: `aie.packet_rules` slave port rules exceed the 4-slot limit (4 + 1) |
+| 4 | span | adapt | builds since Phase B1 (spare 23); before, fails: `aie.packet_rules` slave port rules exceed the 4-slot limit (4 + 1) |
 | 4 | span | blind | builds |
 | 8 | off | adapt | builds |
 | 8 | column | adapt | builds |
 | 8 | span | adapt | builds |
 
-At `COLS=4`, `span`'s cross-column net (the same shape that routes at `COLS=2`) pushes a
-slave port over aiecc's 4-slot packet-rule ceiling under adaptive pinning; `PIN=blind`
-clears it. At `COLS=8` the same `span` net builds under the default `PIN=adapt`.
+At `COLS=4`, `span`'s cross-column net (the same shape that routes at `COLS=2`) pushed a
+slave port over aiecc's 4-slot packet-rule ceiling under adaptive pinning with spare 28;
+`PIN=blind` cleared it, and since Phase B1 the cube-aware spare clears it under adapt too. At `COLS=8` the same `span` net builds under the default `PIN=adapt`.
