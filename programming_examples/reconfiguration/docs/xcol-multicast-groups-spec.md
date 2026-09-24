@@ -134,8 +134,8 @@ are its two ends.
 
 ## 5. Delivery order
 
-- Unchanged: the dedup keys groups by (source, spare), and the lowering drains prefixes one source shim at a time
-  (`AIECtrlPacketToDma.cpp`, `prefixBySrc`).
+- Unchanged by this spec: the dedup keys groups by (source, spare). As specified here, the lowering drained prefixes
+  one source shim at a time (`AIECtrlPacketToDma.cpp`, `prefixBySrc`); see the Status line below for what it does now.
 - **What disjointness does and does not give.**
   - Different groups' prefix trees are disjoint only if every multicast hop stays inside its group's column range.
     The net check enforces this (§4).

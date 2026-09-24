@@ -1389,13 +1389,14 @@ it). A source with no decodable route (`PIN=off`, hand-written IR) gets a batch 
 carries prefixes on two spares is an error. The serial schedule, a phase with one prefix source, the config -> enable
 barrier and the residual phase are unchanged. Disjoint trees exclude a cycle between the prefixes only; `wormhole.py`
 on each changed build is what excludes a longer one through data or completion-token worms. Lit
-`ctrl_pkt_to_dma_prefix_{disjoint,overlap,noroute,two_spares}.mlir` (routes taken by round trip from
+`ctrl_pkt_to_dma_prefix_{disjoint,overlap,noroute,noroute_first,two_spares}.mlir` (routes taken by round trip from
 `pin_control_overlay_span_groups_shim_row.mlir` with `span-groups=0-1/2-3`); `overlap` and `noroute` were shown red
-with every source forced into the first batch.
+with every source forced into the first batch, and `noroute_first` (a routed source after a no-route one) with the
+no-route batch's guard dropped.
 
 **Identity.** The groups plan's 62 builds (56 `g0_*`/`g1w*` regression arms and the 6 `g3a`/`g3`/`g4` arms), rebuilt:
 61 identical under `artifact_diff.py`, and only `g3_ps1` changed, the one arm with two prefix sources in a phase. Lit
-suite 381 -> 385 discovered (the 4 new tests), 374 PASS, 1 XFAIL, 10 UNSUPPORTED.
+suite 381 -> 386 discovered (the 5 new tests), 375 PASS, 1 XFAIL, 10 UNSUPPORTED.
 
 **Drained epochs** (rung 17, `COLS=8`, bytes pushed per epoch, decoded with `sbx_model.epochs`):
 
