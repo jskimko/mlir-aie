@@ -886,6 +886,19 @@ class Deadlock(unittest.TestCase):
         )
         self.assertIn("UNSAFE", out)
 
+    def test_merged_disjoint_prefixes_are_one_epoch_and_safe(self):
+        # rung 17 two groups (0-3/4-7) after the shared drain: both prefix
+        # chains in one epoch, and the wormhole check (real switchboxes, data in
+        # flight) finds no cycle in it.
+        prj = r17c("d_g3_ps1")
+        allocs = [
+            sorted({a for a, _, _ in ep}) for ep in sbx_model.epochs(prj, "sequence")
+        ]
+        self.assertIn(["A_L3L2_2_shim_alloc", "ctrlpkt_col0_mm2s_chan0"], allocs)
+        rc, out = run("wormhole.py", prj)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SAFE (0 findings)", out)
+
 
 if __name__ == "__main__":
     unittest.main()
