@@ -18,7 +18,9 @@ drains as often as one-group `span` (4 epochs, not 6), so the later width sweep 
 - **Rule.** Source columns are packed first-fit, in ascending column order, into batches whose prefix trees are
   pairwise tile-disjoint. Each batch is one push-all/await-all. Tile-disjoint trees share no switch, so no arbiter.
   The serialization exists because two prefix worms that share arbiters at two switchboxes can each hold one and
-  wait for the other (the `emitPhase` comment), and disjoint trees rule that out.
+  wait for the other (the `emitPhase` comment), and disjoint trees rule that out between the prefixes. They do not
+  by themselves rule out a longer cycle through other worms that touch both trees (data, completion-token legs), so
+  the rule admits a merge, and `wormhole.py` on every changed arm is what shows the merged epoch free of cycles.
 - **Trees.** A group's tree is the tile set of the `ctrl_pkt_pinned_route` on the device's `aie.packet_flow(<spare>)`
   sourced at the group's source shim, decoded with `AIE::decodePinnedRoutes`. The route is what the pathfinder replays
   under adaptive and blind pinning. A group whose flow has no decodable route (`PIN=off`, hand-written IR) goes in a
@@ -63,18 +65,24 @@ residuals, and a size threshold for multicasting a small phase (a DSE knob).
   XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools` (43 tests OK after the groups plan).
 - **Before every commit:** `pre-commit run --hook-stage pre-push --files <changed files>` must pass. Commits are
   subject-only, no trailers.
+- **Tools fixtures:** before counting the tools suite green, rebuild its fixtures with the rung 19 README recipe
+  ("Correctness instruments in `tools/`") when they predate `install/bin/aie-opt` (the groups plan found the suite
+  green on stale fixtures).
+- **Build freshness:** every build this plan compares or runs is made after Task 1's install. Its make log shows an
+  `==>  aiecc` line, and its ELF is newer than `install/bin/aie-opt`.
+- **Ledger:** every deviation from this plan is a `Ruling:` line in the plan's SDD ledger.
 - **Scratch** under the workspace `tmp/` (`$TMPDIR`); source `<workspace>/tmp/env.sh` in every shell.
 
 ## Review Focus
 
 - **A prefix group with no pinned route** (`PIN=off`, or IR without the attribute): it must keep a batch of its own,
-  never merge on missing evidence. Pinned by Task 1's `NOROUTE` lit case and the unchanged
+  never merge on missing evidence. Pinned by Task 1's `ctrl_pkt_to_dma_prefix_noroute.mlir` and the unchanged
   `ctrl_pkt_to_dma_prefix_per_source.mlir`.
 - **Adjacent groups** (one ends at column 3, the next is sourced at column 4): the trees meet at neighbouring shims but
   share no tile, so they merge. Pinned by Task 2's width-2 arm (four trees, each adjacent to the next) and its
   `wormhole.py` verdict.
 - **Overlapping trees** (a net that leaves its range, or two groups routed through one switch): they must not merge.
-  Pinned by Task 1's `OVERLAP` lit case.
+  Pinned by Task 1's `ctrl_pkt_to_dma_prefix_overlap.mlir`.
 - **The route read from the wrong device or flow** (the lowering runs per device; the spare's flow must be the one
   sourced at the group's source shim on that device). Pinned by Task 1 Step 6, which reads the attributes on the main
   device of `g3_ps1`, and by Task 2's epoch counts.
@@ -110,9 +118,12 @@ Expected: 381 discovered (370 PASS, 1 XFAIL). `g3_ps1 [4884, 4884, 21060, 12, 12
 **Files:**
 - Modify: `lib/Dialect/AIEX/Transforms/AIECtrlPacketToDma.cpp` (`emitPhase`, about lines 603-630; include
   `aie/Dialect/AIE/Transforms/AIEPathFinder.h`)
-- Modify: `lib/Dialect/AIEX/Transforms/CMakeLists.txt` (`LINK_LIBS PUBLIC` gains `AIETransforms`; that library
-  links no AIEX library, so there is no cycle)
-- Create: `test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir`
+- Modify: `lib/Dialect/AIEX/Transforms/CMakeLists.txt` (`LINK_LIBS PUBLIC` gains `AIETransforms`). The AIEX
+  transforms already use AIETransforms symbols without declaring them (`BdIdGenerator` in
+  `AIEAssignRuntimeSequenceBDIDs.cpp`), so this states an existing dependency. AIETransforms' `LINK_LIBS` names no AIEX
+  library, so there is no link cycle.
+- Create: `test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir`, `ctrl_pkt_to_dma_prefix_overlap.mlir`,
+  `ctrl_pkt_to_dma_prefix_noroute.mlir` (one case per file, so a negative case cannot pass on another case's output)
 
 **Interfaces:**
 - Consumes: `AIE::decodePinnedRoutes(mlir::Attribute) -> std::vector<std::pair<PathEndPoint, SwitchSettings>>`,
@@ -133,14 +144,15 @@ grep -n "ctrl_pkt_mcast_group\|aie.packet_flow(2[0-9])" $TMPDIR/d_t1_routes.mlir
 ```
 
   Copy, from the first device, the `ctrl_pkt_pinned_route` of the spare flow sourced at `shim_noc_tile_0_0` (group
-  `0-1`) and of the one sourced at `shim_noc_tile_2_0` (group `2-3`), with their spare ids. Ledger the two arrays.
+  `0-1`) and of the one sourced at `shim_noc_tile_2_0` (group `2-3`), with their spare ids (expected 23 and 22; the
+  grep also lists the native-id flows 26/27/29, which carry the same source-port array). Ledger the two arrays.
   Check that the decoded tile sets are disjoint. The first array's tiles are the tuples after element 4 (see
   `encodePinnedRoute`); list them in the ledger.
 
-- [ ] **Step 2: Write the lit test** `ctrl_pkt_to_dma_prefix_disjoint.mlir`. Start from
-  `ctrl_pkt_to_dma_prefix_per_source.mlir` and rename its spares to the two from Step 1 (`<s0>` for group 0-1 with
-  source column 0, `<s2>` for group 2-3 with source column 2). Put the member tiles at (0,2) and (2,2), and the allocs
-  on columns 0 and 2. Add the two routed spare flows:
+- [ ] **Step 2: Write the three lit tests.** Start each from `ctrl_pkt_to_dma_prefix_per_source.mlir` (one device,
+  `RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" | FileCheck %s`, no `-split-input-file`). Rename its
+  spares to the two from Step 1 (`<s0>` for group 0-1 with source column 0, `<s2>` for group 2-3 with source column 2).
+  Put the member tiles at (0,2) and (2,2) and the allocs on columns 0 and 2. Add the two spare flows:
 
 ```mlir
   aie.packet_flow(<s0>) {
@@ -153,38 +165,54 @@ grep -n "ctrl_pkt_mcast_group\|aie.packet_flow(2[0-9])" $TMPDIR/d_t1_routes.mlir
   } {ctrl_pkt_pinned_route = [<array from Step 1, group 2-3>], keep_pkt_header = true, priority_route = true}
 ```
 
-  Use three RUN lines over three `-split-input-file` cases:
-  - **`DISJOINT`**: both routes as generated. Both prefix pushes come before a single await pair:
+  - **`ctrl_pkt_to_dma_prefix_disjoint.mlir`**: both routes as generated. Both prefix pushes come before a single await
+    pair:
 
 ```
-// DISJOINT: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col0_mm2s_chan0
-// DISJOINT-NEXT: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col2_mm2s_chan0
-// DISJOINT-NEXT: aiex.dma_await_task
-// DISJOINT-NEXT: aiex.dma_await_task
+// CHECK: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col0_mm2s_chan0
+// CHECK-NEXT: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col2_mm2s_chan0
+// CHECK-NEXT: aiex.dma_await_task
+// CHECK-NEXT: aiex.dma_await_task
 ```
 
-  - **`OVERLAP`**: the `<s2>` flow carries group 0-1's array, so its tile set equals the first tree's. The order stays
-    one source at a time (push, await, push, await), exactly as `prefix_per_source.mlir` checks today.
-  - **`NOROUTE`**: the `<s2>` flow has no `ctrl_pkt_pinned_route`. One source at a time, as above.
+  - **`ctrl_pkt_to_dma_prefix_overlap.mlir`**: the `<s2>` flow carries group 0-1's array, so its tile set equals the
+    first tree's. One source at a time:
 
-- [ ] **Step 3: Run it and watch `DISJOINT` fail.** `OVERLAP` and `NOROUTE` pass, since they are today's behaviour.
+```
+// CHECK: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col0_mm2s_chan0
+// CHECK-NEXT: aiex.dma_await_task
+// CHECK-NEXT: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col2_mm2s_chan0
+// CHECK-NEXT: aiex.dma_await_task
+```
+
+  - **`ctrl_pkt_to_dma_prefix_noroute.mlir`**: the `<s2>` flow has no `ctrl_pkt_pinned_route`. The same checks as
+    `overlap`.
+
+- [ ] **Step 3: Run them and watch `disjoint` fail.** `overlap` and `noroute` pass, since they are today's behaviour.
 
 ```bash
-lit -v build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir > $TMPDIR/d_t1_red.log 2>&1; grep -E "^(PASS|FAIL)|error:" $TMPDIR/d_t1_red.log | head
+T=build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix
+lit -v ${T}_disjoint.mlir ${T}_overlap.mlir ${T}_noroute.mlir > $TMPDIR/d_t1_red.log 2>&1; grep -E "^(PASS|FAIL)|error:" $TMPDIR/d_t1_red.log
 ```
 
-  Expected: FAIL at a `DISJOINT-NEXT` line (an await after the first push).
+  Expected: `disjoint` FAILs at its first `CHECK-NEXT` (an await after the first push); the other two PASS. After Step
+  4, prove that `overlap` and `noroute` can go red too. In a scratch copy of the pass, drop the `alone`/disjointness
+  test so that every source joins the first batch, rebuild, and watch both fail at their first `CHECK-NEXT`. Then
+  restore the pass and rebuild, and ledger the three results.
 
 - [ ] **Step 4: Implement.** In `emitPhase`, replace the per-source loop over `prefixBySrc`:
 
 ```cpp
           // Prefixes from different source shims share one drain only when
-          // their routed trees share no tile, so no switch arbiter: a switch
+          // their pinned trees share no tile, so no switch arbiter: a switch
           // arbiter holds its grant until the end of a packet, so two prefix
           // packets streaming at once that share arbiters at two switchboxes
-          // can each hold one and wait for the other. A tree is the tile set of
-          // the spare flow's pinned route from the source shim; a source with
-          // no decodable route is delivered on its own. Sources are packed
+          // can each hold one and wait for the other. Disjoint trees exclude
+          // that between the prefixes; a longer cycle through other worms
+          // (data, completion-token legs) is excluded per build by the
+          // offline wormhole check, not here. A tree is the tile set of the
+          // spare flow's pinned route from the source shim; a source with no
+          // decodable route is delivered on its own. Sources are packed
           // first-fit in ascending column order; each batch is one
           // push-all/await-all.
           auto treeOf = [&](int srcCol, int spare) -> std::optional<std::set<TileID>> {
@@ -240,8 +268,9 @@ lit -v build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir > $TMPDIR/d_
   - Keep the existing comment on `emitPhase` above, and rewrite its "one source shim at a time" sentence to say
     "grouped into batches of sources whose trees share no tile".
   - `emitOne` pushes the chains in the order of its groups, so one batch keeps ascending source order.
-  - Every prefix BD of one source carries the group's spare in `mcastId`; check it with an `assert` on `gs` before the
-    lookup.
+  - Every prefix BD of one source carries the group's spare in `mcastId`. If a source's BDs carry more than one spare
+    (two groups on one source column, which disjoint ranges exclude today), emit an error naming the column and the
+    spares, and fail the pass. Do not use an `assert`, which vanishes in release builds.
   - Add `#include "aie/Dialect/AIE/Transforms/AIEPathFinder.h"`, and `AIETransforms` to the AIEX transforms
     `LINK_LIBS`.
 
@@ -249,13 +278,13 @@ lit -v build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir > $TMPDIR/d_
 
 ```bash
 ninja -C build install > $TMPDIR/d_ninja_t1.log 2>&1; echo rc=$?
-lit -v build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix_per_source.mlir \
-  > $TMPDIR/d_t1_green.log 2>&1; grep -E "^(PASS|FAIL)" $TMPDIR/d_t1_green.log
+T=build/test/dialect/AIEX/ctrl_pkt_to_dma_prefix
+lit -v ${T}_disjoint.mlir ${T}_overlap.mlir ${T}_noroute.mlir ${T}_per_source.mlir > $TMPDIR/d_t1_green.log 2>&1; grep -E "^(PASS|FAIL)" $TMPDIR/d_t1_green.log
 lit -s build/test/create-packet-flows build/test/create-flows build/test/dialect/AIE build/test/dialect/AIEX build/test/aiecc \
   > $TMPDIR/d_t1_suite.log 2>&1; tail -n 5 $TMPDIR/d_t1_suite.log
 ```
 
-  Expected: both PASS; the suite is 382 = Task 0's baseline plus 1, same XFAIL.
+  Expected: all four PASS; the suite is 384 = Task 0's baseline plus 3, same XFAIL.
 
 - [ ] **Step 6: Read the route on the real device.** In `g3_ps1`'s `ctrlpkt_to_dma.mlir` main device (the device the
   pass lowered), confirm that `aie.packet_flow(23)` sourced at `shim_noc_tile_0_0` and `aie.packet_flow(22)` sourced at
@@ -265,7 +294,7 @@ lit -s build/test/create-packet-flows build/test/create-flows build/test/dialect
 - [ ] **Step 7: Commit.**
 
 ```bash
-git add lib/Dialect/AIEX/Transforms/AIECtrlPacketToDma.cpp lib/Dialect/AIEX/Transforms/CMakeLists.txt test/dialect/AIEX/ctrl_pkt_to_dma_prefix_disjoint.mlir
+git add lib/Dialect/AIEX/Transforms/AIECtrlPacketToDma.cpp lib/Dialect/AIEX/Transforms/CMakeLists.txt test/dialect/AIEX/ctrl_pkt_to_dma_prefix_{disjoint,overlap,noroute}.mlir
 git commit -m "ctrlpkt-to-dma: prefixes of groups with tile-disjoint pinned trees share one drain"
 ```
 
@@ -278,13 +307,32 @@ git commit -m "ctrlpkt-to-dma: prefixes of groups with tile-disjoint pinned tree
 **Interfaces:**
 - Consumes: Task 1's toolchain; the groups plan's build lists `$TMPDIR/g_t6_list.txt` (56 arms) and
   `$TMPDIR/g_t7_list.txt` (6 arms).
-- Produces: `$TMPDIR/d_t2_table.txt` and the device run list `$TMPDIR/d_devrun.txt` (`<rung> <name> <flags>`, serial
-  first).
+- Produces:
+  - `$TMPDIR/d_t2_gates.txt`, one line per gated arm, in the format `tmp/g_batch.sh` greps:
+    `<name> net_check=<rc> deliver=<rc> wormhole=<rc> reach=<rc> groups: <spare>@<src>[<lo>-<hi>] ...`;
+  - `$TMPDIR/d_t2_table.txt` (identity, epochs, rules);
+  - the device run list `$TMPDIR/d_devrun.txt`, as `<rung> <name> <flags>`, serial first. The flags must be exactly
+    the flags the arm was built with, or its `make all` prints `==>` and the runner refuses it.
 
-- [ ] **Step 1: Identity.** Rebuild the 62 arms of `g_t6_list.txt` and `g_t7_list.txt` into `d_<name>` with the new
-  toolchain (the groups plan's `xargs -P4` command, with `d_` in place of `g_`), and `artifact_diff.py <g build>
-  d_<name>` on each. Here `<g build>` is `g0_*`, `g1w*`, `g3a_*`, `g3_*` or `g4_*`. Expected: 61 identical and
-  `d_g3_ps1` changed. Any other change is a finding: trace it before continuing.
+- [ ] **Step 1: Identity.** Build the list (both inputs as `<rung> <name> <flags>`; `g_t7_list.txt` has no rung
+  column, so add one), rebuild into `d_<name>`, and diff each against its `g` build:
+
+```bash
+source /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/env.sh; cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration
+{ cat $TMPDIR/g_t6_list.txt; sed 's/^/17 /' $TMPDIR/g_t7_list.txt; } > $TMPDIR/d_t2_src.txt; wc -l < $TMPDIR/d_t2_src.txt   # 62
+xargs -P4 -L1 sh -c 'cd $([ "$0" = 17 ] && echo 17-whole-array-matmul || echo 19-ctrl-multicast-bench) && make BUILDDIR=d_$1 $(echo "$@" | cut -d" " -f2-) all > $TMPDIR/d_t2_$1.log 2>&1; echo "$1 rc=$?"' \
+  < $TMPDIR/d_t2_src.txt > $TMPDIR/d_t2_rc.txt 2>&1
+grep -c 'rc=0' $TMPDIR/d_t2_rc.txt; grep -L '==>  aiecc' $TMPDIR/d_t2_*_*.log | head   # 62; every log shows an aiecc step
+: > $TMPDIR/d_t2_ident.txt
+while read -r rung name flags; do d=$([ $rung = 17 ] && echo 17-whole-array-matmul || echo 19-ctrl-multicast-bench)
+  python3 19-ctrl-multicast-bench/tools/artifact_diff.py $d/$name $d/d_$name > /dev/null 2>&1 && r=identical || r=changed
+  echo "$name $r" >> $TMPDIR/d_t2_ident.txt; done < $TMPDIR/d_t2_src.txt
+grep -c identical $TMPDIR/d_t2_ident.txt; grep changed $TMPDIR/d_t2_ident.txt
+```
+
+  Expected: 62 `rc=0`, 61 identical, and only `g3_ps1` changed. Any other change is a finding: trace it before
+  continuing. The `g` builds were made before `0c37c129c` (the occupied-coverage fix, which the groups ledger showed
+  changes no default-coverage output), so name it as a candidate cause first.
 
 - [ ] **Step 2: The changed arm's epochs.** Run Task 0's epoch print on `d_g3_ps1`. Expected: `[9768, 21060, 24,
   11100]`, four epochs, the two prefixes of each phase in one epoch, as many as `g1w8_ps1`.
@@ -295,8 +343,8 @@ git commit -m "ctrlpkt-to-dma: prefixes of groups with tile-disjoint pinned tree
   phase (four epochs in total). Anything else is a finding: record which sources split, and why, from their tile sets.
 
 - [ ] **Step 4: Gates** on `d_g3_ps1`, `d_w2_ps0` and `d_w2_ps1`: `net_check.py`, `deliver.py`, `wormhole.py` (SAFE)
-  and `reach.py`, all rc 0. Record the spares and sources per group, and the maximum rules per device
-  (`net_stats.py --all`).
+  and `reach.py`, all rc 0. Write `d_t2_gates.txt` in the format above (the groups plan's Task 7 loop, reading
+  `net_check.groups`). Record the maximum rules per device (`net_stats.py --all`).
 
 - [ ] **Step 5: Pin the merged shape in the tools suite.** Add to `Deadlock`:
 
@@ -315,8 +363,9 @@ git commit -m "ctrlpkt-to-dma: prefixes of groups with tile-disjoint pinned tree
 
   Take the second alloc name from Step 2's output (column 4's prefix rides the shim channel it shares with data;
   `A_L3L2_2_shim_alloc` in `g3_ps1`), and ledger it. Run it against the previous build to watch it fail: point `r17c`
-  at `g3_ps1` for one run (the two prefixes are in separate epochs there), then restore `d_g3_ps1`. Run the whole
-  tools suite.
+  at `g3_ps1` for one run (the two prefixes are in separate epochs there), then restore `d_g3_ps1`. Rebuild the tools
+  fixtures (Global Constraints) and run the whole tools suite: 44 tests OK. Like the `b1_r17_*` tests, this one reads
+  an untracked scratch build; Task 4 records `d_g3_ps1` as its fixture.
 
 - [ ] **Step 6: Write the table and the run list:** `d_w2_ps0`, then `d_g3_ps1`, `d_w2_ps1`.
 
@@ -331,9 +380,12 @@ git commit -m "reconfig: rung 19 tools -- merged disjoint prefix epoch is one ep
 
 **Files:** none modified.
 
-- [ ] **Step 1:** Point `tmp/g_batch.sh` at `$TMPDIR/d_devrun.txt` and `$TMPDIR/d_t2_table.txt` (a copy,
-  `tmp/d_batch.sh`). Check one arm's extracted `test.exe` command with `make -n`, and check that `make all` prints no
-  `==>`.
+- [ ] **Step 1:** Copy `tmp/g_batch.sh` to `tmp/d_batch.sh` and change three things. It reads `$TMPDIR/d_devrun.txt`.
+  Its SAFE check greps `$TMPDIR/d_t2_gates.txt`. It writes `$TMPDIR/d_t3_batch_ps$S.txt` and
+  `d_t3_line_*`, because the original's output names would overwrite the groups plan's device records
+  (`g_t8_batch_ps{0,1}.txt`). The runner `tmp/g_run1.sh` needs no change, since its `BUILDDIR` is the arm name. Diff the
+  copy against the original, then check one arm's extracted `test.exe` command with `make -n`, and check that
+  `make all` prints no `==>`.
 - [ ] **Step 2:** `xrt-smi validate > $TMPDIR/d_t3_validate_pre.log 2>&1`; 3 PASSED.
 - [ ] **Step 3:** The serial arm `d_w2_ps0`. Expected: rc 0, `0 timeouts`, `result=PASS`.
 - [ ] **Step 4:** Validate, then the shim-parallel arms `d_g3_ps1` and `d_w2_ps1` (SAFE only).
@@ -344,7 +396,8 @@ git commit -m "reconfig: rung 19 tools -- merged disjoint prefix epoch is one ep
 **Files:**
 - Modify: `programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md`: a subsection "Shared prefix drain"
   under "Multicast groups", covering the rule, the fallback, the epoch counts before and after (`g3_ps1` 6 -> 4, `w2`),
-  the identity result, the gates and the device table. Label latency as smoke.
+  the identity result, the gates and the device table. Label latency as smoke. Add `d_g3_ps1` (rung 17, `COLS=8
+  CTRL_MCAST=span SPAN_GROUPS=0-3/4-7`) to the tools-suite fixture recipe.
 - Modify: `programming_examples/reconfiguration/docs/xcol-multicast-groups-spec.md` §5 "Not changed here": one status
   line saying the drain relaxation for disjoint groups is done, with a pointer.
 - Vault (workspace worktree): `3-lab/ctrl-pkt/lab-ctrl-xcol-rule-slots.md`, a dated Progress entry;
