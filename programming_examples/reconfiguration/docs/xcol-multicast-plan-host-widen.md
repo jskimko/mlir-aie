@@ -80,11 +80,12 @@ all). For each dir in `build_ser_{off,column,span}`, `build_c2_{off,column,span}
 `build_blind_{off,column,span}_ps0`, `build_blind_{off,column,span}_ps1`:
 
 ```bash
-B=$TMPDIR/hw_c2_baseline; mkdir -p $B/<dir>
-cp <dir>/*.elf <dir>/test.exe $B/<dir>/ && cp <dir>/*.prj/*.bin $B/<dir>/
+B=$TMPDIR/hw_c2_baseline; mkdir -p $B
+cp -a <dir> $B/
 ```
 
-Expected: 12 dirs, each with one ELF, `test.exe` and the `.prj`'s `.bin` files.
+Expected: 12 full copies (about 13 MB each), with the `.prj` intact, so Task 2 can compare both the shipped
+artifacts and the expanded control streams (`ctrlpkt_expanded_seq_*.mlir`) against them.
 
 - [ ] **Step 2: Change the host.** In `test.cpp`, replace the constants block
 
@@ -141,11 +142,26 @@ int main(int argc, char **argv) {
             cfg.cols, built);
     return 2;
   }
+  // .genflags is rewritten at the start of a make, before gen.py and aiecc:
+  // an interrupted rebuild can leave an older, wider ELF behind it.
+  const std::string elf =
+      "overlay_" + std::to_string(cfg.num) + cfg.tag + ".elf";
+  struct stat gs, es;
+  if (stat(".genflags", &gs) != 0 || stat(elf.c_str(), &es) != 0 ||
+      std::make_pair(gs.st_mtim.tv_sec, gs.st_mtim.tv_nsec) >
+          std::make_pair(es.st_mtim.tv_sec, es.st_mtim.tv_nsec)) {
+    fprintf(stderr,
+            "error: %s is missing or older than ./.genflags; rebuild this "
+            "arm (make all) before running it\n",
+            elf.c_str());
+    return 2;
+  }
   const int N = std::max(64, kMicroN * cfg.cols);
   const int Ncfg = cfg.num, timeout_ms = cfg.timeout_ms;
 ```
 
-Add `#include <algorithm>`, `#include <cstdio>`, `#include <cstdlib>` and `#include <fstream>`. In `rpt.header`,
+Add `#include <algorithm>`, `#include <cstdio>`, `#include <cstdlib>`, `#include <fstream>`, `#include <utility>` and
+`#include <sys/stat.h>` (harness.h already pulls in some of these; include what the file uses). In `rpt.header`,
 after the `"x" + std::to_string(N)` term, add `+ ", " + std::to_string(cfg.cols) + " columns"`. Rewrite the header
 comment's `Dims` paragraph to the current state: `M = K = 64`, `N = max(64, 16 * cols)` (64 at 2 and 4 columns, 128
 at 8), micro-tile `m=8, k=4, n=16`, i16 in, i32 out; `--cols` is required (2, 4 or 8) and must match the build dir's
@@ -175,12 +191,21 @@ printf ' --cols 8\n' > .genflags             # an eight-column build dir
 ./test.exe 1 --tag _ctrlpkt --cols 2 > c2on8.log 2>&1; echo "c2on8 rc=$?"
 rm .genflags
 ./test.exe 1 --tag _ctrlpkt --cols 2 > nofile.log 2>&1; echo "nofile rc=$?"
+printf '\n' > .genflags                      # matching width, no ELF
+./test.exe 1 --tag _ctrlpkt --cols 2 > noelf.log 2>&1; echo "noelf rc=$?"
+touch overlay_1_ctrlpkt.elf; sleep 1; touch .genflags   # ELF older than .genflags
+./test.exe 1 --tag _ctrlpkt --cols 2 > stale.log 2>&1; echo "stale rc=$?"
+rm overlay_1_ctrlpkt.elf
 cat *.log
 ```
 
+Do not run a case in which every check passes (a matching `.genflags` and an ELF newer than it): that one opens the
+device.
+
 Expected: all five rc 2, each log a single `error:` line: `--cols must be 2, 4 or 8 (got 1)`, `(got 3)`, then
 `--cols 8 does not match this build dir's COLS (2 ...)`, `--cols 2 does not match ... (8 ...)`, `--cols 2 does not
-match ... (-1 ...)`. No other output (the device was not opened).
+match ... (-1 ...)`, then `overlay_1_ctrlpkt.elf is missing or older than ./.genflags` twice. No other output (the
+device was not opened).
 
 - [ ] **Step 5: Change the Makefile.** Append `--cols $(COLS)` to `run_args`:
 
@@ -200,8 +225,11 @@ endif
 ```
 
 In the file header comment, replace "COLS=2 is the device-verified fixture; COLS=4|8 are offline congested vehicles"
-with "COLS=2, 4 and 8 all run on device (the host takes --cols and checks it against .genflags)". In `gen.py`, change
-the `--cols` help to `"whole_array n_aie_cols (2, 4 or 8; the host takes the same value as --cols)"`.
+with "COLS=2, 4 and 8 all run on device (the host takes --cols and checks it against .genflags)". Also rewrite the COLS
+block's comment (`Makefile:29-31`, "The host (test.cpp) is sized for COLS=2, so those builds are offline-only") to say
+the host takes `--cols`. In `gen.py`, change the `--cols` help to `"whole_array n_aie_cols (2, 4 or 8; the host
+takes the same value as --cols)"` and the header comment's "default 2, the device-verified fixture" (`gen.py:23-24`)
+to "default 2; 2, 4 and 8 all run on device".
 
 - [ ] **Step 6: Verify the Makefile offline** (dry runs only; no build dir is modified).
 
@@ -267,6 +295,8 @@ Expected: rc 0 for all 12.
 # section and in the .note.xrt.UID descriptor (bytes 16-31 of the note), which
 # also differ between two builds from the same binary. test.exe is not compared.
 #   python3 artifact_diff.py <old build dir> <new build dir>
+# ELF and .bin names are compared in both directions (a file present on one
+# side only is a difference, as is a new .prj with no .bin at all).
 # Prints "identical" or one line per difference; exit 0 identical, 1 otherwise.
 import glob
 import os
@@ -290,6 +320,11 @@ def noise(sec, rel):
     return sec == ".note.xrt.UID" and 16 <= rel < 32
 
 
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def elf_diffs(a, b):
     if len(a) != len(b):
         return [f"elf size {len(a)} -> {len(b)}"]
@@ -303,20 +338,30 @@ def elf_diffs(a, b):
     return out
 
 
+def names(d, pattern):
+    return {os.path.basename(p) for p in glob.glob(os.path.join(d, pattern))}
+
+
 def main():
     old, new = sys.argv[1], sys.argv[2]
     diffs = []
-    elfs = [os.path.basename(p) for p in glob.glob(os.path.join(new, "*.elf"))]
-    for e in elfs:
-        diffs += elf_diffs(open(os.path.join(old, e), "rb").read(),
-                           open(os.path.join(new, e), "rb").read())
-        po, pn = os.path.join(old, e[:-4] + ".prj"), os.path.join(new, e[:-4] + ".prj")
-        for f in sorted(glob.glob(os.path.join(pn, "*.bin"))):
-            g = os.path.join(po, os.path.basename(f))
-            if not os.path.exists(g) or open(f, "rb").read() != open(g, "rb").read():
-                diffs.append(f"bin {os.path.basename(f)}")
-    if not elfs:
+    eo, en = names(old, "*.elf"), names(new, "*.elf")
+    diffs += [f"elf only in old: {e}" for e in sorted(eo - en)]
+    diffs += [f"elf only in new: {e}" for e in sorted(en - eo)]
+    if not en:
         diffs.append("no .elf in new dir")
+    for e in sorted(eo & en):
+        diffs += elf_diffs(read(os.path.join(old, e)), read(os.path.join(new, e)))
+        prj = e[:-4] + ".prj"
+        po, pn = os.path.join(old, prj), os.path.join(new, prj)
+        bo, bn = names(po, "*.bin"), names(pn, "*.bin")
+        if not bn:
+            diffs.append(f"no .bin in {pn}")
+        diffs += [f"bin only in old: {b}" for b in sorted(bo - bn)]
+        diffs += [f"bin only in new: {b}" for b in sorted(bn - bo)]
+        for b in sorted(bo & bn):
+            if read(os.path.join(po, b)) != read(os.path.join(pn, b)):
+                diffs.append(f"bin {b}")
     print("\n".join(diffs) if diffs else "identical")
     sys.exit(1 if diffs else 0)
 
@@ -325,12 +370,10 @@ if __name__ == "__main__":
     main()
 ```
 
-The Task 1 Step 1 baselines are flat (the `.bin` files beside the ELF), so for this step lay each baseline out as a
-build dir first: `mkdir -p $B/<dir>/<elf stem>.prj && mv $B/<dir>/*.bin $B/<dir>/<elf stem>.prj/`.
-
 Prove it: (a) a dir against itself prints `identical`, exit 0; (b) a copy with one byte flipped inside the ELF's
 `.ctrltext.1` section (offset from `readelf -S`) prints `elf .ctrltext.1+<n>`, exit 1; (c) a copy with PDI header
-byte 152 of `.pdi.1` flipped prints `identical`; (d) a copy with one `.bin` byte flipped prints `bin <name>`, exit 1.
+byte 152 of `.pdi.1` flipped prints `identical`; (d) a copy with one `.bin` byte flipped prints `bin <name>`, exit 1; (e) a copy with one `.bin` deleted prints
+`bin only in old: <name>`, exit 1; (f) a copy whose `.prj` holds no `.bin` prints `no .bin in ...`, exit 1.
 Commit: `git commit -m "reconfig: rung 19 tools -- artifact_diff.py, build identity up to the measured noise"`.
 
 - [ ] **Step 3: Compare each arm with its baseline** with `python3 $T/artifact_diff.py $B/<dir> <dir>` (`T` as in
@@ -378,7 +421,7 @@ dir, so run it from a scratch dir whose `.genflags` names eight columns:
 
 ```bash
 R=$TMPDIR/hw_t2_redrun; mkdir -p $R
-cp build_c2_off/overlay_1_ctrlpkt.elf build_c2_off/test.exe $R/ && printf ' --cols 8\n' > $R/.genflags
+printf ' --cols 8\n' > $R/.genflags && cp build_c2_off/overlay_1_ctrlpkt.elf build_c2_off/test.exe $R/   # .genflags first: the host refuses an ELF older than it
 (cd $R && ./test.exe 1 --tag _ctrlpkt --cols 8 --warmup 1 --iters 6 --timeout 60000 > $TMPDIR/hw_t2_red.log 2>&1; echo rc=$?)
 grep -E 'summary|timeouts|result=|FAIL' $TMPDIR/hw_t2_red.log
 ```
@@ -387,6 +430,10 @@ Expected: `FAIL! <n> mismatch(es)` and `result=FAIL`, with `0 timeouts`. A timeo
 about the oracle: stop and report it.
 
 - [ ] **Step 9: `xrt-smi validate` to a file again; confirm all three PASS.**
+
+- [ ] **Step 10: Write `$TMPDIR/hw_t2_table.txt`**, one line per arm in the Interfaces format, from the Step 3
+comparison, the Step 4 gate files (last line of each) and the Step 6-7 run logs (`timeouts` and `result=`), plus a
+final line `red-control <result>/<timeouts>` from Step 8. Task 6 reads this file.
 
 ```bash
 xrt-smi validate > $TMPDIR/hw_t2_validate_post.log 2>&1; echo rc=$?
@@ -413,7 +460,7 @@ The arms, each on both schedules `S` in 0, 1:
 | 8 | column | `CTRL_MCAST=column` | builds |
 | 8 | span | `CTRL_MCAST=span` | builds |
 
-- [ ] **Step 1: Confirm the toolchain is current.** `ls -l install/bin/aie-opt install/bin/aiecc`; the build dirs
+- [ ] **Step 1: Confirm the toolchain is current.** `ls -l ../../../install/bin/aie-opt ../../../install/bin/aiecc` (from the rung dir); the build dirs
 below are all new, so every build postdates them.
 
 - [ ] **Step 2: Build the 14 arms.**
@@ -442,6 +489,10 @@ still runs (serial only).
 - [ ] **Step 4: Compare with the older builds where one exists** (`build_c4_off`, `build_c4_column`,
 `build_c4_spanblind`, `build_c8_{off,column,span}`, shim-parallel only), with `artifact_diff.py` as in Task 2 Step 3. Record `identical`,
 `changed(<cause>)` or `none`.
+
+- [ ] **Step 5: Write `$TMPDIR/hw_t3_gate.txt`**, one line per arm in the Interfaces format, from the Step 2 build
+logs, the Step 3 gate files (last line of each) and the Step 4 comparison. Tasks 4 and 5 run only the arms this
+table marks green; Task 6 reads it.
 
 ### Task 4: four-column arms on device
 
