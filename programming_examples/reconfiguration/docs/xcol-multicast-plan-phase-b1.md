@@ -27,12 +27,28 @@ measurement:
 - step 4 (group search, which needs the multi-group interface);
 - step 6 (the second shim DMA channel), with the pinned-route replay per-leg accounting fix it needs.
 
+**Decision (the user's, before execution).** The picker as specified moves the spare in almost every multicast
+build, which F3 ("byte-identity where global spares fit") does not allow. The options:
+- **A. Re-pick everywhere** (this plan as written). About 50 arms change and are all re-run on device. F3's
+  byte-identity clause is amended to the measured state. Every modelled port gains or keeps headroom (for example,
+  `tile_0_2` South goes from 4 to 3 rules).
+- **B. Fit first.** Keep today's pick unless the build overflows, then re-pick. F3 holds as written, but it needs a
+  compile-feedback retry (the overlay pass cannot see overflow), which this plan does not build.
+- **C. Re-pick only for cross-column groups** (`span`, `array`). Column-mode arms stay identical, and the pick rule
+  depends on the mode.
+
+Pending: the executor must not start Task 3 until this is recorded here.
+
 **Architecture:**
 - **Picker:** `pickSpareCtrlPktId` (`lib/Dialect/AIE/Transforms/AIEGenerateColumnControlOverlay.cpp:898-925`)
   scores every free candidate id. The score is the total cover size, over the controlled columns, of each column's
   controlled ids with the candidate to avoid. It uses the router's own `computeSubcubeCover`, exposed from
-  `AIECreatePathFindFlows.cpp` through `AIEPathFinder.h`. The lowest score wins, and ties go to the highest id,
-  which is today's pick, so designs where today's spare is already cheapest come out byte-identical.
+  `AIECreatePathFindFlows.cpp` through `AIEPathFinder.h`. The lowest score wins, and ties go to the highest id.
+  **This changes almost every multicast build.** Today's picks (28, and 25 or 24 for later columns in `column`
+  mode) are never the cheapest: 28, 25 and 24 score 2, while 23-16 score 1. So about 50 of the 54 regression arms
+  are expected to change: every `column`, `span` and `array` arm, but not `xroute`, which has no multicast group.
+  Every changed arm is device-run in Task 5 (spec §5: "unless a step states otherwise and reports every diff with
+  its cause"). F3's "byte-identity where global spares fit" is not met by this picker. See "Decision" below.
 - **Oracle:** first, the delivery oracle's serial schedule (`tools/sbx_model.py`) gains the two checks that Phase A
   left open, so the serial builds this plan changes are judged by a complete oracle.
 
@@ -107,6 +123,8 @@ constraints; §6 F2b, F3.
 - Modify: `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py` (`schedule`, about
   lines 303-400)
 - Modify: `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py` (class `SerialSync`)
+- Modify: `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/net_stats.py` (a device option, every
+  port listed)
 - Modify: `programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md` ("Correctness instruments in
   `tools/`", the `deliver.py` coverage paragraph)
 
@@ -230,15 +248,62 @@ real builds:
 - rung 19 `build_t6h_src1_ps0` and `build_v_span_c{4,5}f1_ps0`.
 
 For each, run `python3 tools/deliver.py <prj> > $TMPDIR/b1_t1_<dir>.dl 2>&1` from the rung 19 dir. Expected:
-`PASS (0 problems)` for all 17.
+`PASS (0 problems)` for all 15.
 
-- [ ] **Step 6: Commit.** Add to the README's `deliver.py` coverage paragraph: "A serial `npu.sync` with no
+- [ ] **Step 6: `net_stats.py` reads any device and lists every hot port.** Today it slices from `@ctrl_pkt_overlay`
+to the end of the file. That device comes last in `input_physical.mlir`, so it never sees `@sequence_config`, where
+the data legs merge and where rung 17's `COLS=4` failure is. It also truncates the port list to six. Change the
+top to:
+
+```python
+# python3 net_stats.py <input_physical.mlir> <spare id> [--device NAME | --all]
+#   default @ctrl_pkt_overlay; --all reports every aie.device in the file
+import re
+import sys
+from collections import Counter
+
+s = open(sys.argv[1]).read()
+spare = int(sys.argv[2])
+opt = sys.argv[3:]
+devs = [(m.group(1), m.start()) for m in re.finditer(r"aie\.device\(\w+\) @(\w+)", s)]
+bounds = {n: (st, devs[i + 1][1] if i + 1 < len(devs) else len(s)) for i, (n, st) in enumerate(devs)}
+if opt[:1] == ["--all"]:
+    names = [n for n, _ in devs]
+elif opt[:1] == ["--device"]:
+    names = [opt[1]]
+else:
+    names = ["ctrl_pkt_overlay"]
+```
+
+Wrap the existing per-switchbox loop in `for name in names:`, with `seg = s[slice(*bounds[name])]`. Per device,
+print `device @<name>: max rules on a slave port: <n> at <k> port(s): <every port>` (no `[:6]`), then the channel
+and route lines as now. Update the header comment to match.
+
+Add a test to `test_tools.py`, class `Reach` or a new `NetStats`:
+
+```python
+class NetStats(unittest.TestCase):
+    def test_sequence_config_is_seen(self):
+        # rung 17 span: the design device holds a 4-rule memtile port the
+        # overlay device does not (the data leg merges there).
+        path = r17("span") + "/input_physical.mlir"
+        out = subprocess.run(["python3", f"{HERE}/net_stats.py", path, "28", "--all"],
+                             capture_output=True, text=True).stdout
+        self.assertIn("device @ctrl_pkt_overlay:", out)
+        self.assertIn("device @sequence_config:", out)
+        self.assertRegex(out, r"device @sequence_config: max rules on a slave port: 4 at \d+ port\(s\):.*mem_tile_1_1 South:2")
+```
+
+Run it on the old script first: expected FAIL,
+since no `device @` line is printed. Then run it on the new one: expected PASS.
+
+- [ ] **Step 7: Commit.** Add to the README's `deliver.py` coverage paragraph: "A serial `npu.sync` with no
 token-issuing transfer in flight on its (column, MM2S channel) is `STRAY-SYNC`; a serial control transfer without
 `issue_token = true` is `NO-TOKEN`."
 
 ```bash
-git add programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/{sbx_model.py,test_tools.py} programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md
-git commit -m "reconfig: rung 19 tools -- serial oracle flags stray syncs and control transfers without a token"
+git add programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/{sbx_model.py,test_tools.py,net_stats.py} programming_examples/reconfiguration/19-ctrl-multicast-bench/README.md
+git commit -m "reconfig: rung 19 tools -- serial oracle flags stray syncs and untokened control; net_stats reads every device"
 ```
 
 ### Task 2: the gate: does any spare make the 4-column adapt span fit?
@@ -263,29 +328,31 @@ picks one), both schedules, in `$TMPDIR/b1_regress.txt`, with rung `17` or `19` 
 name is `b0_<name>` for baselines and `b1_<name>` after the change:
 
 ```
-# rung 19: column, every class and fanout (NUM=4; CLASS=full NUM=8)
-19 r19_<class>_f<F>_ps<S>  CLASS=<class> FANOUT=<F> NUM=4 CTRL_MCAST=column PARALLEL_SHIMS=<S>      # class in core dma switch, F in 2 3 4
+# rung 19: column, CLASS in core dma switch, F in 2 3 4 (NUM=4); CLASS=full NUM=8
+19 r19_<class>_f<F>_ps<S>  CLASS=<class> FANOUT=<F> NUM=4 CTRL_MCAST=column PARALLEL_SHIMS=<S>
 19 r19_full_f<F>_ps<S>     CLASS=full FANOUT=<F> NUM=8 CTRL_MCAST=column PARALLEL_SHIMS=<S>
-# rung 19: cross-column
+# rung 19: cross-column (xroute has no multicast group: a control arm, expected identical)
 19 r19_xroute_ps<S>        COLS=2 NUM=2 CTRL_MCAST=xroute PARALLEL_SHIMS=<S>
 19 r19_array_ps<S>         COLS=2 NUM=2 CTRL_MCAST=array PARALLEL_SHIMS=<S>
 19 r19_span22_ps<S>        COLS=2 FANOUT=2 NUM=2 CTRL_MCAST=span PARALLEL_SHIMS=<S>
 19 r19_span41_ps<S>        COLS=4 FANOUT=1 NUM=2 CTRL_MCAST=span PARALLEL_SHIMS=<S>
 19 r19_span51_ps<S>        COLS=5 FANOUT=1 NUM=2 CTRL_MCAST=span PARALLEL_SHIMS=<S>
 19 r19_src1_ps<S>          COLS=2 FANOUT=2 NUM=2 CTRL_MCAST=span SPAN_SRC_COL=1 PARALLEL_SHIMS=<S>
-# rung 17
-17 r17_c<C>_<m>_ps<S>      COLS=<C> CTRL_MCAST=<m> PARALLEL_SHIMS=<S>             # (C,m) in (2,column) (2,span) (4,column) (8,column) (8,span)
-17 r17_c<C>_<m>blind_ps<S> COLS=<C> CTRL_MCAST=<m> PIN=blind PARALLEL_SHIMS=<S>   # (C,m) in (2,column) (2,span) (4,span)
-17 r17_c4_span_ps<S>       COLS=4 CTRL_MCAST=span PARALLEL_SHIMS=<S>               # fails today: (4 + 1)
+# rung 17: (C,m) in (2,column) (2,span) (4,column) (8,column) (8,span); blind (2,column) (2,span) (4,span);
+# r17_c4_span fails today with (4 + 1)
+17 r17_c<C>_<m>_ps<S>      COLS=<C> CTRL_MCAST=<m> PARALLEL_SHIMS=<S>
+17 r17_c<C>_<m>blind_ps<S> COLS=<C> CTRL_MCAST=<m> PIN=blind PARALLEL_SHIMS=<S>
+17 r17_c4_span_ps<S>       COLS=4 CTRL_MCAST=span PARALLEL_SHIMS=<S>
 ```
 
-`S` is 0 and 1 for every line. Expected: 36 rung 19 lines and 18 rung 17 lines, 54 in all, one per line, with
+`S` is 0 and 1 for every line. The file holds whole-line `#` comments only: an inline comment would reach make
+through `xargs` as a target. Expected: 36 rung 19 lines and 18 rung 17 lines, 54 in all, one per line, with
 flags spelled out.
 
 - [ ] **Step 2: Build the baselines** with the current toolchain, four at a time:
 
 ```bash
-cp install/bin/aie-opt $TMPDIR/aie-opt.b1base
+cp install/bin/aie-opt $TMPDIR/aie-opt.b1base && cp install/bin/aiecc $TMPDIR/aiecc.b1base
 cd programming_examples/reconfiguration
 grep -v '^#' $TMPDIR/b1_regress.txt | xargs -P4 -L1 sh -c \
   'cd $([ "$0" = 17 ] && echo 17-whole-array-matmul || echo 19-ctrl-multicast-bench) && make BUILDDIR=b0_$1 $(echo "$@" | cut -d" " -f2-) all > $TMPDIR/b1_b0_$1.log 2>&1; echo "$1 rc=$?"' \
@@ -323,20 +390,21 @@ Install it (`ninja -C build install`). Confirm that `git diff --stat` shows only
 - rung 19 `COLS=5 FANOUT=1 NUM=2 CTRL_MCAST=span PARALLEL_SHIMS=1`.
 
 For each design:
-1. Build once with `AIE_PROBE_SPARE=list` into `b1p_<design>_list`, and read the `spare-probe: used=` line from
-   its log. The candidates are every id from 7 to 31 not in `used`.
+1. Build once with `AIE_PROBE_SPARE=list` into `b1p_<design>_list`, and read every `spare-probe: used=` line from
+   its log (one per device the pass runs on; the design device also holds its data ids). The candidates are every
+   id from 7 to 31 in none of them.
 2. For each candidate, build into `b1p_<design>_<id>` with `AIE_PROBE_SPARE=<id>`.
 3. For every build that succeeds, record:
-   - the maximum rules on any slave port over all devices, from `python3 ../19-ctrl-multicast-bench/tools/net_stats.py
-     <prj>/input_physical.mlir <id>` (first line);
+   - every device's maximum rules on a slave port and the ports at it, from `python3
+     ../19-ctrl-multicast-bench/tools/net_stats.py <prj>/input_physical.mlir <id> --all` (Task 1's version);
    - `deliver.py`, `wormhole.py` and `reach.py` on the `.prj`.
 4. For a build that fails, record its `exceed` or `false packet id match` line.
 
 Write it all into `$TMPDIR/b1_sweep.txt`.
 
 - [ ] **Step 5: The gate.**
-- **GREEN:** at least one candidate builds the target (rung 17 `COLS=4 span` adapt) with every rule count at most
-  4, and passes all three tools. Append `GATE: GREEN <ids>`.
+- **GREEN:** at least one candidate builds the target (rung 17 `COLS=4 span` adapt) and passes all three tools.
+  Append `GATE: GREEN <ids>`. The build itself is the rule check: the compiler rejects any port over 4.
 - **RED:** otherwise. Append `GATE: RED`.
 
 Also record, for each design, which ids fit and which spare today's picker takes (the highest free id). Task 3's
@@ -346,10 +414,11 @@ score is judged against this: its pick must fit in all four designs.
 
 ```bash
 git checkout lib/Dialect/AIE/Transforms/AIEGenerateColumnControlOverlay.cpp && git status --short   # expect clean
-ninja -C build install > $TMPDIR/b1_ninja_revert.log 2>&1; cmp install/bin/aie-opt $TMPDIR/aie-opt.b1base && echo same-binary
+ninja -C build install > $TMPDIR/b1_ninja_revert.log 2>&1
+cmp install/bin/aie-opt $TMPDIR/aie-opt.b1base && cmp install/bin/aiecc $TMPDIR/aiecc.b1base && echo same-binaries
 ```
 
-If the binaries differ (link noise), rebuild one baseline arm, `r19_core_f2_ps1`, into `b1r_core_f2_ps1`.
+`aiecc` links the transforms in-process, so both binaries must match. If either differs (link noise), rebuild one baseline arm, `r19_core_f2_ps1`, into `b1r_core_f2_ps1`.
 `artifact_diff.py b0_r19_core_f2_ps1 b1r_core_f2_ps1` must print `identical`.
 
 **If the gate is RED:** skip Tasks 3-5. Go to Task 6, which records that 3a cannot clear the target. The next plan
@@ -374,17 +443,24 @@ starts with step 2, or with step 6 under the spec's branch rule.
 - [ ] **Step 1: Write the failing lit test.** A one-column design whose controlled cores are column 0 rows 2-5,
 controller ids {27, 29, 30, 31} from the id table, with column multicast. Today's picker takes 28, the highest free
 id, which forbids the one cube 24-31, so the cluster needs 2 cubes. Any free id below 24 leaves 1 cube, and the
-highest of those is 23. Base the input on the nearest existing `test/dialect/AIE/column_control_overlay_*` or
-`control_multicast_*` test that runs `--aie-generate-column-control-overlay` with the multicast option at fanout 4
-in column 0. Copy its RUN line and device, and CHECK that the multicast flow uses id 23:
+highest of those is 23. The pass's column-wise id map gives each controlled column's cluster as rows 0-5, here {15, 26, 27, 29, 30, 31}.
+Base the input on `test/dialect/AIE/control_multicast_column.mlir`: copy its RUN line and device. Then CHECK, under
+two prefixes so the negative check scans the whole output, that the multicast flow uses id 23:
 
 ```mlir
-// The multicast spare avoids the controlled column's id cluster: {27,29,30,31}
-// fits one cube (24-31) only if 28 stays off the port, so the spare is the
-// highest free id that splits no cluster, 23, not the highest free id, 28.
+// RUN: <the copied pipeline> | FileCheck %s
+// RUN: <the copied pipeline> | FileCheck %s --check-prefix=NO28
+// The multicast spare avoids the controlled column's id cluster: the cluster
+// {15,26,27,29,30,31} costs 2 cubes whether or not a spare is added, except
+// that a spare inside 24-31 also splits the 24-31 cube; 28, 25 and 24 score
+// worse than 23..16, and 23 is the highest of the cheapest.
 // CHECK: aie.packet_flow(23)
-// CHECK-NOT: aie.packet_flow(28)
+// NO28-NOT: aie.packet_flow(28)
 ```
+
+Before writing the CHECK, confirm 23 by hand. Cost is the cover size of the cluster with the candidate to avoid,
+summed over columns. The reviewer's port of the cover gives 2 for 28, 25 and 24; 1 for 23-16 and 7; 2 for 8-14,
+where 15 blocks the cube. The lowest cost wins, ties go to the highest id, and the pick is 23.
 
 - [ ] **Step 2: Run it and the suite on the old binary.**
 
@@ -394,8 +470,16 @@ lit -sv build/test/create-packet-flows build/test/create-flows build/test/dialec
 grep -rln 'packet_flow(28)\|mcast_pkt_id = 28' test/ > $TMPDIR/b1_t3_pins.txt; cat $TMPDIR/b1_t3_pins.txt
 ```
 
-Expected: the new test FAILS (it finds `packet_flow(28)`), and the suite is at its baseline. The pin list names the
-existing tests that assert spare 28. Each will change in Step 5, and each change is an expected result of 3a.
+Expected: the new test FAILS (it finds `packet_flow(28)`), and the suite is at its baseline. The only tests that
+run the overlay pass with multicast are `control_multicast_spare_avoids_data_id.mlir`,
+`control_multicast_column.mlir` and `column_control_overlay_span_src_col.mlir`; the last two match flow ids by
+regex.
+
+`control_multicast_spare_avoids_data_id.mlir` plants a data flow on 28 and expects 25. Under the new picker it
+would pick 23 whether or not the data flow is there, so a CHECK updated to 23 could no longer fail. Re-plant it
+instead: move its data flow to id 23 and expect 22, the highest of the remaining cost-1 ids. Show it FAILS on the
+old binary (which picks 28) before the picker change, and PASSES after. This is F3's evidence that a planted alias
+is avoided.
 
 - [ ] **Step 3: Expose the cover.** In `AIEPathFinder.h`, inside `namespace xilinx::AIE`:
 
@@ -403,10 +487,12 @@ existing tests that assert spare 28. Each will change in Step 5, and each change
 /// The fewest (mask, value) packet rules that match every id in `matchIds`
 /// and no id in `avoidIds`; ids in neither set are don't-cares. `idBits` is
 /// the target's packet-id width (Log2_32_Ceil(getMaxPacketId() + 1)).
-SmallVector<std::pair<int, int>>
-computeSubcubeCover(const SmallVector<int, 4> &matchIds,
+llvm::SmallVector<std::pair<int, int>>
+computeSubcubeCover(const llvm::SmallVector<int, 4> &matchIds,
                     const llvm::SmallSet<int, 8> &avoidIds, int idBits);
 ```
+
+(Qualify with `llvm::`: the header has no `using` for them, and unqualified `SmallVector` does not compile there.)
 
 In `AIECreatePathFindFlows.cpp:353`, remove `static`. Rebuild. The lit suite must be unchanged, since this step
 changes no behaviour.
@@ -423,8 +509,7 @@ comment) with:
     // a spare inside a column's cluster rides that column's trunk ports and
     // forbids the cube that would cover the cluster whole. The score is the
     // cover size, summed over columns, of each column's controlled ids with the
-    // candidate to avoid. Ties go to the highest id, which keeps the spare in
-    // the high cluster where the controller ids already sit.
+    // candidate to avoid. Ties go to the highest id.
     DenseMap<int, SmallVector<int, 4>> clusters;
     for (auto ct : ctrlTiles) {
       int id = -1;
@@ -466,7 +551,8 @@ lit -v build/test/dialect/AIE/column_control_overlay_spare_cube_aligned.mlir > $
 lit -sv build/test/create-packet-flows build/test/create-flows build/test/dialect/AIE build/test/dialect/AIEX > $TMPDIR/b1_t3_suite1.log 2>&1; tail -8 $TMPDIR/b1_t3_suite1.log
 ```
 
-Expected: the new test PASSES. The only suite failures are the Step 2 pin-list tests. For each one:
+Expected: the new test and the re-planted `control_multicast_spare_avoids_data_id.mlir` PASS. The only other
+suite failures are pin-list tests. For each one:
 1. Confirm the new spare is the one the rule predicts. By hand from the test's controlled ids, the lowest total
    cover wins, and ties go to the highest id.
 2. Update its CHECK lines to that spare.
@@ -506,8 +592,8 @@ git commit -m "overlay: the multicast spare is the free id that splits the contr
 
 - [ ] **Step 3: Compare** each arm with its baseline:
 `python3 ../19-ctrl-multicast-bench/tools/artifact_diff.py <rung dir>/b0_<name> <rung dir>/b1_<name>`.
-- An arm whose spare is unchanged must be `identical`. If it is not, stop: the change reaches further than the
-  picker.
+- An arm whose spare is unchanged (expected: the four `xroute` arms) must be `identical`. If it is not, stop: the
+  change reaches further than the picker.
 - An arm whose spare changed is `changed`. Its cause is the spare, and the table records old -> new.
 
 - [ ] **Step 4: Gate every changed arm and both `r17_c4_span_ps*`.** Run `deliver.py`, `wormhole.py` and `reach.py`
@@ -564,8 +650,9 @@ exit $rc
 - rung 17 `COLS=2|4|8` `span` (adapt; `COLS=4` from Task 4 if it built);
 - rung 19 `span` 2x2 / 4x1 / 5x1 and `array` `COLS=2`.
 
-List every slave port at 4 rules on any device (`net_stats.py` second line), with the ids and next-hop sets on it
-(`route_ids.py <input_physical.mlir> <ids>`). Classify each fourth rule by its cause:
+List every slave port at 4 rules on any device (`net_stats.py <input_physical.mlir> <spare> --all`, the `max
+rules` line of each device). Take the ids and next-hop sets on each port from that device's `aie.packet_rules`
+block in `input_physical.mlir`: `route_ids.py` reads only `@ctrl_pkt_overlay`, like `net_stats.py` before Task 1. Classify each fourth rule by its cause:
 - the spare splitting a cluster;
 - two classes sharing a source port (a split candidate);
 - a data leg sharing the port;
