@@ -75,8 +75,9 @@ endif
 # common.mk's make_args/stats_args carry PAD, METHOD and timing but not this
 # rung's design knobs, so the sweep's sub-makes would rebuild at Makefile
 # defaults. Ride them along (as rung 15 does).
+SPAN_SRC_COL ?= -1
 r19_args   := NUM=$(NUM) FANOUT=$(FANOUT) COLS=$(COLS) DEPTH=$(DEPTH) CLASS=$(CLASS) \
-	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS)
+	      CTRL_MCAST=$(CTRL_MCAST) PARALLEL_SHIMS=$(PARALLEL_SHIMS) SPAN_SRC_COL=$(SPAN_SRC_COL)
 make_args  += $(r19_args)
 stats_args += $(r19_args)
 
@@ -102,9 +103,7 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD) \
 	       $(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-multicast=$(CTRL_MCAST) \
 	       $(if $(filter 0,$(PARALLEL_SHIMS)),--ctrlpkt-parallel-shims=false))
 # multicast=span: the column whose shim sources the prefix (-1 = lowest core
-# column). It changes only aiecc flags, not gen.py's, so give each value its
-# own BUILDDIR.
-SPAN_SRC_COL ?= -1
+# column). It changes only aiecc flags, which the ELF's flags stamp tracks.
 ifneq ($(SPAN_SRC_COL),-1)
 overlay_sel += --ctrlpkt-span-src-col=$(SPAN_SRC_COL)
 endif
@@ -131,7 +130,20 @@ CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mli
 
 all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
-$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
+# The ELF's aiecc flags, rewritten only when they change (cmp guard), so a
+# compile-only knob (SPAN_SRC_COL) that is not in the ELF name
+# still rebuilds it. One stamp per ELF name, so toggling between names in one
+# BUILDDIR rebuilds neither.
+elf_flags  := $(strip $(aiecc_flags) $(overlay_sel))
+FLAGSTAMP  := $(BUILDDIR)/.aiecc_$(basename $(overlay_elf))
+.PHONY: force-aiecc-flags
+force-aiecc-flags:
+$(FLAGSTAMP): force-aiecc-flags
+	@mkdir -p $(BUILDDIR)
+	@printf '%s\n' '$(elf_flags)' | cmp -s - $@ 2>/dev/null || \
+	  printf '%s\n' '$(elf_flags)' > $@
+
+$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(FLAGSTAMP)
 	@echo "==>  aiecc    $@  (METHOD=$(METHOD) fanout=$(FANOUT) mcast=$(CTRL_MCAST))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \

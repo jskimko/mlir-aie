@@ -77,6 +77,12 @@ endif
 ifneq ($(PIN),adapt)
 aiecc_flags += --ctrlpkt-pinned-overlay=$(PIN)
 endif
+# SPAN_SRC_COL -- multicast=span: the column whose shim sources the prefix
+# (-1 = lowest core column).
+SPAN_SRC_COL ?= -1
+ifneq ($(SPAN_SRC_COL),-1)
+aiecc_flags += --ctrlpkt-span-src-col=$(SPAN_SRC_COL)
+endif
 
 # PARALLEL_SHIMS -- control delivery schedule: 1 (default) = shim-parallel, 0 =
 # serial (--ctrlpkt-parallel-shims=false; each control transfer is pushed and
@@ -105,7 +111,20 @@ $(BUILDDIR)/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	@echo "==>  kernel   $@"
 	$(Q)mkdir -p $(BUILDDIR) && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/$(BUILDDIR) && touch $@
 
-$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(BUILDDIR)/$(KSTAMP)
+# The ELF's aiecc flags, rewritten only when they change (cmp guard), so a
+# compile-only knob (CTRL_MCAST, PIN, AUTOPKT, SPAN_SRC_COL) that is not in the ELF name
+# still rebuilds it. One stamp per ELF name, so toggling between names in one
+# BUILDDIR rebuilds neither.
+elf_flags  := $(strip $(aiecc_flags) $(overlay_sel))
+FLAGSTAMP  := $(BUILDDIR)/.aiecc_$(basename $(overlay_elf))
+.PHONY: force-aiecc-flags
+force-aiecc-flags:
+$(FLAGSTAMP): force-aiecc-flags
+	@mkdir -p $(BUILDDIR)
+	@printf '%s\n' '$(elf_flags)' | cmp -s - $@ 2>/dev/null || \
+	  printf '%s\n' '$(elf_flags)' > $@
+
+$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(BUILDDIR)/$(KSTAMP) $(FLAGSTAMP)
 	@echo "==>  aiecc    $@"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
