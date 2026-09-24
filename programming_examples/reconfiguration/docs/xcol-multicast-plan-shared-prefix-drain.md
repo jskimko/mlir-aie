@@ -67,7 +67,9 @@ residuals, and a size threshold for multicasting a small phase (a DSE knob).
   subject-only, no trailers.
 - **Tools fixtures:** before counting the tools suite green, rebuild its fixtures with the rung 19 README recipe
   ("Correctness instruments in `tools/`") when they predate `install/bin/aie-opt` (the groups plan found the suite
-  green on stale fixtures).
+  green on stale fixtures). The suite also reads `b1_r17_c{4,8}_span_ps1`, which the recipe does not build. Each has
+  one prefix source, so this plan cannot change them. Show that by Task 2 Step 1's identity for their `d_` rebuilds,
+  `d_g0_r17_c{4,8}_span_ps1` against the `g0_` builds.
 - **Build freshness:** every build this plan compares or runs is made after Task 1's install. Its make log shows an
   `==>  aiecc` line, and its ELF is newer than `install/bin/aie-opt`.
 - **Ledger:** every deviation from this plan is a `Ruling:` line in the plan's SDD ledger.
@@ -145,12 +147,15 @@ grep -n "ctrl_pkt_mcast_group\|aie.packet_flow(2[0-9])" $TMPDIR/d_t1_routes.mlir
 
   Copy, from the first device, the `ctrl_pkt_pinned_route` of the spare flow sourced at `shim_noc_tile_0_0` (group
   `0-1`) and of the one sourced at `shim_noc_tile_2_0` (group `2-3`), with their spare ids (expected 23 and 22; the
-  grep also lists the native-id flows 26/27/29, which carry the same source-port array). Ledger the two arrays.
+  grep also lists the native-id flows 26, 27, 29, 30 and 31, which carry the same source-port array). Ledger the two arrays.
   Check that the decoded tile sets are disjoint. The first array's tiles are the tuples after element 4 (see
   `encodePinnedRoute`); list them in the ledger.
 
-- [ ] **Step 2: Write the three lit tests.** Start each from `ctrl_pkt_to_dma_prefix_per_source.mlir` (one device,
-  `RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" | FileCheck %s`, no `-split-input-file`). Rename its
+- [ ] **Step 2: Write the three lit tests.** Start each from `ctrl_pkt_to_dma_prefix_per_source.mlir` (one device, no
+  `-split-input-file`). Use `RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" | FileCheck %s`, with the
+  default `CHECK` prefix; the template uses `PARALLEL`. The template's second member is (1,2), at control address
+  35651584. The member at (2,2) takes 69206016 (column in bits 25 and up, row in bits 20 and up, as the template's
+  `(0,2): 2097152` shows). Rename its
   spares to the two from Step 1 (`<s0>` for group 0-1 with source column 0, `<s2>` for group 2-3 with source column 2).
   Put the member tiles at (0,2) and (2,2) and the allocs on columns 0 and 2. Add the two spare flows:
 
@@ -196,8 +201,9 @@ lit -v ${T}_disjoint.mlir ${T}_overlap.mlir ${T}_noroute.mlir > $TMPDIR/d_t1_red
 ```
 
   Expected: `disjoint` FAILs at its first `CHECK-NEXT` (an await after the first push); the other two PASS. After Step
-  4, prove that `overlap` and `noroute` can go red too. In a scratch copy of the pass, drop the `alone`/disjointness
-  test so that every source joins the first batch, rebuild, and watch both fail at their first `CHECK-NEXT`. Then
+  4, prove that `overlap` and `noroute` can go red too. In a scratch copy of the pass, make every source join the first
+  batch: drop the `!b.alone` and disjointness conditions, and let a source with no tree take part in the fit loop
+  (treat a missing tree as an empty set). Rebuild, and watch both fail at their first `CHECK-NEXT`. Then
   restore the pass and rebuild, and ledger the three results.
 
 - [ ] **Step 4: Implement.** In `emitPhase`, replace the per-source loop over `prefixBySrc`:
@@ -225,9 +231,13 @@ lit -v ${T}_disjoint.mlir ${T}_overlap.mlir ${T}_noroute.mlir > $TMPDIR/d_t1_red
                   continue;
                 std::set<TileID> tiles;
                 for (auto &[ep, settings] :
-                     AIE::decodePinnedRoutes(flow->getAttr(AIE::kPinnedRouteAttr)))
+                     AIE::decodePinnedRoutes(flow->getAttr(AIE::kPinnedRouteAttr))) {
+                  // Only the entry captured from this source shim.
+                  if (ep.coords.col != srcCol || ep.coords.row != 0)
+                    continue;
                   for (auto &[coords, setting] : settings)
                     tiles.insert(coords);
+                }
                 if (tiles.empty())
                   return std::nullopt;
                 return tiles;
@@ -338,8 +348,9 @@ grep -c identical $TMPDIR/d_t2_ident.txt; grep changed $TMPDIR/d_t2_ident.txt
   11100]`, four epochs, the two prefixes of each phase in one epoch, as many as `g1w8_ps1`.
 
 - [ ] **Step 3: A width-2 arm** (four sources, each tree adjacent to the next): rung 17 `COLS=8 CTRL_MCAST=span
-  SPAN_GROUPS=0-1/2-3/4-5/6-7`, both schedules, into `d_w2_ps{0,1}`. Expected: both build. A rule overflow is recorded
-  as a step 2 gate design and the arm leaves the device list. The `ps1` epochs show the four prefixes in one epoch per
+  SPAN_GROUPS=0-1/2-3/4-5/6-7`, both schedules, into `d_w2_ps{0,1}`. Expected: both build. If a build fails because a
+  switch port needs more than 4 packet rules, record the port as a gate design for the class split (parent spec step
+  2), take the arm off the device list, and do not work around it. The `ps1` epochs show the four prefixes in one epoch per
   phase (four epochs in total). Anything else is a finding: record which sources split, and why, from their tile sets.
 
 - [ ] **Step 4: Gates** on `d_g3_ps1`, `d_w2_ps0` and `d_w2_ps1`: `net_check.py`, `deliver.py`, `wormhole.py` (SAFE)
@@ -383,7 +394,9 @@ git commit -m "reconfig: rung 19 tools -- merged disjoint prefix epoch is one ep
 - [ ] **Step 1:** Copy `tmp/g_batch.sh` to `tmp/d_batch.sh` and change three things. It reads `$TMPDIR/d_devrun.txt`.
   Its SAFE check greps `$TMPDIR/d_t2_gates.txt`. It writes `$TMPDIR/d_t3_batch_ps$S.txt` and
   `d_t3_line_*`, because the original's output names would overwrite the groups plan's device records
-  (`g_t8_batch_ps{0,1}.txt`). The runner `tmp/g_run1.sh` needs no change, since its `BUILDDIR` is the arm name. Diff the
+  (`g_t8_batch_ps{0,1}.txt`). The runner `tmp/g_run1.sh` needs no change, since its `BUILDDIR` is the arm name. Keep the batch's
+  `log=$T/g_t8_run_${name}_r$try.log` line as it is: that is the file `g_run1.sh` writes, and the `d_` arm names keep it
+  from colliding. Renaming it would make every try read as failed and stop the batch. Diff the
   copy against the original, then check one arm's extracted `test.exe` command with `make -n`, and check that
   `make all` prints no `==>`.
 - [ ] **Step 2:** `xrt-smi validate > $TMPDIR/d_t3_validate_pre.log 2>&1`; 3 PASSED.
