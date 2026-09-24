@@ -902,6 +902,16 @@ from it.
   master that is not a neighbour link, and a shim South master into the DMA its `shim_mux` connects) must be
   exactly the flow's declared destinations. A routed port no flow declares is `EXTRA`; a declared one the routes
   miss is `MISSING`, with the `UNMATCHED` ports that stopped it. rc 0 when every reach matches.
+- **`net_check.py <prj> [--range a-b]`** checks where each multicast net runs (groups spec §4). A group is the member
+  tiles sharing one spare and one source column (`ctrl_pkt_mcast_src_col`, else the tile's own column); its column
+  range comes from the device's `ctrl_pkt_span_groups`, else from its members' lowest to highest column. It walks the
+  spare from the source shim's control channel (the allocation in the source column whose `pkt_id` is the spare, on
+  any device of `ctrlpkt_to_dma.mlir`) on every device of `input_physical.mlir`, masked rules included, and reports
+  `EW-ABOVE-SHIM` for an East or West master above row 0, `OUT-OF-RANGE` for a hop outside the group's columns, and
+  the walk's own problems. `--range` overrides the range of a build's one group (a test hook). Red on rung 17
+  `COLS=4 span` (East at rows 3 and 4) and `COLS=2 span` (East at row 5); green on `COLS=8 span` and every `column`
+  build. Planted: a spare rule widened to a cube that still matches it stays green (48 hops); a cube that does not
+  match goes red (`UNMATCHED`, 44 hops); an East master on a row-2 multicast amsel is `EW-ABOVE-SHIM`.
 - **`router_diff.py <old aie-opt> <new aie-opt> [test root]`** runs every lit input that mentions
   `--aie-create-pathfinder-flows` through two binaries with the pass alone and reports each file whose stdout,
   stderr or exit code differs. It is the coarse net for a router change; the lit suite is the fine one.
@@ -1301,6 +1311,72 @@ the picker's proxy: it scores clusters by each tile's column, while `array`'s cr
 trunk. Scoring by the trunk (the tile's `ctrl_pkt_src_col`) would move that spare out of the cube; that is a
 hypothesis, not built. The 8-column `column` ports are the other gap: a score that covers each trunk's ids plus the
 spare against the memtile's own id would avoid 16 and 18 there (free ids 7, 9 and 11-14 remain); also a hypothesis.
+
+## Multicast groups (2026-09-23, npu2) -- column ranges on shim-row nets
+
+Spec `../docs/xcol-multicast-groups-spec.md`, plan `../docs/xcol-multicast-plan-groups.md`. A build can split its real
+cores into contiguous column-range multicast groups, each sourced from its lowest column's shim, each on its own spare,
+with its net kept on the shim row and then up each member column. `column` and `span` are the two ends.
+
+**Interface.** aiecc `--ctrlpkt-span-groups=<a-b/c/...>` (with `--ctrlpkt-multicast=span` and
+`--reconfig-method=ctrlpkt`, not with `--ctrlpkt-span-src-col`); overlay pass option `span-groups=`, appended to the
+pipeline string only when set; rung knob `SPAN_GROUPS` in rungs 17 and 19 (rung 17 also gained `SPAN_SRC_COL`). The
+overlay records the canonical string (sorted, a single column written `a`) as the device attribute
+`ctrl_pkt_span_groups` on every participating device and on `@ctrl_pkt_overlay`. Columns in no group get per-tile
+delivery. Rejected, each message naming the canonical string: a malformed group, a column outside the device,
+overlapping groups, a reversed range, a group with fewer than two real cores ("omit column N for per-tile delivery"),
+the option without `multicast=span` and with `span-src-col` (lit `column_control_overlay_span_groups_errors.mlir`,
+aiecc `reconfig_span_groups_guard.mlir`).
+
+**Measured, as the spec asked.** `/` and `-` pass through the MLIR pass-option parser intact: `span-groups=0-1/2-3` and
+the unsorted `3/2/0-1` parse (the latter canonicalizes to `0-1/2/3`), and rung 17 `SPAN_GROUPS=0-3/4-7` through aiecc
+records `"0-3/4-7"` on all three devices. The source stamp covers every member: `b1_r17_c8_span_ps1` has 96 member
+tiles and 96 carry `ctrl_pkt_mcast_src_col = 0`.
+
+**The net.** With `ctrl_pkt_span_groups` on the overlay device, the adaptive capture's East/West penalty above row 0
+is raised from 1e6 to 1e9 (`kShimRowOnlyPenalty`). It is soft, so `net_check.py` gates every group arm under
+`PIN=adapt`. Lit `pin_control_overlay_span_groups_shim_row.mlir`: four cores on row 2 route East along row 2 unset,
+and along the shim row with `span-groups=0-3` (walked: all four cores reached, East masters only at (0..2,0), in both
+the overlay and the replayed config device).
+
+**G0 and G1 (binary identity, `artifact_diff.py`).**
+
+| falsifier | arms | result |
+|---|---|---|
+| G0 | 52 `span`/`column` arms of the Phase B1 regression (rungs 17 and 19, both schedules), rebuilt `g0_*` vs `b1_*` | 52 identical |
+| G0 | lit suite | 376 -> 380 discovered: the 4 new tests; 369 PASS, 1 XFAIL, 10 UNSUPPORTED; `router_diff.py` 0 of 71 differ; 52 overlay runs (13 lit inputs x 4 option sets) old vs new `aie-opt` identical |
+| G1 width 1 | rung 17 `COLS=8 SPAN_GROUPS=0/1/2/3/4/5/6/7` vs `column`, both schedules | identical |
+| G1 width 8 | rung 17 `COLS=8 SPAN_GROUPS=0-7` vs unset `span`, both schedules | **changed** (traced below); device PASS |
+
+G1 width 8 is missed. The pre-pinning IR is identical up to the provenance attribute. The overlay capture differs in
+exactly the seven pinned trees on source shim (0,0) DMA:0: the spare 23 and column 0's residuals, which share that
+source port (the scope spec §4 predicts for constrained arms). Both nets pass `net_check.py`; the shim-row East/West
+channel moves from 2 to 3, and at column 7 the spare climbs on its own North:1 instead of merging into the trunk's
+North:0. Maximum rules per device stay 3, with one fewer port at 3 on each device; control payload 37152 -> 37248 B.
+The only input difference is the attribute, so the raised penalty is the cause. The costs were not shown tied, so
+this is recorded as a capture change, not tie drift.
+
+**G3a, G3, G4 (rung 17, `PIN=adapt`).** Offline gates (`net_check`, `deliver`, `wormhole`, `reach`) all green on every
+arm, wormhole SAFE; no build overflowed. G3a's red side: `net_check.py` on unconstrained `b1_r17_c4_span_ps{0,1}` fails,
+East masters at rows 3 and 4.
+
+| arm | groups | spares @ source | max rules seq / overlay | control payload | prediction | device ps0 / ps1 |
+|---|---|---|---|---|---|---|
+| G3a `COLS=4 SPAN_GROUPS=0-3` | 1 | 23 @ 0 | 4 / 3 | 20688 B (unconstrained 20352) | shim (0,0) South:3 stays 4 in `sequence_config`: met | PASS / PASS |
+| G3 `COLS=8 SPAN_GROUPS=0-3/4-7` | 2 | 23 @ 0, 22 @ 4 | 4 / 3 | 41952 B | shim (4,0) South:3 goes 3 -> 4: met | PASS / PASS |
+| G4 `COLS=8 SPAN_GROUPS=0-3` | 1, columns 4-7 per-tile (unstamped) | 23 @ 0 | 3 / 3 | 115536 B | - | PASS / PASS |
+| G1 w8 `COLS=8 SPAN_GROUPS=0-7` | 1 | 23 @ 0 | 3 / 3 | 37248 B | - | PASS / PASS |
+
+For scale at `COLS=8`: `column` 71424 B, unset `span` 37152 B. Device: `xrt-smi validate` 3/3 before, between and after
+the batches; serial arms first; every arm passed on its first run, 0 timeouts. Smoke latency medians (warmup 1, iters
+6, clock unpinned): serial G3a 260, G4 499, G3 457, G1 w8 422 us; shim-parallel 146, 189, 192, 138 us. No arm
+overflowed, so these builds give step 2 no new gate design; G3a and G3 each hold a source port at 4 rules.
+
+**Harness.** Every ELF of rungs 17 and 19 now depends on a per-ELF stamp of its exact aiecc flags
+(`$(BUILDDIR)/.aiecc_<elf>`), so a compile-only knob rebuilds it (rung 17 README, "Stale ELF"). The tools suite had
+been passing on stale fixtures: six planted tests hard-coded spare 28, which the Phase B1 picker moved to 23, and the
+fixtures were last rebuilt before the picker. Rebuilt now, they failed under the unchanged test file; they now read
+the fixture's spare from its stamps (43 tests OK).
 
 ## Offline multicast masterset check (independent)
 

@@ -214,6 +214,21 @@ and `reach.py` before it runs.
 | G4 | columns in no group: rung 17 at 8 columns, `PIN=adapt`, `0-3` only: columns 4-7 per-tile; the net check, oracle, wormhole and reach green; device PASS on both schedules |
 | G5 | compile-flags stamp: changing only one §6 knob rebuilds and the artifact changes, for every knob §6 lists in each rung (rung 17: `CTRL_MCAST`, `PIN`, `AUTOPKT`, `SPAN_SRC_COL`, `SPAN_GROUPS`; rung 19: `SPAN_SRC_COL`, `SPAN_GROUPS`); repeating the same flags does no build step; toggling rung 19 between two ELF names rebuilds neither |
 
+**Status (2026-09-23, plan `xcol-multicast-plan-groups.md` executed; evidence in the rung 19 README, "Multicast
+groups").**
+- G0: met. 52 of 52 existing `span`/`column` arms binary-identical; lit suite unchanged apart from the four new tests.
+- G1: width 1 met (identical to `column`, both schedules). Width 8 missed: the raised penalty moves the pinned tree
+  shared by the source port (spare and column 0's residuals), though both nets stay on the shim row. The arm is
+  gated and passes on device on both schedules.
+- G2: met (lit and aiecc tests, every rejection red for its message).
+- G3a: met. Red unconstrained, green constrained, device PASS on both schedules; the source-port prediction held (4
+  rules, no overflow).
+- G3: met. Two spares, two source shims, all gates green, device PASS on both schedules; shim (4,0) went 3 -> 4 as
+  predicted, no overflow.
+- G4: met. Columns 4-7 per-tile, gates green, device PASS on both schedules.
+- G5: met, every listed knob in each rung. The test runs real make with a no-op `aiecc`, because `make -n` counts the
+  stamps' phony prerequisite as remade.
+
 ## 9. Not in this spec
 
 - Choosing the source per group (minimum hops; the user's intended later rule). A `SPAN_SRC_COL`-style parameter per

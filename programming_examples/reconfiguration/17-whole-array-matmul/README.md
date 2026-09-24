@@ -224,10 +224,14 @@ The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the m
 | `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`, host `--cols`). All three run on device; `wall`/`wall-auto` refuse 4 and 8. |
 | `CTRL_MCAST` | off, column, span, array | off | `--ctrlpkt-multicast=<mode>` -- control-packet multicast grouping (aiecc `--help`). |
 | `PIN` | adapt, blind, off | adapt | `--ctrlpkt-pinned-overlay=<mode>` -- control-overlay pinning mode. |
+| `SPAN_SRC_COL` | -1, a column | -1 | `--ctrlpkt-span-src-col=<col>` -- with `CTRL_MCAST=span`, the column whose shim sources the prefix (-1: the lowest core column). |
+| `SPAN_GROUPS` | empty, `a-b/c/...` | empty | `--ctrlpkt-span-groups=<groups>` -- with `CTRL_MCAST=span`, contiguous column-range multicast groups, each sourced at its lowest column (rung 19 README, "Multicast groups"). |
 | `PARALLEL_SHIMS` | 1, 0 | 1 | control delivery schedule: 1 shim-parallel, 0 serial (`--ctrlpkt-parallel-shims=false`; artifacts `overlay_1_ctrlpkt_ser.*`, and `make run` finds them). |
 
 `BUILDDIR` (default `build`) lets every `COLS`/`CTRL_MCAST`/`PIN`/`PARALLEL_SHIMS`
-combination build out of this one rung dir with no collisions, e.g.
+combination build out of this one rung dir with no collisions. Within one `BUILDDIR`, a change to any
+aiecc-only knob (`CTRL_MCAST`, `PIN`, `AUTOPKT`, `SPAN_SRC_COL`, `SPAN_GROUPS`) rebuilds the ELF through its flags stamp
+("Stale ELF" below), e.g.
 `make BUILDDIR=build_c4_span COLS=4 CTRL_MCAST=span build_c4_span/overlay_1_ctrlpkt.elf` or
 `make BUILDDIR=build_ser_span CTRL_MCAST=span PARALLEL_SHIMS=0 run`.
 
@@ -248,8 +252,10 @@ rides an auto-packetized data leg.
 PASS means every element of C matched the host reference. The per-tile build
 already needs 4 rules at memtile (1,1), where control shares a port with the
 packetized data leg. `span`'s cross-column net climbs column 0, crosses East at
-row 5 and descends column 1. It does not run along the shim row, because data
-holds those channels. With its prefix phase (rung 19 README, step 3) `span`
+row 5 and descends column 1. It does not run along the shim row, although data
+does not use the shim-row East/West links (measured on the decoded `off` and
+`column` builds, rung 19 README "Cross-column decision evidence"; an earlier
+version of this line said data held them). With its prefix phase (rung 19 README, step 3) `span`
 multicasts across both columns, 22.7% below `column`.
 
 ## COLS=4|8 offline congested vehicles (2026-09-23, npu2, compile-only)
@@ -277,3 +283,25 @@ below, plus one `PIN=blind` arm:
 At `COLS=4`, `span`'s cross-column net (the same shape that routes at `COLS=2`) pushed a
 slave port over aiecc's 4-slot packet-rule ceiling under adaptive pinning with spare 28;
 `PIN=blind` cleared it, and since Phase B1 the cube-aware spare clears it under adapt too. At `COLS=8` the same `span` net builds under the default `PIN=adapt`.
+
+## Multicast groups and the shim-row nets (2026-09-23, npu2)
+
+**Where unset `span` nets run** (`net_check.py`, Phase B1 builds): `COLS=2` climbs column 0 and crosses East at row 5
+(over the top), with the shim row free; `COLS=4` takes one shim-row hop to column 1, then turns East at rows 3 and 4;
+`COLS=8` runs East along the shim row with no core-row hop. What decides between them is inferred, not measured.
+
+**Group arms** (`SPAN_GROUPS`, adaptive pinning keeps a group's cross-column leg on the shim row): `COLS=4
+SPAN_GROUPS=0-3`, `COLS=8 SPAN_GROUPS=0-3/4-7`, `COLS=8 SPAN_GROUPS=0-3` (columns 4-7 per-tile) and `COLS=8
+SPAN_GROUPS=0-7` all pass on device on both schedules; `SPAN_GROUPS=0/1/.../7` is binary-identical to `column`. Tables
+and the width-8 trace: rung 19 README, "Multicast groups".
+
+**Stale ELF.** Measured 2026-09-23: a copy of a `span` build dir, run with `CTRL_MCAST=column`, did zero build steps
+and kept the `span` artifact, because a knob that reaches only aiecc was in neither the ELF name nor its
+prerequisites. Each ELF now depends on `$(BUILDDIR)/.aiecc_<elf>`, holding exactly its aiecc flags and rewritten only
+when they change (the `.genflags` cmp pattern). `../common/test_flagstamp.sh <rung> <builddir> "<flags>" <KNOB=v>`
+copies a build dir and runs real make twice with a no-op `aiecc` on `PATH` (`make -n` cannot test this: it counts
+every stamp behind a phony prerequisite as remade): the same flags must run no aiecc step, the changed knob one.
+Red before the fix (`same=0 changed=0` for `CTRL_MCAST`); green after for `CTRL_MCAST`, `PIN`, `AUTOPKT`,
+`SPAN_SRC_COL`, `SPAN_GROUPS` here and `SPAN_SRC_COL`, `SPAN_GROUPS` in rung 19. A real rebuild with only
+`CTRL_MCAST` changed is binary-identical to the device-run `column` build; toggling rung 19 between two ELF names in
+one dir rebuilds neither. An existing build dir without a stamp rebuilds once.
