@@ -33,8 +33,9 @@ are its two ends.
 - **aiecc option.** `--ctrlpkt-span-groups=<groups>`. It is valid only with `--ctrlpkt-multicast=span` and
   `--reconfig-method=ctrlpkt`, and not together with `--ctrlpkt-span-src-col`.
 - **Pass option.** `span-groups=<groups>` on `-aie-generate-column-control-overlay`. aiecc appends it to the pipeline
-  string only when it is set, so an unset option leaves the string byte-identical. Measured: `/` and `-` pass through
-  the MLIR pass-option parser intact.
+  string only when it is set, so an unset option leaves the string byte-identical. (Today the string always carries
+  `span-src-col`, so this conditional append is new.) Measured with aie-opt, to be recorded in the rung 19 README: `/`
+  and `-` pass through the MLIR pass-option parser intact.
 - **Syntax.** Groups are separated by `/`. Each is `a-b`, or a single column `a` (examples: `0-3/4-7`, `0-1/2-5/6/7`).
   There is no `;`, a shell command separator in an unquoted make recipe, and no `,`, which splits make's
   `$(if ...)` arguments.
@@ -57,18 +58,22 @@ are its two ends.
   - a column outside the device;
   - overlapping groups (a tile carries one `ctrl_pkt_mcast_group` stamp);
   - a range with `a > b`;
-  - a group with fewer than two real cores, which would otherwise degrade silently to per-tile. It is intended that
-    this rejects width-1 groups where a column holds one core, such as rung 19 `FANOUT=1`;
+  - a group with fewer than two real cores. Such a group is redundant, since omitting its column already gives
+    per-tile delivery, and it would otherwise degrade to per-tile silently; the message says so ("omit column N for
+    per-tile"). It is intended that this rejects width-1 groups where a column holds one core, such as rung 19
+    `FANOUT=1`. A group may include a column with no real core; that column contributes no member;
   - the option without `multicast=span`, or together with `span-src-col`.
-- **Spares.** One per group, from the Phase B1 picker, picked after the previous group's flow exists, so spares are
-  distinct.
+- **Spares.** One per group, from the Phase B1 picker, unchanged. Groups are processed in ascending order of `a`, and
+  each group's pick sees only its own columns' control tiles, the way `column` mode picks one spare per column. Each
+  pick comes after the previous group's flow exists, so spares are distinct. Width 1 thus reproduces `column`'s picks
+  (G1). Today's unset `span` scores all its columns in one pick, and stays as it is.
   - On the 8-column rung 17 matmul, 19 ids >= 7 are free before any pick (7-14, 16-25, 28; Phase B1 sweep), which is
     enough for 8 groups.
-  - The B1 score's memtile gap applies: 16 and 18 are measured to leave memtile ports at 4 rules (rung 19 README, B1
-    step 2 census).
+  - Observation, not a rule: the B1 score's memtile gap applies, so 16 and 18 leave memtile ports at 4 rules where a
+    group gets them (rung 19 README, B1 step 2 census). Fixing the score is out of scope here.
 - **Source stamp.** As today: every member of a folded span group gets `ctrl_pkt_mcast_src_col` = the group's source,
   including the source column's own cores (`AIEGenerateColumnControlOverlay.cpp`, the stamp loop; measured on
-  `b1_r17_c8_span_ps1`).
+  `b1_r17_c8_span_ps1`, 96 of 96 members stamped, to be recorded in the rung 19 README).
   - A width-1 group therefore carries the stamp and `column` does not.
   - Downstream this changes nothing: the dedup files a self-sourced group under its own column with one issuing shim,
     so no prefix tag, and the lowering's issue column is the tile's own.
@@ -87,8 +92,10 @@ are its two ends.
   - The router still chooses channels and merges each vertical leg into its column's trunk.
 - **Scope.**
   - The penalty is global to the control capture, which is keyed per source. The source column's point-to-point
-    residuals share the multicast's source port and so its pinned tree. Point-to-point control already avoids
-    East/West, so it is expected to be unchanged.
+    residuals share the multicast's source port and so its pinned tree. Point-to-point control will still avoid
+    East/West. In a constrained arm, though, the first traced path now leaves the source shim East on row 0, and the
+    source column's vertical trunk is laid by a later trace, so its channels may change. That is a change of the
+    constrained arms only (G3, G3a, G4), which are all device-run.
   - Data is not affected: the capture is data-free, and configs route data without the field.
   - The pinned capture is replayed into every config device and into the resident overlay, as adaptive pinning does
     today.
@@ -97,8 +104,18 @@ are its two ends.
   - Under `PIN=blind` or `off`, groups still form and deliver, and the net is the router's free choice.
   - That combination is legal and meaningful: it is the unconstrained ablation.
 - **Soft, so gated offline.** The penalty is finite, and INF is reserved for priority edges. A route the router
-  cannot keep on the shim row falls back silently. The offline net check is therefore a gate: an arm whose multicast
-  leaves the shim row, or leaves its group's column range, fails and does not go to the device.
+  cannot keep on the shim row falls back silently. The net check (below) is therefore a gate for every arm that sets
+  `span-groups` under `PIN=adapt`: an arm that fails it does not go to the device. Under `PIN=blind` or `off`, and for
+  unset `span` (whose existing nets leave the shim row and already passed on device), the check reports but does not
+  gate.
+- **The net check** (`19-ctrl-multicast-bench/tools/net_check.py <prj>`, a deliverable of this work):
+  - It reads each group's spare and column range from the member stamps and the `ctrl_pkt_span_groups` attribute.
+  - It walks every device in `input_physical.mlir`, not only the overlay (B1 showed `sequence_config` differs).
+  - It follows a spare through masked rules (a rule matches the spare when `spare & mask == value`), so a spare folded
+    into a wider cube is still followed; `net_stats.py`'s exact-rule view would miss it.
+  - It fails on: any East or West master for a spare above row 0; any hop of a spare at a tile outside its group's
+    column range. A westward hop counts as East/West.
+  - Its red proof is G3a's unconstrained arm.
 - **Why the shim row.**
   - Measured on the `off` and `column` builds decoded in the decision session (rung 19 README, "Cross-column decision
     evidence"): data does not use the shim-row East/West links. The rung 17 README line claiming data holds those
@@ -107,7 +124,8 @@ are its two ends.
   - Measured (`b1_r17_c8_span_ps1`, to be recorded in the rung 17 README): the eight-column `span` net already runs
     East along the shim row with no core-row hop.
   - Nets on core rows or over the top also occur. Rung 19 `span` 4x1 runs along core row 2; rung 17 `COLS=4 span`
-    turns East at rows 3 and 4; rung 17 `COLS=2 span` goes over the top at row 5 with the shim row free. What decides
+    takes one shim-row hop to column 1, then turns East at rows 3 and 4; rung 17 `COLS=2 span` goes over the top at row
+    5 with the shim row free. (Measured with `net_stats.py`, to be recorded in the rung 17 README.) What decides
     between them is inferred, not measured.
 - **Other shapes** (a core-row bus, routing around data) are later ablations against this baseline.
 
@@ -128,16 +146,19 @@ are its two ends.
 ## 6. Harness defect fixed alongside
 
 A knob that reaches aiecc but not the ELF's file name or dependencies leaves a stale ELF when only that knob changes.
-- **Measured (2026-09-23):** a copy of a rung 17 `span` build dir, run with `CTRL_MCAST=column`, did zero build steps
-  and kept the `span` artifact.
+- **Measured (2026-09-23), to be recorded in the rung 17 README:** a copy of a rung 17 `span` build dir, run with
+  `CTRL_MCAST=column`, did zero build steps and kept the `span` artifact.
 - **Knobs affected, from the rules:**
-  - rung 17: `CTRL_MCAST`, `PIN`, and the new `SPAN_SRC_COL` and `SPAN_GROUPS`;
+  - rung 17: `CTRL_MCAST`, `PIN`, `AUTOPKT`, and the new `SPAN_SRC_COL` and `SPAN_GROUPS`;
   - rung 19: `SPAN_SRC_COL` and the new `SPAN_GROUPS`.
   - Not affected: `PARALLEL_SHIMS`, and rung 19's `CTRL_MCAST`, which are part of the ELF name.
 - **Fix:** a per-ELF compile-flags stamp holding exactly the aiecc flags that ELF was built with. It rebuilds that ELF
   on any change and nothing else. Rung 19 builds several ELF names in one directory, so one shared stamp would rebuild
   correct artifacts.
 - The measurement and the fix are recorded in the rung READMEs.
+
+**README corrections in scope.** This work also records, in the rung READMEs, the measurements this spec cites as "to
+be recorded", and corrects the stale rung 17 README line about data on the shim-row links (§4).
 
 ## 7. The research question this enables (a later plan)
 
@@ -160,7 +181,7 @@ and phases dominate. Known biases, each to be controlled or reported:
 - **The latency instrument** (`lab-ctrl-mcast-latency`) is wired to rung 19, not rung 17. Rung 17's figures are smoke
   numbers today (warmup 1, iters 6, clock unpinned).
 
-Minimum controls for a publishable sweep:
+Guidance for that later plan (not requirements of this spec). Minimum controls for a publishable sweep:
 - clock pinned (`xrt-smi configure --pmode`), with intervals;
 - a payload-to-latency slope calibration on rung 17;
 - serial and shim-parallel schedules both reported;
@@ -171,17 +192,24 @@ Minimum controls for a publishable sweep:
 
 Allowed differences are declared up front. G0 and G1 compare binaries (`artifact_diff.py`: every `.bin` equal, ELF
 within the build-noise mask). The provenance attribute and the source stamp differ in the MLIR only. Any binary
-difference in G0 or G1 is a finding, traced to its cause before it is accepted.
+difference in G0 or G1 is a finding, traced to its cause before it is accepted. The trace compares the captured
+`ctrl_pkt_pinned_route` attributes first: raising the cost of unused edges can reorder the router's heap and flip a
+tie between equal-cost channels, which is tie drift, not a defect, and is reported as such.
+
+Every device arm follows the parent spec's §5 and its FD row: `xrt-smi validate` to a file before and after each
+batch, serial arms first and one at a time, shim-parallel arms only where `wormhole.py` is SAFE, stop at the first
+failure. Every arm that sets `span-groups` passes the net check (when under `PIN=adapt`), `deliver.py`, `wormhole.py`
+and `reach.py` before it runs.
 
 | id | falsifier |
 |---|---|
-| G0 | unset option: every existing `span` and `column` arm of rungs 17 and 19 binary-identical, lit corpus unchanged |
-| G1 | rung 17 at 8 columns: width 1 (`0/1/2/3/4/5/6/7`) reproduces `column`'s binaries; width 8 (`0-7`) reproduces unset `span`'s binaries (its net already has no East/West hop above row 0, measured) |
-| G2 | each §3 rejection fails loudly in a lit test (`not aie-opt`), including overlap and fewer than two real cores |
-| G3a | positive control for §4: rung 17 at 4 columns, the same single group two ways. Unconstrained (`SPAN_GROUPS` unset, today's adapt `span`; measured `b1_r17_c4_span_ps1`: East/West hops at rows 3 and 4) the net check is red; with `SPAN_GROUPS=0-3` (constrained) it is green |
-| G3 | two groups (`0-3/4-7`) on rung 17 at 8 columns: two spares, two source shims, the net check, oracle, wormhole and reach green; then device PASS on both schedules. Prediction: shim (4,0)'s source port goes from 3 to 4 rules (its trunk plus the spare). An overflow is recorded as a step 2 gate design, not worked around |
-| G4 | columns in no group: rung 17 at 8 columns with `0-3` only: columns 4-7 per-tile, the oracle green, device PASS |
-| G5 | compile-flags stamp: in rung 17, changing only `CTRL_MCAST`, `PIN` or `SPAN_GROUPS` rebuilds and the artifact changes; in rung 19, the same for `SPAN_SRC_COL`; repeating the same flags does no build step; toggling rung 19 between two ELF names rebuilds neither |
+| G0 | unset option: every existing `span` and `column` arm of rungs 17 and 19 binary-identical, and every existing lit test unchanged |
+| G1 | rung 17 at 8 columns, both sides `PIN=adapt`: width 1 (`0/1/2/3/4/5/6/7`) reproduces `column`'s binaries, which also shows the raised penalty leaves column nets alone; width 8 (`0-7`) reproduces unset `span`'s binaries (its net already has no East/West hop above row 0, measured) |
+| G2 | each §3 rejection fails loudly: pass-level rejections in lit tests (`not aie-opt`), including overlap and fewer than two real cores; driver-level ones (without `span`, with `span-src-col`, without `ctrlpkt`) in an aiecc test |
+| G3a | positive control for §4: rung 17 at 4 columns, `PIN=adapt`, the same single group two ways. Unconstrained (`SPAN_GROUPS` unset, today's `span`; measured `b1_r17_c4_span_ps1`: East hops at rows 3 and 4) the net check is red; with `SPAN_GROUPS=0-3` (constrained) it is green, and the constrained arm then passes on device on both schedules. Prediction: the source port shim (0,0) South:3 stays at 4 rules in `sequence_config` (the spare still forks North and East there); a rule overflow is recorded as a step 2 gate design, not worked around |
+| G3 | two groups (`0-3/4-7`) on rung 17 at 8 columns, `PIN=adapt`: two spares, two source shims, the net check, oracle, wormhole and reach green; then device PASS on both schedules. Prediction: shim (4,0)'s source port goes from 3 to 4 rules (its trunk plus the spare). An overflow is recorded as a step 2 gate design, not worked around |
+| G4 | columns in no group: rung 17 at 8 columns, `PIN=adapt`, `0-3` only: columns 4-7 per-tile; the net check, oracle, wormhole and reach green; device PASS on both schedules |
+| G5 | compile-flags stamp: changing only one §6 knob rebuilds and the artifact changes, for every knob §6 lists in each rung (rung 17: `CTRL_MCAST`, `PIN`, `AUTOPKT`, `SPAN_SRC_COL`, `SPAN_GROUPS`; rung 19: `SPAN_SRC_COL`, `SPAN_GROUPS`); repeating the same flags does no build step; toggling rung 19 between two ELF names rebuilds neither |
 
 ## 9. Not in this spec
 
