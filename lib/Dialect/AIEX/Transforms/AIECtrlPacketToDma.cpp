@@ -7,6 +7,7 @@
 
 #include "aie/Dialect/AIE/IR/AIEDialect.h"
 #include "aie/Dialect/AIE/Transforms/AIEGenerateColumnControlOverlay.h"
+#include "aie/Dialect/AIE/Transforms/AIEPathFinder.h"
 #include "aie/Dialect/AIEX/IR/AIEXDialect.h"
 #include "aie/Dialect/AIEX/Transforms/AIEXPasses.h"
 #include "aie/Dialect/AIEX/Utils/CtrlPktUtils.h"
@@ -20,6 +21,8 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
+#include <set>
 #include <tuple>
 
 namespace xilinx::AIEX {
@@ -603,8 +606,9 @@ struct AIECtrlPacketToDmaPass
         // A cross-column multicast prefix (xcolPrefix) comes from its group's
         // source shim while its members' residuals come from their own
         // columns' shims, and order holds only within one shim's stream. So a
-        // phase that carries any prefix delivers every prefix BD first, one
-        // source shim at a time, each drained, then the rest. The split keeps
+        // phase that carries any prefix delivers every prefix BD first,
+        // grouped into batches of sources whose trees share no tile, each
+        // batch drained, then the rest. The split keeps
         // each BD's DDR offset; only issue order and chaining change. A phase
         // without one is emitted as one push-all/await-all phase.
         auto emitPhase = [&](std::vector<TileGroup> &groups) {
@@ -613,10 +617,6 @@ struct AIECtrlPacketToDmaPass
             emitOne(groups);
             return;
           }
-          // Prefixes from different source shims are delivered one source at a
-          // time: a switch arbiter holds its grant until the end of a packet,
-          // so two prefix packets streaming at once that share arbiters at two
-          // switchboxes can each hold one and wait for the other.
           std::map<int, std::vector<TileGroup>> prefixBySrc;
           std::vector<TileGroup> rest;
           for (auto &g : groups)
@@ -624,8 +624,83 @@ struct AIECtrlPacketToDmaPass
               prefixBySrc[g.srcCol].push_back(g);
             else
               rest.push_back(g);
-          for (auto &entry : prefixBySrc)
-            emitOne(entry.second);
+          // Prefixes from different source shims share one drain only when
+          // their pinned trees share no tile, so no switch arbiter: a switch
+          // arbiter holds its grant until the end of a packet, so two prefix
+          // packets streaming at once that share arbiters at two switchboxes
+          // can each hold one and wait for the other. Disjoint trees exclude
+          // that between the prefixes; a longer cycle through other worms
+          // (data, completion-token legs) is excluded per build by the
+          // offline wormhole check, not here. A tree is the tile set of the
+          // spare flow's pinned route from the source shim; a source with no
+          // decodable route is delivered on its own. Sources are packed
+          // first-fit in ascending column order; each batch is one
+          // push-all/await-all.
+          auto treeOf = [&](int srcCol,
+                            int spare) -> std::optional<std::set<TileID>> {
+            for (auto flow : device.getOps<AIE::PacketFlowOp>()) {
+              if (flow.IDInt() != spare)
+                continue;
+              for (auto src : flow.getOps<AIE::PacketSourceOp>()) {
+                auto tile = cast<AIE::TileOp>(src.getTile().getDefiningOp());
+                if (tile.colIndex() != srcCol || tile.rowIndex() != 0)
+                  continue;
+                std::set<TileID> tiles;
+                for (auto &[ep, settings] : AIE::decodePinnedRoutes(
+                         flow->getAttr(AIE::kPinnedRouteAttr))) {
+                  // Only the entry captured from this source shim.
+                  if (ep.coords.col != srcCol || ep.coords.row != 0)
+                    continue;
+                  for (auto &[coords, setting] : settings)
+                    tiles.insert(coords);
+                }
+                if (tiles.empty())
+                  return std::nullopt;
+                return tiles;
+              }
+            }
+            return std::nullopt;
+          };
+          struct Batch {
+            std::vector<TileGroup> groups;
+            std::set<TileID> tiles;
+            bool alone = false;
+          };
+          std::vector<Batch> batches;
+          for (auto &[srcCol, gs] : prefixBySrc) {
+            // A source column carries one group's prefix, on one spare.
+            int spare = gs.front().mcastId;
+            for (auto &g : gs)
+              if (g.mcastId != spare) {
+                device.emitError()
+                    << "control-packet prefix source column " << srcCol
+                    << " carries more than one multicast spare (" << spare
+                    << " and " << g.mcastId
+                    << "); a source column carries one group's prefix";
+                signalPassFailure();
+                return;
+              }
+            auto tree = treeOf(srcCol, spare);
+            Batch *fit = nullptr;
+            if (tree)
+              for (auto &b : batches)
+                if (!b.alone && llvm::none_of(*tree, [&](TileID t) {
+                      return b.tiles.count(t);
+                    })) {
+                  fit = &b;
+                  break;
+                }
+            if (!fit) {
+              batches.push_back({});
+              fit = &batches.back();
+              fit->alone = !tree;
+            }
+            fit->groups.insert(fit->groups.end(), gs.begin(), gs.end());
+            if (tree)
+              fit->tiles.insert(tree->begin(), tree->end());
+          }
+          for (auto &b : batches)
+            emitOne(b.groups);
           emitOne(rest);
         };
 
