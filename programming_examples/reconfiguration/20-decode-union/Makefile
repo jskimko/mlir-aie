@@ -12,6 +12,9 @@ name := decode-union
 #
 #   make DECODE=<amd-npu root> gen    generate every class into $(GENDIR)/ and --check it
 #   make CLS=<cls> single             fold one class alone into $(SINGLEDIR)/<cls>/<cls>.elf
+#   make BUILDDIR=<dir> MODE=.. PARALLEL_SHIMS=.. all    the union + test.exe (see union)
+#   make BUILDDIR=bw BW=1 all         the blockwrites ELFs + test.exe (see bw)
+#   make ... ENTRY=<cls> [REF=1] run  time main:<cls> against its reference (see host)
 DECODE     ?=
 PROMPT_LEN ?= 2048
 CLS        ?=
@@ -66,10 +69,30 @@ define copy_class
 	done;
 endef
 
-union:
+# The union's aiecc flags and class list, rewritten only when they change (cmp
+# guard): union.elf rebuilds when a class module or kernel is newer than it, when
+# MODE / PARALLEL_SHIMS change, or when the folded class list does -- and a
+# second make with none of those runs nothing.
+UFLAGSTAMP := $(BUILDDIR)/.aiecc_union
+union_key  := $(strip $(union_flags)) classes: $(CLASSES)
+union_deps := $(foreach c,$(CLASSES),$(GENDIR)/$(c).mlir $(wildcard $(GENDIR)/kernels/$(c)/*))
+
+.PHONY: force-union-flags
+force-union-flags:
+$(UFLAGSTAMP): force-union-flags
+	@mkdir -p $(BUILDDIR)
+	@printf '%s\n' '$(union_key)' | cmp -s - $@ 2>/dev/null || \
+	  printf '%s\n' '$(union_key)' > $@
+
+union: $(BUILDDIR)/union.elf
+
+# The copied modules and kernels are removed first, so a regenerated kernel
+# never meets its stale copy in copy_class's conflict check.
+$(BUILDDIR)/union.elf: $(union_deps) $(UFLAGSTAMP)
 	$(if $(CLASSES),,$(error union needs $(SINGLEDIR)/<cls>/<cls>.elf for at least one class; run make CLS=<cls> single))
 	@echo "==>  aiecc    $(BUILDDIR)/union.elf  ($(words $(CLASSES)) classes, multicast=$(MODE), parallel_shims=$(PARALLEL_SHIMS))"
-	$(Q)rm -rf $(BUILDDIR) && mkdir -p $(BUILDDIR)
+	$(Q)rm -rf $(BUILDDIR)/union.prj $(BUILDDIR)/union.elf && \
+	  find $(BUILDDIR) -maxdepth 1 -type f \( -name '*.mlir' -o -name '*.o' -o -name '*.a' \) -delete
 	$(Q)$(foreach c,$(CLASSES),$(call copy_class,$(c)))
 	$(Q)cd $(BUILDDIR) && aiecc $(union_flags) \
 	  --full-elf-name=union.elf --dump-intermediates --tmpdir=union.prj \
@@ -110,9 +133,82 @@ mapunion:
 	  --full-elf-name=union.elf --dump-intermediates --tmpdir=union.prj \
 	  --output-dir=. $(CLASSES:%=%.mlir) r17_matmul_c8.mlir
 
+# --- bw: the blockwrites single-design ELFs (the oracle) --------------------
+#
+#   make BUILDDIR=bw BW=1 all
+#
+# Every class alone, compiled the way amd-iron's AieccFullElfCompilationRule
+# compiles a full ELF: its runtime sequence opens with the design's own
+# aiex.npu.load_pdi (what Program.resolve_program emits with _iron_full_elf
+# set; gen leaves it out) and aiecc runs with --expand-load-pdis
+# --get-scratchpad-parameters -j1, so main:<cls> writes the class's whole
+# configuration as block writes on every dispatch. One work dir per class,
+# $(BUILDDIR)/<cls>.prj/ (the module as aie.mlir plus its kernels, as iron's
+# work dir holds them); the ELF lands at $(BUILDDIR)/<cls>.elf.
+BW ?= 0
+BWFLAGSTAMP := $(BUILDDIR)/.aiecc_bw
+bw_flags    := $(aiecc_flags) -j1 --expand-load-pdis --get-scratchpad-parameters \
+	       --get-full-elf --get-input-with-addresses
+
+.PHONY: force-bw-flags
+force-bw-flags:
+$(BWFLAGSTAMP): force-bw-flags
+	@mkdir -p $(BUILDDIR)
+	@printf '%s\n' '$(bw_flags)' | cmp -s - $@ 2>/dev/null || \
+	  printf '%s\n' '$(bw_flags)' > $@
+
+define bw_rule
+$(BUILDDIR)/$(1).elf: $(GENDIR)/$(1).mlir $(wildcard $(GENDIR)/kernels/$(1)/*) $(BWFLAGSTAMP)
+	@echo "==>  aiecc    $$@  (blockwrites, --expand-load-pdis)"
+	$(Q)rm -rf $(BUILDDIR)/$(1).prj $$@ && mkdir -p $(BUILDDIR)/$(1).prj
+	$(Q)sed '/aie.runtime_sequence @$(1)(/a\      aiex.npu.load_pdi {device_ref = @main}' \
+	  $(GENDIR)/$(1).mlir > $(BUILDDIR)/$(1).prj/aie.mlir
+	$(Q)test "$$$$(grep -c 'aiex.npu.load_pdi' $(BUILDDIR)/$(1).prj/aie.mlir)" = 1 || \
+	  { echo "$(1).mlir: expected one aie.runtime_sequence @$(1)"; exit 1; }
+	$(Q)$(if $(wildcard $(GENDIR)/kernels/$(1)/*),cp $(wildcard $(GENDIR)/kernels/$(1)/*) $(BUILDDIR)/$(1).prj/)
+	$(Q)cd $(BUILDDIR)/$(1).prj && aiecc $(bw_flags) \
+	  --full-elf-name=$(abspath $(BUILDDIR))/$(1).elf --tmpdir=. --output-dir=. aie.mlir
+endef
+$(foreach c,$(ALL_CLASSES),$(eval $(call bw_rule,$(c))))
+
+# --- host: test.exe, run knobs ----------------------------------------------
+#
+#   make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> ENTRY=<cls> run
+#   make BUILDDIR=bw BW=1 ENTRY=<cls> [REF=1] run
+#
+# ENTRY (the class whose main:<cls> is timed) and REF are run-only: neither is
+# in an artifact name or a flags stamp, so switching them rebuilds nothing.
+# REF=1 (BW=1 only) dispatches the class's blockwrites ELF once and writes the
+# reference instead of timing. Every build dir reads the same REFDIR:
+# inputs_<cls>.bin (seed 1234, written on first use) and ref_<cls>.bin.
+ENTRY  ?=
+REF    ?= 0
+REFDIR ?= $(srcdir)/build_refs
+
+ifneq ($(filter run,$(MAKECMDGOALS)),)
+ifeq ($(ENTRY),)
+$(error run needs ENTRY=<cls>; the classes are the keys of $(GENDIR)/manifest.json)
+endif
+ifeq ($(filter $(ENTRY),$(ALL_CLASSES)),)
+$(error ENTRY=$(ENTRY) is not a class of $(GENDIR)/manifest.json)
+endif
+ifneq ($(REF),0)
+ifneq ($(BW),1)
+$(error REF=1 needs BW=1: the reference is the blockwrites ELF's output)
+endif
+endif
+endif
+
+run_desc := $(ENTRY) from $(if $(filter 1,$(BW)),$(ENTRY).elf (blockwrites),union.elf (multicast=$(MODE), parallel_shims=$(PARALLEL_SHIMS)))$(if $(filter-out 0,$(REF)), -- write reference)
+run_args := 1 --tag $(if $(filter 1,$(BW)),$(ENTRY),union) --entry $(ENTRY) \
+	    --gendir $(srcdir)/$(GENDIR) --refdir $(REFDIR)$(if $(filter 1,$(BW)), --bw 1)$(if $(filter-out 0,$(REF)), --ref 1) \
+	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))
+
 .PHONY: gen single clean-gen clean-single
 
-all: gen
+# BW=1: the blockwrites ELF of every class + the host; otherwise the union +
+# the host.
+all: $(if $(filter 1,$(BW)),$(ALL_CLASSES:%=$(BUILDDIR)/%.elf),$(BUILDDIR)/union.elf) $(BUILDDIR)/test.exe
 
 gen:
 	$(if $(DECODE),,$(error gen needs DECODE=<amd-npu root>))

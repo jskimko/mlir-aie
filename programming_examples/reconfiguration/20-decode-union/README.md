@@ -82,6 +82,10 @@ gemv_out_head fold=PASS
 make BUILDDIR=u_<mode>_ps<s> MODE=off|column|span PARALLEL_SHIMS=0|1 union
 ```
 
+`union.elf` is a file target: it rebuilds only when a class module or kernel changes or when
+the aiecc flags or the folded class list do (`$(BUILDDIR)/.aiecc_union`, rewritten only on a
+change), so a second `make ... union` (or `all`) runs nothing.
+
 folds every class whose `single` fold PASSed (all 12) into ONE aiecc `--get-full-elf
 --reconfig-method=ctrlpkt --ctrlpkt-multicast=<mode>` call, copying each class's module and
 kernels into `$(BUILDDIR)/` first (a same-name kernel with different content across classes
@@ -144,3 +148,38 @@ No proxied class: Task 6 folded all 12 decode classes (no class was left unfolde
 step 3 does not apply.
 
 Every ELF above is built, not run (offline only; no device opened).
+
+## Host and differential oracle
+
+Each class has a differential pair: its entry `main:<cls>` in a union, and the class alone as a
+**blockwrites** ELF compiled the way amd-iron compiles a full ELF
+(`AieccFullElfCompilationRule`): the module's runtime sequence opens with the design's own
+`aiex.npu.load_pdi {device_ref = @main}` (what `Program.resolve_program` emits when
+`_iron_full_elf` is set) and aiecc runs with `-j1 --expand-load-pdis
+--get-scratchpad-parameters --get-full-elf`, so every dispatch of `main:<cls>` resets the array
+(`empty_0`), writes the class's whole configuration as block writes, runs, and resets again
+(`empty_1`). The blockwrites output is the reference.
+
+```
+make BUILDDIR=bw BW=1 all                          # the 12 blockwrites ELFs bw/<cls>.elf + test.exe
+make BUILDDIR=bw BW=1 ENTRY=<cls> REF=1 run        # dispatch bw/<cls>.elf once -> build_refs/ref_<cls>.bin
+make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> all        # union.elf + test.exe
+make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> ENTRY=<cls> run
+make BUILDDIR=bw BW=1 ENTRY=<cls> run              # the blockwrites arm, timed like a union
+```
+
+`test.cpp` binds the class's runtime-sequence args in order from `manifest_<cls>.txt`, one
+buffer each. The inputs are random (seed 1234), written to `REFDIR/inputs_<cls>.bin` on first
+use and read from it after; `REFDIR` (default `build_refs/`) is shared by every build dir, so
+every arm of a class reads the same bytes and checks against the same `ref_<cls>.bin`. Before
+each dispatch every output buffer is poisoned with 0xA5; `run` times the dispatch of
+`main:<cls>` (stream `run`) and byte-compares every output against the reference. On the
+union, the timed `init` is the context create, the `main:init` + `main:<cls>` lookups and the
+`main:init` dispatch; on the blockwrites ELF (no `main:init`) it is the create and the lookup.
+One untimed `main:<cls>` dispatch follows either. A mismatch prints its first differing byte
+and ends in `result=FAIL` (rc 1); a missing reference fails before the device is opened
+(`error: no reference for <cls>`, rc 2).
+
+`ENTRY` and `REF` are run-only; `SAMPLES=<path>` adds `--samples`. `REF=1` needs `BW=1`: the
+reference is never taken from a union. `REF=1` reports how many 0xA5A5 halfwords the reference
+holds (outputs the blockwrites dispatch left unwritten).
