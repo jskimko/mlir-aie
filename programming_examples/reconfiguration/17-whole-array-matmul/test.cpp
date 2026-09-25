@@ -28,6 +28,7 @@
 // Oracle: C[i*N + j] == sum_k A[i*K + k] * B[k*N + j].
 //
 //   ./test [N] --cols C [--tag T] [--warmup W] [--iters R] [--timeout MS]
+//          [--data-entry D]
 //     N       distinct baked configs cycled (always 1 here; the Makefile
 //             passes NUM=1)
 //     C       whole_array n_aie_cols: 2, 4 or 8, the build's COLS
@@ -35,6 +36,11 @@
 //     W       untimed warmup passes                     (default 1)
 //     R       timed passes (median + CI + min)           (default 6)
 //     MS      per-dispatch timeout in ms, 0 = block      (default 60000)
+//     D       1 = per pass, dispatch main:sequence_cfg (untimed), time
+//             main:sequence_data, dispatch main:sequence_clr (untimed): the
+//             three parts aiecc --data-only-entries splits main:sequence
+//             into, so only the data path is timed; 0 = time
+//             main:sequence                              (default 0)
 
 #include <algorithm>
 #include <chrono>
@@ -143,16 +149,18 @@ int main(int argc, char **argv) {
                std::to_string(Ncfg) + "), " + std::to_string(M) + "x" +
                std::to_string(K) + " @ " + std::to_string(K) + "x" +
                std::to_string(N) + ", " + std::to_string(cfg.cols) +
-               " columns, warmup " + std::to_string(cfg.warmup) +
-               ", iters " + std::to_string(cfg.iters) + ", timeout " +
+               " columns, warmup " + std::to_string(cfg.warmup) + ", iters " +
+               std::to_string(cfg.iters) + ", timeout " +
                std::to_string(timeout_ms) + " ms";
   rpt.init_note = "init overlay";
   rpt.init_detail = [] {
     return std::string(
         "main:init: create + kernel lookups + 1 load_pdi dispatch, ");
   };
-  rpt.lat_detail = [Ncfg] {
-    return "main:sequence run total / " + std::to_string(Ncfg);
+  const std::string entry =
+      cfg.data_entry ? "main:sequence_data" : "main:sequence";
+  rpt.lat_detail = [Ncfg, entry] {
+    return entry + " run total / " + std::to_string(Ncfg);
   };
 
   std::optional<xrt::device> device;
@@ -161,6 +169,10 @@ int main(int argc, char **argv) {
   std::optional<xrt::ext::kernel>
       k_init; // main:init, dispatched exactly once (engine-owned)
   std::vector<xrt::ext::kernel> k_cfg; // main:sequence..N, one dispatch each
+                                       // (main:sequence_data with --data-entry)
+  // --data-entry: main:sequence_cfg / main:sequence_clr, dispatched untimed
+  // around each main:sequence_data
+  std::optional<xrt::ext::kernel> k_part_cfg, k_part_clr;
 
   std::optional<xrt::bo> a_bo, b_bo, c_bo;
   A_T *a_map = nullptr, *b_map = nullptr;
@@ -168,7 +180,9 @@ int main(int argc, char **argv) {
 
   // Timed "init" = the resident create + (N+1) kernel lookups + the one
   // main:init (load_pdi) dispatch. A, B, C are the design's three
-  // runtime-sequence args (in that order), bound the same way here.
+  // runtime-sequence args (in that order), bound the same way here. The
+  // --data-entry lookups of main:sequence_cfg / main:sequence_clr follow the
+  // timed setup.
   auto measure_init = [&](Bench &b) {
     b.warm([&] {
       xrt::hw_context warm(*device, *overlay);
@@ -183,7 +197,7 @@ int main(int argc, char **argv) {
       std::vector<std::string> names;
       names.reserve(Ncfg);
       for (int i = 1; i <= Ncfg; i++)
-        names.push_back("main:sequence");
+        names.push_back(entry);
       k_cfg.reserve(Ncfg);
       auto t = std::chrono::high_resolution_clock::now();
       context.emplace(*device, *overlay);
@@ -196,6 +210,10 @@ int main(int argc, char **argv) {
       r_init.set_arg(1, *b_bo);
       r_init.set_arg(2, *c_bo);
       auto d = timed_dispatch(r_init, timeout_ms);
+      if (cfg.data_entry) {
+        k_part_cfg.emplace(*context, "main:sequence_cfg");
+        k_part_clr.emplace(*context, "main:sequence_clr");
+      }
       return {setup_us + d.us, d.completed};
     });
   };
@@ -215,7 +233,10 @@ int main(int argc, char **argv) {
       },
       // step: re-init A/B (untimed), dispatch config i, check
       // C[i*N+j] == sum_k A[i*K+k]*B[k*N+j]. Read-back sync + oracle live in
-      // require (untimed).
+      // require (untimed). With --data-entry the timed dispatch is
+      // main:sequence_data, between untimed main:sequence_cfg and
+      // main:sequence_clr dispatches; either untimed one not completing fails
+      // the pass.
       [&](Bench &b, int i) {
         std::memcpy(a_map, A.data(), a_bytes);
         std::memcpy(b_map, B.data(), b_bytes);
@@ -223,6 +244,15 @@ int main(int argc, char **argv) {
         a_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         b_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         c_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
+        auto part = [&](xrt::ext::kernel &k, const char *what) {
+          xrt::run r(k);
+          r.set_arg(0, *a_bo);
+          r.set_arg(1, *b_bo);
+          r.set_arg(2, *c_bo);
+          b.require(timed_dispatch(r, timeout_ms).completed, what);
+        };
+        if (cfg.data_entry)
+          part(*k_part_cfg, "main:sequence_cfg did not complete");
         b.measure("run", [&]() -> DispatchResult {
           xrt::run r(k_cfg[i - 1]);
           r.set_arg(0, *a_bo);
@@ -230,6 +260,8 @@ int main(int argc, char **argv) {
           r.set_arg(2, *c_bo);
           return timed_dispatch(r, timeout_ms);
         });
+        if (cfg.data_entry)
+          part(*k_part_clr, "main:sequence_clr did not complete");
         b.require(
             [&] {
               c_bo->sync(XCL_BO_SYNC_BO_FROM_DEVICE);

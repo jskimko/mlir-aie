@@ -445,6 +445,21 @@ inline cl::opt<bool> parallelShims(
              "default; --ctrlpkt-parallel-shims=false for serial delivery."),
     cl::init(true));
 
+// Data-path-only entries: on the aiex.entry_device-marked host, each expanded
+// reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
+// configuration control packets), `<name>_data` (its data path, no control
+// packets) and `<name>_clr` (its self-clear teardown) siblings
+// (aiex-split-data-entries, run after load_pdi expansion and before
+// control-packet DMA lowering), so the ELF carries `main:<name>_data` beside
+// each config entry: the floor instrument. Off by default; unset, the pipeline
+// is unchanged.
+inline cl::opt<bool> dataOnlyEntries(
+    "data-only-entries",
+    cl::desc("partition each reconfiguring entry into <entry>_cfg, "
+             "<entry>_data (data path only: the floor instrument) and "
+             "<entry>_clr siblings"),
+    cl::init(false));
+
 // Self-clear reconfiguration mechanism for the resident-overlay methods
 // (--reconfig-method=ctrlpkt in-band and =write32 out-of-band).
 // Appends the full per-config teardown protocol -- a switch-disable epilogue

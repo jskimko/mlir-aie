@@ -108,13 +108,15 @@ def order_hazards(arrivals):
 
 def entry_problems(prj):
     """The shipped payloads must be exactly the main device's runtime
-    sequences (an unnamed sequence is entry 'sequence'), and there must be at
-    least one: an empty or mismatched set checks nothing."""
+    sequences (an unnamed sequence is entry 'sequence'; --data-only-entries
+    partition siblings are not entries), and there must be at least one: an
+    empty or mismatched set checks nothing."""
     ents = set(sbx_model.entries(prj))
     main = sbx_model.device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
     seqs = {
         n or "sequence"
         for n in re.findall(r"aie\.runtime_sequence(?: @(\w+))?\(", main)
+        if not sbx_model.is_part(n or "sequence")
     }
     out = []
     if not ents:

@@ -1418,18 +1418,31 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         }}))
           : npuMaterialized;
 
+  // --data-only-entries: each expanded reconfiguring entry of the marked host
+  // gains `<name>_cfg` / `<name>_data` / `<name>_clr` siblings here, after
+  // load_pdi expansion and self-clear insertion and before control-packet DMA
+  // lowering, so `<name>_data` carries the data path alone. Every consumer of
+  // the expanded module (DMA lowering and the per-sequence control-packet
+  // payloads) reads this edge. Unset, the chain is unchanged.
+  EdgeWithTypedOutput<ModRef> &npuDataEntries =
+      dataOnlyEntries.getValue()
+          ? static_cast<EdgeWithTypedOutput<ModRef> &>(npuExpanded.map<ModRef>(
+                "npu_data_entries.mlir",
+                PassPipeline{getSplitDataEntriesPipeline(&context)}))
+          : npuExpanded;
+
   // The default tail unrolls runtime-sequence loops and pools dynamic BDs; the
   // ctrl-packet sequence is straight-line and only needs the per-device tail,
   // after its control packets are lowered to DMA.
   EdgeWithTypedOutput<ModRef> &npuDmaLowered =
-      ctrlPkt ? npuExpanded
+      ctrlPkt ? npuDataEntries
                     .map<ModRef>("ctrlpkt_to_dma.mlir",
                                  PassPipeline{getCtrlPktToDmaPipeline(
                                      &context, parallelShimsFlag)})
                     .map<ModRef>(
                         "ctrlpkt_npu_lowered.mlir",
                         PassPipeline{getPerDeviceDmaLoweringPipeline(&context)})
-              : npuExpanded.map<ModRef>(
+              : npuDataEntries.map<ModRef>(
                     "npu_dma_lowered.mlir",
                     PassPipeline{getNpuDmaLoweringPipeline(&context)});
 
@@ -1884,15 +1897,15 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // PER RUNTIME SEQUENCE, not per device: a device may hold several runtime
   // sequences, each with a different argument count and its own control-packet
   // data, and each must be streamed into the argument slot of the sequence it
-  // belongs to. We therefore split `npuExpanded` into one item per runtime
-  // sequence (keyed "<device>_<sequence>", matching `npuInstsFullElf`) so the
-  // per-sequence artifacts line up with the per-sequence instruction binaries
-  // in the full-ELF config.
+  // belongs to. We therefore split `npuDataEntries` (the expanded module) into
+  // one item per runtime sequence (keyed "<device>_<sequence>", matching
+  // `npuInstsFullElf`) so the per-sequence artifacts line up with the
+  // per-sequence instruction binaries in the full-ELF config.
   //
   // If the control packet lowering is not enabled, the empty `noCtrlPktSeqs`
   // edge is fed into the full ELF assembly bundle.
   auto &ctrlPktExpandedPerSeq =
-      npuExpanded.split<OpInModule<RuntimeSequenceOp>>(
+      npuDataEntries.split<OpInModule<RuntimeSequenceOp>>(
           "ctrlpkt_expanded_seq_{0}.mlir",
           SplitIRAction<RuntimeSequenceOp>([](RuntimeSequenceOp s) {
             return npuSeqKey(s->getParentOfType<DeviceOp>().getSymName(),

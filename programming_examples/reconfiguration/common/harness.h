@@ -218,6 +218,8 @@ struct Config {
                               // switch (mirrors gen.py --class)
   std::string tag;          // elf-name payload suffix from the Makefile (--tag)
   std::string samples_path; // --samples: per-dispatch sample file (empty = off)
+  int data_entry = 0; // --data-entry: time the data-path-only `<entry>_data`
+                      // part (aiecc --data-only-entries) instead of the entry
 };
 
 // Parse argv into a Config. Unknown options and missing values print to stderr
@@ -274,7 +276,9 @@ inline Config parse_args(int argc, char **argv) {
         std::exit(2);
       }
       c.samples_path = argv[++a]; // per-dispatch sample file
-    } else if (arg.size() > 1 && arg[0] == '-') {
+    } else if (arg == "--data-entry")
+      c.data_entry = val(); // time `<entry>_data` (see Config)
+    else if (arg.size() > 1 && arg[0] == '-') {
       std::cerr << "error: unknown option " << arg << "\n";
       std::exit(2);
     } else

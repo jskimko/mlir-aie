@@ -232,11 +232,25 @@ class Device:
         return reach, tuple(sorted(hops)), problems
 
 
+# Suffixes of the siblings aiecc --data-only-entries partitions an entry into
+# (configuration, data path, teardown): each is a part of an entry, not a
+# delivery entry of its own.
+PARTS = ("_cfg", "_data", "_clr")
+
+
+def is_part(name):
+    return name.endswith(PARTS)
+
+
 def entries(prj):
     return sorted(
-        f[len("full_elf_main_") : -len(".ctrlpkt.bin")]
-        for f in os.listdir(prj)
-        if f.startswith("full_elf_main_") and f.endswith(".ctrlpkt.bin")
+        e
+        for e in (
+            f[len("full_elf_main_") : -len(".ctrlpkt.bin")]
+            for f in os.listdir(prj)
+            if f.startswith("full_elf_main_") and f.endswith(".ctrlpkt.bin")
+        )
+        if not is_part(e)
     )
 
 

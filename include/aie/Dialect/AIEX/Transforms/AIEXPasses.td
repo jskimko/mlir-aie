@@ -702,6 +702,37 @@ def AIEApplyReconfigMethod
   ];
 }
 
+def AIESplitDataEntries
+    : Pass<"aiex-split-data-entries", "mlir::ModuleOp"> {
+  let summary = "Partition each expanded reconfiguring entry into "
+                "`<name>_cfg`, `<name>_data` and `<name>_clr` siblings";
+  let description = [{
+    On the `aiex.entry_device`-marked host device, partition every runtime
+    sequence that holds an `aiex.npu.load_pdi` or an `aiex.control_packet`,
+    after load_pdi expansion and self-clear insertion, into three sibling
+    runtime sequences (the original is kept):
+      * `<name>_cfg`: the leading control-packet run after any leading
+        load_pdi ops (the expanded configuration);
+      * `<name>_data`: every op between that run and the trailing
+        control-packet run (the data path), holding no control_packet and no
+        load_pdi at any depth;
+      * `<name>_clr`: the trailing control-packet run (the self-clear
+        teardown).
+    The siblings carry no load_pdi. A sequence without that shape (an empty
+    part, or a control_packet / load_pdi inside the data part) is left
+    unsplit with a warning naming it. aiecc runs it under
+    `--data-only-entries`, before control-packet DMA lowering. A no-op if no
+    device carries the marker.
+  }];
+
+  let constructor = "xilinx::AIEX::createAIESplitDataEntriesPass()";
+  let dependentDialects = [
+    "mlir::memref::MemRefDialect",
+    "xilinx::AIE::AIEDialect",
+    "xilinx::AIEX::AIEXDialect",
+  ];
+}
+
 def AIEXInlineTraceConfig : Pass<"aie-inline-trace-config", "AIE::DeviceOp"> {
   let summary = "Inline trace configuration and generate NPU writes";
   let description = [{

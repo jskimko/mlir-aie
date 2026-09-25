@@ -101,11 +101,24 @@ ifneq ($(ser_tag),)
 aiecc_flags += --ctrlpkt-parallel-shims=false
 endif
 
+# DATA -- compile knob: 1 adds --data-only-entries, so the ELF also carries
+# main:sequence_cfg / main:sequence_data / main:sequence_clr, main:sequence
+# split into its configuration, data path and teardown. Not in the ELF name;
+# the flags stamp rebuilds on a toggle.
+# DATA_ENTRY -- run knob (default $(DATA)): 1 passes --data-entry 1, so the host
+# times main:sequence_data between untimed main:sequence_cfg and
+# main:sequence_clr dispatches; 0 times main:sequence. Needs a DATA=1 build.
+DATA       ?= 0
+DATA_ENTRY ?= $(DATA)
+ifneq ($(DATA),0)
+aiecc_flags += --data-only-entries
+endif
+
 overlay_sel := --get-full-elf --reconfig-method=$(METHOD)
 
 overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
 overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
-run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))
+run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(DATA_ENTRY)), --data-entry $(DATA_ENTRY))
 
 CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
 
@@ -119,9 +132,9 @@ $(BUILDDIR)/$(KSTAMP): gen.py $(MAKEFILE_LIST)
 	$(Q)mkdir -p $(BUILDDIR) && python3 gen.py --i 1 --dev $(DEV) --kernel-dir $(srcdir)/$(BUILDDIR) && touch $@
 
 # The ELF's aiecc flags, rewritten only when they change (cmp guard), so a
-# compile-only knob (CTRL_MCAST, PIN, AUTOPKT, SPAN_SRC_COL, SPAN_GROUPS) that
-# is not in the ELF name still rebuilds it. One stamp per ELF name, so toggling
-# between names in one BUILDDIR rebuilds neither.
+# compile-only knob (CTRL_MCAST, PIN, AUTOPKT, SPAN_SRC_COL, SPAN_GROUPS, DATA)
+# that is not in the ELF name still rebuilds it. One stamp per ELF name, so
+# toggling between names in one BUILDDIR rebuilds neither.
 elf_flags  := $(strip $(aiecc_flags) $(overlay_sel))
 FLAGSTAMP  := $(BUILDDIR)/.aiecc_$(basename $(overlay_elf))
 .PHONY: force-aiecc-flags

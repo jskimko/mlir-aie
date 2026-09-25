@@ -35,6 +35,7 @@ add_mlir_dialect_library(AIEXTransforms
   AIEExpandLoadPdi.cpp
   AIESplitConfigureEntries.cpp
   AIEApplyReconfigMethod.cpp
+  AIESplitDataEntries.cpp
   AIEInlineTraceConfig.cpp
   ADDITIONAL_HEADER_DIRS
   ${AIE_BINARY_DIR}/include

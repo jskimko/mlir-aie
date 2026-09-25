@@ -557,6 +557,19 @@ class Artifacts(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("NO-ENTRIES", out)
 
+    def test_data_entries_are_not_delivery_entries(self):
+        # The --data-only-entries partition siblings of an entry (`_cfg`,
+        # `_data`, `_clr`) are not delivery entries.
+        prj = fixture("span")
+        base = sbx_model.entries(prj)
+        with Planted(prj, lambda t: t + "\n") as p:
+            for part in ("cfg", "data", "clr"):
+                shutil.copy(
+                    f"{p}/full_elf_main_{base[0]}.ctrlpkt.bin",
+                    f"{p}/full_elf_main_{base[0]}_{part}.ctrlpkt.bin",
+                )
+            self.assertEqual(sbx_model.entries(p), base)
+
     def test_missing_payload_fails(self):
         # One runtime sequence's payload missing: the entry sets differ.
         prj = fixture("span")

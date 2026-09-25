@@ -1244,6 +1244,18 @@ getApplyReconfigMethodPipeline(mlir::MLIRContext *ctx) {
   return pm;
 }
 
+// --data-only-entries: partition each expanded reconfiguring runtime sequence
+// on the aiex.entry_device-marked device into `<name>_cfg` / `<name>_data` /
+// `<name>_clr` siblings. Runs on the expanded module, before control-packet DMA
+// lowering; a no-op without the marker.
+inline std::unique_ptr<mlir::PassManager>
+getSplitDataEntriesPipeline(mlir::MLIRContext *ctx) {
+  namespace X = xilinx::AIEX;
+  auto pm = std::make_unique<mlir::PassManager>(ctx);
+  pm->addPass(X::createAIESplitDataEntriesPass());
+  return pm;
+}
+
 // Runtime-sequence materialization (module-level).
 inline std::unique_ptr<mlir::PassManager>
 getMaterializeRuntimeSeqPipeline(mlir::MLIRContext *ctx) {
