@@ -181,5 +181,10 @@ and ends in `result=FAIL` (rc 1); a missing reference fails before the device is
 (`error: no reference for <cls>`, rc 2).
 
 `ENTRY` and `REF` are run-only; `SAMPLES=<path>` adds `--samples`. `REF=1` needs `BW=1`: the
-reference is never taken from a union. `REF=1` reports how many 0xA5A5 halfwords the reference
-holds (outputs the blockwrites dispatch left unwritten).
+reference is never taken from a union. `REF=1` counts each output's poison (0xA5) bytes -- the
+bytes the blockwrites dispatch left unwritten, which the oracle cannot check -- prints them and
+records them beside the reference in `ref_<cls>.poison.txt` (`name bytes poison_bytes` per
+output), the oracle's coverage for that class. An output that is entirely poison (the dispatch
+wrote nothing to it) is refused: no reference is written, and the run exits 3 with
+`error: reference for <cls> <arg> is all poison (the blockwrites dispatch wrote nothing)`.
+Partial poison is kept (e.g. an output the design writes only in one slice).

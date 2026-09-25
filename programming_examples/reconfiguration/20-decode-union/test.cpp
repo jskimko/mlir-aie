@@ -21,7 +21,9 @@
 // so every ELF of the class sees the same bytes. Every output buffer is
 // poisoned with 0xA5 before each dispatch, so an output the dispatch leaves
 // unwritten cannot pass for the reference unless the reference left it
-// unwritten too (--ref reports the 0xA5A5 halfwords it wrote).
+// unwritten too. --ref records each output's poison-byte count in
+// ref_<cls>.poison.txt and refuses (rc 3) a reference whose output is all
+// poison.
 //
 //   ./test [N] --entry C --gendir G --refdir R [--tag T] [--bw 1] [--ref 1]
 //          [--warmup W] [--iters I] [--timeout MS] [--samples F]
@@ -32,8 +34,9 @@
 //     T       the ELF's basename: loads <T>.elf        (default union, or C
 //             with --bw 1)
 //     --bw 1  <T>.elf is the blockwrites ELF: no main:init entry
-//     --ref 1 (needs --bw 1) dispatch main:<C> once, write ref_<C>.bin, no
-//             timing and no check
+//     --ref 1 (needs --bw 1) dispatch main:<C> once, write ref_<C>.bin and
+//             ref_<C>.poison.txt, no timing and no check; rc 3 if an output
+//             is all poison
 //     W, I, MS, F: the harness knobs (untimed warmups, timed passes,
 //             per-dispatch timeout, per-dispatch sample file)
 //
@@ -345,22 +348,57 @@ int main(int argc, char **argv) {
                 elf.c_str(), entry.c_str(), timeout_ms);
         return 2;
       }
-      const std::string tmp = ref_path + ".tmp";
-      std::ofstream rf(tmp, std::ios::binary);
+      // Count each output's poison bytes first: an output left ENTIRELY
+      // poison means the dispatch wrote nothing there, and a reference
+      // holding it would pass a union dispatch that does nothing. Partial
+      // poison is allowed (an output the design writes only in part).
+      std::vector<size_t> poisoned(args.size(), 0);
+      int rc = 0;
       for (size_t i = 0; i < args.size(); i++) {
         if (!args[i].out)
           continue;
         bos[i].sync(XCL_BO_SYNC_BO_FROM_DEVICE);
-        size_t poisoned = 0;
-        for (size_t e = 0; e + 1 < args[i].bytes; e += 2)
-          poisoned += maps[i][e] == kPoison && maps[i][e + 1] == kPoison;
-        printf("ref: %s %s: %zu bytes, %zu 0xA5A5 halfword(s)\n", cls.c_str(),
-               args[i].name.c_str(), args[i].bytes, poisoned);
-        rf.write((const char *)maps[i], (std::streamsize)args[i].bytes);
+        for (size_t e = 0; e < args[i].bytes; e++)
+          poisoned[i] += maps[i][e] == kPoison;
+        printf("ref: %s %s: %zu bytes, %zu poison (0xA5) byte(s)\n",
+               cls.c_str(), args[i].name.c_str(), args[i].bytes, poisoned[i]);
+        if (poisoned[i] == args[i].bytes) {
+          fprintf(stderr,
+                  "error: reference for %s %s is all poison (the blockwrites "
+                  "dispatch wrote nothing)\n",
+                  cls.c_str(), args[i].name.c_str());
+          rc = 3;
+        }
       }
-      rf.close();
-      if (!rf || std::rename(tmp.c_str(), ref_path.c_str()) != 0) {
-        fprintf(stderr, "error: cannot write %s\n", ref_path.c_str());
+      if (rc)
+        return rc;
+      // ref_<cls>.bin, and beside it ref_<cls>.poison.txt: one
+      // `name bytes poison_bytes` line per output, the oracle's coverage.
+      auto write_atomic = [](const std::string &path, auto &&fill) {
+        const std::string tmp = path + ".tmp";
+        std::ofstream f(tmp, std::ios::binary);
+        fill(f);
+        f.close();
+        return f && std::rename(tmp.c_str(), path.c_str()) == 0;
+      };
+      const std::string poison_path = ra.refdir + "/ref_" + cls + ".poison.txt";
+      const bool wrote =
+          write_atomic(ref_path,
+                       [&](std::ofstream &f) {
+                         for (size_t i = 0; i < args.size(); i++)
+                           if (args[i].out)
+                             f.write((const char *)maps[i],
+                                     (std::streamsize)args[i].bytes);
+                       }) &&
+          write_atomic(poison_path, [&](std::ofstream &f) {
+            for (size_t i = 0; i < args.size(); i++)
+              if (args[i].out)
+                f << args[i].name << " " << args[i].bytes << " " << poisoned[i]
+                  << "\n";
+          });
+      if (!wrote) {
+        fprintf(stderr, "error: cannot write %s / %s\n", ref_path.c_str(),
+                poison_path.c_str());
         return 2;
       }
       printf("ref: wrote %s (%zu bytes) from %s %s in %.0f us\n",
