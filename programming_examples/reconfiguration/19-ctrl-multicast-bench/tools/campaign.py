@@ -18,6 +18,7 @@ import subprocess
 ROOT = "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0"
 RUNG = {
     "17": "17-whole-array-matmul",
+    "18": "18-reconfig-scaling",
     "19": "19-ctrl-multicast-bench",
     "20": "20-decode-union",
 }

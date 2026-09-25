@@ -23,6 +23,9 @@ BUILDDIR ?= build
 #   PARALLEL 0 | 1  -- ctrlpkt only: --ctrlpkt-parallel-shims (overlap the
 #            per-column shim deliveries + tile-sort into 1 BD/tile). No-op for
 #            loadpdi/write32.
+#   CTRL_MCAST off (default) | column | span  -- ctrlpkt only: --ctrlpkt-multicast,
+#            collapsing a column's (or, span, a group of columns') control-delivery
+#            leg to one multi-dest packet_flow (rung 19). No-op for loadpdi/write32.
 #   EXPAND   0 | 1  -- cold/warm (wholectx) only: --expand-load-pdis on the
 #            standalone design's self-load_pdi, expanding it into an @empty
 #            reset + direct write32/blockwrite config ops (the reconf-0 03
@@ -37,6 +40,7 @@ NUM       ?= 8
 ROWS      ?= 4
 COLS      ?= 8
 PARALLEL  ?= 0
+CTRL_MCAST ?= off
 EXPAND    ?= 0
 # CAP = the warm residency-pool size: how many hw_contexts the host keeps
 # concurrently resident (warm arm only). Hardware holds <=32; the harness
@@ -93,14 +97,22 @@ sweep_desc   = N (= NUM) $(SWEEP)  multi-core configs (add-K(i)), $(ROWS)x$(COLS
 
 # common.mk's make_args/stats_args carry METHOD + timing but NOT geometry/arm, so
 # the sweep's sub-makes would rebuild at Makefile defaults. Ride them along.
-geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND)
+geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) CTRL_MCAST=$(CTRL_MCAST) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND)
 make_args  += $(geom_args)
 stats_args += $(geom_args)
 
 # --ctrlpkt-parallel-shims is aiecc's default and meaningful only under ctrlpkt,
 # so PARALLEL=0 with METHOD=ctrlpkt passes --ctrlpkt-parallel-shims=false.
 par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrlpkt-parallel-shims=false))
-overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(par_flag)
+# --ctrlpkt-multicast is ctrlpkt-only and, at CTRL_MCAST=off (default), left out
+# entirely (not passed as `=off`) so an off build is byte-identical to a build
+# from before this knob existed.
+mcast_on   := $(if $(filter ctrlpkt,$(METHOD)),$(filter-out off,$(CTRL_MCAST)))
+mcast_flag := $(if $(mcast_on),--ctrlpkt-multicast=$(CTRL_MCAST))
+# strip so an off/unset build's flag text is byte-identical to before this knob
+# existed (a bare $(par_flag) $(mcast_flag) would add a stray space when both
+# are empty).
+overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(strip $(par_flag) $(mcast_flag))
 
 # cold/warm dispatch is whole-context (N separate full ELFs); everything else is
 # the union overlay (main:config_i on a persistent context).
@@ -122,9 +134,12 @@ endif
 # (NELEM=ROWS*4 is deterministic; PAD=0), so tag's _n<NELEM>/_pad suffixes would
 # just be clutter here -- keep artifact names clean (e.g. full_c1_cold.elf).
 par_tag  := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_par))
+# CTRL_MCAST=column tags _mcast (rung 19's convention); span tags _mcast_span
+# so the two multicast modes, and the off baseline, never share an ELF name.
+mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # Rung 18 sweeps PAD, so include the payload tag (_pad_<tile>_<size>) in the
 # artifact name -- different PAD builds must not collide. (Rung 15 used arm_tag.)
-elf_tag  := $(tag)$(par_tag)$(bw_tag)
+elf_tag  := $(tag)$(par_tag)$(bw_tag)$(mcast_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -153,7 +168,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
