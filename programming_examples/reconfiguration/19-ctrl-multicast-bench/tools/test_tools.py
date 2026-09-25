@@ -1019,6 +1019,68 @@ class Latency(unittest.TestCase):
         self.assertTrue(any(l.startswith("rep=1 full ") for l in lines))
         self.assertTrue(any(l.startswith("rep=1 data ") for l in lines))
 
+    def test_run_arm_real_with_injected_runner(self):
+        # exercises the real run_arm (not a fake), with a fake runner in
+        # place of subprocess.run, over its three outcomes: a build that
+        # prints "==>" is NOTRUN; a dry run with no test.exe line is NOTRUN
+        # (regression: used to raise StopIteration); and the normal path,
+        # where the started command is the dry-run line with its leading
+        # "cd <dir> && " stripped, cwd = "<rung dir>/<name>".
+        import campaign
+
+        class Result:
+            def __init__(self, returncode=0, stdout="", stderr=""):
+                self.returncode = returncode
+                self.stdout = stdout
+                self.stderr = stderr
+
+        def build_notrun(cmd, shell=True, cwd=None, **kw):
+            return Result(0, "==>  clang    x/test.exe\n", "")
+
+        rc, to, res = campaign.run_arm(
+            "17", "x", "", os.devnull, "", runner=build_notrun
+        )
+        self.assertEqual((rc, to, res), (3, -1, "NOTRUN"))
+
+        def no_test_exe_line(cmd, shell=True, cwd=None, **kw):
+            if "make -n" in cmd:
+                return Result(0, "echo nothing to run here\n", "")
+            return Result(0, "", "")
+
+        rc, to, res = campaign.run_arm(
+            "17", "x", "", os.devnull, "", runner=no_test_exe_line
+        )
+        self.assertEqual((rc, to, res), (4, -1, "NOTRUN"))
+
+        dry_line = 'cd x && ./test.exe 1 --tag "_t" --samples /tmp/s\n'
+        log_body = "summary: 1 done, 0 timeouts\nMETRICS ... result=PASS\n"
+        started = []
+
+        def normal(cmd, shell=True, cwd=None, stdout=None, stderr=None, **kw):
+            started.append({"cmd": cmd, "cwd": cwd})
+            if stdout is not None:
+                stdout.write(log_body)
+                return Result(0)
+            if "make -n" in cmd:
+                return Result(0, dry_line, "")
+            return Result(0, "", "")
+
+        with tempfile.NamedTemporaryFile(
+            "w", delete=False, dir=os.environ.get("TMPDIR")
+        ) as f:
+            logpath = f.name
+        rc, to, res = campaign.run_arm("17", "x", "", logpath, "", runner=normal)
+        self.assertEqual((rc, to, res), (0, 0, "PASS"))
+        test_exe_call = next(c for c in started if c["cwd"] and c["cwd"].endswith("/x"))
+        self.assertEqual(
+            test_exe_call["cmd"], './test.exe 1 --tag "_t" --samples /tmp/s'
+        )
+        self.assertEqual(
+            test_exe_call["cwd"],
+            f"{campaign.ROOT}/mlir-aie/programming_examples/reconfiguration/"
+            f"{campaign.RUNG['17']}/x",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

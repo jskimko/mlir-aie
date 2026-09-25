@@ -43,8 +43,11 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
         text=True,
     ).stdout
     cmd = next(
-        l for l in dry.splitlines() if "./test.exe" in l and not l.startswith("echo")
+        (l for l in dry.splitlines() if "./test.exe" in l and not l.startswith("echo")),
+        None,
     )
+    if cmd is None:
+        return (4, -1, "NOTRUN")
     cmd = re.sub(r"^cd [^ ]* && ", "", cmd)
     with open(log, "w") as f:
         rc = runner(
