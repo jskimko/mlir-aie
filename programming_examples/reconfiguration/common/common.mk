@@ -30,6 +30,7 @@ ITERS    ?= 6                              # within-invocation CI; `make stats` 
 TIMEOUT  ?= 60000                          # per-dispatch timeout (ms). >= 60s so a wedge surfaces
                                            # as a captured on-device timeout (event table + METRICS)
                                            # rather than an XRT throw before the diagnostic prints.
+SAMPLES  ?=                                # per-dispatch sample file (--samples); empty = off
 SWEEP    ?= 1 2 4 8 16 32                  # NUM axis (reconfigure count)
 PADSWEEP ?= 0 1000 2000 4000 8000 16000    # PAD axis (payload, i32/config; core-tile range)
 

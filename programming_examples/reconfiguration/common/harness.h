@@ -112,9 +112,9 @@ private:
   }
 };
 
-// microseconds elapsed since t
+// microseconds elapsed since t, at the clock's (ns) resolution
 inline double us_since(std::chrono::high_resolution_clock::time_point t) {
-  return std::chrono::duration_cast<std::chrono::microseconds>(
+  return std::chrono::duration<double, std::micro>(
              std::chrono::high_resolution_clock::now() - t)
       .count();
 }
@@ -216,7 +216,8 @@ struct Config {
                  // across all of them, cols / ccols per column (gen.py --cols)
   std::string klass = "core"; // rung-19 reconfiguration class: core | dma |
                               // switch (mirrors gen.py --class)
-  std::string tag; // elf-name payload suffix from the Makefile (--tag)
+  std::string tag;          // elf-name payload suffix from the Makefile (--tag)
+  std::string samples_path; // --samples: per-dispatch sample file (empty = off)
 };
 
 // Parse argv into a Config. Unknown options and missing values print to stderr
@@ -267,7 +268,13 @@ inline Config parse_args(int argc, char **argv) {
       c.klass = argv[++a]; // core | dma | switch (rung 19)
     } else if (arg == "--timeout")
       c.timeout_ms = val();
-    else if (arg.size() > 1 && arg[0] == '-') {
+    else if (arg == "--samples") {
+      if (a + 1 >= argc) {
+        std::cerr << "error: missing value for " << arg << "\n";
+        std::exit(2);
+      }
+      c.samples_path = argv[++a]; // per-dispatch sample file
+    } else if (arg.size() > 1 && arg[0] == '-') {
       std::cerr << "error: unknown option " << arg << "\n";
       std::exit(2);
     } else
@@ -664,6 +671,18 @@ struct Results {
   }
 };
 
+// Every recorded sample, one line each, in recording order: the raw data a
+// campaign parses offline (per-invocation statistics need the dispatches,
+// not only the median).
+inline void write_samples(const Results &r, const std::string &path) {
+  std::ofstream f(path);
+  f << "pass instance stream us completed\n"
+    << std::fixed << std::setprecision(3);
+  for (const auto &s : r.samples)
+    f << s.pass << " " << s.instance << " " << s.stream << " " << s.us << " "
+      << (s.completed ? 1 : 0) << "\n";
+}
+
 // The rung-facing recorder. Single-threaded: run_engine sets the (pass,
 // instance) cursor.
 class Bench {
@@ -790,6 +809,8 @@ inline int reconf_report(const Config &cfg, const Results &res,
     std::cerr << "error: " << res.error << "\n";
     return 2;
   }
+  if (!cfg.samples_path.empty())
+    write_samples(res, cfg.samples_path);
   const int N =
       cfg.num; // the reconfiguration count (NOT the sample cardinality)
   Report rep;

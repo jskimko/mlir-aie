@@ -132,7 +132,7 @@ overlay_prj := overlay_$(NUM)$(elf_tag).prj
 # slice.
 run_args := $(NUM) --cols $(shell echo $$(($(FANOUT) * $(COLS))))$(if $(filter-out 1,$(COLS)), --ccols $(COLS)) --depth $(DEPTH) --n $(NELEM) --class $(CLASS) \
 	    --tag "$(elf_tag)" --pad $(PAD) \
-	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
+	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 

@@ -105,7 +105,7 @@ overlay_sel := --get-full-elf --reconfig-method=$(METHOD)
 
 overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
 overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
-run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
+run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))
 
 CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
 
