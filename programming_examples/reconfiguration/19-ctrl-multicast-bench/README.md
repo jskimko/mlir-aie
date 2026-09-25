@@ -1453,6 +1453,11 @@ drain is the case where every rest chain is dependent. Lit `ctrl_pkt_to_dma_pref
 - **Latency** (rung 17 README, "Latency: a drain against a byte"). Unresolved at 10 paired repetitions: `g4`
   before - after +4.0 us [-2.5, +10.5], and the `g3a` contrast, which moves only 48 B, reads as large.
 
+**Correction (2026-09-24, cost-model review).** The `d_g4_ps1` - `d3_g4_ps1` drain contrast above also moved
+critical-path bytes (busiest-shim words per epoch, `sbx_model.epochs`, decoded 2026-09-24): `d_g4_ps1` 7320 words
+against `d3_g4_ps1` 6849, a difference of 471 words. So the "+4.0 us" pairing above is a confounded contrast, not
+a measured drain cost.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

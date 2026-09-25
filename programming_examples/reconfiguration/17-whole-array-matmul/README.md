@@ -361,3 +361,10 @@ once now (5 epochs -> 4). Paired against the build before, 10 repetitions, same 
 [-2.5, +10.5], sign 7+ / 3-, unresolved. The `g3a` contrast, which moves only 48 B and no drain, reads +4.5 us
 [-0.5, +10.0], so at this sample size the `g4` difference is not attributable to the drain. All 40 invocations
 passed on their first run.
+
+**Correction (2026-09-24, cost-model review).** Both recorded "drain" contrasts above also moved critical-path
+bytes (busiest-shim words per epoch, `sbx_model.epochs`, decoded 2026-09-24): `g3_ps1` 3648 words against
+`d_g3_ps1` 2424, a difference of 1224 words, and `d_g4_ps1` 7320 words against `d3_g4_ps1` 6849, a difference of
+471 words. So "a drain costs about 4 us" and "one drain ~ 27 KB" above are confounded contrasts, not measured
+drain costs. The smoke columns of the COLS tables (warmup 1, iters 6) sit 33-48 us above campaign figures
+(warmup 5, iters 30) for the same ELF.
