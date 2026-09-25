@@ -1095,5 +1095,155 @@ class Latency(unittest.TestCase):
         )
 
 
+def gate_base(**kw):
+    # 12 configuration classes from the decode integrated runlist: rmsnorm
+    # (17), gemv_out_head (1) and ten others (16 each), 178 dispatches per
+    # token. Every check passes and every saving is [20, 22] us, so the base
+    # input is a "pays" arm; tests override individual fields with kw or by
+    # editing the returned dict's "classes".
+    others = [
+        "gemv_attn_out",
+        "gemv_ffn_rms",
+        "gemv_ffn_swr",
+        "gemv_kv",
+        "gemv_rope",
+        "gemv_scale",
+        "gemv_softmax",
+        "repeat",
+        "residual_add",
+        "transpose",
+    ]
+    counts = {"rmsnorm": 17, "gemv_out_head": 1}
+    counts.update({name: 16 for name in others})
+
+    def one(count):
+        return {
+            "count": count,
+            "proxied": False,
+            "saving": [20, 22],
+            "saving_bracket": [20, 22],
+            "partA": [0, 0],
+        }
+
+    d = {
+        "classes": {name: one(count) for name, count in counts.items()},
+        "comparator": "ps_off",
+        "token_median_us": [108000, 110000],
+        "share_28ms_check": True,
+        "payload_band_ok": True,
+        "admissible": True,
+        "median_control_ok": True,
+        "all_classes_present": True,
+        "threshold": 0.02,
+        "unfolded": [],
+    }
+    d.update(kw)
+    return d
+
+
+class Gate(unittest.TestCase):
+    def d(self, **kw):
+        import gate
+
+        x = gate_base()
+        x.update(kw)
+        return gate.decide(x)[0]
+
+    def test_pays(self):
+        self.assertEqual(self.d(), "pays")
+
+    def test_does_not_pay(self):
+        x = gate_base()
+        for c in x["classes"].values():
+            c["saving"] = [5, 6]
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "does_not_pay")
+
+    def test_straddle(self):
+        x = gate_base()
+        for c in x["classes"].values():
+            c["saving"] = [8, 20]
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "straddle")
+
+    def test_conditional_when_a_class_unfolded(self):
+        x = gate_base()
+        x["unfolded"] = ["transpose"]
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "pays_conditional")
+
+    def test_no_admissible_arm_primary(self):
+        self.assertEqual(self.d(admissible=False), "no_admissible_arm")
+
+    def test_not_deliverable_for_union_when_proxied(self):
+        x = gate_base(admissible=False)
+        x["classes"]["transpose"]["proxied"] = True
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "not_deliverable_for_union")
+
+    def test_proxies_misrepresent(self):
+        x = gate_base()
+        x["classes"]["transpose"]["proxied"] = True
+        x["payload_band_ok"] = False
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "proxies_misrepresent")
+
+    def test_timing_check_overstate(self):
+        x = gate_base()
+        x["classes"]["transpose"]["proxied"] = True
+        x["payload_band_ok"] = True
+        x["share_28ms_check"] = False
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "proxies_misrepresent")
+
+    def test_median_instrument_failed(self):
+        self.assertEqual(self.d(median_control_ok=False), "median_instrument_failed")
+
+    def test_class_missing(self):
+        self.assertEqual(self.d(all_classes_present=False), "class_missing")
+
+    def test_denominator_follows_comparator(self):
+        # ps_off: the token shrinks by partA x counts, raising the fraction
+        import gate
+
+        x = gate_base()
+        for c in x["classes"].values():
+            c["saving"] = [11, 11.5]
+            c["partA"] = [80, 80]
+        self.assertEqual(gate.decide(x)[0], "pays")
+        x["comparator"] = "blockwrites"
+        self.assertNotEqual(gate.decide(x)[0], "pays")
+
+    def test_partA_interval_bounds_use_opposite_ends(self):
+        # Ruling 5: the lower bound takes the least-subtracted denominator
+        # (token HIGH end minus count x partA LOW end); the upper bound
+        # takes the most-subtracted denominator (token LOW end minus count
+        # x partA HIGH end). partA [60, 100] pins lo != hi to that formula.
+        import gate
+
+        x = gate_base()
+        for c in x["classes"].values():
+            c["partA"] = [60, 100]
+        counts = {name: c["count"] for name, c in x["classes"].items()}
+        total = sum(counts.values())
+        num_lo = total * 20
+        num_hi = total * 22
+        part_lo = total * 60
+        part_hi = total * 100
+        token_lo, token_hi = x["token_median_us"]
+        expected_lo = num_lo / (token_hi - part_lo)
+        expected_hi = num_hi / (token_lo - part_hi)
+        outcome, lo, hi = gate.decide(x)
+        self.assertAlmostEqual(lo, expected_lo)
+        self.assertAlmostEqual(hi, expected_hi)
+        self.assertLessEqual(lo, hi)
+
+
 if __name__ == "__main__":
     unittest.main()
