@@ -83,17 +83,20 @@ Order: A0.1 (instrument) first, because every other A0 number depends on its fro
 2. **Floor instrument (named task).** A data-path-only entry of the same overlay ELF (control transfers stripped),
    measured interleaved with its arm, so each arm's floor is its own. If it can't be built, the floor is fit per
    (workload, COLS) as a fixed effect and per-overlay offsets are reported as unexplained.
-3. **Decode's own designs (named task, shared by 4 and 5).** The distinct designs of decode's folded runlist (the
-   fused GEMV variants built on IRON's `my_matvec`, e.g. GEMVRMSNorm, GEMVSwiGLURes, GEMVKV, GEMVScale, GEMVSoftmax,
-   GEMVRoPE, GEMVRes, and the data-movement glue: strided_copy, repeat_interleave, transpose_values, rms_norm; vault
-   lab-decode-ffn-fold:70-140), at the build-2048 shapes, folded with ctrlpkt through rung 14's
-   `iron.Reconfiguration(method=ctrlpkt)` / `aiecc --reconfig-method=ctrlpkt` flat path (as rungs 12/13). They are IRON
-   designs already run on device in amd-npu (`llama-fold/decode-ffn-fold`); the workspace carries its own amd-npu clone
+3. **Decode's own designs (named task, shared by 4 and 5).** The 12 distinct designs of decode's folded runlist
+   (amd-npu `llama-fold/decode-ffn-fold/demo_fullforward_folded2.py`, `AFOLDS=scale,softmax,rope,strided,kv`, build
+   2048): RMSNorm (1 column), GEMVRoPE, GEMVKV, Repeat (memtile forward, no core), GEMVScale, Transpose (2 columns),
+   GEMVSoftmax, GEMV (attention output), ElementwiseAdd, GEMVRMSNorm, GEMVSwiGLURes and the out-head GEMV, dispatched
+   17, 16 x 10 and 1 times per token (178). Their MLIR is generated offline from amd-iron's operators and folded with
+   `aiecc --reconfig-method=ctrlpkt` over the per-design modules (the multi-input fold rung 17 uses; amd-iron's own
+   path always passes `--expand-load-pdis`). They are IRON
+   designs already run on device in amd-npu (`llama-fold/decode-ffn-fold`); the workspace carries its own amd-npu and amd-iron clones
    (builds stay inside the workspace; cloned 2026-09-24 on the workspace branch from `temporal-fold`, which holds the
    integrated runlist, commit `1d0c0f4`). Nothing builds them with ctrlpkt today (decode delivers `--expand-load-pdis`),
    so this is a build, not a read. The output is a **per-design fold result** (with the failing stage for each design
-   that does not fold): decode mixes 8-, 2- and 1-column designs, runtime parameters and a separate out-head ELF, so
-   folding may split. Per configuration class (a distinct design x shape, from the integrated runlist), the A0.3
+   that does not fold): decode mixes 8-, 2- and 1-column designs and a core-less memtile design, and a union mixing
+   widths is untested, so folding may split. (At 178 configurations the runlist has no runtime parameters and the
+   out-head is in the same fused sequence; the RTP ops are folded away.) Per configuration class (a distinct design x shape, from the integrated runlist), the A0.3
    design is decode's own if it folds, otherwise the class is *proxied* by a candidate set of `programming_examples`
    proxies (GEMV, eltwise, rope or swiglu; same width where one exists): every proxy that passes that class's payload
    band, at least two where available. Every step below says "the A0.3 designs". The fallback checks below (payload band, 28 ms timing check, mapping bracket) apply to proxied classes only,
