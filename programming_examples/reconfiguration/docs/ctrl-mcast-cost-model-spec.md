@@ -5,6 +5,11 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # A cost model of in-band control-multicast delivery (research sub-project A, design spec)
 
+**Status (2026-09-25).** A0 executed. The pre-registered gate reads `does_not_pay lo=0.0012 hi=0.0040`: control
+multicast does not pay on decode in shim-parallel delivery (column against shim-parallel off, 178 configurations per
+token), and B and C go to the user for re-scoping before A1. Results: `../20-decode-union/README.md`, "The A0 gate on
+decode"; the frozen protocol is in `../17-whole-array-matmul/README.md`, "Frozen latency protocol (A0)".
+
 **Status.** Decided design, 2026-09-24 (user). It builds on `xcol-multicast-spec.md`, which stays the authority for the
 switch budgets (§1), the constraints every step honours (§5) and the falsifier discipline (§6), and on
 `xcol-multicast-groups-spec.md` for the multicast groups it measures. The design was revised through 26 rounds of

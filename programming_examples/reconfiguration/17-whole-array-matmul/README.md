@@ -368,3 +368,81 @@ bytes (busiest-shim words per epoch, `sbx_model.epochs`, decoded 2026-09-24): `g
 471 words. So "a drain costs about 4 us" and "one drain ~ 27 KB" above are confounded contrasts, not measured
 drain costs. The smoke columns of the COLS tables (warmup 1, iters 6) sit 33-48 us above campaign figures
 (warmup 5, iters 30) for the same ELF.
+
+## Frozen latency protocol (A0) (2026-09-24, npu2, COLS=8)
+
+The instrument the cost model's gate reads (`../docs/ctrl-mcast-cost-model-spec.md`, "A0: scout", step 1), frozen on
+this rung before anything was gated. Default power mode (clock not pinned). Every dispatch is correctness-gated.
+`SAMPLES=<path>` makes the host write one line per dispatch (`pass instance stream us completed`, nanosecond
+resolution); an invocation's statistic is taken over its timed passes, and arms are compared as paired differences
+within a repetition, with a bootstrap 95% interval (`../19-ctrl-multicast-bench/tools/lat_stats.py`). Campaigns ran
+through `../19-ctrl-multicast-bench/tools/campaign.py`, arms interleaved in a seeded shuffled order per repetition.
+`xrt-smi validate` passed 3/3 before and after every block.
+
+**A/A grid.** Two builds of one arm, `aa_x` and `aa_y` (`COLS=8 CTRL_MCAST=column PARALLEL_SHIMS=1`), each run
+`WARMUP` = W in {1, 5, 20} x 20 repetitions, `ITERS=30`, seed 41: 120/120 invocations PASS, 0 timeouts. The curve is
+the per-timed-pass latency (median over a pass's instances, then over the 40 invocations at that W):
+
+| W | first timed pass (us) | flat from pass | level (us) | first 5 passes (us) |
+|---|---|---|---|---|
+| 1 | 190.7 | ~12 | ~117 (last 10: 116.81) | 190.74, 184.92, 163.94, 153.83, 152.60 |
+| 5 | 162.4 | ~10 | ~120.5 (last 10: 120.44) | 162.40, 160.90, 153.31, 145.68, 145.47 |
+| 20 | 119.7 | no trend | last 10: 119.89 | 119.67, 121.31, 120.53, 119.39, 120.58 |
+
+At W=20 the only excursion is one 132.0 us pass at index 8. **W=20 is frozen.** The plan's flatness rule (first 5
+within 1 us of the last 10) misses at W=20 by 0.42 us at index 1, but the per-index median's bootstrap SE there is
+3.09 us (n=40), so the rule is below the curve's own noise; the transient at W=1 and W=5 ends by dispatch ~13-15,
+well before 20. `ITERS=30` is frozen with it.
+
+**Statistic.** The candidate with the lowest between-invocation sd at W=20 (shim-parallel):
+
+| statistic | min | q10 | q25 | median | trimmed mean | mean |
+|---|---|---|---|---|---|---|
+| between-invocation sd (us) | 4.385 | **3.749** | 4.168 | 4.298 | 4.567 | 7.491 |
+
+**q10** is the pre-registered shim-parallel statistic. At 3.749 us a 1 us term needs **n = 221** invocations per arm
+(`power_n(3.749, 1)`, z = 2.8); the median needs 290. Every A/A interval contains 0; at W=20, q10 +0.12 us
+[-0.78, +1.66] (11+/9-) and median -0.08 us [-1.13, +0.75] (10+/10-). No serial A/A was run: no serial statistic is
+frozen, and serial arms are reported in the median and the trimmed mean only.
+
+**Build noise.** `aa_x` and `aa_y` differ in md5 (21 bytes: the PDI header bytes and the `.note.xrt.UID`
+descriptor). `artifact_diff.py` reports them identical under its build-noise mask, so the A/A compares one arm.
+
+**Positive control.** A known-size step on rung 19, `COLS=1 FANOUT=4 CTRL_MCAST=column PARALLEL_SHIMS=1`, `PAD=0`
+against `PAD=4000` (`pc_p0`, `pc_p4000`), W=20 I=30:
+
+| block | n (seed) | q10: PAD 4000 - PAD 0 (us) [95%], sign | median (us) [95%], sign |
+|---|---|---|---|
+| calibration | 663 (51) | +1.19 [0.97, 1.32], 467+/194-, SE 0.148 | +0.84 [0.59, 1.02], 436+/226-, SE 0.150 |
+| recovery at n_A1 | 221 (52) | +1.22 [0.80, 1.82], 152+/69-, SE 0.291 | +0.97 [0.48, 1.35], 138+/83- |
+| median half at the gate n | 221 (91) | +0.73 [0.34, 1.16], 145+/76- | +0.47 [0.175, 0.885], 135+/86-, SE 0.293 |
+
+Calibration levels (q10): 68.3 us at `PAD=0`, 69.2 us at `PAD=4000`. All 1326 + 442 + 442 invocations passed.
+- q10 recovered: |1.22 - 1.19| = 0.03 against a combined SE of 0.33.
+- The median recovered at the gate's n (221): |0.47 - 0.84| = 0.37, 1.12 combined SE, below 2; its interval
+  excludes 0. That block ran after the selection block and before the gate's interval block (rung 20 README).
+- The step is ~1.2 us, not the plan's >= 10 us: under column multicast the pad rides the prefix once, so rung 18's
+  per-core slope overstated it. A ~1.2 us step is the size of the 1 us term the model must resolve, and an instrument
+  reading 0 would miss it by ~4 SE.
+
+**Floor instrument.** `DATA=1` (compile knob) adds aiecc `--data-only-entries`: each reconfiguring entry is also
+partitioned into three siblings, `<entry>_cfg` (the configuration control packets), `<entry>_data` (the data path:
+DMA tasks, awaits, frees; no control packet, `load_pdi` or register write) and `<entry>_clr` (the self-clear
+teardown). `DATA_ENTRY=1` (run knob, default `$(DATA)`) passes `--data-entry 1`: each pass dispatches `_cfg`
+untimed, times `_data`, and dispatches `_clr` untimed; the oracle is unchanged. `DATA_ENTRY=0` on the same build
+times `main:sequence`. With `DATA` unset the builds are identical to before (`artifact_diff.py` on four builds, and
+five `make -n run` texts byte-identical).
+
+`fl_col8` (`COLS=8 CTRL_MCAST=column DATA=1`): `sequence` is 1 `load_pdi` + 3215 config control packets + 104 data
+ops + 929 teardown control packets, and `_cfg ++ _data ++ _clr` equals `sequence` after its `load_pdi`, op for op.
+`deliver.py` PASS. `_clr` is delivered with its own DMA schedule, so the three parts do not sum to the full latency.
+The first single `_data` invocation (W=1 I=3, 5 s timeout) passed: configuration survives the `_cfg` / `_data`
+dispatch boundary. Campaign: arms `full@fl_col8` (`DATA_ENTRY=0`) and `data@fl_col8` (`DATA_ENTRY=1`), one ELF,
+10 repetitions, seed 61, W=20 I=30, 20/20 PASS:
+
+| contrast | q10 (us) [95%], sign | median (us) [95%] |
+|---|---|---|
+| full - data | **+49.96** [46.74, 52.65], 10+/0- | +49.72 [48.82, 51.59] |
+
+Levels (q10): full 115.97 us, data 67.48 us. On this build the configuration and teardown control of one dispatch
+add ~50 us to the ~67 us dispatch of the data path alone.

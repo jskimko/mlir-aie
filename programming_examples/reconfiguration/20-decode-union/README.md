@@ -188,3 +188,228 @@ output), the oracle's coverage for that class. An output that is entirely poison
 wrote nothing to it) is refused: no reference is written, and the run exits 3 with
 `error: reference for <cls> <arg> is all poison (the blockwrites dispatch wrote nothing)`.
 Partial poison is kept (e.g. an output the design writes only in one slice).
+
+## Device: references, correctness, planted defect (2026-09-25, npu2)
+
+Default power mode; `xrt-smi validate` 3/3 before and after every batch; every run through
+`../19-ctrl-multicast-bench/tools/campaign.py` (a `make ... all` that rebuilds nothing, then the `test.exe` line
+`make -n run` prints).
+
+- **References.** 12 `REF=1` runs of the blockwrites ELFs, rc 0; no output is all poison. `ref_<cls>.poison.txt`
+  gives each output's unwritten bytes, which the oracle cannot check: 7-561 bytes per output (the chance 0xA5 bytes
+  of random bf16, ~0.3%) except `gemv_kv`, whose two cache outputs are 2096129 and 2096130 poison bytes of 2097152.
+  At `cache_pos` 0 the design writes one position's K and V, so the oracle covers ~1 KB of each KV output.
+- **Correctness.** Every union x schedule x class, serial first: `u_{off,column,span}_ps0` 36/36 PASS, then
+  `u_{off,column,span}_ps1` plus the 12 timed blockwrites arms (`BW=1`) 48/48 PASS, all on the first run. Each is
+  byte-identical to its blockwrites reference: 84/84.
+- **Planted defect.** `ref_rmsnorm.bin` byte 100 flipped: `u_off_ps1` `ENTRY=rmsnorm` reports 30 mismatches, the
+  first at byte 100, `result=FAIL`, rc 1, no latency. The oracle goes red.
+
+## The A0 gate on decode (2026-09-25, npu2)
+
+The gate of `../docs/ctrl-mcast-cost-model-spec.md` ("Gate (pre-registered)"), read by `gate.py` at `9978bdd71`
+(rung 19 README, "Latency campaign tools"), under the frozen protocol (rung 17 README, "Frozen latency protocol
+(A0)"): W=20 I=30 per invocation, shim-parallel statistic q10, but the gate's statistic is the median (spec).
+Every class folds (above), so no class is proxied.
+
+**Selection block.** 5 repetitions of `off`, `column`, `span` (shim-parallel unions) and blockwrites per class,
+240/240 PASS. Median of per-invocation medians [between-invocation sd], us:
+
+| class | count | off | column | span | blockwrites |
+|---|--:|--:|--:|--:|--:|
+| `rmsnorm` | 17 | 72.6 [4.3] | 77.8 [3.9] | 71.8 [3.4] | 164.6 [0.5] |
+| `gemv_rope` | 16 | 275.0 [4.9] | 263.8 [5.9] | 278.8 [5.8] | 370.6 [1.7] |
+| `gemv_kv` | 16 | 188.0 [2.8] | 186.9 [3.1] | 196.4 [5.0] | 317.0 [7.4] |
+| `repeat` | 16 | 749.6 [5.4] | 745.3 [7.5] | 745.5 [1.9] | 808.8 [2.3] |
+| `gemv_scale` | 16 | 421.6 [2.7] | 419.8 [3.1] | 423.1 [2.1] | 548.1 [15.9] |
+| `transpose` | 16 | 122.7 [6.8] | 121.9 [6.5] | 111.4 [6.8] | 191.7 [2.4] |
+| `gemv_softmax` | 16 | 267.2 [5.5] | 270.2 [7.5] | 260.7 [6.6] | 389.4 [2.0] |
+| `gemv_attn_out` | 16 | 250.5 [5.8] | 253.6 [7.5] | 243.7 [6.7] | 360.5 [1.5] |
+| `residual_add` | 16 | 98.4 [5.1] | 96.2 [6.7] | 106.1 [5.8] | 207.3 [1.7] |
+| `gemv_ffn_rms` | 16 | 705.3 [6.6] | 694.7 [5.5] | 698.4 [19.5] | 851.1 [6.9] |
+| `gemv_ffn_swr` | 16 | 809.8 [11.8] | 811.5 [5.3] | 817.9 [6.0] | 834.2 [5.9] |
+| `gemv_out_head` | 1 | 9843.5 [80.4] | 9789.2 [7.9] | 9848.6 [61.7] | 9991.6 [66.0] |
+| token (count-weighted) | 178 | 73288.3 | 72933.7 | 73181.2 | 90850.8 |
+
+The count-weighted saving over `off` is 354.6 us/token for `column` and 107.2 us/token for `span`, so the
+multicast arm is **`column`** (shim-parallel). The comparator is shim-parallel `off` (`ps_off`): blockwrites is
+~17.6 ms/token slower. The largest per-arm median sd is 80.4 us (`gemv_out_head`, `off`).
+
+**Gate n = 221**, the power n of the frozen instrument, fixed before the selection data. The plan's
+`power_n(80.4, 1)` would be ~101k invocations per arm. At 221 the median positive control can go red (median SE
+~0.28 us against its 0.84 us step), and it recovered (rung 17 README).
+
+**Token denominator.** The token is the folded runlist (178 configurations) on amd-npu's decode, delivered as
+blockwrites. One driver process is one invocation: it builds only the folded arm as the demo's `main` does, runs W
+untimed and I=30 timed token dispatches, and records each; the completion check is logits nonzero and finite
+(weaker than this rung's poison oracle). A demo full run beforehand: baseline 322 configurations min 120535.9 / med
+121438.4 us, folded 178 configurations min 109289.1 / med 109931.5 us, the demo's own `[GATE] L0` PASS.
+- Token A/A, 20 invocations, W=0: the first dispatch is 110.48 ms, then flat at 109.18-109.37 ms, so W=3 is
+  frozen. Between-invocation sd of the per-invocation medians 131.5 us (0.12%); A/A pairs (10, W=3): median
+  -4.7 us [-97.6, +102.8].
+- Measurement, 20 fresh invocations, W=3 I=30: median of per-invocation medians **109211.0 us** [109168.4,
+  109243.6], sd 123.8 us. Median of minima 108883.5 us (reported only).
+
+**Interval block.** `column`, `off` and blockwrites per class (36 arms) x 221 repetitions, in 3 batches of 4
+classes, arms shuffled per repetition within a batch: 7956/7956 PASS on the first run, no `INTERMITTENT`,
+`xrt-smi validate` 3/3 before and after each batch. Medians of per-invocation medians and paired differences
+[95%], us:
+
+| class | count | off | column | blockwrites | saving: off - column | part (a): blockwrites - off | saving in the minimum |
+|---|--:|--:|--:|--:|---|---|---|
+| `rmsnorm` | 17 | 75.3 | 72.7 | 164.6 | +0.06 [-0.09, 0.22], 117+/104- | +90.03 [89.05, 90.86] | +0.24 [-0.43, 0.87] |
+| `gemv_rope` | 16 | 274.6 | 267.3 | 373.1 | +0.49 [0.02, 0.73], 127+/94- | +99.62 [98.53, 102.93] | +2.44 [1.44, 3.24] |
+| `gemv_kv` | 16 | 192.4 | 189.1 | 325.5 | +1.32 [1.13, 1.87], 153+/68- | +135.00 [134.02, 135.43] | +0.75 [0.03, 1.70] |
+| `repeat` | 16 | 746.9 | 746.3 | 807.4 | +0.31 [-0.56, 1.19], 115+/106- | +59.87 [58.93, 60.71] | +0.66 [-1.30, 1.99] |
+| `gemv_scale` | 16 | 422.6 | 420.4 | 548.4 | +1.03 [0.84, 1.26], 169+/52- | +124.81 [124.25, 125.92] | +1.15 [0.69, 1.70] |
+| `transpose` | 16 | 113.3 | 114.3 | 195.6 | -0.09 [-0.43, 0.21], 105+/115- | +78.94 [74.64, 79.79] | +0.02 [-0.56, 0.96] |
+| `gemv_softmax` | 16 | 266.2 | 258.3 | 388.5 | +0.92 [0.27, 1.12], 132+/89- | +122.63 [121.03, 125.52] | +1.74 [0.95, 2.41] |
+| `gemv_attn_out` | 16 | 250.0 | 241.8 | 359.1 | +0.28 [-0.12, 0.51], 123+/98- | +110.70 [108.57, 114.90] | +1.16 [0.22, 1.93] |
+| `residual_add` | 16 | 99.7 | 97.7 | 209.1 | +4.00 [2.67, 6.71], 166+/55- | +108.48 [108.16, 108.84] | +2.61 [2.07, 3.17] |
+| `gemv_ffn_rms` | 16 | 703.0 | 697.6 | 850.6 | +2.77 [1.21, 4.89], 139+/82- | +145.78 [145.57, 146.82] | +2.58 [1.35, 3.74] |
+| `gemv_ffn_swr` | 16 | 809.1 | 805.7 | 835.2 | +2.55 [1.78, 3.33], 149+/72- | +23.29 [21.68, 25.01] | +2.93 [2.04, 3.65] |
+| `gemv_out_head` | 1 | 9801.0 | 9793.9 | 9925.8 | +7.14 [1.24, 13.54], 127+/94- | +120.66 [113.85, 125.45] | +12.15 [1.55, 27.77] |
+
+**Gate outcome** (pre-registered, `python3 gate.py a0_gate_in.json`):
+
+```
+does_not_pay lo=0.0012 hi=0.0040
+```
+
+The upper bound, 0.40% of a token, is below 2%: **control multicast does not pay on decode in shim-parallel
+delivery.** Point figures: numerator 225.3 us/token (`column` against `ps_off`, count-weighted paired medians);
+part (a) 17797.0 us/token; token 109211.0 us, so the comparator's token is 91414.0 us. Point fractions: the gate's
+denominator 0.2465%; the token unsubtracted 0.2063%; minimum-based 0.2985%; at 322 configurations 0.1877% (all
+reported only). The savings are largest on `gemv_out_head` (7.14 us, 1 per token) and on `residual_add` (4.00),
+`gemv_ffn_rms` (2.77) and `gemv_ffn_swr` (2.55), 16 each.
+
+Not run: the serial (`ps0`) union arms, planned as reported-only at n=30 (serial arms decide nothing).
+
+## Llama 3.2 1B end to end at 322 configurations per token (2026-09-25, npu2)
+
+amd-iron's llama decode (branch `ctrl-pkt-reconf-bcast-0-llama`, from `ctrl-pkt-reconf` `235ace1`), where the fused
+decode reconfigures 322 times per token, run with every ctrlpkt method: `ctrlpkt[_parallel][_column|_span]`
+(`--reconfig-method`; its README, "Running the reconfiguration examples"), against `expand`, the shipped
+blockwrites delivery (`--expand-load-pdis`). Dummy model (random weights), 32-token decode, prompt 8. The
+per-invocation statistic is the median per-token decode dispatch over tokens 4-31 (`LLAMA_DISPATCH_LOG`); each
+repetition runs every arm once, interleaved; tables give the median over invocations [sd].
+
+**Builds and gates.** `expand` builds in 120 s, each ctrlpkt arm in ~1250-1340 s (`AIECC_EXTRA_FLAGS=--dump-intermediates`;
+a dump build is identical to a no-dump build under the `artifact_diff` mask); 322 ctrlpkt payloads per ctrlpkt arm.
+Control payload per token: off 6503 KB, column 3585 KB (-45%), span 3099 KB (-52%). Every ctrlpkt arm passes
+`deliver.py` (0 problems) and `reach.py` (1272 / 1314 / 1293 flows for off / column / span); every shim-parallel arm
+is `wormhole.py` SAFE (0 findings).
+
+**Correctness.** One fixed decode step's 128256 logits are bit-identical to `expand` on every ctrlpkt arm, serial and
+shim-parallel, off, column and span. The check can go red: token 42 against token 1000 changes the logits (argmax
+80281 -> 94189, max |d| 5.06), and `expand` equals `ctrlpkt_parallel_column` bit for bit at token 1000 too.
+
+**Campaign L1** (20 repetitions x 7 arms, seed 131, 140/140 PASS, `xrt-smi validate` 3/3 before and after).
+Its `ctrlpkt`, `ctrlpkt_column` and `ctrlpkt_span` arms were **not serial**: aiecc defaults
+`--ctrlpkt-parallel-shims` to on, and amd-iron's serial methods passed no flag, so they were shim-parallel builds,
+masked-identical to their `_parallel` twins (same ELF, 4668 `bd_chain`s and 0 `memcpy_nd` each). Here they are
+duplicate shim-parallel arms.
+
+| arm | delivery as built | median (us) [sd] |
+|---|---|---|
+| `expand` | blockwrites | 124556.7 [263.2] |
+| `ctrlpkt_parallel` | shim-parallel, off | 106450.3 [130.1] |
+| `ctrlpkt_parallel_column` | shim-parallel, column | 106320.0 [116.8] |
+| `ctrlpkt_parallel_span` | shim-parallel, span | 107115.3 [116.4] |
+| `ctrlpkt` | shim-parallel, off (duplicate) | 106508.7 [210.4] |
+| `ctrlpkt_column` | shim-parallel, column (duplicate) | 106268.2 [137.5] |
+| `ctrlpkt_span` | shim-parallel, span (duplicate) | 107100.3 [120.4] |
+
+| paired contrast | us [95%], sign | of the token |
+|---|---|---|
+| `ctrlpkt_parallel` - `ctrlpkt_parallel_column` | +137.0 [+28.8, +231.0], 14+/6- | +0.129% |
+| `ctrlpkt_parallel` - `ctrlpkt_parallel_span` | -640.2 [-780.6, -585.7], 0+/20- | -0.601% |
+| `ctrlpkt_parallel` - `expand` | -18066.0 [-18222.9, -17990.0], 0+/20- | -16.971% |
+| `ctrlpkt` - `ctrlpkt_parallel` (identical builds: an A/A) | +37.5 [-86.3, +173.0], 12+/8- | +0.035% |
+| `ctrlpkt` - `ctrlpkt_column` (duplicates) | +231.5 [+181.1, +308.0], 16+/4- | +0.217% |
+
+The A/A of identical builds contains 0; it is an instrument check, not a serial-against-parallel result.
+
+**Campaign L2**, after the fix (amd-iron's serial methods pass `--ctrlpkt-parallel-shims=false`): the serial builds
+have 0 `bd_chain`s and 29595 / 16109 / 17203 `memcpy_nd` (= `npu.sync`) per token for off / column / span; they
+pass `deliver.py` and `reach.py`, and their logits are bit-identical to `expand`. 20 repetitions x 5 arms, 100/100
+PASS, `xrt-smi validate` 3/3.
+
+| arm | delivery | median (us) [sd] |
+|---|---|---|
+| `ctrlpkt` | serial, off | 334794.0 [16396.9] |
+| `ctrlpkt_column` | serial, column | 208223.4 [5581.2] |
+| `ctrlpkt_span` | serial, span | 220002.6 [5395.7] |
+| `ctrlpkt_parallel` | shim-parallel, off | 106524.8 [151.7] |
+| `expand` | blockwrites | 124544.2 [179.0] |
+
+| paired contrast | us [95%], sign | of `ctrlpkt`'s token |
+|---|---|---|
+| serial off - serial column | **+129032.3** [124398.8, 139922.4], 20+/0- | +38.541% |
+| serial off - serial span | +119770.5 [113313.5, 128203.9], 20+/0- | +35.774% |
+| serial off - shim-parallel off | +228503.0 [225325.1, 249908.4], 20+/0- | +68.252% |
+| shim-parallel off - `expand` | -18014.8 [-18228.1, -17967.0], 0+/20- | -16.911% of `ctrlpkt_parallel`'s |
+
+Serial ctrlpkt is 2.7x the shipped blockwrites token. Serial multicast recovers ~38% of it, and shim-parallel
+delivery without multicast beats every serial arm. Under shim-parallel delivery `column` saves 0.13% of the token
+and `span` costs 0.60%. The shipped blockwrites delivery takes ~18.0 ms more per token than shim-parallel ctrlpkt
+(17% of its token).
+
+## Audit of multicast delivery overhead (2026-09-25, offline)
+
+An independent audit read every emitted operation of the llama builds and the unions (IR and payloads; no device,
+no toolchain change). Its counts are exact; its latency attributions are fits, marked as hypotheses.
+
+**Per token (322 configurations, shim-parallel)**, off / column / span:
+
+| | off | column | span |
+|---|---|---|---|
+| drained epochs | 934 | 934 | 1127 (+193) |
+| chains | 4668 | 4668 | 4668 |
+| BDs | 16881 | 16109 | 17203 |
+| host ops | 76857 | 75313 | 77501 |
+| payload | 6503.7 KB | 3585.6 KB | 3099.2 KB |
+| busiest-shim words, summed over epochs | 786271 | 412747 | 384355 |
+
+Every llama configuration places its cores in columns 0-1 (at most 8 cores); its data shims are all 8 columns. An
+8-core configuration drains 3 / 3 / 4 epochs.
+
+**Findings.**
+- **Column's overhead over off is forced and near minimal.** One prefix BD per column, one enable multicast per
+  column, and residuals that are per-tile content (stream-switch writes only; at most 6 words per tile could move
+  into the prefix). The prefix is exactly the common positional prefix (op1: 165 packets, 863 words per core).
+  Header overhead is a hardware limit: a packet carries at most 4 data words, and merging consecutive-address
+  writes saves 0.1-0.3% of words.
+- **Span carries three avoidable costs.**
+  - One drain per 8-core configuration (+193 per token): `emitPhase` drains the prefix before the column 0 and
+    column 1 residual chains (`AIECtrlPacketToDma.cpp:704-733`). Column 0's wait is not forced (its residual rides
+    the prefix's shim channel). Column 1's is not forced by content (its residual addresses are disjoint from the
+    prefix's); `wormhole.cycles` on the merged epoch reports cycles at (1,3)-(1,5), arbiter 5, from a check that
+    ignores acquisition order, so its deadlock safety is unproven either way.
+  - Routing churn: 43 of op1's 48 switchboxes differ from off (column: 13), +1480 BDs per token in columns 2-7 and
+    +2188 host ops against column. It is a pathfinder side effect of the cross-column spare flow.
+  - Flat grouping: one positional prefix across all members, not stacked on a per-column prefix, so span can lose
+    column's dedup (union `gemv_kv`: span 11905 words, column 5017, off 12031). It does not occur on llama.
+- **Kept in every mode, not forced by multicast.**
+  - The enable epoch: 290 drains per token (`AIECtrlPacketToDma.cpp:735-748`); appending each column's enable to
+    its config chain removes them if every core's first action waits on host-fed data (a per-design proof).
+  - Serial `off` skips the tile sort (`IRTransforms.h:1203`, it runs only with shim-parallel or multicast): the
+    union `gemv_ffn_rms` serial configuration has 151 / 84 / 86 transfers against 88 / 84 / 86 BDs in the
+    shim-parallel builds, so every serial off-against-multicast contrast (rung 17 serial, union `ps0`, the L2 serial
+    arms) is confounded with the sort.
+  - One maskwrite per token-issuing push with the same value (26 host ops per 8-core configuration); one sync per
+    chain; 63% of teardown words clear registers the next configuration rewrites.
+- **Artifact validity.** The audit found the L1 serial arms byte-identical to their `_parallel` twins (645 files per
+  pair) independently of the correction above.
+
+**Hypotheses** (fits to the interim 13-repetition L1 figures, not measured):
+- H1: span's llama penalty is the extra drain, ~3.2 us per drain (span - off and span - column give the same value).
+- H2: words on early-pushed chains are hidden under host command issue, so byte savings barely register.
+- H3: span's routing churn costs ~0.15 ms per token.
+- H4 (lowest): the span data path is slower.
+- H5: a host op costs ~70 ns.
+
+Each has a named discriminator in the audit report: an extra drain at fixed bytes, BDs and chains; the heaviest
+chain pushed last; span with its data routes pinned to off's; the data-only entries paired across modes; k
+redundant host ops at fixed traffic. By the same fit, span with all three avoidable costs removed gains under
+0.1 ms per token over column, and the enable epoch's 290 drains are ~0.9 ms.

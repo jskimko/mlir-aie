@@ -1458,6 +1458,53 @@ critical-path bytes (busiest-shim words per epoch, `sbx_model.epochs`, decoded 2
 against `d3_g4_ps1` 6849, a difference of 471 words. So the "+4.0 us" pairing above is a confounded contrast, not
 a measured drain cost.
 
+## Latency campaign tools (cost model A0, 2026-09-24)
+
+Three tools in `tools/` carry the cost model's device campaigns (`../docs/ctrl-mcast-cost-model-spec.md`, "A0:
+scout"). The frozen protocol they run under is in the rung 17 README, "Frozen latency protocol (A0)"; the gate's
+result is in the rung 20 README.
+
+- **`campaign.py <arms> --reps N --seed S --tag T [--samples]`** runs an interleaved device campaign. `<arms>` has
+  one line per arm: `<rung> <name> <make vars>` (rungs 17, 18, 19, 20). Every repetition runs each arm once, in an
+  order shuffled with seed `S*1000 + rep`. For each arm it:
+  - runs `make BUILDDIR=<builddir> <vars> all` first; a non-zero exit or any `==>` line in its output (something
+    was rebuilt) makes the arm `NOTRUN` (rc 3) without touching the device;
+  - takes the `./test.exe` line from `make -n ... run` and starts it directly in the build dir; no such line is
+    `NOTRUN` (rc 4);
+  - writes the raw log, and with `--samples` the per-dispatch samples (`SAMPLES=` on the make line), to
+    `$TMPDIR/cp_<T>_<label>_rep<k>_r<try>.*`.
+
+  An arm passes on rc 0, 0 timeouts and `result=PASS`. A failure is re-run once: a pass then is logged
+  `INTERMITTENT`, a second failure writes `STOP at rep=<k> <label>` and ends the campaign (exit 1). `NOTRUN` counts
+  as a failure. The result lines go to `$TMPDIR/cp_<T>.txt`, which ends in `CAMPAIGN DONE` only when every arm
+  passed. A name is a bare build dir or `label@builddir`: the label keys the logs, samples and result lines, and the
+  build dir is `BUILDDIR=` and the `test.exe` cwd, so one ELF can be timed under several labels (rung 17's
+  `full@fl_col8` and `data@fl_col8`; rung 20's per-class entries of one union).
+- **`lat_stats.py`** is the statistics library. `read_samples` keeps the timed (`pass >= 0`), completed `run`
+  samples of a `--samples` file; `invocation_stats` reduces one invocation to min, q10, q25, median, mean and a 10%
+  trimmed mean; `pick_statistic` returns the one of min, q10, q25 and median with the lowest between-invocation sd;
+  `paired` gives the median of the per-repetition differences, its bootstrap 95% interval (20000 resamples, seed 0)
+  and the sign counts; `power_n(sd, effect)` is `ceil(2 (2.8 sd / effect)^2)`.
+- **`gate.py <in.json>`** is the A0 gate, and it is the pre-registration: its rules were committed in `9978bdd71`
+  before any gate measurement existed, and changing it needs the user's approval. It freezes:
+  - the threshold, 2% (`THRESHOLD`); an input `threshold` that differs is an error;
+  - the comparators, `ps_off` or `blockwrites`; anything else is an error;
+  - the interval: numerator the count-weighted sum of per-class savings (low ends for the lower bound, high ends for
+    the upper); denominator the comparator's token, minus, under `ps_off` only, the count-weighted per-class
+    blockwrites-minus-`ps_off` delivery time (part (a)): the lower bound takes the token's high end minus part (a)'s
+    low ends, the upper bound the token's low end minus part (a)'s high ends; a non-positive denominator is an error;
+  - the order of the checks and the outcomes: `median_instrument_failed`, `class_missing`,
+    `not_deliverable_for_union` / `no_admissible_arm`, `proxies_misrepresent`, then `pays` (lower bound above 2%;
+    `pays_conditional` with the proxied designs named when a class is proxied), `does_not_pay` (upper bound below
+    2%) or `straddle`.
+
+  It prints `<outcome>` or `<outcome> lo=<f> hi=<f>`.
+
+The suite has 8 latency tests (`Latency`: statistics, sample reading, blocked shuffling, the stop rule,
+`label@builddir`, and `run_arm` against an injected runner, `NOTRUN` on `==>` and on a missing `test.exe` line) and
+21 gate tests (`Gate`: every outcome, the frozen threshold, the comparator and `unfolded` refusals, the 2% boundary,
+the denominator's sides with part (a) low != high, the proxied-class bracket): 75 tests OK.
+
 ## Offline multicast masterset check (independent)
 
 `gen.py --emit-ctrl-spine` emits a standalone hand-authored control MULTICAST

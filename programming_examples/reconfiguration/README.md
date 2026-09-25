@@ -114,6 +114,13 @@ Cross-column control multicast: the design is [`docs/xcol-multicast-spec.md`](./
 phase [`docs/xcol-multicast-plan-phase-a.md`](./docs/xcol-multicast-plan-phase-a.md), and the results are in the
 [`19-ctrl-multicast-bench`](./19-ctrl-multicast-bench) README, "Cross-column Phase A".
 
+[`20-decode-union`](./20-decode-union) takes LLM decode's own runlist as the fold's input: the 12 distinct designs
+of amd-npu's folded llama-3.2-1B decode (178 configurations per token at build 2048), each folded alone and all
+folded into one union overlay per multicast mode, with a differential oracle against the blockwrites delivery. It
+holds the cost model's A0 gate (`docs/ctrl-mcast-cost-model-spec.md`): control multicast does not pay on decode in
+shim-parallel delivery (upper bound 0.40% of a token against a 2% threshold), and the llama end-to-end runs at 322
+configurations per token under serial and shim-parallel delivery.
+
 ## The reconfiguration protocol
 
 Every class rung uses one protocol:

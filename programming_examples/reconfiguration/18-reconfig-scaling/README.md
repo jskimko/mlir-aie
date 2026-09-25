@@ -415,3 +415,53 @@ SHIM=1 and SHIM=2 (all six arms), `ROWS` at SHIM=1 (all six arms), `PAD` at SHIM
 arms) -- 24 sweeps, no gaps. `ROWS`/`PAD` were deliberately not repeated at SHIM=2 (see
 "Sweep axes" above). Device-latency sweeps (Phase 2) are recorded in "Phase 2 device latency"
 above: all four axes across seven arms (incl. `cold`), `ROWS` at `COLS=8`, 126/126 PASS.
+
+## Control multicast on pure reconfiguration (2026-09-25, npu2, 8x4)
+
+`CTRL_MCAST=off|column|span` (ctrlpkt only, default `off`) passes `--ctrlpkt-multicast=<mode>`, the rung 19 knob.
+`off` passes nothing, so an `off` build's aiecc command is the one from before the knob: three `make -n run` texts
+(ctrlpkt `PARALLEL=0`, ctrlpkt `PARALLEL=1`, write32) are byte-identical, and a rebuild of an existing ctrlpkt
+build is identical under `artifact_diff.py`. The mode is in the artifact name (`_mcast`, `_mcast_span`), so a mode
+change is a new target. `SAMPLES=<path>` reaches the host as `--samples`, and `campaign.py` runs rung 18 arms.
+`PARALLEL=0` passes `--ctrlpkt-parallel-shims=false` (serial); as before the knob, the `PARALLEL=0` artifacts carry
+`_par` in their name.
+
+Six arms at the full array with trivial compute (`out = in + 11*i`), eight configurations cycled:
+
+```sh
+make BUILDDIR=pr_<mode>_ps<p> COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt CTRL_MCAST=<mode> PARALLEL=<p> all
+```
+
+**Offline gates and structure.** All six build; `deliver.py` PASS (0 problems), `reach.py` PASS (560 / 640 / 570
+flows for off / column / span), `wormhole.py` SAFE (0 findings) on every arm. Maximum packet rules on a port: 3
+(off, span), 4 (column). The payload is the same for every configuration of an arm; epochs and BDs are
+`sbx_model` on `config_1`:
+
+| mode | bytes / config | serial: epochs = BDs | shim-parallel: epochs / BDs | shim-parallel busiest-shim words per epoch |
+|---|---|---|---|---|
+| off | 68384 | 287 | 3 / 128 | 1873, 12, 252 |
+| column | 39776 (-42%) | 112 | 3 / 112 | 988, 3, 252 |
+| span | 31432 (-54%) | 98 | 4 / 98 | 295, 693, 3, 252 |
+
+**Device.** Smoke runs, serial first: all PASS. Campaign `r18`: 30 repetitions x 6 arms, W=20 I=30, 180/180 PASS
+on the first run, `xrt-smi validate` 3/3 before and after. Default power mode. The per-invocation statistic is the
+median over its 240 per-reconfiguration samples (30 iterations x 8 configurations); the table gives the median over
+invocations.
+
+| mode | serial (us) | shim-parallel (us) | serial - shim-parallel, paired (us) |
+|---|---|---|---|
+| off | 832.0 | 115.4 | 716.8 |
+| column | 395.2 | 113.4 | 278.8 |
+| span | 324.2 | 104.7 | 217.2 |
+
+| paired contrast | serial (us) [95%] | shim-parallel (us) [95%] |
+|---|---|---|
+| off - column | **+443.4** [421.5, 457.0], 30+/0- | +3.67 [1.47, 6.54] |
+| off - span | **+502.9** [498.8, 514.4] | +9.87 [8.79, 10.66] |
+
+Serial latency per drained transfer (the serial median over `config_1`'s 287 / 112 / 98 epochs): 2.90 us (off),
+3.53 us (column), 3.31 us (span).
+
+Under serial delivery multicast removes more than half of the reconfiguration (off - column 443.4 us of 832.0),
+and the serial arms order by drained transfers (287 > 112 > 98). Under shim-parallel delivery, where every mode
+drains 3-4 times, the same multicast saves 3.67 us (column) and 9.87 us (span) of ~115 us.
