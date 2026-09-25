@@ -20,7 +20,7 @@ module {
   aie.device(npu2) {
     %t = aie.tile(0, 0)
     aie.shim_dma_allocation @shim_alloc (%t, MM2S, 0)
-    // expected-warning @below {{runtime sequence 'cfg' is not cfg -> data -> clr (a control_packet or load_pdi inside the data path); not split}}
+    // expected-warning @below {{runtime sequence 'cfg' is not cfg -> data -> clr (a control_packet, load_pdi or register write inside the data path); not split}}
     aie.runtime_sequence @cfg(%s: memref<8xi32>) {
       aiex.npu.load_pdi {device_ref = @d}
       aiex.control_packet {address = 1 : ui32, data = array<i32: 1>, opcode = 0 : i32, stream_id = 0 : i32}

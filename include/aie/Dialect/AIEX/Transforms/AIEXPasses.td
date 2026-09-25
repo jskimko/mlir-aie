@@ -714,12 +714,13 @@ def AIESplitDataEntries
       * `<name>_cfg`: the leading control-packet run after any leading
         load_pdi ops (the expanded configuration);
       * `<name>_data`: every op between that run and the trailing
-        control-packet run (the data path), holding no control_packet and no
-        load_pdi at any depth;
+        control-packet run (the data path), holding no control_packet,
+        load_pdi, npu.write32, npu.blockwrite or npu.maskwrite32 at any
+        depth;
       * `<name>_clr`: the trailing control-packet run (the self-clear
         teardown).
     The siblings carry no load_pdi. A sequence without that shape (an empty
-    part, or a control_packet / load_pdi inside the data part) is left
+    part, or one of those ops inside the data part) is left
     unsplit with a warning naming it. aiecc runs it under
     `--data-only-entries`, before control-packet DMA lowering. A no-op if no
     device carries the marker.

@@ -13,10 +13,11 @@
 //
 // This pass partitions each such entry `<name>` into three sibling runtime
 // sequences beside it: `<name>_cfg` (the configuration run), `<name>_data`
-// (the data path, no control_packet and no load_pdi at any depth) and
-// `<name>_clr` (the teardown run). Dispatched in that order they run the
-// entry's own ops, without its load_pdi preamble, so `<name>_data` alone is a
-// data-path-only entry: the per-arm floor instrument. The boundaries are the
+// (the data path: no control_packet, load_pdi, npu.write32, npu.blockwrite or
+// npu.maskwrite32 at any depth) and `<name>_clr` (the teardown run).
+// Dispatched in that order they run the entry's own ops, without its load_pdi
+// preamble, so `<name>_data` alone is a data-path-only entry: the per-arm
+// floor instrument. The boundaries are the
 // maximal leading and trailing control-packet runs. An entry without that
 // shape is left unsplit with a warning naming it. A no-op for a module with no
 // marked entry device.
@@ -79,12 +80,15 @@ FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why) {
   }
   for (size_t k = p.dataBegin; k < p.clrBegin; ++k) {
     WalkResult w = ops[k]->walk([](Operation *op) {
-      return isa<AIEX::NpuControlPacketOp, AIEX::NpuLoadPdiOp>(op)
+      return isa<AIEX::NpuControlPacketOp, AIEX::NpuLoadPdiOp,
+                 AIEX::NpuWrite32Op, AIEX::NpuBlockWriteOp,
+                 AIEX::NpuMaskWrite32Op>(op)
                  ? WalkResult::interrupt()
                  : WalkResult::advance();
     });
     if (w.wasInterrupted()) {
-      why = "a control_packet or load_pdi inside the data path";
+      why = "a control_packet, load_pdi or register write inside the data "
+            "path";
       return failure();
     }
   }
@@ -92,7 +96,8 @@ FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why) {
 }
 
 // A clone of `s` named `name` keeping only the entry-block ops with index in
-// [begin, end), inserted by `b`.
+// [begin, end), inserted by `b`. Assumes the kept ops take no SSA operand
+// defined by an op of another part.
 void emitPart(OpBuilder &b, AIE::RuntimeSequenceOp s, StringRef name,
               size_t begin, size_t end) {
   auto c = cast<AIE::RuntimeSequenceOp>(b.clone(*s));
