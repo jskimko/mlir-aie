@@ -923,5 +923,102 @@ class Deadlock(unittest.TestCase):
         self.assertIn("UNSAFE", out)
 
 
+class Latency(unittest.TestCase):
+    def test_invocation_stats_and_pick(self):
+        import lat_stats
+
+        a = lat_stats.invocation_stats([10.0, 11.0, 12.0, 13.0, 100.0])
+        self.assertEqual(a["min"], 10.0)
+        self.assertEqual(a["median"], 12.0)
+        # min varies little across invocations, median a lot: pick min
+        inv = [
+            lat_stats.invocation_stats([10 + e, 20 + 5 * i, 30 + 9 * i])
+            for i, e in enumerate([0.1, -0.1, 0.0, 0.2])
+        ]
+        self.assertEqual(lat_stats.pick_statistic(inv), "min")
+
+    def test_power_n(self):
+        import lat_stats
+
+        self.assertEqual(lat_stats.power_n(4.8, 1.0), 362)
+
+    def test_paired_counts_signs(self):
+        import lat_stats
+
+        p = lat_stats.paired({1: 10, 2: 12, 3: 9}, {1: 8, 2: 12, 3: 10})
+        self.assertEqual((p["n"], p["pos"], p["neg"]), (3, 1, 1))
+
+    def test_read_samples_takes_timed_completed_run_only(self):
+        import lat_stats
+
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".samples", delete=False, dir=os.environ.get("TMPDIR")
+        ) as f:
+            f.write(
+                "pass instance stream us completed\n-1 0 init 5.0 1\n"
+                "0 1 run 90.5 1\n1 1 run 91.5 0\n2 1 run 92.0 1\n"
+            )
+        self.assertEqual(lat_stats.read_samples(f.name), [90.5, 92.0])
+
+    def test_campaign_blocks_and_shuffles_per_rep(self):
+        import campaign
+
+        order = []
+
+        def fake(rung, name, flags, log, smp, runner=None):
+            order.append(name)
+            return (0, 0, "PASS")
+
+        arms = [("17", "a", ""), ("17", "b", ""), ("17", "c", "")]
+        campaign.run_campaign(
+            arms, reps=4, seed=7, tag="t", run_arm=fake, out=os.devnull
+        )
+        reps = [order[i : i + 3] for i in range(0, 12, 3)]
+        self.assertTrue(all(sorted(r) == ["a", "b", "c"] for r in reps))
+        self.assertGreater(len({tuple(r) for r in reps}), 1)
+
+    def test_campaign_stops_after_second_failure(self):
+        import campaign
+
+        calls = []
+
+        def fake(rung, name, flags, log, smp, runner=None):
+            calls.append(name)
+            return (1, 1, "FAIL")
+
+        ok = campaign.run_campaign(
+            [("17", "a", "")], reps=3, seed=1, tag="t", run_arm=fake, out=os.devnull
+        )
+        self.assertFalse(ok)
+        self.assertEqual(calls, ["a", "a"])
+
+    def test_campaign_label_at_builddir(self):
+        # ruling 3: "<label>@<builddir>" splits the log/sample/out-file key
+        # (label) from what run_arm's builddir-keyed name argument (BUILDDIR=
+        # and the test.exe cwd) uses; a bare name means both are the same.
+        import campaign
+
+        calls = []
+
+        def fake(rung, name, flags, log, smp, runner=None):
+            calls.append((name, log))
+            return (0, 0, "PASS")
+
+        arms = [("17", "full@x", "A=1"), ("17", "data@x", "A=2")]
+        with tempfile.NamedTemporaryFile(
+            "w", delete=False, dir=os.environ.get("TMPDIR")
+        ) as f:
+            outpath = f.name
+        campaign.run_campaign(arms, reps=1, seed=1, tag="t", run_arm=fake, out=outpath)
+        names = [name for name, _ in calls]
+        self.assertEqual(names, ["x", "x"])
+        logs = [log for _, log in calls]
+        self.assertTrue(any("_full_" in l for l in logs))
+        self.assertTrue(any("_data_" in l for l in logs))
+        lines = open(outpath).read().splitlines()
+        self.assertTrue(any(l.startswith("rep=1 full ") for l in lines))
+        self.assertTrue(any(l.startswith("rep=1 data ") for l in lines))
+
+
 if __name__ == "__main__":
     unittest.main()
