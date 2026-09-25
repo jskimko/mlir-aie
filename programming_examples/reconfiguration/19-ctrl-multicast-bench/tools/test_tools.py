@@ -1135,7 +1135,6 @@ def gate_base(**kw):
         "median_control_ok": True,
         "all_classes_present": True,
         "threshold": 0.02,
-        "unfolded": [],
     }
     d.update(kw)
     return d
@@ -1150,7 +1149,12 @@ class Gate(unittest.TestCase):
         return gate.decide(x)[0]
 
     def test_pays(self):
-        self.assertEqual(self.d(), "pays")
+        import gate
+
+        outcome, lo, hi, designs = gate.decide(gate_base())
+        self.assertEqual(outcome, "pays")
+        self.assertAlmostEqual(lo, 0.032364, places=6)
+        self.assertEqual(designs, ())
 
     def test_does_not_pay(self):
         x = gate_base()
@@ -1158,7 +1162,9 @@ class Gate(unittest.TestCase):
             c["saving"] = [5, 6]
         import gate
 
-        self.assertEqual(gate.decide(x)[0], "does_not_pay")
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(outcome, "does_not_pay")
+        self.assertAlmostEqual(hi, 0.009889, places=6)
 
     def test_straddle(self):
         x = gate_base()
@@ -1166,14 +1172,25 @@ class Gate(unittest.TestCase):
             c["saving"] = [8, 20]
         import gate
 
-        self.assertEqual(gate.decide(x)[0], "straddle")
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(outcome, "straddle")
+        self.assertAlmostEqual(lo, 0.012945, places=6)
+        self.assertAlmostEqual(hi, 0.032963, places=6)
 
-    def test_conditional_when_a_class_unfolded(self):
+    def test_conditional_when_a_class_is_proxied(self):
+        # pays_conditional is pays with a non-empty proxied set -- the
+        # spec's "pays on decode, conditional on closing the fold gap for
+        # <named designs>". There is no separate "unfolded" input: the
+        # proxied class IS the design whose fold gap is still open.
         x = gate_base()
-        x["unfolded"] = ["transpose"]
+        x["classes"]["transpose"]["proxied"] = True
+        x["payload_band_ok"] = True
+        x["share_28ms_check"] = True
         import gate
 
-        self.assertEqual(gate.decide(x)[0], "pays_conditional")
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(outcome, "pays_conditional")
+        self.assertEqual(designs, ("transpose",))
 
     def test_no_admissible_arm_primary(self):
         self.assertEqual(self.d(admissible=False), "no_admissible_arm")
@@ -1216,9 +1233,18 @@ class Gate(unittest.TestCase):
         for c in x["classes"].values():
             c["saving"] = [11, 11.5]
             c["partA"] = [80, 80]
-        self.assertEqual(gate.decide(x)[0], "pays")
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(outcome, "pays")
+        self.assertAlmostEqual(lo, 0.020447, places=6)
+
         x["comparator"] = "blockwrites"
-        self.assertNotEqual(gate.decide(x)[0], "pays")
+        outcome, lo, hi, designs = gate.decide(x)
+        # hi = 0.018954 < 0.02 (strict), so this is does_not_pay, not
+        # straddle: the smaller, unsubtracted blockwrites denominator still
+        # yields a below-threshold upper bound at these inputs.
+        self.assertEqual(outcome, "does_not_pay")
+        self.assertAlmostEqual(lo, 0.0178, places=6)
+        self.assertAlmostEqual(hi, 0.018954, places=6)
 
     def test_partA_interval_bounds_use_opposite_ends(self):
         # Ruling 5: the lower bound takes the least-subtracted denominator
@@ -1239,10 +1265,117 @@ class Gate(unittest.TestCase):
         token_lo, token_hi = x["token_median_us"]
         expected_lo = num_lo / (token_hi - part_lo)
         expected_hi = num_hi / (token_lo - part_hi)
-        outcome, lo, hi = gate.decide(x)
+        outcome, lo, hi, designs = gate.decide(x)
         self.assertAlmostEqual(lo, expected_lo)
         self.assertAlmostEqual(hi, expected_hi)
+        self.assertAlmostEqual(lo, 0.035844, places=6)
+        self.assertAlmostEqual(hi, 0.043415, places=6)
         self.assertLessEqual(lo, hi)
+
+    def test_saving_bracket_used_for_proxied_class(self):
+        # The mapping bracket: a proxied class's saving_bracket stands in
+        # for its saving in the numerator, even though saving itself is
+        # untouched. transpose's saving_bracket [0, 0] (unlike its saving
+        # [20, 22]) zeroes its contribution, so the fraction is exactly the
+        # other 11 classes' 162-count sum over the unsubtracted token.
+        x = gate_base()
+        x["classes"]["transpose"]["proxied"] = True
+        x["classes"]["transpose"]["saving_bracket"] = [0, 0]
+        x["payload_band_ok"] = True
+        x["share_28ms_check"] = True
+        import gate
+
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertAlmostEqual(lo, 3240 / 110000, places=6)
+        self.assertAlmostEqual(hi, 3564 / 108000, places=6)
+
+    def test_none_proxy_flags_with_proxied_class_raises(self):
+        # A proxied class needs both representativeness flags decided; None
+        # (never measured) must not silently read as proxies_misrepresent.
+        import gate
+
+        x = gate_base()
+        x["classes"]["transpose"]["proxied"] = True
+        x["payload_band_ok"] = None
+        with self.assertRaises(ValueError):
+            gate.decide(x)
+
+        x = gate_base()
+        x["classes"]["transpose"]["proxied"] = True
+        x["share_28ms_check"] = None
+        with self.assertRaises(ValueError):
+            gate.decide(x)
+
+    def test_none_proxy_flags_without_proxied_class_is_vacuous(self):
+        # With no proxied class the representativeness flags are unused
+        # (the spec: "Classes that use decode's own design need no check");
+        # None is vacuous, not an error.
+        x = gate_base(payload_band_ok=None, share_28ms_check=None)
+        import gate
+
+        self.assertEqual(gate.decide(x)[0], "pays")
+
+    def test_threshold_must_be_frozen(self):
+        # gate.py owns THRESHOLD; the input cannot move it.
+        import gate
+
+        with self.assertRaises(ValueError):
+            gate.decide(gate_base(threshold=0.5))
+
+    def test_unfolded_field_raises(self):
+        # unfolded is not part of the gate's input (Ruling: pays_conditional
+        # now reads the proxied set); a producer that still sends it is
+        # stale and must be caught, not silently ignored.
+        x = gate_base()
+        x["unfolded"] = ["transpose"]
+        import gate
+
+        with self.assertRaises(ValueError):
+            gate.decide(x)
+
+    def test_comparator_must_be_recognized(self):
+        import gate
+
+        with self.assertRaises(ValueError):
+            gate.decide(gate_base(comparator="ps-off"))
+
+    def test_lo_at_threshold_is_straddle(self):
+        # lo == 0.02 exactly: the spec's "above 2%" is strict, so this is
+        # straddle, not pays.
+        x = gate_base()
+        for c in x["classes"].values():
+            c["saving"] = [20, 22]
+        x["token_median_us"] = [150000, 178000]
+        import gate
+
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(lo, 0.02)
+        self.assertEqual(outcome, "straddle")
+
+    def test_hi_at_threshold_is_straddle(self):
+        # hi == 0.02 exactly: the spec's "below 2%" is strict, so this is
+        # straddle, not does_not_pay.
+        x = gate_base()
+        for c in x["classes"].values():
+            c["saving"] = [20, 22]
+        x["token_median_us"] = [195800, 200000]
+        import gate
+
+        outcome, lo, hi, designs = gate.decide(x)
+        self.assertEqual(hi, 0.02)
+        self.assertEqual(outcome, "straddle")
+
+    def test_denominator_must_be_positive(self):
+        # partA over-subtracts past the token it is subtracted from: not a
+        # real measurement, so the gate refuses to compute a fraction.
+        x = gate_base()
+        x["token_median_us"] = [100, 200]
+        for c in x["classes"].values():
+            c["partA"] = [1000, 1000]
+        import gate
+
+        with self.assertRaises(ValueError):
+            gate.decide(x)
 
 
 if __name__ == "__main__":
