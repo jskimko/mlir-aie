@@ -118,8 +118,8 @@ phase [`docs/xcol-multicast-plan-phase-a.md`](./docs/xcol-multicast-plan-phase-a
 of amd-npu's folded llama-3.2-1B decode (178 configurations per token at build 2048), each folded alone and all
 folded into one union overlay per multicast mode, with a differential oracle against the blockwrites delivery. It
 holds the cost model's A0 gate (`docs/ctrl-mcast-cost-model-spec.md`): control multicast does not pay on decode in
-shim-parallel delivery (upper bound 0.40% of a token against a 2% threshold), and the llama end-to-end runs at 322
-configurations per token under serial and shim-parallel delivery.
+shim-parallel delivery (upper bound 0.40% of the comparator's token, shim-parallel off at 91.4 ms, against a 2%
+threshold), and the llama end-to-end runs at 322 configurations per token under serial and shim-parallel delivery.
 
 ## The reconfiguration protocol
 

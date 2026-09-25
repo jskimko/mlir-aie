@@ -462,6 +462,22 @@ invocations.
 Serial latency per drained transfer (the serial median over `config_1`'s 287 / 112 / 98 epochs): 2.90 us (off),
 3.53 us (column), 3.31 us (span).
 
-Under serial delivery multicast removes more than half of the reconfiguration (off - column 443.4 us of 832.0),
-and the serial arms order by drained transfers (287 > 112 > 98). Under shim-parallel delivery, where every mode
-drains 3-4 times, the same multicast saves 3.67 us (column) and 9.87 us (span) of ~115 us.
+Under serial delivery multicast removes more than half of the reconfiguration (off - column 443.4 us of 832.0)
+(confounded with the tile sort; see the correction below), and the serial arms order by drained transfers
+(287 > 112 > 98). Under shim-parallel delivery, where every mode drains 3-4 times, the same multicast saves 3.67 us
+(column) and 9.87 us (span) of ~115 us.
+
+**Correction (2026-09-25): the serial contrasts are serial off (unsorted) against serial multicast (sorted).** aiecc
+runs `AIESortControlPacketsByTile` only when shim-parallel delivery or multicast is on
+(`tools/aiecc/IRTransforms.h:1203`), so serial `off` is the only arm of the six without the tile sort.
+- Measured: off - column +443.4 us, off - span +502.9 us (serial, the table above).
+- The confound, in transfer counts: serial column and serial span drain as many transfers as their sorted
+  shim-parallel builds have BDs (112 = 112, 98 = 98), while serial off drains 287 against the 128 BDs of its sorted
+  shim-parallel build. Most of the transfers serial multicast removes are removed by the sort: 287 -> 128, against
+  128 -> 112 (column) and 128 -> 98 (span).
+- Inferred, not measured: at off's 2.90 us per serial transfer the sort alone accounts for ~460 us
+  ((287 - 128) x 2.9), about the whole off - column gap; multicast's own share is ~50 us for column (16 transfers at
+  2.9-3.5 us) and ~90-100 us for span (30 transfers). The per-transfer cost differs between arms (2.90 / 3.53 /
+  3.31 us), so this split is arithmetic on counts, not a decomposition of the latency.
+- The arm that separates them, not built: serial `off` with the tile sort forced (an aiecc knob that does not exist
+  yet), timed against serial off and serial column.

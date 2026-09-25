@@ -101,9 +101,9 @@ All 6 own-designs-only unions build and pass every offline gate (`deliver.py` PA
 port" line per `aie.device` in the file (13: the 12 `<cls>_config` devices plus
 `ctrl_pkt_overlay`, in the union's fold order) -- a bare `grep -m1` therefore reads whichever
 class was folded first, not the true maximum; the table below is the max taken over every
-device's line. Every arm bottlenecks identically at 4 packet rules on `mem_tile_1_1 South:2`
-regardless of `MODE`: the ceiling is the auto-packetized GEMV data legs (`A_L3L1_*`/`B_L3L1_*`,
-Task 6), not the control overlay's own routing, so column/span multicast grouping changes
+device's line (`tools/net_stats_max.py <net_stats log>`). Every arm bottlenecks identically at
+4 packet rules on `mem_tile_1_1 South:2` regardless of `MODE`: the ceiling is the
+auto-packetized GEMV data legs (`A_L3L1_*`/`B_L3L1_*`, Task 6), not the control overlay's own routing, so column/span multicast grouping changes
 delivery, not this particular port's rule count.
 
 | union | build | deliver | wormhole | reach | maxrules | hot port |
@@ -270,18 +270,35 @@ classes, arms shuffled per repetition within a batch: 7956/7956 PASS on the firs
 | `gemv_ffn_swr` | 16 | 809.1 | 805.7 | 835.2 | +2.55 [1.78, 3.33], 149+/72- | +23.29 [21.68, 25.01] | +2.93 [2.04, 3.65] |
 | `gemv_out_head` | 1 | 9801.0 | 9793.9 | 9925.8 | +7.14 [1.24, 13.54], 127+/94- | +120.66 [113.85, 125.45] | +12.15 [1.55, 27.77] |
 
-**Gate outcome** (pre-registered, `python3 gate.py a0_gate_in.json`):
+**Gate outcome** (pre-registered, `python3 gate.py a0_gate_in.json`; `tools/a0_t10_gate_in.py` writes
+`a0_gate_in.json` from the interval block's PASS tries, pairing `off` with `column` and blockwrites with `off`, and
+runs `gate.py` on it):
 
 ```
 does_not_pay lo=0.0012 hi=0.0040
 ```
 
-The upper bound, 0.40% of a token, is below 2%: **control multicast does not pay on decode in shim-parallel
-delivery.** Point figures: numerator 225.3 us/token (`column` against `ps_off`, count-weighted paired medians);
-part (a) 17797.0 us/token; token 109211.0 us, so the comparator's token is 91414.0 us. Point fractions: the gate's
-denominator 0.2465%; the token unsubtracted 0.2063%; minimum-based 0.2985%; at 322 configurations 0.1877% (all
-reported only). The savings are largest on `gemv_out_head` (7.14 us, 1 per token) and on `residual_add` (4.00),
-`gemv_ffn_rms` (2.77) and `gemv_ffn_swr` (2.55), 16 each.
+The upper bound, 0.40% of the comparator's token (shim-parallel off, 91.4 ms), is below 2%: **control multicast
+does not pay on decode in shim-parallel delivery.** Point figures: numerator 225.3 us/token (`column` against
+`ps_off`, count-weighted paired medians); part (a) 17797.0 us/token; token 109211.0 us, so the comparator's token is
+91414.0 us. Point fractions: the gate's denominator 0.2465%; the token unsubtracted 0.2063%; minimum-based 0.2985%;
+at 322 configurations 0.1877% against a nominal 120 ms pre-fold token (all reported only). The savings are largest
+on `gemv_out_head` (7.14 us, 1 per token) and on `residual_add` (4.00), `gemv_ffn_rms` (2.77) and `gemv_ffn_swr`
+(2.55), 16 each.
+
+**The interval block's per-invocation medians are bimodal** (measured 2026-09-25, offline, from the block's
+`.samples` by `tools/interval_modes.py`: the median of each invocation's 30 timed dispatches, split at the histogram
+trough). Most classes show
+two modes. On `gemv_rope`, `transpose`, `gemv_softmax` and `gemv_attn_out` they sit 10.7-13.1 us apart (for example
+`gemv_rope` 264.8 | 276.1 us); on `rmsnorm` and `gemv_kv` ~6 us apart. The share of invocations in the low mode
+differs by arm: `gemv_rope` 95/221 (`off`) against 113/221 (`column`), `gemv_softmax` 96 against 129,
+`gemv_attn_out` 107 against 120, `transpose` 113 against 115. So the `off` and `column` level columns above differ by
+7-8 us on those classes while their paired median saving is 0.3-0.9 us: a level column reflects mode occupancy, and
+is not a contrast. The paired median sits in the central same-mode peak; it measures the within-mode saving and is
+blind to a shift in occupancy. Two statistics that do see the shift give the same outcome: the count-weighted mean
+of paired differences is 319.9 us/token (0.35% of the comparator's token), and the difference of the level medians
+0.74%, both under 2%. This bears on A1's n and statistic (`power_n` assumes one mode, and a 12 us mode structure
+dominates a 1 us term), not on A0's paired gate.
 
 Not run: the serial (`ps0`) union arms, planned as reported-only at n=30 (serial arms decide nothing).
 
@@ -350,10 +367,25 @@ PASS, `xrt-smi validate` 3/3.
 | serial off - shim-parallel off | +228503.0 [225325.1, 249908.4], 20+/0- | +68.252% |
 | shim-parallel off - `expand` | -18014.8 [-18228.1, -17967.0], 0+/20- | -16.911% of `ctrlpkt_parallel`'s |
 
-Serial ctrlpkt is 2.7x the shipped blockwrites token. Serial multicast recovers ~38% of it, and shim-parallel
-delivery without multicast beats every serial arm. Under shim-parallel delivery `column` saves 0.13% of the token
+Serial ctrlpkt is 2.7x the shipped blockwrites token. Serial multicast recovers ~38% of it (confounded with the
+tile sort; see the correction below), and shim-parallel delivery without multicast beats every serial arm. Under shim-parallel delivery `column` saves 0.13% of the token
 and `span` costs 0.60%. The shipped blockwrites delivery takes ~18.0 ms more per token than shim-parallel ctrlpkt
 (17% of its token).
+
+**Correction (2026-09-25): the L2 serial contrasts are serial off (unsorted) against serial multicast (sorted).**
+aiecc runs `AIESortControlPacketsByTile` only when shim-parallel delivery or multicast is on
+(`tools/aiecc/IRTransforms.h:1203`), so serial `off` is the only L2 ctrlpkt arm without the tile sort.
+- Measured: serial off - serial column +129032.3 us (38.5% of `ctrlpkt`'s token), serial off - serial span
+  +119770.5 us (35.8%).
+- The confound, in transfer counts per token: serial column and serial span drain as many transfers as their sorted
+  shim-parallel builds have BDs (16109 and 17203, the audit's table below), while serial off drains 29595 against
+  the 16881 BDs of its sorted shim-parallel build. The sort takes 29595 -> 16881 (-43%); multicast then takes
+  16881 -> 16109 for column (-4.6%) and 16881 -> 17203 for span (+1.9%).
+- Inferred, not measured: of the 13486 transfers serial column removes, 12714 (94%) are the sort's; span's serial
+  saving is, by transfer count, entirely the sort's. Multicast's own serial effect is not measured.
+- The arm that separates them, not built: serial `off` with the tile sort forced (an aiecc knob that does not exist
+  yet), timed against serial off and serial column. Rung 18 README ("Control multicast on pure reconfiguration")
+  carries the same correction for its serial arms.
 
 ## Audit of multicast delivery overhead (2026-09-25, offline)
 
@@ -413,3 +445,23 @@ Each has a named discriminator in the audit report: an extra drain at fixed byte
 chain pushed last; span with its data routes pinned to off's; the data-only entries paired across modes; k
 redundant host ops at fixed traffic. By the same fit, span with all three avoidable costs removed gains under
 0.1 ms per token over column, and the enable epoch's 290 drains are ~0.9 ms.
+
+## Analysis scripts (`tools/`)
+
+The figures above come from these scripts over the campaign logs and samples in `$TMPDIR` (campaign tags as named in
+each section). The offline parsers import `lat_stats` from `../19-ctrl-multicast-bench/tools`.
+
+| script | kind | produces |
+|---|---|---|
+| `a0_t4_aa_parse.py` | offline | the A/A warmup grid (tags `aaW1`, `aaW5`, `aaW20`): curve, statistic, sds (rung 17 README, "Frozen latency protocol (A0)") |
+| `a0_t4_pc_parse.py TAG...` | offline | the positive control, calibration and recovery, q10 and median (tags `pccal`, `pcrec`, `pcmed`) |
+| `a0_token_driver.py W I OUT` | device | one invocation of the folded blockwrites runlist (`DECODE_FOLD_DIR`, amd-npu's decode) |
+| `a0_token_campaign.sh PHASE W N` | device | the token A/A and the token measurement, N driver invocations with `xrt-smi validate` around them |
+| `a0_t10_sel_parse.py [TAG]` | offline | the selection block: per-class medians and sds, the multicast arm and the comparator |
+| `a0_t10_gate_in.py` | offline | the interval block's per-class paired intervals, `a0_gate_in.json`, the point figures, and `gate.py`'s outcome |
+| `interval_modes.py [COMPARATOR_US]` | offline | the interval block's mode structure and the mean of paired differences |
+| `net_stats_max.py LOG` | offline | the maximum packet rules on a slave port over every device of a `net_stats.py --all` log |
+| `llama_build_only.py METHOD` | offline | one llama fused-decode build, with every operator's device load stubbed (`LLAMA_DIR`, amd-iron's llama) |
+| `llama_gates.sh` | offline | `deliver.py`, `reach.py` and `wormhole.py` on every llama ctrlpkt build |
+| `llama_timing.py REPS SEED TAG` | device | an interleaved llama campaign (`LT_ARMS` selects arms; L1: 20 131 L1, all 7 arms) |
+| `llama_timing_parse.py TAG` | offline | the llama campaign's per-arm medians and paired contrasts (L1, L2) |

@@ -7,8 +7,12 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 **Status (2026-09-25).** A0 executed. The pre-registered gate reads `does_not_pay lo=0.0012 hi=0.0040`: control
 multicast does not pay on decode in shim-parallel delivery (column against shim-parallel off, 178 configurations per
-token), and B and C go to the user for re-scoping before A1. Results: `../20-decode-union/README.md`, "The A0 gate on
-decode"; the frozen protocol is in `../17-whole-array-matmul/README.md`, "Frozen latency protocol (A0)".
+token), and B and C go to the user for re-scoping before A1. The gate ran at n = 221 per arm, the frozen instrument's
+power n (n_A1), not n from the largest per-arm median sd (`power_n(80.4, 1)`, ~101k invocations per arm) (execution
+ruling 12; at an upper bound of 0.40% a larger n only narrows the interval). The serial off-against-multicast contrasts
+recorded beside the gate are confounded with the tile sort (serial off is the only unsorted arm); see the
+corrections in the rung 18 and rung 20 READMEs. Results: `../20-decode-union/README.md`, "The A0 gate on decode";
+the frozen protocol is in `../17-whole-array-matmul/README.md`, "Frozen latency protocol (A0)".
 
 **Status.** Decided design, 2026-09-24 (user). It builds on `xcol-multicast-spec.md`, which stays the authority for the
 switch budgets (§1), the constraints every step honours (§5) and the falsifier discipline (§6), and on
