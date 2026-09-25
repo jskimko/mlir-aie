@@ -26,6 +26,7 @@ BUILDDIR ?= build
 #   CTRL_MCAST off (default) | column | span  -- ctrlpkt only: --ctrlpkt-multicast,
 #            collapsing a column's (or, span, a group of columns') control-delivery
 #            leg to one multi-dest packet_flow (rung 19). No-op for loadpdi/write32.
+#            Any other value is a make error (the ELF name tags only these three).
 #   EXPAND   0 | 1  -- cold/warm (wholectx) only: --expand-load-pdis on the
 #            standalone design's self-load_pdi, expanding it into an @empty
 #            reset + direct write32/blockwrite config ops (the reconf-0 03
@@ -41,6 +42,9 @@ ROWS      ?= 4
 COLS      ?= 8
 PARALLEL  ?= 0
 CTRL_MCAST ?= off
+ifneq ($(words $(filter off column span,$(CTRL_MCAST))) $(words $(CTRL_MCAST)),1 1)
+$(error CTRL_MCAST must be off, column or span (got '$(CTRL_MCAST)'))
+endif
 EXPAND    ?= 0
 # CAP = the warm residency-pool size: how many hw_contexts the host keeps
 # concurrently resident (warm arm only). Hardware holds <=32; the harness

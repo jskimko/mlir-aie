@@ -142,10 +142,13 @@ int main(int argc, char **argv) {
       expected[i * N + j] = acc;
     }
 
+  // The timed entry: main:sequence, or main:sequence_data under --data-entry.
+  const std::string entry =
+      cfg.data_entry ? "main:sequence_data" : "main:sequence";
   ReconfReport rpt;
   rpt.unit = "whole-array-matmul";
   rpt.header = "whole-array-matmul (rung 17) -- " + std::to_string(Ncfg) +
-               " config(s) baked in ONE overlay ELF (main:sequence.." +
+               " config(s) baked in ONE overlay ELF (" + entry + ".." +
                std::to_string(Ncfg) + "), " + std::to_string(M) + "x" +
                std::to_string(K) + " @ " + std::to_string(K) + "x" +
                std::to_string(N) + ", " + std::to_string(cfg.cols) +
@@ -157,8 +160,6 @@ int main(int argc, char **argv) {
     return std::string(
         "main:init: create + kernel lookups + 1 load_pdi dispatch, ");
   };
-  const std::string entry =
-      cfg.data_entry ? "main:sequence_data" : "main:sequence";
   rpt.lat_detail = [Ncfg, entry] {
     return entry + " run total / " + std::to_string(Ncfg);
   };

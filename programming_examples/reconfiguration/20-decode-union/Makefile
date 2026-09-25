@@ -70,10 +70,13 @@ define copy_class
 endef
 
 # The union's aiecc flags and class list, rewritten only when they change (cmp
-# guard): union.elf rebuilds when a class module or kernel is newer than it, when
-# MODE / PARALLEL_SHIMS change, or when the folded class list does -- and a
-# second make with none of those runs nothing.
+# guard): union.elf rebuilds when a class module, a kernel or the aiecc binary is
+# newer than it, when MODE / PARALLEL_SHIMS change, or when the folded class list
+# does -- and a second make with none of those runs nothing.
 UFLAGSTAMP := $(BUILDDIR)/.aiecc_union
+# The aiecc binary on PATH is a prerequisite of union.elf and of every
+# blockwrites ELF, so a toolchain install newer than an ELF rebuilds it.
+AIECC_BIN  := $(shell command -v aiecc 2>/dev/null)
 union_key  := $(strip $(union_flags)) classes: $(CLASSES)
 union_deps := $(foreach c,$(CLASSES),$(GENDIR)/$(c).mlir $(wildcard $(GENDIR)/kernels/$(c)/*))
 
@@ -88,7 +91,7 @@ union: $(BUILDDIR)/union.elf
 
 # The copied modules and kernels are removed first, so a regenerated kernel
 # never meets its stale copy in copy_class's conflict check.
-$(BUILDDIR)/union.elf: $(union_deps) $(UFLAGSTAMP)
+$(BUILDDIR)/union.elf: $(union_deps) $(UFLAGSTAMP) $(AIECC_BIN)
 	$(if $(CLASSES),,$(error union needs $(SINGLEDIR)/<cls>/<cls>.elf for at least one class; run make CLS=<cls> single))
 	@echo "==>  aiecc    $(BUILDDIR)/union.elf  ($(words $(CLASSES)) classes, multicast=$(MODE), parallel_shims=$(PARALLEL_SHIMS))"
 	$(Q)rm -rf $(BUILDDIR)/union.prj $(BUILDDIR)/union.elf && \
@@ -158,7 +161,7 @@ $(BWFLAGSTAMP): force-bw-flags
 	  printf '%s\n' '$(bw_flags)' > $@
 
 define bw_rule
-$(BUILDDIR)/$(1).elf: $(GENDIR)/$(1).mlir $(wildcard $(GENDIR)/kernels/$(1)/*) $(BWFLAGSTAMP)
+$(BUILDDIR)/$(1).elf: $(GENDIR)/$(1).mlir $(wildcard $(GENDIR)/kernels/$(1)/*) $(BWFLAGSTAMP) $(AIECC_BIN)
 	@echo "==>  aiecc    $$@  (blockwrites, --expand-load-pdis)"
 	$(Q)rm -rf $(BUILDDIR)/$(1).prj $$@ && mkdir -p $(BUILDDIR)/$(1).prj
 	$(Q)sed '/aie.runtime_sequence @$(1)(/a\      aiex.npu.load_pdi {device_ref = @main}' \

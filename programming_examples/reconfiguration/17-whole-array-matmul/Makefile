@@ -110,7 +110,8 @@ endif
 # main:sequence_clr dispatches; 0 times main:sequence. Needs a DATA=1 build.
 DATA       ?= 0
 DATA_ENTRY ?= $(DATA)
-ifneq ($(DATA),0)
+# An empty DATA (`make DATA=`) counts as 0.
+ifneq ($(filter-out 0,$(strip $(DATA))),)
 aiecc_flags += --data-only-entries
 endif
 
