@@ -15,14 +15,29 @@ to a shim task-queue register) is always RED: its BD chain rides an argument thi
 a token it issues nor its absence can be vouched for. Tokens left over survive the entry boundary (conservative:
 firmware TCT state across runlist commands is unverified). Green is necessary, not sufficient.
 
+Register layer, over the shim Mux/Demux, DMA channel ctrl and task-queue registers and every stream-switch
+master/slave/slot register: an image of value sets (an unseen register reads its DEFVAL). A control push's payload
+writes are pending from the push until its chain lands (a token push at its own sync; a token-less one at the sync
+of the next awaited token push on its queue); a landing chain leaves its last value per trail together with every
+value of each chain in flight with it. A host write applies to every settled or pending value, and pending values
+may also land after it; under rules="both" (host MMIO and stream packets are unordered) so may every payload value
+already landed in the entry. At each control packet every overlay invariant (the init PDI's net effect on shim
+Mux/Demux and stream-switch registers) must hold for every possible value, and a token push's Controller_ID must be
+the expected one over its whole push-to-sync interval. A run-time host write of unknown value to a tracked register
+is RED. LOAD_PDI either overlays its records on the image ("over") or resets it first ("reset"); a repeated load of
+the same PDI is applied or skipped.
+
 PREEMPT has no modelled effect on tokens or registers: an assumption, since G2 and V6 treat it as a state boundary.
 """
 
+import functools
 import sys
 from collections import Counter
 from dataclasses import dataclass
 
-from sync_model import Push, Sync
+import regmap
+import txn_decode
+from sync_model import HostWrite, LoadPdi, Push, Sync
 
 INF = float("inf")
 
@@ -217,6 +232,297 @@ def ordered_tokenless(model, name):
         ):
             out |= {(p.col, p.chan, b.off, b.words) for b in p.bds}
     return out
+
+
+MODELS = (("over", "apply"), ("over", "skip"), ("reset", "apply"), ("reset", "skip"))
+CTRL_REGS = {regmap.shim_ctrl(d, c) for d in (0, 1) for c in (0, 1)}
+QUEUE_REGS = {regmap.shim_queue(d, c) for d in (0, 1) for c in (0, 1)}
+DIRN = {0: "S2MM", 1: "MM2S"}
+
+
+def rkey(col, row, off):
+    return (col, row, regmap.tile_type(row), off)
+
+
+@functools.lru_cache(maxsize=None)
+def _in_domain(k):
+    """The register layer's registers: every shim's Mux/Demux, DMA channel ctrl and task queue, and every
+    stream-switch master/slave/slot register. Nothing else is tracked, which keeps large builds tractable.
+    """
+    c, row, tt, off = k
+    if tt == "shim" and (
+        off in (regmap.MUX, regmap.DEMUX) or off in CTRL_REGS or off in QUEUE_REGS
+    ):
+        return True
+    return regmap.is_switch_reg(tt, off)
+
+
+def fmt(k):
+    return f"({k[0]},{k[1]}) {regmap.registers(k[2]).get(k[3], hex(k[3]))}"
+
+
+def hexs(vals):
+    return "{" + ", ".join(f"0x{v:x}" for v in sorted(vals)) + "}"
+
+
+def overlay_invariants(model):
+    """{key: (mask, value, rule)}: the net effect of the init PDI's records on the shim Mux/Demux (MUX-CLEARED) and
+    the stream-switch registers (OVERLAY-ROUTE)."""
+    net = {}
+    for x in model.init.events:
+        if not isinstance(x, LoadPdi):
+            continue
+        for r in x.records:
+            c, row, off = txn_decode.tile_of(r.addr)
+            tt = regmap.tile_type(row)
+            if tt == "shim" and off in (regmap.MUX, regmap.DEMUX):
+                rule = "MUX-CLEARED"
+            elif regmap.is_switch_reg(tt, off):
+                rule = "OVERLAY-ROUTE"
+            else:
+                continue
+            m = r.mask if r.kind == "MW" else regmap.reg_mask(tt, off)
+            k = rkey(c, row, off)
+            pm, pv, _ = net.get(k, (0, 0, rule))
+            net[k] = (pm | m, (pv & ~m) | (r.value & m), rule)
+    return net
+
+
+def landing(ev, match):
+    """{control push idx: the sync idx its chain lands at, or INF}."""
+    out = {}
+    for i, x in enumerate(ev):
+        if isinstance(x, Push) and x.control:
+            if x.token:
+                out[i] = match.get(i, INF)
+            else:
+                nxt = _later_awaited(ev, i, match)
+                out[i] = match[nxt[0]] if nxt else INF
+    return out
+
+
+def _group(writes):
+    g = {}
+    for w in writes:
+        k = rkey(w.col, w.row, w.offset)
+        if _in_domain(k):
+            g.setdefault(k, []).append((w.trail, w.value))
+    return g
+
+
+class Walk:
+    """The register-layer walk under one LOAD_PDI model. `.dirty` holds the domain keys written in the current
+    entry. When `snap` is set, `snap(point, image)` is called at each control packet (("pkt", idx); a control push's
+    point is its first packet), at each data host push (("dpush", ordinal)) and at the entry end (("end",)), with
+    image = {k: value set} for k in `.snap_keys`."""
+
+    def __init__(
+        self, model, pdi_model="over", repeat="apply", rules="both", trace=(), snap=None
+    ):
+        self.m, self.pm, self.rp, self.rules = model, pdi_model, repeat, rules
+        self.inv = overlay_invariants(model)
+        self.trace, self.snap, self.snap_keys = list(trace), snap, frozenset()
+        self.settled, self.red, self.traces, self.seen, self.last_pdi = (
+            {},
+            [],
+            [],
+            set(),
+            None,
+        )
+        self.dirty = set()
+
+    def put(self, k, vals):
+        self.settled[k] = frozenset(vals)
+        self.dirty.add(k)
+
+    def view(self, k):
+        return self.settled.get(k) or frozenset([regmap.defval(k[2], k[3])])
+
+    def report(self, rule, e, pas, key, detail):
+        if (rule, e, pas, key) not in self.seen:
+            self.seen.add((rule, e, pas, key))
+            self.red.append(Finding(rule, e, pas, detail))
+
+    def run(self):
+        for pas, e in sequence(self.m):
+            self.entry(pas, e)
+        return self.red, self.traces
+
+    def load_pdi(self, x):
+        if x.pdi == self.last_pdi and self.rp == "skip":
+            return
+        self.last_pdi = x.pdi
+        if self.pm == "reset":
+            self.settled.clear()
+        for r in x.records:
+            c, row, off = txn_decode.tile_of(r.addr)
+            k = rkey(c, row, off)
+            if _in_domain(k):
+                self.put(k, ((v & ~r.mask) | (r.value & r.mask) for v in self.view(k)))
+
+    def entry(self, pas, e):
+        ev = e.events
+        self.dirty = set()
+        match = match_syncs(ev)[0]
+        land = landing(ev, match)
+        writes, window, active, late, open_tok = {}, {}, set(), {}, {}
+        dpush = 0  # data (non-control) host pushes so far: an image-diff snap point common to both builds
+
+        def pending(k, skip=None):
+            return {v for p in active if p != skip for (_, v) in writes[p].get(k, ())}
+
+        for i, x in enumerate(ev):
+            if isinstance(x, LoadPdi):
+                self.load_pdi(x)
+            elif isinstance(x, HostWrite):
+                self.host(e.name, pas, x, pending, late)
+            elif isinstance(x, Push):
+                if x.token and x.source == "host" and x.row == 0 and i in match:
+                    open_tok[i] = match[i]
+                if self.snap and x.source == "host" and not x.control:
+                    self.snap(
+                        ("dpush", dpush),
+                        {
+                            k: frozenset(set(self.view(k)) | pending(k))
+                            for k in self.snap_keys
+                        },
+                    )
+                    dpush += 1
+                if x.control:
+                    self.chain(e.name, pas, x, active, writes, pending)
+                    writes[i], window[i] = _group(x.writes), (i, land.get(i, INF))
+                    active.add(i)
+            elif isinstance(x, Sync):
+                for p in [p for p in active if land.get(p) == i]:
+                    self.land(p, active, writes, window, late)
+            for t, s in list(open_tok.items()):
+                self.ctrl_id(e.name, pas, ev[t], pending)
+                if i >= s:
+                    del open_tok[t]
+        for p in list(active):
+            self.land(p, active, writes, window, late)
+        if self.snap:
+            self.snap(("end",), {k: self.view(k) for k in self.snap_keys})
+        for k in self.trace:
+            self.traces.append(
+                f"entry={e.name} pass={pas} end {fmt(k)} = {hexs(self.view(k))}"
+            )
+
+    def host(self, name, pas, x, pending, late):
+        k = rkey(x.col, x.row, x.offset)
+        if not _in_domain(k):
+            return
+        if x.unknown:
+            self.report(
+                "UNKNOWN-HOST-WRITE",
+                name,
+                pas,
+                (k, x.at),
+                f"run-time host write of unknown value to {fmt(k)} (op {x.at}): no register invariant can be proven over it",
+            )
+            return
+        pend = pending(k)
+        res = {
+            (v & ~x.mask) | (x.value & x.mask) for v in set(self.view(k)) | pend
+        } | pend
+        if self.rules == "both":
+            res |= late.get(k, set())
+        self.put(k, res)
+        if (
+            x.row == 0
+            and x.offset in CTRL_REGS
+            and x.kind == "MW"
+            and x.mask & regmap.CONTROLLER_ID_MASK
+        ):
+            want = regmap.controller_id(x.col, 0, rows=self.m.rows)
+            if (x.value ^ (want << 8)) & x.mask & regmap.CONTROLLER_ID_MASK:
+                self.report(
+                    "CTRL-ID-HOST",
+                    name,
+                    pas,
+                    (k, x.at),
+                    f"host maskwrite on {fmt(k)} (op {x.at}) writes id {(x.value & x.mask) >> 8}, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
+                )
+
+    def chain(self, name, pas, x, active, writes, pending):
+        others = {}
+        for p in active:
+            for k, lst in writes[p].items():
+                others.setdefault(k, set()).update(v for _, v in lst)
+        suspect = {
+            k
+            for k, (m, v, _) in self.inv.items()
+            if any((u & m) != v for u in set(self.view(k)) | others.get(k, set()))
+        }
+        own, own_inv, pkt = {}, set(), None
+        for w in x.writes:
+            if w.pkt != pkt:
+                pkt = w.pkt
+                for k in suspect | own_inv:
+                    m, v, rule = self.inv[k]
+                    vals = (
+                        set(own[k].values()) if k in own else set(self.view(k))
+                    ) | others.get(k, set())
+                    bad = [u for u in vals if (u & m) != v]
+                    if bad:
+                        self.report(
+                            rule,
+                            name,
+                            pas,
+                            k,
+                            f"at packet {pkt} of the chain on shim {x.col} MM2S {x.chan} (op {x.at}): {fmt(k)} may hold {hexs(bad)}; the overlay needs (mask 0x{m:x}) = 0x{v:x}",
+                        )
+                if self.snap:
+                    img = {
+                        k: frozenset(
+                            (set(own[k].values()) if k in own else set(self.view(k)))
+                            | others.get(k, set())
+                        )
+                        for k in self.snap_keys
+                    }
+                    self.snap(("pkt", pkt), img)
+            k = rkey(w.col, w.row, w.offset)
+            if not _in_domain(k):
+                continue
+            own.setdefault(k, {})[w.trail] = w.value
+            if k in self.inv:
+                own_inv.add(k)
+
+    def land(self, p, active, writes, window, late):
+        active.discard(p)
+        s0, s1 = window[p]
+        ov = [
+            q for q, (a, b) in window.items() if q != p and a < s1 and s0 < b
+        ]  # in flight together with p
+        for k, lst in writes[p].items():
+            vals = set({t: v for t, v in lst}.values())
+            late.setdefault(k, set()).update(v for _, v in lst)
+            for q in ov:
+                vals |= {v for _, v in writes[q].get(k, ())}
+            self.put(k, vals)
+
+    def ctrl_id(self, name, pas, p, pending):
+        k = rkey(p.col, 0, regmap.shim_ctrl(p.dir, p.chan))
+        want = regmap.controller_id(p.col, 0, rows=self.m.rows)
+        bad = sorted(
+            {
+                (v & regmap.CONTROLLER_ID_MASK) >> 8
+                for v in set(self.view(k)) | pending(k)
+            }
+            - {want}
+        )
+        if bad:
+            self.report(
+                "CTRL-ID",
+                name,
+                pas,
+                (k, p.at),
+                f"token push on shim {p.col} {DIRN[p.dir]} {p.chan} (op {p.at}): Controller_ID may be {bad} before its sync, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
+            )
+
+
+def register_layer(model, pdi_model="over", repeat="apply", rules="both", trace=()):
+    return Walk(model, pdi_model, repeat, rules, trace).run()
 
 
 if __name__ == "__main__":

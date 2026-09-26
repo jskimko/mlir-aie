@@ -853,3 +853,214 @@ class Tokens(unittest.TestCase):
         src = open(f"{HERE}/deliver.py").read() + open(f"{HERE}/wormhole.py").read()
         self.assertEqual(src.count("sbx_model.schedule_ordered("), 2)
         self.assertNotIn("sbx_model.schedule(prj", src)
+
+
+MUXREC = [cdo_decode.Record("MW", (c << 25) | 0x1F000, 0xC00, 0x400) for c in (0, 1)]
+
+
+def init_with_overlay():
+    return ent("init", SM.LoadPdi(3, MUXREC))
+
+
+def pw(col, row, off, val, chain, pkt):
+    return SM.PayloadWrite(col, row, off, val, chain, (), pkt)
+
+
+def repair(col=0):
+    # today's host maskwrite: Controller_ID 15 into shim `col`'s MM2S0 ctrl (its DEFVAL is 0)
+    return SM.HostWrite(col, 0, 0x1D210, 0xF00, 0x1F00, "MW")
+
+
+def zero_ctrl(chain):
+    # a payload write of Controller_ID = 0 to shim 0's MM2S0 ctrl (a config ShimDMAOp would emit it)
+    return pw(0, 0, 0x1D210, 0x0, chain, 0)
+
+
+def regs(e, rules_="both"):
+    return rules(
+        sync_sat.register_layer(model(e, init=init_with_overlay()), rules=rules_)[0]
+    )
+
+
+class Registers(unittest.TestCase):
+    def test_ft3_mux_cleared_in_chain(self):
+        # repair() first: the chain's token push needs Controller_ID 15, or CTRL-ID would fire too
+        e = ent(
+            "e",
+            repair(),
+            push(
+                0,
+                0,
+                control=True,
+                chain=0,
+                writes=[pw(0, 0, 0x1F000, 0x4000, 0, 0), pw(0, 2, 0x100, 1, 0, 1)],
+            ),
+            sync(0, 0),
+        )
+        self.assertEqual(regs(e), ["MUX-CLEARED"])
+        ok = ent(
+            "e",
+            repair(),
+            push(
+                0,
+                0,
+                control=True,
+                chain=0,
+                writes=[pw(0, 0, 0x1F000, 0x4400, 0, 0), pw(0, 2, 0x100, 1, 0, 1)],
+            ),
+            sync(0, 0),
+        )
+        self.assertEqual(regs(ok), [])
+
+    def test_overlay_invariants_cover_the_shim_row(self):
+        # the shim switch (PL_MODULE) is checked, not only the tile rows
+        inv = sync_sat.overlay_invariants(sync_model.load(r17("column")))
+        self.assertTrue(
+            any(
+                k[1] == 0 and rule == "OVERLAY-ROUTE" for k, (_, _, rule) in inv.items()
+            )
+        )
+        self.assertTrue(
+            any(k[1] == 0 and rule == "MUX-CLEARED" for k, (_, _, rule) in inv.items())
+        )
+
+    def test_ft3_naive_skip_on_fixture(self):
+        # FT3 on a real build: the shim group's 0x4400 folded as the naive skip would (0x4000) goes red in-chain,
+        # in the first entry of the first pass.
+        m = sync_model.load(r17("column"))
+        # the green assertion below means something only if the shim row's switch is in the checked domain
+        inv = sync_sat.overlay_invariants(m)
+        row0 = [
+            k
+            for k, (_, _, rule) in inv.items()
+            if k[1] == 0 and rule == "OVERLAY-ROUTE"
+        ]
+        self.assertGreater(len(row0), 0)
+        self.assertTrue(all(sync_sat._in_domain(k) for k in row0))
+        e = m.runlist[0]
+        cand = [
+            (p, w)
+            for p in e.events
+            if isinstance(p, SM.Push) and p.control
+            for w in p.writes
+            if (w.row, w.offset, w.value) == (0, 0x1F000, 0x4400)
+            and w.pkt < p.writes[-1].pkt
+        ]
+        self.assertTrue(cand)
+        self.assertEqual(sync_sat.register_layer(m)[0], [])
+        cand[0][1].value = 0x4000
+        red = sync_sat.register_layer(m)[0]
+        self.assertTrue(
+            any(
+                f.rule == "MUX-CLEARED" and f.entry == "sequence" and f.pas == 0
+                for f in red
+            ),
+            red,
+        )
+
+    # FT4a/FT4b-x: column 1's own push gets its correct id (repair(1)), so the only possible red is shim 0's
+    # (without it, column 1's DEFVAL 0 would make the test red with or without the plant).
+    def red_on(self, e, rules_="both"):
+        return sync_sat.register_layer(
+            model(e, init=init_with_overlay()), rules=rules_
+        )[0]
+
+    def test_ft4a_payload_write_with_elided_repair(self):
+        def e(plant):
+            return ent(
+                "e",
+                repair(),
+                push(0, 0),
+                sync(0, 0),
+                repair(1),
+                push(
+                    1, 0, control=True, chain=0, writes=[zero_ctrl(0)] if plant else []
+                ),
+                sync(1, 0),
+                push(0, 0),
+                sync(0, 0),
+            )
+
+        red = self.red_on(e(True))
+        self.assertEqual(rules(red), ["CTRL-ID"])
+        self.assertTrue(all("shim 0" in f.detail for f in red), red)
+        self.assertEqual(self.red_on(e(False)), [])  # the control: no plant, no red
+
+    def test_ft4b_x_earlier_epoch_repaired(self):
+        def e(plant):
+            return ent(
+                "e",
+                repair(),
+                push(0, 0),
+                sync(0, 0),
+                repair(1),
+                push(
+                    1, 0, control=True, chain=0, writes=[zero_ctrl(0)] if plant else []
+                ),
+                sync(1, 0),
+                repair(),
+                push(0, 0),
+                sync(0, 0),
+            )
+
+        red = self.red_on(e(True), "both")
+        self.assertEqual(
+            rules(red), ["CTRL-ID"]
+        )  # RED under the host-MMIO rule: the latent race
+        self.assertTrue(all("shim 0" in f.detail for f in red), red)
+        self.assertEqual(
+            self.red_on(e(True), "stream"), []
+        )  # green under the stream rule alone
+        self.assertEqual(self.red_on(e(False), "both"), [])
+
+    def test_ft4b_s_pushing_chain_writes_its_ctrl(self):
+        e = ent(
+            "e",
+            repair(),
+            push(0, 0, control=True, chain=0, writes=[zero_ctrl(0)]),
+            sync(0, 0),
+        )
+        self.assertEqual(regs(e, "both"), ["CTRL-ID"])
+        self.assertEqual(regs(e, "stream"), ["CTRL-ID"])
+
+    def test_ctrl_id_host_mismatch(self):
+        e = ent(
+            "e",
+            SM.HostWrite(0, 0, 0x1D210, 0xE00, 0x1F00, "MW"),
+            push(0, 0),
+            sync(0, 0),
+        )
+        red = sync_sat.register_layer(model(e, init=init_with_overlay()))[0]
+        self.assertIn("CTRL-ID-HOST", rules(red))
+        self.assertTrue(
+            any(
+                "expected 15 (columnWiseUniqueIDs=true, rows=6)" in f.detail
+                for f in red
+            )
+        )
+
+    def test_unknown_host_write_in_domain(self):
+        # a run-time (UPDATE_REG) write of unknown value to a tracked register: no invariant can be proven over it
+        e = ent(
+            "e",
+            repair(),
+            SM.HostWrite(0, 0, regmap.MUX, None, at=7, unknown=True),
+            push(0, 0),
+            sync(0, 0),
+        )
+        red = sync_sat.register_layer(model(e, init=init_with_overlay()))[0]
+        self.assertEqual(rules(red), ["UNKNOWN-HOST-WRITE"])
+        self.assertTrue(
+            all("op 7" in f.detail and "(0,0)" in f.detail for f in red), red
+        )
+
+    def test_unknown_host_write_out_of_domain(self):
+        # a run-time write to a core tile's data memory (llama's RTP handshake shape) is outside the register domain
+        e = ent(
+            "e",
+            repair(),
+            SM.HostWrite(0, 2, 0x400, None, at=7, unknown=True),
+            push(0, 0),
+            sync(0, 0),
+        )
+        self.assertEqual(regs(e), [])
