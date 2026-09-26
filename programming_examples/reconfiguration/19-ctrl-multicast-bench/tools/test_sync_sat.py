@@ -7,6 +7,7 @@
 # by XCOL_FIXTURES / XCOL_R17 and the llama builds (XCOL_LLAMA, else $TMPDIR/llama_run/build_elf), and FAIL --
 # never skip -- when those are missing.
 import glob
+import json
 import os
 import re
 import shutil
@@ -210,6 +211,7 @@ class Model(unittest.TestCase):
         self.assertEqual(sum(b.words for p in ctl for b in p.bds), e.payload_words)
         self.assertTrue(all(p.writes for p in ctl))
         self.assertTrue(all(0 <= w.row < 6 for p in ctl for w in p.writes))
+        self.assertTrue(all(p.repeat == 0 for p in ctl))
         mux = [w for p in ctl for w in p.writes if (w.row, w.offset) == (0, 0x1F000)]
         self.assertIn(0x4400, {w.value for w in mux})
         self.assertEqual(m.rows, 6)
@@ -253,6 +255,7 @@ class Model(unittest.TestCase):
         bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
         ev = sync_model.host_events(
             "x",
+            "e",
             [bd0, Op("UPDREG", addr=0x1D004), Op("W", addr=0x1D214, value=0x80000000)],
         )
         p = [x for x in ev if isinstance(x, sync_model.Push)][0]
@@ -260,8 +263,134 @@ class Model(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "set at run time"):
             sync_model.require_known(p, "x")
         with self.assertRaisesRegex(SystemExit, "no BD blockwrite"):
-            sync_model.host_events("x", [Op("W", addr=0x1D214, value=0x80000003)])
+            sync_model.host_events("x", "e", [Op("W", addr=0x1D214, value=0x80000003)])
 
     def test_runlist_unknown_entry(self):
         with self.assertRaisesRegex(SystemExit, "not a runtime entry"):
             sync_model.runlist(r17("column"), ["nosuch"])
+
+    def test_updreg_on_queue_or_ctrl_register_refused(self):
+        # Critical 1: a runtime bd_id/repeat_count push is lowered to UPDATE_FROM_SCRATCHPAD at the queue
+        # register itself (AIEDmaToNpu.cpp:217-236); the token-controller-id mask write to the ctrl register can
+        # be forced runtime the same way. Both must stop the model rather than silently vanish.
+        Op = txn_decode.Op
+        with self.assertRaisesRegex(SystemExit, "set at run time"):
+            sync_model.host_events(
+                "x", "e", [Op("UPDREG", addr=0x1D214)]
+            )  # shim MM2S 0 task queue
+        with self.assertRaisesRegex(SystemExit, "set at run time"):
+            sync_model.host_events(
+                "x", "e", [Op("UPDREG", addr=0x1D210)]
+            )  # shim MM2S 0 ctrl register
+
+    def test_updreg_elsewhere_recorded_unknown(self):
+        # Any other UPDATE_REG (llama's 48-op RTP handshake, e.g.) is recorded as a host write of unknown value,
+        # not refused: later layers treat an unknown value as "any value".
+        addr = (2 << 25) | (2 << 20) | 0x1000  # a core tile RTP-range register
+        ev = sync_model.host_events("x", "e", [txn_decode.Op("UPDREG", addr=addr)])
+        w = [x for x in ev if isinstance(x, sync_model.HostWrite)]
+        self.assertEqual(len(w), 1)
+        self.assertTrue(w[0].unknown)
+        self.assertIsNone(w[0].value)
+
+    def test_host_events_unmodelled_kind_refused(self):
+        with self.assertRaisesRegex(SystemExit, "no modelled host-event effect"):
+            sync_model.host_events("x", "e", [txn_decode.Op("BOGUS")])
+
+    def test_push_records_repeat(self):
+        Op = txn_decode.Op
+        bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
+        ev = sync_model.host_events(
+            "x", "e", [bd0, Op("W", addr=0x1D214, value=0x80050000)]
+        )
+        p = [x for x in ev if isinstance(x, sync_model.Push)][0]
+        self.assertEqual(p.repeat, 5)
+
+    def test_control_push_repeat_refused(self):
+        p = sync_model.Push(0, 0, 1, 0, True, control=True, repeat=3)
+        with self.assertRaisesRegex(SystemExit, "repeats the chain 3 times"):
+            sync_model.require_single_shot(p, "x")
+
+    def test_w_and_mw_to_bd_word_refused(self):
+        Op = txn_decode.Op
+        with self.assertRaisesRegex(SystemExit, "touches a BD word directly"):
+            sync_model.host_events("x", "e", [Op("W", addr=0x1D004, value=1)])
+        with self.assertRaisesRegex(SystemExit, "touches a BD word directly"):
+            sync_model.host_events(
+                "x", "e", [Op("MW", addr=0x1D004, value=1, mask=0xFF)]
+            )
+
+    def test_mw_to_queue_register_refused(self):
+        with self.assertRaisesRegex(SystemExit, "touches a task-queue register"):
+            sync_model.host_events(
+                "x", "e", [txn_decode.Op("MW", addr=0x1D214, value=1, mask=0xFF)]
+            )
+
+    def test_bw_not_a_clean_bd_write_refused(self):
+        Op = txn_decode.Op
+        with self.assertRaisesRegex(SystemExit, "not a clean 8-word BD blockwrite"):
+            sync_model.host_events(
+                "x", "e", [Op("BW", addr=0x1D000, data=(4, 0, 0, 0))]
+            )
+        with self.assertRaisesRegex(SystemExit, "not a clean 8-word BD blockwrite"):
+            sync_model.host_events("x", "e", [Op("BW", addr=0x1D1FC, data=(1, 2, 3))])
+
+    def test_pushed_bd_invalid_refused(self):
+        Op = txn_decode.Op
+        bd0 = Op(
+            "BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0)
+        )  # valid bit (25) clear
+        with self.assertRaisesRegex(SystemExit, "valid=0"):
+            sync_model.host_events(
+                "x", "e", [bd0, Op("W", addr=0x1D214, value=0x80000000)]
+            )
+
+    def test_patch_off_target_refused(self):
+        with self.assertRaisesRegex(SystemExit, "does not target a BD address word"):
+            sync_model.host_events(
+                "x", "e", [txn_decode.Op("PATCH", addr=0x1D008, arg=0, plus=0)]
+            )
+
+    def test_pdi_device_mismatch_refused(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            with open(f"{t}/ctrl_pkt_overlay_config.json", "w") as f:
+                json.dump(
+                    {
+                        "xrt-kernels": [
+                            {"PDIs": [{"id": 7, "PDI_file": "other_device.pdi"}]}
+                        ]
+                    },
+                    f,
+                )
+            with self.assertRaisesRegex(SystemExit, "names device 'other_device'"):
+                sync_model.check_pdi_device(
+                    t, [sync_model.LoadPdi(7, [])], "expected_device", "x"
+                )
+
+    def test_pdi_device_overlay_pdi_is_never_a_mismatch(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            with open(f"{t}/ctrl_pkt_overlay_config.json", "w") as f:
+                json.dump(
+                    {
+                        "xrt-kernels": [
+                            {"PDIs": [{"id": 3, "PDI_file": "ctrl_pkt_overlay.pdi"}]}
+                        ]
+                    },
+                    f,
+                )
+            sync_model.check_pdi_device(
+                t, [sync_model.LoadPdi(3, [])], "expected_device", "x"
+            )
+
+    def test_packet_crossing_bd_end_refused(self):
+        pkts = [(0, 5, 0, (0x1234,))]  # 1 packet, 3 words (2 header + 1 beat)
+        with self.assertRaisesRegex(SystemExit, "runs past the BD's end"):
+            sync_model._bd_packets(
+                pkts, {0: 0}, 0, 2, "x"
+            )  # BD covers only 2 of the packet's 3 words
+
+    def test_packet_coverage_gap_and_overlap_refused(self):
+        with self.assertRaisesRegex(SystemExit, "not each covered exactly once"):
+            sync_model.check_coverage(
+                [(0, 0, 0, ()), (1, 0, 0, ()), (2, 0, 0, ())], [1, 0, 2], "x"
+            )
