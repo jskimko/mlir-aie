@@ -1317,6 +1317,20 @@ class Overlap(unittest.TestCase):
         row = next(r for r in rows if (r[1], r[2], r[3]) == (0, 2, 0x1F040))
         self.assertIn("unknown", row[4])
 
+    def test_overlap_lists_a_same_epoch_host_write_too(self):
+        # ruling: overlap_report keeps event-order semantics -- a conservative superset of the spec's "earlier
+        # epoch" list -- so a host write between a control push and its own drain (still the same epoch) is listed
+        # too, not held back for a strictly later epoch.
+        e = ent(
+            "e",
+            push(0, 0, control=True, chain=0, writes=[pw(0, 2, 0x1F040, 1, 0, 0)]),
+            SM.HostWrite(0, 2, 0x1F040, 0x0, at=1),
+            sync(
+                0, 0
+            ),  # the chain's own drain: still the same epoch as the host write above
+        )
+        self.assertTrue(lists_lock4(sync_sat.overlap_report(model(e))))
+
     def test_cli_green_on_fixture(self):
         rc, out = run("sync_sat.py", r17("column"))
         self.assertEqual(rc, 0, out)
@@ -1343,11 +1357,21 @@ class Check(unittest.TestCase):
 
     def test_seed_check_present_is_not_implemented(self):
         # ruling: a post-G3 build (one that does carry a seed file) must never pass silently -- the cross-check
-        # itself is not implemented yet, so it is refused rather than skipped.
+        # itself is not implemented yet, so it is refused (exit 2, consistent with --diff) rather than skipped.
         m = model(ent("e"))
         m.seed = {(0, 0, 0x1F000): 0x400}
-        with self.assertRaisesRegex(SystemExit, "not implemented"):
+        with self.assertRaises(SystemExit) as ctx:
             sync_sat.seed_check(m)
+        self.assertEqual(ctx.exception.code, 2)
+
+    def test_seed_check_required_but_absent_refuses(self):
+        # ruling: --seed-required now has meaning -- an absent seed file refuses (exit 2) instead of being
+        # silently accepted the way it was before this flag did anything.
+        m = model(ent("e"))
+        self.assertIsNone(m.seed)
+        with self.assertRaises(SystemExit) as ctx:
+            sync_sat.seed_check(m, required=True)
+        self.assertEqual(ctx.exception.code, 2)
 
     def test_unknown_words_counted_in_stats(self):
         p = SM.Push(0, 0, 1, 0, True, unknown_words=((0, 1),))

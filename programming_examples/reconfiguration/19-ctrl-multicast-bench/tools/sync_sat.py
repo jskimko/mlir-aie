@@ -33,11 +33,14 @@ the same PDI is applied or skipped.
 PREEMPT has no modelled effect on tokens or registers: an assumption, since G2 and V6 treat it as a state boundary.
 
 Host/payload overlap report, address-based: every (col, row, offset) a host write32/maskwrite32/blockwrite touches
-after an earlier control push's payload write to it lands in the same entry, pass 0 only. A run-time host write of
-unknown value is included -- its address may still collide -- and marked accordingly. The seed cross-check (FT5) is
-green only when the build carries no ctrl_pkt_overlay_seed.json (builds before G3 have none); a build that does
-carry one has no cross-check implemented, so it is refused rather than passed silently. The CLI's image diff
-(--diff) is likewise refused.
+after a control push's payload write to it, in the same entry, at the same or an earlier epoch -- event order, a
+conservative superset of the spec's "earlier epoch" list: a host write racing a still-pending payload write in the
+same epoch is at least as unordered as one in a strictly earlier epoch, so listing it too only widens the report,
+never narrows it. Pass 0 only. A run-time host write of unknown value is included -- its address may still collide
+-- and marked accordingly. The seed cross-check (FT5) has no cross-check implemented: a build that carries
+ctrl_pkt_overlay_seed.json is refused (exit 2) rather than passed silently, and --seed-required makes an absent
+seed file refuse too (exit 2); with neither, an absent seed (builds before G3 have none) is green. The CLI's image
+diff (--diff) is likewise refused (exit 2).
 """
 
 import argparse
@@ -642,7 +645,9 @@ def register_layer(model, pdi_model="over", repeat="apply", rules="both", trace=
 
 def overlap_report(model):
     """(entry, col, row, offset, host kind, push op index) for every address (any tile type) a host write touches
-    after an earlier control push's payload write to it lands in the same entry -- pass 0 only, one token. A
+    after a control push's payload write to it, in the same entry, at the same or an earlier epoch -- event order,
+    a conservative superset of the spec's "earlier epoch" list (a host write racing a still-pending payload write
+    in the same epoch is at least as unordered as one in a strictly earlier epoch). Pass 0 only, one token. A
     run-time host write of unknown value is included (its address may still collide) and its kind marked
     "(unknown)"."""
     rows = []
@@ -663,11 +668,21 @@ def overlap_report(model):
 
 
 def seed_check(model, required=False):
-    """FT5's seed cross-check. A build with no ctrl_pkt_overlay_seed.json (before G3) is green; one that carries a
-    seed file has no cross-check implemented, so it never passes silently."""
+    """FT5's seed cross-check. A build with no ctrl_pkt_overlay_seed.json (before G3) is green, unless the caller
+    passes required=True (--seed-required), in which case an absent seed refuses too (exit 2): this checkpoint has
+    no cross-check implemented, so neither branch may pass a claim it cannot back up. A build that does carry a
+    seed file always refuses (exit 2) -- the cross-check is not implemented, so it never passes silently.
+    """
     if model.seed is None:
-        return []
-    raise SystemExit("sync_sat: the seed cross-check (FT5) is not implemented")
+        if not required:
+            return []
+        print(
+            "sync_sat: --seed-required set but the build carries no ctrl_pkt_overlay_seed.json",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    print("sync_sat: the seed cross-check (FT5) is not implemented", file=sys.stderr)
+    raise SystemExit(2)
 
 
 def check(model, rules="both", seed_required=False, trace=()):
