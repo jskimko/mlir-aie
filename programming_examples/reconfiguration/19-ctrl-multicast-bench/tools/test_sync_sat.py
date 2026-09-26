@@ -6,6 +6,7 @@
 # Star-imported by test_tools.py, so the tools suite command is unchanged. Artifact tests read the fixtures named
 # by XCOL_FIXTURES / XCOL_R17 and the llama builds (XCOL_LLAMA, else $TMPDIR/llama_run/build_elf), and FAIL --
 # never skip -- when those are missing.
+import dataclasses
 import glob
 import json
 import os
@@ -515,6 +516,94 @@ def rules(red):
     return sorted({f.rule for f in red})
 
 
+class _TokenlessPush:
+    """A full copy of `prj` with `entry`'s first host control push made token-less, planted consistently in BOTH
+    the compiled TXN (so sync_model/sync_sat decode it) and ctrlpkt_to_dma.mlir (so schedule parses it). With
+    `drop_sync`, the npu.sync immediately following that push (the one that would otherwise consume it) is also
+    removed from both representations, leaving no sync between the push and the next real push on its queue --
+    the shape sync_sat's token layer proves ordered. Exposes `tr`, the (col, MM2S channel, off, words) of the
+    planted push as sbx_model.schedule constructs it from the mlir text, independent of sync_model's BD-derived
+    reading of the same push."""
+
+    def __init__(self, prj, entry, drop_sync):
+        self.prj, self.entry, self.drop_sync = prj, entry, drop_sync
+
+    def __enter__(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        dst = f"{self.tmp.name}/p.prj"
+        shutil.copytree(
+            self.prj,
+            dst,
+            ignore=shutil.ignore_patterns("elfs_*", "objects_*", "*.ll", "lowered_*"),
+        )
+
+        mpath = f"{dst}/ctrlpkt_to_dma.mlir"
+        text = open(mpath).read()
+        i = text.index(f"aie.runtime_sequence @{self.entry}(")
+        j = text.index("issue_token = true", i)
+        line_start, line_end = text.rfind("\n", 0, j) + 1, text.index("\n", j)
+        line = text[line_start:line_end]
+        off_m = re.search(r"\[0, 0, 0, (\d+)\]\[1, 1, 1, (\d+)\]", line)
+        meta = re.search(r"metadata = @(\w+)", line).group(1)
+        off, ln = int(off_m.group(1)), int(off_m.group(2))
+        self.tr = (*sbx_model.allocs(dst)[meta], off, ln)
+        text = text[:j] + "issue_token = false" + text[j + len("issue_token = true") :]
+        if self.drop_sync:
+            k = text.index("aiex.npu.sync(", j)
+            end = text.index("\n", k)
+            text = text[:k] + text[end + 1 :]
+        open(mpath, "w").write(text)
+
+        m = sync_model.load(dst, [self.entry])
+        e = m.runlist[0]
+        p1 = next(
+            x
+            for x in e.events
+            if isinstance(x, sync_model.Push) and x.control and x.source == "host"
+        )
+        key = (p1.col, p1.row, p1.dir, p1.chan)
+        i1 = e.events.index(p1)
+        p2 = next(
+            x
+            for x in e.events[i1 + 1 :]
+            if isinstance(x, sync_model.Push)
+            and x.control
+            and x.source == "host"
+            and (x.col, x.row, x.dir, x.chan) == key
+        )
+        i2 = e.events.index(p2)
+        s = next(
+            x
+            for x in e.events[i1 + 1 : i2]
+            if isinstance(x, sync_model.Sync) and key in sync_sat.keys(x)
+        )
+        # cross-check: the mlir-text tuple (schedule's own construction) and the BD-derived one (sync_sat's) agree
+        assert self.tr == (p1.col, p1.chan, p1.bds[0].off, p1.bds[0].words), (
+            self.tr,
+            p1,
+        )
+
+        inst, _ = sync_model.instances(dst)
+        # resolved by basename inside dst, never the source project's own path (never write to a shared fixture)
+        txn_path = f"{dst}/{os.path.basename(inst[self.entry]['TXN_ctrl_code_file'])}"
+        header, ops = txn_decode.decode(open(txn_path, "rb").read())
+        new_ops = []
+        for idx, o in enumerate(ops):
+            if self.drop_sync and idx == s.at:
+                continue
+            if idx == p1.at:
+                assert o.kind == "W", o
+                newraw = list(o.raw)
+                newraw[4] &= ~regmap.QUEUE_TOKEN
+                o = dataclasses.replace(o, value=newraw[4], raw=tuple(newraw))
+            new_ops.append(o)
+        open(txn_path, "wb").write(txn_decode.encode(header, new_ops))
+        return dst
+
+    def __exit__(self, *exc):
+        self.tmp.cleanup()
+
+
 class Tokens(unittest.TestCase):
     def test_green_pair(self):
         self.assertEqual(
@@ -599,42 +688,59 @@ class Tokens(unittest.TestCase):
             ["NO-TOKEN-SYNC"],
         )
 
-    def test_sbx_no_token_accepts_ordered(self):
-        # A serial fixture's first CONTROL memcpy (its (offset, len) is one of the entry's control transfers),
-        # planted token-less inside that entry's own sequence text only: NO-TOKEN without `ordered`, none when the
-        # token layer vouches for it.
+    def test_ordered_tokenless_requires_no_sync_between(self):
+        # A token-less control push immediately followed by a sync on its own queue, before the later real push
+        # that eventually closes it, must NOT be vouched for: that sync has nothing to consume yet and would hang,
+        # regardless of what happens afterwards.
+        BD = sync_model.BD
+
+        def cp(col, chan, token):
+            return SM.Push(col, 0, 1, chan, token, [BD(0, -1, 0, 1)], True, "host")
+
+        unsafe = ent("e", cp(0, 0, False), sync(0, 0), cp(0, 0, True), sync(0, 0))
+        self.assertEqual(sync_sat.ordered_tokenless(model(unsafe), "e"), set())
+        safe = ent("e", cp(0, 0, False), cp(0, 0, True), sync(0, 0))
+        self.assertEqual(sync_sat.ordered_tokenless(model(safe), "e"), {(0, 0, 0, 1)})
+
+    def test_schedule_ordered_teaches_a_proven_ordered_push(self):
+        # A real fixture's first control push made token-less with no sync before the later push that closes it
+        # (span_ser is serial: normally one sync per push): sync_sat proves it ordered -- the same (col, MM2S
+        # channel, off, words) form schedule itself constructs -- and schedule_ordered accepts it.
         prj = test_tools.fixture("span_ser")
         e = sbx_model.entries(prj)[0]
-        ctl = {(o, n) for ep in sbx_model.epochs(prj, e) for (_, o, n) in ep}
-        text = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
-        seq = sbx_model.seq_text(text, e)
-        pat = re.compile(
-            r"\[0, 0, 0, (\d+)\]\[1, 1, 1, (\d+)\][^{]*\{[^}]*metadata = @(\w+)"
-        )
-        line, m = next(
-            (l, pat.search(l))
-            for l in seq.splitlines()
-            if "issue_token = true" in l
-            and pat.search(l)
-            and (int(pat.search(l).group(1)), int(pat.search(l).group(2))) in ctl
-        )
-        tr = (*sbx_model.allocs(prj)[m.group(3)], int(m.group(1)), int(m.group(2)))
-        start = text.index(seq)
-        planted_seq = seq.replace(
-            line, line.replace("issue_token = true", "issue_token = false"), 1
-        )
-        with test_tools.Planted(
-            prj, lambda t: t[:start] + planted_seq + t[start + len(seq) :]
-        ) as p:
-            self.assertTrue(
-                any(x.startswith("NO-TOKEN") for x in sbx_model.schedule(p, e)[1])
-            )
-            self.assertFalse(
-                any(
-                    x.startswith("NO-TOKEN")
-                    for x in sbx_model.schedule(p, e, ordered={tr})[1]
-                )
-            )
+        plant = _TokenlessPush(prj, e, drop_sync=True)
+        with plant as p:
+            m = sync_model.load(p, [e])
+            self.assertEqual(sync_sat.ordered_tokenless(m, e), {plant.tr})
+            eps, probs = sbx_model.schedule_ordered(p, e)
+            self.assertFalse(any(x.startswith("NO-TOKEN") for x in probs), probs)
+            self.assertFalse(any(x.startswith("UNCLOSED") for x in probs), probs)
+
+    def test_schedule_ordered_leaves_a_sync_between_red(self):
+        # Same plant, but the sync between the token-less push and its later awaited partner stays in place (the
+        # real, unmodified shape): that sync would have nothing to consume, so it must stay NO-TOKEN even though a
+        # later push on the same queue is eventually awaited.
+        prj = test_tools.fixture("span_ser")
+        e = sbx_model.entries(prj)[0]
+        with _TokenlessPush(prj, e, drop_sync=False) as p:
+            m = sync_model.load(p, [e])
+            self.assertEqual(sync_sat.ordered_tokenless(m, e), set())
+            eps, probs = sbx_model.schedule_ordered(p, e)
+            self.assertTrue(any(x.startswith("NO-TOKEN") for x in probs), probs)
+
+    def test_stray_sync_before_its_push_in_the_same_entry(self):
+        # A sync with nothing queued yet, followed later by the push that (only in program order, too late)
+        # issues a token: the sync must not be excused by a token its own entry produces after it.
+        red = sync_sat.token_layer(model(ent("e", sync(0, 0), push(0, 0))))[0]
+        self.assertEqual(rules(red), ["NO-TOKEN-SYNC", "UNAWAITED"])
+
+    def test_unawaited_token_carries_into_the_next_entry(self):
+        # entry e1 issues a token no sync in e1 consumes (UNAWAITED, and carried forward); e2's first event is the
+        # sync that consumes it -- not a fresh NO-TOKEN-SYNC. True across both passes of the walk.
+        m = model(ent("e1", push(0, 0)), ent("e2", sync(0, 0)))
+        red = sync_sat.token_layer(m)[0]
+        self.assertEqual(rules(red), ["UNAWAITED"])
+        self.assertEqual(sorted((f.entry, f.pas) for f in red), [("e1", 0), ("e1", 1)])
 
     def test_deliver_uses_schedule_ordered(self):
         src = open(f"{HERE}/deliver.py").read() + open(f"{HERE}/wormhole.py").read()

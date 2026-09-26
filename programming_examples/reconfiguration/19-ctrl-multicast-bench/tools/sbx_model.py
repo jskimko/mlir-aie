@@ -327,7 +327,9 @@ def schedule(prj, entry, ordered=frozenset()):
     without issue_token = true is NO-TOKEN, since no sync can close it. A
     control transfer in `ordered` (col, MM2S channel, word offset, words) --
     a token-less push sync_sat's token layer proves ordered by a later
-    awaited push on its queue -- is not NO-TOKEN. A control transfer never
+    awaited push on its queue -- is not NO-TOKEN: it stays counted in flight,
+    but queues no completion of its own, so it is the later push's own sync
+    that closes both it and its debt together. A control transfer never
     closed by a matching sync is UNCLOSED; a sync whose operands do not
     resolve while control is in flight is UNRESOLVED-SYNC."""
     txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
@@ -358,6 +360,9 @@ def schedule(prj, entry, ordered=frozenset()):
     arg = payload[0]
     out, cur, inflight, covered, problems = [], [], set(), 0, []
     queues, nctl = {}, 0  # (col, MM2S ch) -> [control transfer | None (data)]
+    debt = (
+        {}
+    )  # (col, MM2S ch) -> [ordered token-less transfer, not queued, still counted in flight]
     for m in PUSH.finditer(seq):
         if m.group("chain") and m.group("carg") == arg:
             for o, n in chain_bds(m.group("chain")):
@@ -367,21 +372,23 @@ def schedule(prj, entry, ordered=frozenset()):
         elif m.group("meta") and m.group("marg") == arg:
             tr = (m.group("meta"), int(m.group("off")), int(m.group("len")))
             line = seq[m.start() : seq.find("\n", m.start())]
-            if (
-                "issue_token = true" not in line
-                and (*al.get(tr[0], (-1, -1)), tr[1], tr[2]) not in ordered
-            ):
-                problems.append(
-                    f"NO-TOKEN control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
-                    "no sync can close it"
-                )
+            key = (*al.get(tr[0], (-1, -1)), tr[1], tr[2])
+            has_token = "issue_token = true" in line
             cur.append(tr)
             covered += tr[2]
             if tr[0] not in al:
                 problems.append(
                     f"NO-ALLOC control transfer @{tr[1]}+{tr[2]} on {tr[0]}"
                 )
+            elif not has_token and key in ordered:
+                nctl += 1
+                debt.setdefault(al[tr[0]], []).append(tr)
             else:
+                if not has_token:
+                    problems.append(
+                        f"NO-TOKEN control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
+                        "no sync can close it"
+                    )
                 queues.setdefault(al[tr[0]], []).append(tr)
                 nctl += 1
         elif m.group("meta") or m.group("darg"):
@@ -407,6 +414,7 @@ def schedule(prj, entry, ordered=frozenset()):
                 if q:
                     if q.pop(0) is not None:
                         nctl -= 1
+                    nctl -= len(debt.pop((c, chan), ()))
                 else:
                     problems.append(
                         f"STRAY-SYNC on (column {c}, MM2S {chan}): no token-issuing "
@@ -424,6 +432,12 @@ def schedule(prj, entry, ordered=frozenset()):
                     f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
                     "no npu.sync on its (column, MM2S channel) follows"
                 )
+    for trs in debt.values():
+        for tr in trs:
+            problems.append(
+                f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
+                "the later push it was proven ordered by was never closed by a sync"
+            )
     if covered != nwords:
         raise SystemExit(
             f"{prj} {entry}: control transfers cover {covered} of {nwords} payload words"
@@ -433,8 +447,9 @@ def schedule(prj, entry, ordered=frozenset()):
 
 def schedule_ordered(prj, entry):
     """schedule, with NO-TOKEN taught by sync_sat's token layer: only when schedule reports NO-TOKEN is the entry's
-    TXN model loaded and schedule re-run with the token-less control pushes it proves ordered.
-    """
+    TXN model loaded and schedule re-run with the token-less control pushes it proves ordered -- and only when the
+    token layer itself has no finding for this entry, so a defect in its broader analysis cannot be taught back
+    into schedule as if it were safe."""
     eps, probs = schedule(prj, entry)
     if not any(p.startswith("NO-TOKEN") for p in probs):
         return eps, probs
@@ -444,10 +459,11 @@ def schedule_ordered(prj, entry):
     try:
         model = sync_model.load(prj, [entry])
     except (SystemExit, OSError):
-        return (
-            eps,
-            probs,
-        )  # no TXN to prove anything from (e.g. an MLIR-only planted copy): NO-TOKEN stands
+        # no TXN to prove anything from (e.g. an MLIR-only planted copy): NO-TOKEN stands
+        return eps, probs
+    red, _ = sync_sat.token_layer(model)
+    if any(f.entry == entry for f in red):
+        return eps, probs
     return schedule(
         prj, entry, ordered=frozenset(sync_sat.ordered_tokenless(model, entry))
     )

@@ -57,18 +57,28 @@ def qkey(p):
     return (p.col, p.row, p.dir, p.chan)
 
 
-def match_syncs(ev):
+def match_syncs(ev, carried=None):
+    """Token-issuing host pushes matched to the syncs that consume them, walked once in event order. `carried`
+    (key -> count) seeds the FIFO with that many tokens already pending before `ev` starts (left over from an
+    earlier entry in the walk), consumed oldest-first, ahead of anything `ev` itself pushes. Returns (push idx ->
+    sync idx; key -> the queue still pending at the end, a real push idx or -1 per still-uncarried seeded token;
+    [(sync idx, key)] syncs with nothing queued for their key at all)."""
     fifo, match, stray = {}, {}, []
+    for k, n in (carried or {}).items():
+        if n:
+            fifo[k] = [-1] * n
     for i, x in enumerate(ev):
         if isinstance(x, Push) and x.token and x.source == "host":
             fifo.setdefault(qkey(x), []).append(i)
         elif isinstance(x, Sync):
             for k in keys(x):
                 if fifo.get(k):
-                    match[fifo[k].pop(0)] = i
+                    j = fifo[k].pop(0)
+                    if j != -1:
+                        match[j] = i
                 else:
                     stray.append((i, k))
-    return match, sorted(i for q in fifo.values() for i in q), stray
+    return match, {k: q for k, q in fifo.items() if q}, stray
 
 
 def _behind_open_data(ev, i, match):
@@ -98,29 +108,29 @@ def token_layer(model):
     red, stats, carried = [], Counter(), Counter()
     for pas, e in sequence(model):
         ev = e.events
-        match, unawaited, stray = match_syncs(ev)
-        for i in unawaited:
-            carried[qkey(ev[i])] += 1
+        match, pending, stray = match_syncs(ev, carried)
+        carried = Counter()
+        for k, q in pending.items():
+            carried[k] = len(q)
+            for i in q:
+                if i != -1:
+                    red.append(
+                        Finding(
+                            "UNAWAITED",
+                            e.name,
+                            pas,
+                            f"token push on {k} (op {ev[i].at}) has no sync in its entry",
+                        )
+                    )
+        for i, k in stray:
             red.append(
                 Finding(
-                    "UNAWAITED",
+                    "NO-TOKEN-SYNC",
                     e.name,
                     pas,
-                    f"token push on {qkey(ev[i])} (op {ev[i].at}) has no sync in its entry",
+                    f"sync on {k} (op {ev[i].at}): no token-issuing push precedes it",
                 )
             )
-        for i, k in stray:
-            if carried[k]:
-                carried[k] -= 1
-            else:
-                red.append(
-                    Finding(
-                        "NO-TOKEN-SYNC",
-                        e.name,
-                        pas,
-                        f"sync on {k} (op {ev[i].at}): no token-issuing push precedes it",
-                    )
-                )
         outs = [i for i, x in enumerate(ev) if isinstance(x, Sync) and x.dir == 0]
         last_out = outs[-1] if outs else None
         for i, p in enumerate(ev):
@@ -177,20 +187,26 @@ def token_layer(model):
     return red, stats
 
 
+def _no_sync_between(ev, i, j, key):
+    return not any(isinstance(x, Sync) and key in keys(x) for x in ev[i + 1 : j])
+
+
 def ordered_tokenless(model, name):
+    """(col, MM2S channel, BD word offset, words) of every token-less control push of entry `name` that a later
+    awaited push on its own queue proves ordered: the later push must close (a sync matches it) before any sync
+    targets the same queue -- a sync in between would have nothing to consume and hang, so it is not vouched for.
+    """
     e = next(x for x in model.runlist if x.name == name)
     match = match_syncs(e.events)[0]
     out = set()
     for i, p in enumerate(e.events):
-        if (
-            isinstance(p, Push)
-            and p.control
-            and not p.token
-            and _later_awaited(e.events, i, match)
-        ):
+        if not (isinstance(p, Push) and p.control and not p.token):
+            continue
+        later = _later_awaited(e.events, i, match)
+        if later and _no_sync_between(e.events, i, later[0], qkey(p)):
             out |= {(p.col, p.chan, b.off, b.words) for b in p.bds}
     return out
 
 
 if __name__ == "__main__":
-    sys.exit("sync_sat: the CLI arrives with the register layer")
+    sys.exit("sync_sat: no command-line interface")
