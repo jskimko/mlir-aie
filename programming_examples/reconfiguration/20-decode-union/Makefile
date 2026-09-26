@@ -15,6 +15,7 @@ name := decode-union
 #   make BUILDDIR=<dir> MODE=.. PARALLEL_SHIMS=.. all    the union + test.exe (see union)
 #   make BUILDDIR=bw BW=1 all         the blockwrites ELFs + test.exe (see bw)
 #   make ... ENTRY=<cls> [REF=1] run  time main:<cls> against its reference (see host)
+#   make ... ENTRIES=<a>,<b>,<a> run  several classes in order in one context (see host)
 DECODE     ?=
 PROMPT_LEN ?= 2048
 CLS        ?=
@@ -178,22 +179,37 @@ $(foreach c,$(ALL_CLASSES),$(eval $(call bw_rule,$(c))))
 #
 #   make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> ENTRY=<cls> run
 #   make BUILDDIR=bw BW=1 ENTRY=<cls> [REF=1] run
+#   make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> ENTRIES=<a>,<b>,<a> run
 #
-# ENTRY (the class whose main:<cls> is timed) and REF are run-only: neither is
-# in an artifact name or a flags stamp, so switching them rebuilds nothing.
+# ENTRY (the class whose main:<cls> is timed), ENTRIES and REF are run-only: none
+# is in an artifact name or a flags stamp, so switching them rebuilds nothing.
+# ENTRIES (exclusive with ENTRY and BW=1) dispatches the listed classes in order
+# inside one hardware context of union.elf, each checked against its reference.
 # REF=1 (BW=1 only) dispatches the class's blockwrites ELF once and writes the
 # reference instead of timing. Every build dir reads the same REFDIR:
 # inputs_<cls>.bin (seed 1234, written on first use) and ref_<cls>.bin.
-ENTRY  ?=
-REF    ?= 0
-REFDIR ?= $(srcdir)/build_refs
+ENTRY   ?=
+ENTRIES ?=
+REF     ?= 0
+REFDIR  ?= $(srcdir)/build_refs
+comma   := ,
 
 ifneq ($(filter run,$(MAKECMDGOALS)),)
+ifneq ($(ENTRIES),)
+ifneq ($(ENTRY),)
+$(error ENTRY and ENTRIES are exclusive)
+endif
+ifneq ($(BW),0)
+$(error ENTRIES runs union.elf only (no BW=1))
+endif
+$(foreach c,$(subst $(comma), ,$(ENTRIES)),$(if $(filter $(c),$(ALL_CLASSES)),,$(error ENTRIES: $(c) is not a class of $(GENDIR)/manifest.json)))
+else
 ifeq ($(ENTRY),)
-$(error run needs ENTRY=<cls>; the classes are the keys of $(GENDIR)/manifest.json)
+$(error run needs ENTRY=<cls> or ENTRIES=<cls>,<cls>,...; the classes are the keys of $(GENDIR)/manifest.json)
 endif
 ifeq ($(filter $(ENTRY),$(ALL_CLASSES)),)
 $(error ENTRY=$(ENTRY) is not a class of $(GENDIR)/manifest.json)
+endif
 endif
 ifneq ($(REF),0)
 ifneq ($(BW),1)
@@ -202,8 +218,8 @@ endif
 endif
 endif
 
-run_desc := $(ENTRY) from $(if $(filter 1,$(BW)),$(ENTRY).elf (blockwrites),union.elf (multicast=$(MODE), parallel_shims=$(PARALLEL_SHIMS)))$(if $(filter-out 0,$(REF)), -- write reference)
-run_args := 1 --tag $(if $(filter 1,$(BW)),$(ENTRY),union) --entry $(ENTRY) \
+run_desc := $(or $(ENTRIES),$(ENTRY)) from $(if $(filter 1,$(BW)),$(ENTRY).elf (blockwrites),union.elf (multicast=$(MODE), parallel_shims=$(PARALLEL_SHIMS)))$(if $(filter-out 0,$(REF)), -- write reference)
+run_args := 1 --tag $(if $(filter 1,$(BW)),$(ENTRY),union) $(if $(ENTRIES),--entries $(ENTRIES),--entry $(ENTRY)) \
 	    --gendir $(srcdir)/$(GENDIR) --refdir $(REFDIR)$(if $(filter 1,$(BW)), --bw 1)$(if $(filter-out 0,$(REF)), --ref 1) \
 	    --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))
 
