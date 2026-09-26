@@ -5,6 +5,12 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # Delivery cleanup, Plan 1a: the sync-satisfiability tool and G3 (implementation plan)
 
+> **Revised 2026-09-26 (user; spec "Revision 5"): G3 is dropped, so this plan ends with the tool.** Tasks 0-8 are
+> done (the tool, shipped GREEN on every build checked). Task 9 (rung 20 `--entries`, needed only for G3's
+> three-entry case) and Tasks 11-18 (G3) are withdrawn; Task 10 (the checkpoint: `sync_sat.py` on every shipped arm,
+> recorded) and Task 19 (records) remain and close the plan. Task 8's G3-only code (seed cross-check, image diff,
+> `stream_diff.py`) is not needed by any kept item. The next plan is M0 (the cost of a drain), per the spec.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

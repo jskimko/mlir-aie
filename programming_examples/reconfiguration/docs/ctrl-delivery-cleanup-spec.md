@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # Removing avoidable overhead from in-band control delivery (design spec)
 
-**Status.** 2026-09-25, revision 4, for user review. Decisions (user, 2026-09-25): G1 is in, as an opt-in with a
+**Status.** 2026-09-26, revision 5: scope narrowed to drains (section "Revision 5"). Revision 4 (2026-09-25) follows. Decisions (user, 2026-09-25): G1 is in, as an opt-in with a
 compiler-proved precondition; N4 (kernel re-sends) gets its own spec after this one; the plans are ordered by safety
 and dependency. An independent coverage audit (`.superpowers/sdd/ctrl-mcast-plan-a0/overhead-coverage-report.md`)
 extended the inventory (rows N1-N8). An independent review of the first draft
@@ -25,6 +25,50 @@ the wait that ends it (one `npu.sync` per chain). A shim-parallel configuration 
 and a teardown epoch; span adds a post-prefix epoch; serial delivery makes every transfer its own epoch, so the
 chain- and epoch-level items (S1, S2, G1) do not apply to it (each says so). A *hang* is a sync that never returns or
 a DMA that never completes: ERT timeout, and with no device reset, a likely TDR or wedge.
+
+## Revision 5 (2026-09-26, user): drains first, KISS
+This section supersedes the "this spec" column of the inventory, "Order and decomposition", and every design below
+that it marks dropped. The rest of the document stays as the record of what was considered.
+
+**Stance.** The cleanup exists to remove *large* delivery overheads, and the large ones are waits: drains and whole
+epochs, which is what shim-parallel delivery and multicast already attack. Trimming emitted operations, writes or
+bytes inside an epoch is out: its payoff is unmeasured and small by every estimate, and each such item adds compiler
+complexity the paper would have to explain. Evidence for the stance, and its limit: on rung 18 (8x4, pure
+reconfiguration) serial -> shim-parallel `off` took a reconfiguration from 832 us to 115 us, overlapping the
+per-column waits; multicast adds little on top. No single drain's cost has been isolated (the recorded "~4 us per
+drain" is confounded), so the first step measures it.
+
+**Kept, in order:**
+1. **M0 (new, first): the cost of a drain, measured.** On rung 18 (and rung 17 C=8), paired and interleaved in the
+   default power mode under the frozen protocol: the latency slope against the number of epochs (drains) at a fixed
+   operation count, and against the operation count at a fixed number of epochs (the existing PAD knob varies bytes).
+   It decides whether a concurrent `npu.sync` inside an epoch costs like a drain (it should not) and prices each
+   kept item below before it is built.
+2. **V2: the teardown epoch's drain** (1 per configuration, 322 per llama token), with the token correction.
+3. **G1: the enable-epoch drain** (up to 290 per llama token), as the opt-in with the compiler-proved precondition
+   (user decision of 2026-09-25 stands).
+4. **S2: span's post-prefix epoch** (193 epochs per llama token), after its resource-dependency check.
+5. **V4: the per-token `main:init` dispatch** (one extra runlist command per token; its cost is a dispatch, not an
+   operation). Backlog entry of 2026-09-26 in the vault topic `topic-delivery-overheads`.
+6. **K1: the serial tile-sort knob**, kept only as baseline hygiene: serial `off` is the one unsorted arm, so a
+   serial off-vs-multicast contrast measures the sort. Default unchanged.
+7. Beyond this spec, the largest drain lever: on-device, lock-sequenced delivery (inventory item 16, "issue + drains
+   between computes"), gated on M0.
+
+**Parked until M0 says otherwise:** V1 (one sync per chain vs a merged multi-column sync) and G3 (the overlay-only
+chains). Both remove syncs that sit inside epochs whose drain stays, so they matter only if M0 shows such a sync is
+expensive. If G3 returns, it returns in a form where the teardown restores the shim mux, so entry independence holds.
+
+**Dropped (operation-, write- or byte-level):** G2 (controller-id maskwrite repeats), G3's current design (the shim-mux
+re-send), G4 (superseded writes), S1 (span's residual chain inside the post-prefix epoch; S2 subsumes it), S3 and S4
+(span rerouting and two-level prefix: BD and word counts), V3 (resident BDs, patch ops), V5 (second channel, per-BD
+start-up), V6 (cross-entry maskwrite elision), H1 (host-side scratchpad syncs outside the timed dispatch; amd-iron may
+take it separately). N4 (kernel re-sends) stays out: bytes.
+
+**The safety gate stays.** `sync_sat.py`'s token layer, register layer (value sets over both landing orders, which
+covers a route rewritten under an in-flight packet once epochs merge), hop check and host/payload overlap report are
+the offline gate for V2, G1, S2 and V4; its G3-only parts (the seed cross-check, image diff and `stream_diff.py`) are
+not needed.
 
 ## Inventory and scope
 Per 8-core llama GEMV configuration under shim-parallel `off` unless stated (audit counts, read from the built
