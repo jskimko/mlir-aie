@@ -1264,6 +1264,18 @@ class Hops(unittest.TestCase):
         # a slot that matches only in some possible values does not implement the hop
         maybe = [frozenset({slot(15, 31, 5, 3), 0})] + [frozenset({0})] * 3
         self.assertIn("no slot", sync_sat._hop_verdict(15, 5, 3, cfg, maybe, [good_m]))
+        # a master with the right msel bit but another arbiter does not carry the hop
+        wrong_arb = frozenset({EN | (1 << (3 + 3)) | 4})
+        self.assertIn(
+            "does not carry arbiter 5 msel 3",
+            sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [wrong_arb]),
+        )
+        # a master whose possible values mix a good one and a bad one does not implement the hop
+        mixed = good_m | frozenset({EN | (1 << (3 + 2)) | 5})
+        self.assertIn(
+            "does not carry arbiter 5 msel 3",
+            sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [mixed]),
+        )
 
     def test_ft9_hop_removed_from_the_image(self):
         # FT9: drop the overlay CDO's slot records of one hop (the first control packet's shim South port) ->
