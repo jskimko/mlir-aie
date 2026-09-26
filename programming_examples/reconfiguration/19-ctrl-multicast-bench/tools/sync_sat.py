@@ -23,7 +23,10 @@ value of each chain in flight with it. A host write applies to every settled or 
 may also land after it; under rules="both" (host MMIO and stream packets are unordered) so may every payload value
 already landed in the entry. At each control packet every overlay invariant (the init PDI's net effect on shim
 Mux/Demux and stream-switch registers) must hold for every possible value, and a token push's Controller_ID must be
-the expected one over its whole push-to-sync interval. A run-time host write of unknown value to a tracked register
+the expected one over its whole push-to-sync interval. At each control packet every stream-switch hop sbx_model's
+walk of input_physical.mlir assigns to it must be in the image for every possible value (slave port in packet
+mode, a slot matching the id onto the hop's arbiter/msel and none onto another, every walked master carrying it with
+its header), and no other master of a walked tile may carry that arbiter/msel (HOP-ABSENT). A run-time host write of unknown value to a tracked register
 is RED. LOAD_PDI either overlays its records on the image ("over") or resets it first ("reset"); a repeated load of
 the same PDI is applied or skipped.
 
@@ -333,6 +336,7 @@ class Walk:
         # event index of the latest host write or applied LoadPdi per key in the current entry (reset_at: the
         # latest "reset" LoadPdi, which rewrites every key): a chain landing after one of these keeps its values
         self.at, self.touched, self.reset_at = -1, {}, -1
+        self.hop_cache = {}
 
     def put(self, k, vals):
         self.settled[k] = frozenset(vals)
@@ -466,15 +470,13 @@ class Walk:
         for w in x.writes:
             if w.pkt != pkt:
                 pkt = w.pkt
+                if pkt in x.hops:
+                    self.hops_ok(name, pas, x, pkt, own, others)
                 for k in suspect | own_inv:
                     m, v, rule = self.inv[k]
                     # own[k] replaces view(k) even for trails this chain has not written: safe, because the
                     # chain's first packet check (before any of its own writes) already checked view(k)
-
-                    vals = (
-                        set(own[k].values()) if k in own else set(self.view(k))
-                    ) | others.get(k, set())
-                    bad = [u for u in vals if (u & m) != v]
+                    bad = [u for u in self.vals(k, own, others) if (u & m) != v]
                     if bad:
                         self.report(
                             rule,
@@ -484,13 +486,7 @@ class Walk:
                             f"at packet {pkt} of the chain on shim {x.col} MM2S {x.chan} (op {x.at}): {fmt(k)} may hold {hexs(bad)}; the overlay needs (mask 0x{m:x}) = 0x{v:x}",
                         )
                 if self.snap:
-                    img = {
-                        k: frozenset(
-                            (set(own[k].values()) if k in own else set(self.view(k)))
-                            | others.get(k, set())
-                        )
-                        for k in self.snap_keys
-                    }
+                    img = {k: self.vals(k, own, others) for k in self.snap_keys}
                     self.snap(("pkt", pkt), img)
             k = rkey(w.col, w.row, w.offset)
             if not _in_domain(k):
@@ -498,6 +494,49 @@ class Walk:
             own.setdefault(k, {})[w.trail] = w.value
             if k in self.inv:
                 own_inv.add(k)
+
+    def vals(self, k, own, others):
+        """The possible values of `k` at a packet of the current chain: the chain's own latest write per trail (else
+        the image), plus every value of the chains in flight with it."""
+        return frozenset(
+            (set(own[k].values()) if k in own else set(self.view(k)))
+            | others.get(k, set())
+        )
+
+    def hops_ok(self, name, pas, x, pkt, own, others):
+        """Hop presence: every stream-switch hop sbx_model's walk (input_physical.mlir) assigns to this packet must be
+        implemented by the decoded image (overlay CDO + TXN + payload), for every possible value, and no master the
+        walk does not use may carry the packet on from a walked hop."""
+        pid, hops = x.hops[pkt]
+        for c, r, b, ch, (arb, msel), masters in hops:
+            tt = regmap.tile_type(r)
+            cfg = rkey(c, r, regmap.slave_cfg_reg(tt, b, ch))
+            slots = [rkey(c, r, o) for o in regmap.slot_regs(tt, b, ch)]
+            msts = [rkey(c, r, regmap.master_reg(tt, mb, mch)) for mb, mch in masters]
+            mine = {k[3] for k in msts}
+            extra = [rkey(c, r, o) for o in regmap.master_regs(tt) if o not in mine]
+            state = tuple(self.vals(k, own, others) for k in [cfg, *slots, *msts])
+            xstate = tuple(self.vals(k, own, others) for k in extra)
+            ck = (pid, arb, msel, len(slots), state, xstate)
+            if ck not in self.hop_cache:
+                self.hop_cache[ck] = _hop_verdict(
+                    pid,
+                    arb,
+                    msel,
+                    state[0],
+                    state[1 : 1 + len(slots)],
+                    state[1 + len(slots) :],
+                    xstate,
+                )
+            why = self.hop_cache[ck]
+            if why:
+                self.report(
+                    "HOP-ABSENT",
+                    name,
+                    pas,
+                    (c, r, b, ch, pid),
+                    f"packet {pkt} (id {pid}) of the chain on shim {x.col} MM2S {x.chan} (op {x.at}): hop ({c},{r}) {b}:{ch} amsel<{arb}>({msel}) is not in the register image: {why}",
+                )
 
     def land(self, p, active, writes, window, late):
         active.discard(p)
@@ -533,6 +572,57 @@ class Walk:
                 (k, p.at),
                 f"token push on shim {p.col} {DIRN[p.dir]} {p.chan} (op {p.at}): Controller_ID may be {bad} before its sync, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
             )
+
+
+def _slot_match(v, pid):
+    return bool(v & regmap.SLOT_EN) and not (
+        (pid ^ ((v & regmap.SLOT_ID) >> 24)) & ((v & regmap.SLOT_MASK) >> 16)
+    )
+
+
+def _carries(v, arb, msel):
+    return (
+        bool(v & regmap.PORT_EN and v & regmap.PKT_EN)
+        and (v & regmap.MST_ARB) == arb
+        and bool((v >> (3 + msel)) & 1)
+    )
+
+
+def _hop_verdict(pid, arb, msel, cfg, slots, msts, extra=()):
+    """ "" if the hop amsel<arb>(msel) for packet id `pid` holds in every possible value, else the reason. `cfg` is
+    the slave port config's value set, `slots` its four slot registers' value sets, `msts` the value sets of the
+    masters the amsel drives, `extra` those of every other master of the tile. Every walked master must carry the
+    arbiter and msel in packet mode and keep the header (a control packet needs it at the tile control port); no
+    enabled slot may match the id with another arbiter/msel; no extra master may carry the arbiter and msel, or the
+    packet goes somewhere the walk does not track."""
+    if any(not (v & regmap.PORT_EN and v & regmap.PKT_EN) for v in cfg):
+        return f"slave port not enabled in packet mode ({hexs(cfg)})"
+    for vs in slots:
+        for v in vs:
+            if _slot_match(v, pid) and (
+                (v & regmap.SLOT_MSEL) >> 4,
+                v & regmap.SLOT_ARB,
+            ) != (msel, arb):
+                return f"an enabled slot matches id {pid} with amsel<{v & regmap.SLOT_ARB}>({(v & regmap.SLOT_MSEL) >> 4})"
+    if not any(all(_slot_match(v, pid) for v in vs) for vs in slots):
+        return f"no slot matches id {pid} in every possible value ({[hexs(vs) for vs in slots]})"
+    for vs in msts:
+        for v in vs:
+            if not _carries(v, arb, msel):
+                return f"master 0x{v:x} does not carry arbiter {arb} msel {msel}"
+            if v & regmap.MST_DROP_HEADER:
+                return f"master 0x{v:x} drops the packet header (a control packet needs it at the tile control port)"
+    for vs in extra:
+        for v in vs:
+            if _carries(v, arb, msel):
+                return f"a master the walk does not use (0x{v:x}) also carries arbiter {arb} msel {msel}: the packet goes elsewhere too"
+    return ""
+
+
+def walk_problems(model):
+    """One WALK finding per walk problem sbx_model reported for an entry, including walks that still reached some
+    tile."""
+    return [Finding("WALK", e.name, 0, p) for e in model.runlist for p in e.problems]
 
 
 def register_layer(model, pdi_model="over", repeat="apply", rules="both", trace=()):

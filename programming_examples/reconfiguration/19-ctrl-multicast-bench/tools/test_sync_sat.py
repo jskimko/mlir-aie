@@ -1153,3 +1153,118 @@ class Registers(unittest.TestCase):
                 ("reset", "skip"): ["MUX-CLEARED"],
             },
         )
+
+
+def slot(pid, mask, arb, msel):
+    return (pid << 24) | (mask << 16) | regmap.SLOT_EN | (msel << 4) | arb
+
+
+EN = regmap.PORT_EN | regmap.PKT_EN
+
+
+class Hops(unittest.TestCase):
+    def test_hop_verdict_unit(self):
+        good_m = frozenset({EN | (1 << (3 + 3)) | 5})
+        cfg, s_ok = (
+            frozenset({EN}),
+            [frozenset({slot(15, 31, 5, 3)})] + [frozenset({0})] * 3,
+        )
+        self.assertEqual(sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [good_m]), "")
+        self.assertIn(
+            "slave port",
+            sync_sat._hop_verdict(15, 5, 3, frozenset({0}), s_ok, [good_m]),
+        )
+        self.assertIn(
+            "no slot",
+            sync_sat._hop_verdict(15, 5, 3, cfg, [frozenset({0})] * 4, [good_m]),
+        )
+        wrong = [frozenset({slot(15, 31, 4, 3)})] + [frozenset({0})] * 3
+        self.assertIn(
+            "amsel<4>(3)", sync_sat._hop_verdict(15, 5, 3, cfg, wrong, [good_m])
+        )
+        self.assertIn(
+            "master", sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [frozenset({EN | 5})])
+        )
+        self.assertIn(
+            "drops the packet header",
+            sync_sat._hop_verdict(
+                15, 5, 3, cfg, s_ok, [frozenset({EN | (1 << 6) | 5 | 0x80})]
+            ),
+        )
+        # an extra master on the same arbiter and msel sends the packet elsewhere too
+        self.assertIn(
+            "goes elsewhere",
+            sync_sat._hop_verdict(
+                15, 5, 3, cfg, s_ok, [good_m], [frozenset({0}), good_m]
+            ),
+        )
+        self.assertEqual(
+            sync_sat._hop_verdict(
+                15, 5, 3, cfg, s_ok, [good_m], [frozenset({EN | (1 << 4) | 5})]
+            ),
+            "",
+        )
+        # a slot that matches only in some possible values does not implement the hop
+        maybe = [frozenset({slot(15, 31, 5, 3), 0})] + [frozenset({0})] * 3
+        self.assertIn("no slot", sync_sat._hop_verdict(15, 5, 3, cfg, maybe, [good_m]))
+
+    def test_ft9_hop_removed_from_the_image(self):
+        # FT9: drop the overlay CDO's slot records of one hop (the first control packet's shim South port) ->
+        # HOP-ABSENT on that packet; the unplanted fixture is green.
+        m = sync_model.load(r17("column"))
+        self.assertEqual(
+            [f for f in sync_sat.register_layer(m)[0] if f.rule == "HOP-ABSENT"], []
+        )
+        p = next(x for x in m.runlist[0].events if isinstance(x, SM.Push) and x.control)
+        pid, hops = p.hops[min(p.hops)]
+        c, r, b, ch, _, _ = next(h for h in hops if h[1] == 0)
+        drop = {
+            (c << 25) | (r << 20) | o
+            for o in regmap.slot_regs(regmap.tile_type(r), b, ch)
+        }
+        ld = next(x for x in m.init.events if isinstance(x, SM.LoadPdi))
+        n = len(ld.records)
+        ld.records = [x for x in ld.records if x.addr not in drop]
+        self.assertLess(len(ld.records), n)
+        red = sync_sat.register_layer(m)[0]
+        self.assertTrue(
+            any(
+                f.rule == "HOP-ABSENT"
+                and f"id {pid}" in f.detail
+                and f"({c},{r}) {b}:{ch}" in f.detail
+                for f in red
+            ),
+            red,
+        )
+
+    def test_ft9b_extra_master_in_the_image(self):
+        # FT9b: enable one more master at the first hop's tile on the hop's arbiter and msel (a stale multicast
+        # master, say) -> HOP-ABSENT "goes elsewhere"; destinations are single, not just present.
+        m = sync_model.load(r17("column"))
+        p = next(x for x in m.runlist[0].events if isinstance(x, SM.Push) and x.control)
+        pid, hops = p.hops[min(p.hops)]
+        c, r, b, ch, (arb, msel), masters = hops[0]
+        tt = regmap.tile_type(r)
+        used = {regmap.master_reg(tt, mb, mch) for mb, mch in masters}
+        other = next(o for o in regmap.master_regs(tt) if o not in used)
+        ld = next(x for x in m.init.events if isinstance(x, SM.LoadPdi))
+        ld.records.append(
+            cdo_decode.Record(
+                "W",
+                (c << 25) | (r << 20) | other,
+                0xFFFFFFFF,
+                regmap.PORT_EN | regmap.PKT_EN | (1 << (3 + msel)) | arb,
+            )
+        )
+        red = sync_sat.register_layer(m)[0]
+        self.assertTrue(
+            any(f.rule == "HOP-ABSENT" and "goes elsewhere" in f.detail for f in red),
+            red,
+        )
+
+    def test_walk_problems_are_findings(self):
+        e = ent("e")
+        e.problems = [
+            "packet 0 (id 27) from shim 0 MM2S 0: UNMATCHED id 27 at (0,3) South:1"
+        ]
+        self.assertEqual(rules(sync_sat.walk_problems(model(e))), ["WALK"])
