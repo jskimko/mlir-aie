@@ -1,0 +1,378 @@
+//===- AIECtrlPktCoreStartCheck.cpp ----------------------------*- C++ -*-===//
+//
+// Copyright (C) 2026 Advanced Micro Devices, Inc.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// The precondition of --ctrlpkt-merge-enable (cleanup spec, G1): a core may be
+// enabled at the tail of its own column's config chain, before the other
+// columns' configurations have drained, only if it cannot do anything before
+// host-fed data reaches it, and that data is issued after every delivery
+// epoch. This pass proves it per core and marks a proved core
+// `ctrl_pkt_core_gated`; aie-expand-load-pdi carries the mark to the core's
+// enable packet and aie-ctrl-packet-to-dma merges only fully marked
+// configurations.
+//
+//===----------------------------------------------------------------------===//
+
+#include "aie/Dialect/AIE/IR/AIEDialect.h"
+#include "aie/Dialect/AIEX/IR/AIEXDialect.h"
+#include "aie/Dialect/AIEX/Transforms/AIEXPasses.h"
+
+#include "mlir/Dialect/Arith/IR/Arith.h"
+#include "mlir/Dialect/SCF/IR/SCF.h"
+#include "mlir/Dialect/Utils/StaticValueUtils.h"
+#include "mlir/Interfaces/SideEffectInterfaces.h"
+#include "mlir/Pass/Pass.h"
+
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
+#include "llvm/Support/FormatVariadic.h"
+
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
+
+namespace xilinx::AIEX {
+#define GEN_PASS_DEF_AIECTRLPKTCORESTARTCHECK
+#include "aie/Dialect/AIEX/Transforms/AIEXPasses.h.inc"
+} // namespace xilinx::AIEX
+
+using namespace mlir;
+using namespace xilinx;
+using namespace xilinx::AIE;
+
+namespace {
+
+// std::nullopt: proved; otherwise the reason it is not.
+using Verdict = std::optional<std::string>;
+
+struct Checker {
+  DeviceOp device;
+
+  explicit Checker(DeviceOp device) : device(device) {}
+
+  // Every Release of a lock.
+  DenseMap<Value, SmallVector<UseLockOp>> releases;
+  // Locks an aiex.set_lock writes.
+  DenseSet<Value> hostSet;
+  // (tile, MM2S?, channel) -> the BD blocks of that channel's chains.
+  std::map<std::tuple<Operation *, bool, int>, SmallVector<Block *>> chanBlocks;
+  // BD block -> (MM2S?, channel).
+  DenseMap<Block *, std::pair<bool, int>> blockChan;
+  // (tile, S2MM channel) -> sources (tile, MM2S channel); a null tile is a
+  // non-DMA source port.
+  std::map<std::pair<Operation *, int>,
+           SmallVector<std::pair<Operation *, int>>>
+      dmaSources;
+  // Runtime-driven shim MM2S channels.
+  std::set<std::pair<Operation *, int>> hostMM2S;
+  // Shims with an aie.shim_dma.
+  DenseSet<Operation *> staticShims;
+  // Tiles a runtime-sequence MMIO write targets.
+  std::set<std::pair<int, int>> hostTiles;
+  // Why a host op's target is unknown ("" if none).
+  std::string hostUnresolved;
+
+  DenseMap<Operation *, Verdict> coreMemo;
+  DenseMap<Value, Verdict> lockMemo;
+  DenseSet<Operation *> coreBusy;
+  DenseSet<Value> lockBusy;
+
+  void collect() {
+    device.walk([&](UseLockOp u) {
+      if (u.release())
+        releases[u.getLock()].push_back(u);
+    });
+    device.walk([&](AIEX::SetLockOp s) { hostSet.insert(s.getLock()); });
+    device.walk([&](Operation *op) {
+      if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
+               AIEX::NpuBlockWriteOp>(op))
+        return;
+      std::optional<int> col, row;
+      if (auto c = op->getAttrOfType<IntegerAttr>("column"))
+        col = c.getInt();
+      if (auto r = op->getAttrOfType<IntegerAttr>("row"))
+        row = r.getInt();
+      if (auto b = op->getAttrOfType<FlatSymbolRefAttr>("buffer"))
+        if (auto buf = device.lookupSymbol<BufferOp>(b.getValue())) {
+          col = buf.getTileOp().getCol();
+          row = buf.getTileOp().getRow();
+        }
+      if (col && row)
+        hostTiles.insert({*col, *row});
+      else
+        hostUnresolved = "a host MMIO write not resolved to a tile";
+    });
+    // Any other runtime-sequence op that can touch device state and is not a
+    // data-movement op is outside the model: refuse the device's cores.
+    device.walk([&](RuntimeSequenceOp seq) {
+      for (Operation &op : seq.getBody().front())
+        if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
+                 AIEX::NpuBlockWriteOp, AIEX::SetLockOp,
+                 AIEX::DMAConfigureTaskForOp, AIEX::DMAStartTaskOp,
+                 AIEX::DMAAwaitTaskOp, AIEX::DMAFreeTaskOp,
+                 AIEX::NpuDmaMemcpyNdOp, AIEX::NpuDmaWaitOp, AIEX::NpuSyncOp,
+                 AIEX::NpuLoadPdiOp>(op) &&
+            !isMemoryEffectFree(&op) && hostUnresolved.empty())
+          hostUnresolved =
+              llvm::formatv("an unmodelled runtime-sequence op: {0}",
+                            op.getName().getStringRef())
+                  .str();
+    });
+    device.walk(
+        [&](ShimDMAOp s) { staticShims.insert(s.getTile().getDefiningOp()); });
+    auto chains = [&](Operation *dma, Operation *tile) {
+      dma->walk([&](DMAStartOp s) {
+        bool mm2s = s.isSend();
+        int ch = s.getChannelIndex();
+        SmallVector<Block *> work{s.getDest()};
+        DenseSet<Block *> seen;
+        while (!work.empty()) {
+          Block *b = work.pop_back_val();
+          if (!seen.insert(b).second)
+            continue;
+          chanBlocks[{tile, mm2s, ch}].push_back(b);
+          blockChan[b] = {mm2s, ch};
+          if (auto nb = dyn_cast<NextBDOp>(b->getTerminator()))
+            work.push_back(nb.getDest());
+        }
+      });
+    };
+    device.walk([&](MemOp m) { chains(m, m.getTile().getDefiningOp()); });
+    device.walk(
+        [&](MemTileDMAOp m) { chains(m, m.getTile().getDefiningOp()); });
+    device.walk([&](FlowOp f) {
+      if (f.getDestBundle() != WireBundle::DMA)
+        return;
+      Operation *src = f.getSourceBundle() == WireBundle::DMA
+                           ? f.getSource().getDefiningOp()
+                           : nullptr;
+      dmaSources[{f.getDest().getDefiningOp(), (int)f.getDestChannel()}]
+          .push_back({src, (int)f.getSourceChannel()});
+    });
+    device.walk([&](PacketFlowOp p) {
+      SmallVector<std::pair<Operation *, int>> srcs;
+      for (auto s : p.getOps<PacketSourceOp>())
+        srcs.push_back({s.getBundle() == WireBundle::DMA
+                            ? s.getTile().getDefiningOp()
+                            : nullptr,
+                        (int)s.getChannel()});
+      for (auto d : p.getOps<PacketDestOp>())
+        if (d.getBundle() == WireBundle::DMA)
+          for (auto s : srcs)
+            dmaSources[{d.getTile().getDefiningOp(), (int)d.getChannel()}]
+                .push_back(s);
+    });
+    device.walk([&](ShimDMAAllocationOp a) {
+      if (a.getChannelDir() == DMAChannelDir::MM2S)
+        hostMM2S.insert(
+            {a.getTile().getDefiningOp(), (int)a.getChannelIndex()});
+    });
+  }
+
+  static std::optional<int> constant(UseLockOp u) {
+    if (auto c = u.getValue().getDefiningOp<arith::ConstantOp>())
+      if (auto i = dyn_cast<IntegerAttr>(c.getValue()))
+        return (int)i.getInt();
+    return std::nullopt;
+  }
+
+  // Whether an acquire cannot succeed on the lock's initial value (init < v:
+  // with init >= v a decrementing acquire elsewhere can reach v with no
+  // release); nullopt if the value or the initial value is unknown.
+  std::optional<bool> gates(UseLockOp u) {
+    std::optional<int> v = constant(u);
+    LockOp l = u.getLockOp();
+    TileOp t = l.getTileOp();
+    std::optional<int> init;
+    if (auto i = l.getInit())
+      init = *i;
+    else if (!t.isShimTile() && t.getCoreOp())
+      // initLocks zeroes the locks of tiles with a core (AIERT.cpp:684).
+      init = 0;
+    if (!v || !init)
+      return std::nullopt;
+    return *init < *v;
+  }
+
+  static bool nonBlocking(UseLockOp u) {
+    return u.getBlocking() && *u.getBlocking() == LockBlocking::NonBlocking;
+  }
+
+  // Walk one block in program order until the gating acquire (sets `gate`).
+  Verdict walk(Block &b, Operation *tile, UseLockOp &gate) {
+    for (Operation &op : b) {
+      if (auto u = dyn_cast<UseLockOp>(op)) {
+        if (u.release())
+          return std::string("a release before the gating acquire");
+        if (u.getLockOp().getTileOp().getOperation() != tile)
+          return std::string("a lock on another tile");
+        if (nonBlocking(u))
+          return std::string("a non-blocking acquire");
+        std::optional<bool> g = gates(u);
+        if (!g)
+          return std::string(
+              "a lock value or initial value that is not a constant");
+        if (*g) {
+          gate = u;
+          return std::nullopt;
+        }
+        continue; // a non-gating acquire of an own-tile lock
+      }
+      if (auto f = dyn_cast<scf::ForOp>(op)) {
+        std::optional<int64_t> lb = getConstantIntValue(f.getLowerBound());
+        std::optional<int64_t> ub = getConstantIntValue(f.getUpperBound());
+        if (!lb || !ub || *lb >= *ub)
+          return std::string(
+              "a loop that may not run before the gating acquire");
+        return walk(*f.getBody(), tile, gate);
+      }
+      if (op.hasTrait<OpTrait::IsTerminator>())
+        break;
+      if (op.getNumRegions() == 0 && isMemoryEffectFree(&op))
+        continue;
+      return llvm::formatv("a side effect before the gating acquire: {0}",
+                           op.getName().getStringRef())
+          .str();
+    }
+    return std::string("no gating acquire");
+  }
+
+  Verdict coreProved(CoreOp core) {
+    Operation *key = core.getOperation();
+    if (auto it = coreMemo.find(key); it != coreMemo.end())
+      return it->second;
+    if (!coreBusy.insert(key).second)
+      return std::string("a cycle through a core");
+    Verdict v;
+    UseLockOp gate;
+    TileOp t = core.getTileOp();
+    if (core.getElfFile())
+      v = std::string("a core given as elf_file");
+    else if (!hostUnresolved.empty())
+      v = hostUnresolved;
+    else if (hostTiles.count({t.getCol(), t.getRow()}))
+      v = std::string("a host MMIO write to the core's tile");
+    else if ((v = walk(core.getBody().front(), t.getOperation(), gate)))
+      ;
+    else
+      v = lockFed(gate.getLock());
+    coreBusy.erase(key);
+    return coreMemo[key] = v;
+  }
+
+  // An MM2S BD runs only after its acquire, which must be enabled, on the BD's
+  // own tile (its init and the channel start land in that tile's stream order),
+  // and gate on a host-fed lock.
+  Verdict bdFed(Block *b) {
+    Operation *tile = b->getParentOp()->getOperand(0).getDefiningOp();
+    for (UseLockOp u : b->getOps<UseLockOp>())
+      if (u.acquire() || u.acquireGE()) {
+        if (!u.getAcqEn() || nonBlocking(u))
+          return std::string("a BD acquire that does not wait");
+        if (u.getLockOp().getTileOp().getOperation() != tile)
+          return std::string("a BD acquire of another tile's lock");
+        TileOp bt = cast<TileOp>(tile);
+        if (hostTiles.count({bt.getCol(), bt.getRow()}))
+          return std::string("a host MMIO write to a relay DMA's tile");
+        std::optional<bool> g = gates(u);
+        if (!g || !*g)
+          return std::string("a BD whose acquire does not wait");
+        return lockFed(u.getLock());
+      }
+    return std::string("a BD with no acquire");
+  }
+
+  // An S2MM BD completes only when data arrives on its channel.
+  Verdict s2mmFed(Operation *tile, int ch) {
+    auto it = dmaSources.find({tile, ch});
+    if (it == dmaSources.end() || it->second.empty())
+      return std::string("an S2MM channel no flow feeds");
+    for (auto [src, sch] : it->second) {
+      if (!src)
+        return std::string("an S2MM channel fed from a non-DMA port");
+      if (cast<TileOp>(src).isShimTile()) {
+        if (!hostMM2S.count({src, sch}) || staticShims.contains(src))
+          return std::string(
+              "a shim MM2S channel the runtime sequence does not drive");
+        continue;
+      }
+      auto cb = chanBlocks.find({src, true, sch});
+      if (cb == chanBlocks.end())
+        return std::string("an MM2S source channel with no BD chain");
+      for (Block *b : cb->second)
+        if (Verdict v = bdFed(b))
+          return v;
+    }
+    return std::nullopt;
+  }
+
+  Verdict lockFed(Value lock) {
+    if (auto it = lockMemo.find(lock); it != lockMemo.end())
+      return it->second;
+    if (!lockBusy.insert(lock).second)
+      return std::string("a cycle through a lock");
+    Verdict v = lockFedImpl(lock);
+    lockBusy.erase(lock);
+    return lockMemo[lock] = v;
+  }
+
+  Verdict lockFedImpl(Value lock) {
+    if (hostSet.contains(lock))
+      return std::string("released by a host set_lock (runtime parameter)");
+    auto it = releases.find(lock);
+    if (it == releases.end())
+      return std::string("no releaser");
+    for (UseLockOp r : it->second) {
+      if (auto c = r->getParentOfType<CoreOp>()) {
+        if (Verdict v = coreProved(c)) {
+          TileOp t = c.getTileOp();
+          return llvm::formatv("released by core ({0}, {1}), not proved",
+                               t.getCol(), t.getRow())
+              .str();
+        }
+        continue;
+      }
+      auto bc = blockChan.find(r->getBlock());
+      if (bc == blockChan.end())
+        return std::string("a releaser outside a core or a DMA BD chain");
+      Operation *dma = r->getParentOp();
+      Operation *tile = dma->getOperand(0).getDefiningOp();
+      Verdict v = bc->second.first ? bdFed(r->getBlock())
+                                   : s2mmFed(tile, bc->second.second);
+      if (v)
+        return v;
+    }
+    return std::nullopt;
+  }
+};
+
+struct AIECtrlPktCoreStartCheckPass
+    : xilinx::AIEX::impl::AIECtrlPktCoreStartCheckBase<
+          AIECtrlPktCoreStartCheckPass> {
+  void runOnOperation() override {
+    DeviceOp device = getOperation();
+    Checker c(device);
+    c.collect();
+    device.walk([&](CoreOp core) {
+      TileOp t = core.getTileOp();
+      if (Verdict v = c.coreProved(core)) {
+        core->removeAttr(kCtrlPktCoreGatedAttr);
+        core.emitRemark() << "ctrl-pkt merge-enable: core (" << t.getCol()
+                          << ", " << t.getRow() << ") not proved gated: " << *v;
+      } else {
+        core->setAttr(kCtrlPktCoreGatedAttr, UnitAttr::get(&getContext()));
+      }
+    });
+  }
+};
+
+} // namespace
+
+std::unique_ptr<OperationPass<DeviceOp>>
+xilinx::AIEX::createAIECtrlPktCoreStartCheckPass() {
+  return std::make_unique<AIECtrlPktCoreStartCheckPass>();
+}

@@ -67,6 +67,12 @@ constexpr llvm::StringLiteral kCtrlPktSpanGroupsAttr = "ctrl_pkt_span_groups";
 // own phase, drained before the residuals, because order holds only within one
 // shim's stream.
 constexpr llvm::StringLiteral kCtrlPktXcolPrefixAttr = "ctrl_pkt_xcol_prefix";
+// kCtrlPktCoreGatedAttr: set by aie-ctrlpkt-core-start-check on an aie.core it
+// proves waits on host-fed data before any side effect (G1's precondition), and
+// copied by aie-expand-load-pdi onto that core's enable control packet;
+// aie-ctrl-packet-to-dma{merge-enable} merges a configuration's enables into
+// its config chains only when every enable carries it.
+constexpr llvm::StringLiteral kCtrlPktCoreGatedAttr = "ctrl_pkt_core_gated";
 
 // Check that the given DMA-like op (e.g. MemOp, ShimDMAOp)
 // has valid BDs.

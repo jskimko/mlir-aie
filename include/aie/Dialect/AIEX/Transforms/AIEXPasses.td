@@ -423,6 +423,32 @@ def AIECtrlPacketDedupMulticast
   ];
 }
 
+def AIECtrlPktCoreStartCheck
+    : Pass<"aie-ctrlpkt-core-start-check", "AIE::DeviceOp"> {
+  let summary = "Prove each core waits on host-fed data before any side effect "
+                "(the precondition of --ctrlpkt-merge-enable)";
+  let description = [{
+    Runs after objectFifo lowering and before SCF-to-CF, under
+    --ctrlpkt-merge-enable. For each aie.core: the gating acquire is the first
+    blocking acquire in program order whose value exceeds the lock's initial
+    value; nothing with a memory effect, no release, call or region op other
+    than an scf.for with constant bounds lb < ub may precede it; every lock
+    acquired up to it is on the core's own tile; no runtime-sequence host write
+    targets the core's tile; and every releaser of the gating lock is host-fed:
+    a proved core, an S2MM BD whose channel's every flow source is a
+    runtime-driven shim MM2S channel or a host-fed MM2S channel, or an MM2S BD
+    whose enabled own-tile acquire gates on a host-fed lock. A lock a runtime
+    sequence sets with aiex.set_lock is not host-fed here. A proved core gets
+    the unit attribute `ctrl_pkt_core_gated`; an unproved one gets a remark
+    naming the reason.
+  }];
+  let constructor = "xilinx::AIEX::createAIECtrlPktCoreStartCheckPass()";
+  let dependentDialects = [
+    "xilinx::AIE::AIEDialect",
+    "xilinx::AIEX::AIEXDialect",
+  ];
+}
+
 def AIECtrlPacketInferTiles : Pass<"aie-ctrl-packet-infer-tiles", "AIE::DeviceOp"> {
   let summary = "Infer aie.tile ops from aiex.control_packet addresses";
 

@@ -24,6 +24,7 @@ add_mlir_dialect_library(AIEXTransforms
   AIESubstituteShimDMAAllocations.cpp
   AIECtrlPacketToDma.cpp
   AIECtrlPacketDedupMulticast.cpp
+  AIECtrlPktCoreStartCheck.cpp
   AIESortControlPacketsByTile.cpp
   AIELowerSetLock.cpp
   AIELowerDmaChannelReset.cpp
