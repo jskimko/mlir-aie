@@ -14,6 +14,7 @@ import shutil
 import struct
 import tempfile
 import unittest
+from unittest import mock
 
 from test_tools import HERE, r17, run
 
@@ -251,28 +252,57 @@ class Model(unittest.TestCase):
                 sync_model.load(dst)
 
     def test_runtime_bd_and_missing_bd_refused(self):
+        # A queue push whose chain reaches a BD word set at run time (UPDATE_REG) stops the model immediately,
+        # in host_events itself -- before any control/data classification, which only happens later in load_entry.
         Op = txn_decode.Op
         bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
-        ev = sync_model.host_events(
-            "x",
-            "e",
-            [bd0, Op("UPDREG", addr=0x1D004), Op("W", addr=0x1D214, value=0x80000000)],
-        )
-        p = [x for x in ev if isinstance(x, sync_model.Push)][0]
-        self.assertTrue(p.bds[0].unknown)
         with self.assertRaisesRegex(SystemExit, "set at run time"):
-            sync_model.require_known(p, "x")
+            sync_model.host_events(
+                "x",
+                "e",
+                [
+                    bd0,
+                    Op("UPDREG", addr=0x1D004),
+                    Op("W", addr=0x1D214, value=0x80000000),
+                ],
+            )
         with self.assertRaisesRegex(SystemExit, "no BD blockwrite"):
             sync_model.host_events("x", "e", [Op("W", addr=0x1D214, value=0x80000003)])
+
+    def test_data_push_over_unknown_bd_refused(self):
+        # The same BD, reached by an S2MM (never-control) push instead of the MM2S push above: the refusal does
+        # not depend on the push later being classified control, since that classification does not exist yet at
+        # this layer.
+        Op = txn_decode.Op
+        bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
+        with self.assertRaisesRegex(SystemExit, "set at run time"):
+            sync_model.host_events(
+                "x",
+                "e",
+                [
+                    bd0,
+                    Op("UPDREG", addr=0x1D004),
+                    Op("W", addr=0x1D204, value=0x80000000),  # shim S2MM 0 task queue
+                ],
+            )
+
+    def test_require_known_checks_bd_flag_directly(self):
+        # require_known is a second, redundant check on an already-built chain (host_events/_chain refuse an
+        # unknown BD before a Push can ever carry one); exercised directly on a hand-built Push/BD.
+        p = sync_model.Push(
+            0, 0, 1, 0, True, bds=[sync_model.BD(0, -1, 0, 8, unknown=True)]
+        )
+        with self.assertRaisesRegex(SystemExit, "set at run time"):
+            sync_model.require_known(p, "x")
 
     def test_runlist_unknown_entry(self):
         with self.assertRaisesRegex(SystemExit, "not a runtime entry"):
             sync_model.runlist(r17("column"), ["nosuch"])
 
     def test_updreg_on_queue_or_ctrl_register_refused(self):
-        # Critical 1: a runtime bd_id/repeat_count push is lowered to UPDATE_FROM_SCRATCHPAD at the queue
-        # register itself (AIEDmaToNpu.cpp:217-236); the token-controller-id mask write to the ctrl register can
-        # be forced runtime the same way. Both must stop the model rather than silently vanish.
+        # A runtime bd_id/repeat_count push is lowered to UPDATE_FROM_SCRATCHPAD at the queue register itself
+        # (AIEDmaToNpu.cpp:217-236); the token-controller-id mask write to the ctrl register can be forced runtime
+        # the same way. Both must stop the model rather than silently vanish.
         Op = txn_decode.Op
         with self.assertRaisesRegex(SystemExit, "set at run time"):
             sync_model.host_events(
@@ -335,6 +365,14 @@ class Model(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "not a clean 8-word BD blockwrite"):
             sync_model.host_events("x", "e", [Op("BW", addr=0x1D1FC, data=(1, 2, 3))])
 
+    def test_bw_covering_only_a_queue_register_refused(self):
+        # 0x1D200 is the shim ctrl register, one word before the queue register at 0x1D204: this BW touches no BD
+        # range word at all (it starts exactly at BD_END), only the queue register, on its own code path.
+        with self.assertRaisesRegex(SystemExit, "not a clean 8-word BD blockwrite"):
+            sync_model.host_events(
+                "x", "e", [txn_decode.Op("BW", addr=0x1D200, data=(1, 2))]
+            )
+
     def test_pushed_bd_invalid_refused(self):
         Op = txn_decode.Op
         bd0 = Op(
@@ -394,3 +432,32 @@ class Model(unittest.TestCase):
             sync_model.check_coverage(
                 [(0, 0, 0, ()), (1, 0, 0, ()), (2, 0, 0, ())], [1, 0, 2], "x"
             )
+
+    # load_entry-level: prove each check is actually called from load_entry's real control path, not only
+    # reachable in isolation. wraps= keeps the real behaviour, so these run against the unmodified r17 fixture.
+    def test_load_entry_calls_require_single_shot(self):
+        prj = r17("column")
+        inst, _ = sync_model.instances(prj)
+        with mock.patch.object(
+            sync_model, "require_single_shot", wraps=sync_model.require_single_shot
+        ) as m:
+            sync_model.load_entry(prj, "sequence", inst, {})
+        self.assertTrue(m.called)
+
+    def test_load_entry_calls_check_pdi_device(self):
+        prj = r17("column")
+        inst, _ = sync_model.instances(prj)
+        with mock.patch.object(
+            sync_model, "check_pdi_device", wraps=sync_model.check_pdi_device
+        ) as m:
+            sync_model.load_entry(prj, "sequence", inst, {})
+        self.assertTrue(m.called)
+
+    def test_load_entry_calls_check_coverage(self):
+        prj = r17("column")
+        inst, _ = sync_model.instances(prj)
+        with mock.patch.object(
+            sync_model, "check_coverage", wraps=sync_model.check_coverage
+        ) as m:
+            sync_model.load_entry(prj, "sequence", inst, {})
+        self.assertTrue(m.called)

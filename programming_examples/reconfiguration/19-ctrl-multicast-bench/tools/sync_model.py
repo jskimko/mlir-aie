@@ -14,11 +14,13 @@ the tiles its packet reaches by sbx_model's walk of the entry's design device --
 intermediate reads, for packet destinations only. A payload write to a shim task-queue register is itself a push
 (source 'payload'). Files the JSON names are found in the .prj by basename.
 
-Register or queue state this module cannot model precisely is refused rather than guessed: a BD or queue register
-set at run time (UPDATE_REG), a control push with a nonzero repeat count, a write that touches BD or task-queue
-register state outside the modelled shapes (a full 8-word BD blockwrite, or a lone write to the queue register that
-starts a push), a pushed BD with its valid bit clear, a DDR patch that does not target a BD's address word, and a
-LOAD_PDI naming a device other than the one the walk uses."""
+Register or queue state this module cannot model precisely is refused rather than guessed: a queue or ctrl register
+set at run time (UPDATE_REG); any push -- control or data -- whose BD chain reaches a BD word set at run time
+(a stale blockwrite would resolve the chain, or the control-argument vote, wrongly and say nothing); a control push
+with a nonzero repeat count; a write that touches BD or task-queue register state outside the modelled shapes (a
+full 8-word BD blockwrite, or a lone write to the queue register that starts a push); a pushed BD with its valid
+bit clear; a DDR patch that does not target a BD's address word; and a LOAD_PDI naming a device other than the one
+the walk uses."""
 
 import json
 import os
@@ -89,16 +91,17 @@ class Sync:
 
 @dataclass
 class HostWrite:
+    """A host register write. When `unknown` is set (an UPDATE_REG at run time), `value` is None and `mask` is not
+    meaningful -- check `unknown` before reading either."""
+
     col: int
     row: int
     offset: int
-    value: int
+    value: int | None
     mask: int = 0xFFFFFFFF
     kind: str = "W"
     at: int = 0
-    unknown: bool = (
-        False  # value set at run time (UPDATE_REG); value/mask are not meaningful
-    )
+    unknown: bool = False
 
 
 @dataclass
@@ -180,6 +183,9 @@ def _overlaps(lo, hi, lo2, hi2):
 
 
 def _chain(bdw, patch, unknown, col, start, where):
+    """The BD chain a push starting at BD `start` runs, resolved from `bdw`/`patch`. Any push -- control or data --
+    whose chain reaches a BD with a run-time-set word (`unknown`) raises: a stale blockwrite there would resolve
+    the chain (and the control-argument vote over it) wrongly, and say nothing."""
     out, bd, seen = [], start, set()
     while True:
         if bd in seen:
@@ -189,11 +195,16 @@ def _chain(bdw, patch, unknown, col, start, where):
             raise SystemExit(
                 f"shim {col}: push of BD {bd} with no BD blockwrite before it"
             )
+        if (col, bd) in unknown:
+            raise SystemExit(
+                f"{where}: BD {bd} on shim {col} word(s) {sorted(unknown[(col, bd)])} "
+                "set at run time (UPDATE_REG)"
+            )
         w = bdw[(col, bd)]
         if not (w[7] >> 25) & 1:
             raise SystemExit(f"{where}: pushed BD {bd} on shim {col} has valid=0")
         arg, plus = patch.get((col, bd), (-1, w[1]))
-        out.append(BD(bd, arg, plus // 4, w[0], (col, bd) in unknown))
+        out.append(BD(bd, arg, plus // 4, w[0]))
         if not (w[7] >> 26) & 1:
             return out
         bd = (w[7] >> 27) & 0xF
@@ -202,7 +213,12 @@ def _chain(bdw, patch, unknown, col, start, where):
 def host_events(prj, name, ops):
     """Ordered HostWrite/Push/Sync/LoadPdi events of one entry's decoded TXN ops. `name` is only for messages."""
     where = f"{prj} {name}"
-    ev, bdw, patch, unknown = [], {}, {}, set()
+    ev, bdw, patch, unknown = (
+        [],
+        {},
+        {},
+        {},
+    )  # unknown: (col, bd) -> set of word indices set at run time
     for k, o in enumerate(ops):
         if o.kind in ("W", "MW", "BW"):
             c, r, off = txn_decode.tile_of(o.addr)
@@ -221,7 +237,7 @@ def host_events(prj, name, ops):
                 if i is not None:
                     bdw[(c, i)] = o.data
                     patch.pop((c, i), None)
-                    unknown.discard((c, i))
+                    unknown.pop((c, i), None)
                 ev += [
                     HostWrite(c, r, off + 4 * j, v, kind="BW", at=k)
                     for j, v in enumerate(o.data)
@@ -283,7 +299,10 @@ def host_events(prj, name, ops):
                     f"{where}: shim {c} DMA channel control register 0x{off:x} is set at run time (UPDATE_REG)"
                 )
             if r == 0 and BD_BASE <= off < BD_END:
-                unknown.add((c, (off - BD_BASE) // BD_STRIDE))
+                bd_i, word_i = (off - BD_BASE) // BD_STRIDE, (
+                    off - BD_BASE
+                ) % BD_STRIDE // 4
+                unknown.setdefault((c, bd_i), set()).add(word_i)
             else:
                 ev.append(HostWrite(c, r, off, None, kind="UPDREG", at=k, unknown=True))
         elif o.kind == "SYNC":
@@ -300,10 +319,13 @@ def host_events(prj, name, ops):
 
 
 def require_known(p, where):
+    """A push's BD chain never carries an unknown BD in practice: `_chain` already refuses one for any push,
+    control or data, before a Push is ever built. This is a second, redundant check on the built chain.
+    """
     for b in p.bds:
         if b.unknown:
             raise SystemExit(
-                f"{where}: control BD {b.bd} on shim {p.col} is set at run time (UPDATE_REG)"
+                f"{where}: BD {b.bd} on shim {p.col} is set at run time (UPDATE_REG)"
             )
 
 
@@ -327,7 +349,10 @@ def _pdi_device(prj, pdi_id):
 
 def check_pdi_device(prj, ev, dname, where):
     """Refuse a LOAD_PDI in `ev` that names a device other than `dname` and is not the control overlay's own PDI
-    (which sbx_model.design_device's candidates already exclude)."""
+    (which sbx_model.design_device's candidates already exclude, so it is never a legitimate match to check
+    against). Called only from load_entry's payload path, i.e. only for entries that have a ctrl_packet_file and
+    so a `dname` to check against; an entry with no payload (e.g. init, which carries the real overlay LOAD_PDI)
+    never reaches this check."""
     for x in ev:
         if isinstance(x, LoadPdi):
             pdiname = _pdi_device(prj, x.pdi)
