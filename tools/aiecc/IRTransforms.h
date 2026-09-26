@@ -897,9 +897,11 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
   dpm2.addPass(createAIEAssignCoreLinkFilesPass());
   dpm2.addPass(createAIEVectorTransferLoweringPass());
   // G1's precondition, proved while core bodies still hold scf.for and the
-  // data movement is still unrouted flows; the verdict rides on the core.
+  // data movement is still unrouted flows; the verdict rides on the core. A
+  // module pass, because a device's check reads the sequences of the devices
+  // that configure it.
   if (ctrlpktMergeEnable)
-    pm->nest<DeviceOp>().addPass(X::createAIECtrlPktCoreStartCheckPass());
+    pm->addPass(X::createAIECtrlPktCoreStartCheckPass());
   pm->addPass(xilinx::AIEX::createAIESCFToControlFlowPass());
   return pm;
 }

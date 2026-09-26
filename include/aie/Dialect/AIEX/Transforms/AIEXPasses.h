@@ -53,7 +53,7 @@ std::unique_ptr<mlir::OperationPass<AIE::DeviceOp>>
 createAIESortControlPacketsByTilePass();
 std::unique_ptr<mlir::OperationPass<AIE::DeviceOp>>
 createAIECtrlPacketDedupMulticastPass();
-std::unique_ptr<mlir::OperationPass<AIE::DeviceOp>>
+std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
 createAIECtrlPktCoreStartCheckPass();
 std::unique_ptr<mlir::OperationPass<AIE::DeviceOp>>
 createAIECtrlPacketInferTilesPass();

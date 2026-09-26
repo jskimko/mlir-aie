@@ -444,12 +444,14 @@ def AIECtrlPacketDedupMulticast
 }
 
 def AIECtrlPktCoreStartCheck
-    : Pass<"aie-ctrlpkt-core-start-check", "AIE::DeviceOp"> {
+    : Pass<"aie-ctrlpkt-core-start-check", "mlir::ModuleOp"> {
   let summary = "Prove each core waits on host-fed data before any side effect "
                 "(the precondition of --ctrlpkt-merge-enable)";
   let description = [{
     Runs after objectFifo lowering and before SCF-to-CF, under
-    --ctrlpkt-merge-enable. For each aie.core: the gating acquire is the first
+    --ctrlpkt-merge-enable. A module pass: a device's host ops include those
+    of any runtime sequence in the module that configures it or loads its PDI.
+    For each aie.core of each aie.device: the gating acquire is the first
     blocking acquire in program order whose value exceeds the lock's initial
     value; nothing with a memory effect, no release, call or region op other
     than an scf.for with constant bounds lb < ub may precede it; every lock

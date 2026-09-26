@@ -24,6 +24,7 @@
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/Dialect/Utils/StaticValueUtils.h"
 #include "mlir/Interfaces/SideEffectInterfaces.h"
+#include "mlir/Interfaces/ViewLikeInterface.h"
 #include "mlir/Pass/Pass.h"
 
 #include "llvm/ADT/DenseMap.h"
@@ -336,8 +337,11 @@ struct Checker {
         break;
       if (op.getNumRegions() == 0 && isMemoryEffectFree(&op)) {
         // An op declared Pure can still read memory through a memref operand
-        // (aievec.upd): refuse it before the gate.
-        if (llvm::any_of(op.getOperandTypes(), llvm::IsaPred<MemRefType>))
+        // (aievec.upd): refuse it before the gate, unless it is a view
+        // (collapse_shape, subview, reinterpret_cast, cast), which only
+        // computes an address; any access through it is refused on its own.
+        if (!isa<ViewLikeOpInterface>(op) &&
+            llvm::any_of(op.getOperandTypes(), llvm::IsaPred<BaseMemRefType>))
           return llvm::formatv(
                      "a memref operand before the gating acquire: {0}",
                      op.getName().getStringRef())
@@ -492,7 +496,13 @@ struct AIECtrlPktCoreStartCheckPass
     : xilinx::AIEX::impl::AIECtrlPktCoreStartCheckBase<
           AIECtrlPktCoreStartCheckPass> {
   void runOnOperation() override {
-    DeviceOp device = getOperation();
+    // A module pass: each device's checker reads the runtime sequences of the
+    // other devices that configure it, so no device may be mutated
+    // concurrently by a device-nested pass while it runs.
+    getOperation().walk([&](DeviceOp device) { check(device); });
+  }
+
+  void check(DeviceOp device) {
     Checker c(device);
     c.collect();
     device.walk([&](CoreOp core) {
@@ -510,7 +520,7 @@ struct AIECtrlPktCoreStartCheckPass
 
 } // namespace
 
-std::unique_ptr<OperationPass<DeviceOp>>
+std::unique_ptr<OperationPass<ModuleOp>>
 xilinx::AIEX::createAIECtrlPktCoreStartCheckPass() {
   return std::make_unique<AIECtrlPktCoreStartCheckPass>();
 }
