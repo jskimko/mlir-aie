@@ -54,7 +54,8 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
   3. no BD carries a cross-column prefix.
 
   Otherwise the configuration keeps its enable epoch, with a remark. Off and column-multicast configurations can
-  merge. Span (a cross-column prefix) never does. Xroute and array do not merge while any tile's BDs issue from
+  merge. A configuration with a cross-column prefix (span's cross-column groups) never does; a span configuration
+  whose groups are all single-column has no prefix and may merge (review r2-exec I3). Xroute and array do not merge while any tile's BDs issue from
   another column; an array group with no residual outside its source column passes, and that is safe, because one
   shim's stream then carries both the configuration and the enable. This is the spec's condition (1), enforced on
   the BDs actually emitted. Serial delivery has no phases and is untouched.
@@ -169,9 +170,9 @@ README "`sync_sat.py` checkpoint".
 - **Device:**
   - Task 9: 4 first runs (`off` and `column`, each `ps0` then `ps1`) plus every changed rung arm (rung 20: 12
     classes per changed arm);
-  - Task 10: 2 llama correctness runs;
-  - Task 11: 20 probe correctness runs, then 13 × 60 rung 18 and 12 × 60 rung 17 C=8 invocations;
-  - Task 12: 4 × 60 rung 18, 4 × 60 rung 20 and 2 × 2 × 10 llama invocations.
+  - Task 10: 3 llama correctness runs;
+  - Task 11: 20 probe correctness runs, then 13 × 60 rung 18 and 13 × 60 rung 17 C=8 invocations;
+  - Task 12: 4 × 60 rung 18, 4 × 60 rung 20 and 3 × 2 × 10 llama invocations.
 - **Every device command runs to completion.** Nothing interrupts, kills or pipes one.
 
 ## Review Focus
@@ -475,17 +476,17 @@ aie.device(npu2) @proved_memtile_relay {
   |---|---|---|
   | `proved_cross_column_feed` | shim and memtile in column 1 (`aie.tile(1, 0)`, `aie.tile(1, 1)`), core in column 0 (the rung 20 / llama GEMV relay shape) | `{ctrl_pkt_core_gated}` |
   | `proved_packet_flow_relay` | the shim→memtile leg is `aie.packet_flow(0) { aie.packet_source<%shim, DMA : 1> aie.packet_dest<%mt, DMA : 0> }` and the allocation is `aie.shim_dma_allocation @in(%shim, MM2S, 1, <pkt_type = 0, pkt_id = 0>)` (Review Focus 3) | `{ctrl_pkt_core_gated}` |
-  | `proved_producer_core` | a second core on `aie.tile(0, 3)` is gated like the first and releases a lock `%x` on tile (0,3) (init 0) that the first core acquires first instead of `%icons` (the core-to-core shape) | both cores `{ctrl_pkt_core_gated}` |
+  | `proved_producer_core` | a second core on `aie.tile(0, 3)` is gated like the first (its own feed on another channel) and releases a lock `%x` on the consumer's tile (0,2) (init 0; a core may release its south neighbour's lock, `AIETargetModel.cpp:834`), which the first core acquires first instead of `%icons`: the core-to-core shape, with the gate on the consumer's own tile (review r2-safety I1) | both cores `{ctrl_pkt_core_gated}` |
   | FG1-a `unproved_store_first` | `memref.store` moved before the first acquire | `expected-remark {{core (0, 2) not proved gated: a side effect before the gating acquire: memref.store}}` |
   | FG1-b `unproved_produce_first_store` | the first acquire is `%oprod` (init 1, acquire ≥ 1: does not gate), then the store, then `%icons` | `expected-remark {{a side effect before the gating acquire: memref.store}}` |
   | FG1-c `unproved_neighbour_column_lock` | the core on `aie.tile(1, 2)` acquires first a lock on `aie.tile(0, 2)` (init 0) released by tile (0,2)'s S2MM BD | `expected-remark {{core (1, 2) not proved gated: a lock on another tile}}` |
   | `unproved_same_column_other_tile_lock` (review r1-safety I1) | the core on `aie.tile(0, 3)` acquires first a lock on `aie.tile(0, 2)` (init 0) released by tile (0,2)'s S2MM BD fed from the shim | `expected-remark {{core (0, 3) not proved gated: a lock on another tile}}` |
   | `unproved_acquire_equal_init_above` (review r1-safety I2) | the first acquire is `aie.use_lock(%iprod, Acquire, %c1_i32)` on `%iprod` (init 1, so `init < v` fails: not a gate), then the store | `expected-remark {{a side effect before the gating acquire: memref.store}}` |
   | `unproved_nonblocking` | the first acquire carries `NonBlocking` (`aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32, NonBlocking)`) | `expected-remark {{a non-blocking acquire}}` |
-  | `unproved_host_write32` | the runtime sequence holds `aiex.npu.write32 {address = 1024 : ui32, column = 0 : i32, row = 2 : i32, value = 0 : ui32}` (a host write to the core's tile) | `expected-remark {{a host MMIO write to the core's tile}}` |
+  | `unproved_host_write32` | the runtime sequence holds `%a = arith.constant 1024 : i32`, `%v = arith.constant 0 : i32`, `aiex.npu.write32(%a, %v) {column = 0 : i32, row = 2 : i32} : i32, i32` (a host write to the core's tile; this tree's spelling, review r2-exec M2) | `expected-remark {{a host MMIO write to the core's tile}}` |
   | `unproved_bd_acq_disabled` | the memtile MM2S BD's acquire carries `{acq_en = false}` | `expected-remark {{a BD acquire that does not wait}}` |
   | FG1-d `unproved_ungated_producer_core` | as `proved_producer_core`, but the producer core stores before its first acquire | the producer: `expected-remark {{core (0, 3) not proved gated: a side effect}}`; the consumer: `expected-remark {{core (0, 2) not proved gated: released by core (0, 3), not proved}}` |
-  | `unproved_host_set_lock` | the runtime sequence `aie.runtime_sequence @seq() { aiex.set_lock(%icons, 1) }` also sets the gating lock (the llama `op9_Softmax` RTP shape) | `expected-remark {{released by a host set_lock (runtime parameter)}}` |
+  | `unproved_host_set_lock` | the runtime sequence `aie.runtime_sequence @seq() { aiex.set_lock(%icons, 1) }` also sets the gating lock, with no other host op | `expected-remark {{released by a host set_lock (runtime parameter)}}` |
   | `unproved_call_first` | `func.func private @k(memref<4xi32>)` declared in the device and `func.call @k(%ob)` before the first acquire (rung 17's `zero_i32` shape) | `expected-remark {{a side effect before the gating acquire: func.call}}` |
   | `unproved_dynamic_loop` | two sub-cases: the `scf.for` upper bound is `%ub = arith.addi %c4, %c0 : index` (effect-free, allowed before the loop, but not a constant op: `getConstantIntValue` does not fold it), and a zero-trip `scf.for %i = %c1 to %c0` (Review Focus 4) | both: `expected-remark {{a loop that may not run before the gating acquire}}` |
   | `unproved_static_shim` | an `aie.shim_dma(%shim) { ... }` region added on the shim (a statically configured MM2S) | `expected-remark {{a shim MM2S channel the runtime sequence does not drive}}` |
@@ -494,11 +495,14 @@ aie.device(npu2) @proved_memtile_relay {
   `--verify-diagnostics`, so a missing remark fails.
   - The checker emits its remark at the `aie.core` op. So the annotation is `// expected-remark @below {{...}}` on
     the line just before `%core = aie.core(...)`, per core.
+  - **If the checker rejects a case for a reason other than the property that case tests, stop and report it.
+    Never relax a checker rule to make a test pass** (review r2-safety I1): the rules are the safety argument.
   - Use each op's printed syntax from an existing test (`grep -rn 'aiex.npu.write32\|acq_en' test/`) for the host
     write and `acq_en` cases; the property is what is fixed, not the literal spelling.
 
-- [ ] **Step 3: Run it to confirm it fails.** Run `lit -v build/test/dialect/AIEX/ctrlpkt_core_start_check.mlir`.
-  Expected: FAIL, with the pass unregistered (`unknown command line flag`).
+- [ ] **Step 3: Run it to confirm it fails.** Do not rebuild after Step 1 (a `.td` constructor with no definition
+  fails to link). Run `lit -v build/test/dialect/AIEX/ctrlpkt_core_start_check.mlir` against the existing build.
+  Expected: FAIL, with aie-opt's `Unknown command line argument '--aie-ctrlpkt-core-start-check'`.
 
 - [ ] **Step 4: Write the pass.** `lib/Dialect/AIEX/Transforms/AIECtrlPktCoreStartCheck.cpp`:
 
@@ -572,7 +576,7 @@ struct Checker {
   std::set<std::pair<Operation *, int>> hostMM2S; // runtime-driven shim MM2S
   DenseSet<Operation *> staticShims;              // shims with an aie.shim_dma
   std::set<std::pair<int, int>> hostTiles; // tiles a runtime-sequence MMIO write targets
-  bool hostUnresolved = false;             // an MMIO write whose tile is not resolved
+  std::string hostUnresolved; // why a host op's target is unknown ("" if none)
 
   DenseMap<Operation *, Verdict> coreMemo;
   DenseMap<Value, Verdict> lockMemo;
@@ -601,7 +605,22 @@ struct Checker {
       if (col && row)
         hostTiles.insert({*col, *row});
       else
-        hostUnresolved = true;
+        hostUnresolved = "a host MMIO write not resolved to a tile";
+    });
+    // Any other runtime-sequence op that can touch device state and is not a
+    // data-movement op is outside the model: refuse the device's cores.
+    device.walk([&](RuntimeSequenceOp seq) {
+      for (Operation &op : seq.getBody().front())
+        if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
+                 AIEX::NpuBlockWriteOp, AIEX::SetLockOp,
+                 AIEX::DMAConfigureTaskForOp, AIEX::DMAStartTaskOp,
+                 AIEX::DMAAwaitTaskOp, AIEX::DMAFreeTaskOp,
+                 AIEX::NpuDmaMemcpyNdOp, AIEX::NpuDmaWaitOp, AIEX::NpuSyncOp,
+                 AIEX::NpuLoadPdiOp>(op) &&
+            !isMemoryEffectFree(&op) && hostUnresolved.empty())
+          hostUnresolved = llvm::formatv("an unmodelled runtime-sequence op: {0}",
+                                         op.getName().getStringRef())
+                               .str();
     });
     device.walk([&](ShimDMAOp s) { staticShims.insert(s.getTile().getDefiningOp()); });
     auto chains = [&](Operation *dma, Operation *tile) {
@@ -696,7 +715,7 @@ struct Checker {
           gate = u;
           return std::nullopt;
         }
-        continue; // a non-gating acquire of an own-column lock
+        continue; // a non-gating acquire of an own-tile lock
       }
       if (auto f = dyn_cast<scf::ForOp>(op)) {
         std::optional<int64_t> lb = getConstantIntValue(f.getLowerBound());
@@ -727,8 +746,10 @@ struct Checker {
     TileOp t = core.getTileOp();
     if (core.getElfFile())
       v = std::string("a core given as elf_file");
-    else if (hostUnresolved || hostTiles.count({t.getCol(), t.getRow()}))
-      v = std::string("a host MMIO write to the core's tile (or one not resolved to a tile)");
+    else if (!hostUnresolved.empty())
+      v = hostUnresolved;
+    else if (hostTiles.count({t.getCol(), t.getRow()}))
+      v = std::string("a host MMIO write to the core's tile");
     else if ((v = walk(core.getBody().front(), t.getOperation(), gate)))
       ;
     else
@@ -748,6 +769,9 @@ struct Checker {
           return std::string("a BD acquire that does not wait");
         if (u.getLockOp().getTileOp().getOperation() != tile)
           return std::string("a BD acquire of another tile's lock");
+        TileOp bt = cast<TileOp>(tile);
+        if (hostTiles.count({bt.getCol(), bt.getRow()}))
+          return std::string("a host MMIO write to a relay DMA's tile");
         std::optional<bool> g = gates(u);
         if (!g || !*g)
           return std::string("a BD whose acquire does not wait");
@@ -850,10 +874,16 @@ xilinx::AIEX::createAIECtrlPktCoreStartCheckPass() {
   Notes for the implementer:
   - **Accessor names** are from `AIEOps.td` and `AIEX.td` at `2e4b83b90`: `FlowOp` source/dest/bundle/channel,
     `PacketSourceOp`/`PacketDestOp` tile/bundle/channel, `DMAStartOp::isSend/getChannelIndex/getDest`,
-    `ShimDMAAllocationOp` tile/channel_dir/channel_index, `SetLockOp::getLock`, `UseLockOp::getLockOp`,
+    `ShimDMAAllocationOp` tile/channel_dir/channel_index, `SetLockOp::getLock`, `UseLockOp::getLockOp`, the
+    runtime-sequence op classes of the allow-list (`DMAConfigureTaskForOp`, `DMAStartTaskOp`, `DMAAwaitTaskOp`,
+    `DMAFreeTaskOp`, `NpuDmaMemcpyNdOp`, `NpuDmaWaitOp`, `NpuSyncOp`, `NpuLoadPdiOp`; review r2-safety m2: an op
+    outside it, such as `rtp_write` or `update_from_scratchpad`, refuses the device's cores),
     `UseLockOp::getBlocking` (optional `LockBlocking`) and `getAcqEn` (`AIEOps.td:1582-1583`), `TileOp::getCoreOp`,
     `NpuWrite32Op`/`NpuMaskWrite32Op`/`NpuBlockWriteOp`. If one differs, use the generated accessor for the same
     operand; the logic stays.
+  - **The runtime-sequence allow-list.** If Task 6's census shows a shipped core refused for "an unmodelled
+    runtime-sequence op" that is pure data movement (it writes no register a core, lock or DMA reads), add that op
+    to the allow-list with a lit case, and record it. An op that writes device state stays refused.
   - **An MM2S BD's release lock is not walked:** a release there only frees a buffer.
   - **An S2MM BD's own acquire (the producer lock) is not required to gate:** the BD cannot complete before its
     data arrives.
@@ -897,9 +927,10 @@ lit -v build/test/dialect/AIEX/ctrlpkt_core_start_check.mlir > $TMPDIR/g1_lit_t1
   - `ctrlpkt_expand_core_gated.mlir`: run `aie-opt --aie-expand-load-pdi="ctrl-pkt=true" %s | FileCheck %s` on a
     module with `@ctrl_pkt_overlay` and a config device with two cores, `(0,2)` carrying `{ctrl_pkt_core_gated}` and
     `(0,3)` not. No existing expand test has both an overlay and cores (review r1-exec I4). Build the module from
-    `test/Passes/expand-load-pdi/error_require_lowered_core.mlir` (a config device with a lowered core; give the
-    cores `elf_file` stubs as `physical_with_elfs` has them) plus the `@ctrl_pkt_overlay` device and host sequence
-    of `test/Passes/expand-load-pdi/self_clear_full_protocol.mlir`.
+    `test/Passes/expand-load-pdi/error_require_lowered_core.mlir` (a config device with a lowered core) plus the
+    `@ctrl_pkt_overlay` device and host sequence of `test/Passes/expand-load-pdi/self_clear_full_protocol.mlir`. Do
+    not give the cores `elf_file` stubs: expansion then fails in `XAie_LoadElf`. Without them the enables are still
+    emitted (data 1 at 2301952 and 3350528; review r2-exec I6).
     - The Core_Control enable to (0,2) has the attribute.
     - The one to (0,3) does not.
     - Match the enable as the control packet at local offset 0x32000 with data `1`, the npu2 Core_Control encoding
@@ -1014,7 +1045,7 @@ lit -v build/test/dialect/AIEX/ctrlpkt_core_start_check.mlir > $TMPDIR/g1_lit_t1
   | `merge_partial` (Review Focus 1) | only column 0's enable carries it | unchanged from today (config phase, enable phase); `expected-remark {{keeps its enable epoch: core (1, 2) not proved gated}}` |
   | `merge_column_mcast` | the enable of a column group is one packet with `mcast_pkt_id` and the attribute; the rest as case 1 | merged (the within-column multicast issues from its own column) |
   | FG1b-lit `merge_span_prefix` | copy `ctrl_pkt_to_dma_prefix_disjoint.mlir`'s case and append a Core_Control enable (`col << 25 \| row << 20 \| 0x32000`, data `1`, with the attribute) for every member tile (its packets hold none, review r1-exec I4) | unchanged: the enable keeps its epoch; `expected-remark {{keeps its enable epoch: a cross-column multicast prefix (span)}}` |
-  | `merge_cross_sourced` | copy `ctrl_pkt_to_dma_span_src_col.mlir`'s PARALLEL case (a tile with `ctrl_pkt_src_col`) and append an enable with the attribute for every tile | unchanged; `expected-remark {{is issued from column}}` |
+  | `merge_cross_sourced` | case 1 with `ctrl_pkt_src_col = 0` on `%tile_1_2`/`%tile_1_3` (an xroute shape with no prefix; review r2-exec I5: the span fixture has a prefix and would report the span reason), both enables carrying the attribute | unchanged; `expected-remark {{tile (1, 2) is issued from column 0}}` |
   | `merge_no_enables` | case 1 with the enable packets removed | identical to `OFF` (nothing to merge, no remark) |
 
   For `merge_all_proved`, the CHECK sequence (in the style of `ctrl_pkt_to_dma_parallel_shims.mlir:76-94`):
@@ -1198,7 +1229,9 @@ endif
             lines = text[i:end].split("\n")
             push = [n for n, l in enumerate(lines) if "aiex.dma_start_bd_chain_for" in l]
             ctrl = [n for n in push if "@ctrlpkt_" in lines[n]]
-            first_data = next(n for n in push if "@ctrlpkt_" not in lines[n])
+            data_ops = ("aiex.dma_configure_task_for", "aiex.dma_start_task", "aiex.npu.dma_memcpy_nd")
+            first_data = next(n for n, l in enumerate(lines)
+                              if (n in push and "@ctrlpkt_" not in l) or (any(o in l for o in data_ops) and "@ctrlpkt_" not in l))
             enable = max(n for n in ctrl if n < first_data)
             prev = max(n for n in ctrl if n < enable)
             keep = [l for n, l in enumerate(lines) if not (prev < n < enable and "aiex.dma_await_task" in l)]
@@ -1220,9 +1253,9 @@ endif
 ```
 
   - `Planted` raises if an edit changes nothing (`test_tools.py:175-177`), so the control uses a comment line.
-  - Check against the fixture that the enable push is the one the edit finds (col 0, after `%8`'s awaits). If the
-    first data op there is a `dma_memcpy_nd` rather than a chain push, extend `first_data` to that op; the property
-    stays.
+  - On the real fixture the first data op is a `dma_configure_task_for` (review r2-exec I2), which `first_data`
+    covers. With it, the edit finds the `%9` push, and `deliver.py` reports ORDER at tiles (1,2) and (1,3),
+    checked offline in round 2.
 
 - [ ] **Step 7: Build, run the new lit test, the lit suite and the tools suite.**
 
@@ -1276,7 +1309,10 @@ lit -s build/test/create-packet-flows build/test/create-flows build/test/dialect
     - A third RUN with `enable-waves=8` gives four waves of one column (W is capped at the column count).
   - `dma_to_npu_ctrl_id_repeats.mlir`: `aie-opt --aie-dma-to-npu="ctrl-id-repeats=2"` on a device with one
     `aiex.npu.push_queue` carrying `issue_token = true`.
-    - Expected: three identical `aiex.npu.maskwrite32` (same address, value, mask), then the queue `write32`.
+    - Expected: three `aiex.npu.maskwrite32` with the same address, value and mask, then the queue `write32`. Each
+      repetition creates fresh `arith.constant`s, so match the maskwrites with `{{%.*}}` operands and check the
+      constants' values (`arith.constant <ctrl offset>`, `<id << 8>`, `7936` for 0x1F00) with `CHECK-DAG` per
+      repetition, not as literally identical lines (review r2-exec M8).
     - A second RUN with no option gives exactly one maskwrite (`CHECK-COUNT-1` then `CHECK-NOT`).
 
 - [ ] **Step 2: Run them.** Expected: FAIL (unknown options).
@@ -1298,7 +1334,7 @@ lit -s build/test/create-packet-flows build/test/create-flows build/test/dialect
         // M0 probe (enable-waves): the enable phase in W drained waves of
         // consecutive columns, first-seen order. A span enable (one prefix
         // chain) is left as it is.
-        if (clEnableWaves > 1 &&
+        if (clEnableWaves > 1 && !enableGroups.empty() &&
             llvm::none_of(enableGroups,
                           [](const TileGroup &g) { return g.xcolPrefix; })) {
           std::vector<int> cols;
@@ -1462,10 +1498,15 @@ grep -vc ' identical$' $TMPDIR/d1_identity.txt; grep -v ' identical$' $TMPDIR/d1
     - the rung is 18, 19 or 20;
     - the arm is shim-parallel (rung 18 `PARALLEL=1`; rungs 19 and 20 `PARALLEL_SHIMS` not `0`, default on);
     - the mode is `off` or `column` (`CTRL_MCAST` on rungs 18 and 19, rung 19 defaulting to `column`
-      (`19-ctrl-multicast-bench/Makefile:43`); `MODE` on rung 20).
+      (`19-ctrl-multicast-bench/Makefile:43`); `MODE` on rung 20);
+    - or the mode is `span` and some entry of its `c0_` build has no prefix phase, i.e. exactly 3 epochs with cores
+      (review r2-exec I3). A single-column span group has its source column as its own column, so no BD carries a
+      cross-column prefix and every BD issues from its own column. On c0 that is rung 20 `r20_span_ps1`
+      (`rmsnorm`, `transpose`). Rung 18 span and rung 19 span arms have 4 epochs in every entry, so they stay
+      `same`.
   - Otherwise predicted `same`:
     - serial arms (no phases);
-    - span, xroute and array arms. An array arm whose members have no residual BD outside the source column
+    - xroute and array arms. An array arm whose members have no residual BD outside the source column
       passes the merge condition (every BD from its own column) and may merge. That is safe, since one shim's
       stream then carries both the configuration and the enable. It is recorded as an explained change, not a
       defect (review r1-safety M4);
@@ -1483,9 +1524,17 @@ for line in sys.stdin:
     kv = dict(f.split("=", 1) for f in flags if "=" in f)
     par = kv.get("PARALLEL", "0") == "1" if rung == "18" else kv.get("PARALLEL_SHIMS", "1") != "0"
     mode = kv.get("MODE") if rung == "20" else kv.get("CTRL_MCAST", "column" if rung == "19" else "off")
-    print(rung, name, "changed" if rung in ("18", "19", "20") and par and mode in ("off", "column") else "same")
+    if rung in ("18", "19", "20") and par and mode == "span":
+        print(rung, name, "span?")  # resolved below from the c0 epochs
+    else:
+        print(rung, name, "changed" if rung in ("18", "19", "20") and par and mode in ("off", "column") else "same")
 PY
-python3 $TMPDIR/g1_predict.py < $TMPDIR/g1_arms.txt > $TMPDIR/g1_pred.txt
+python3 $TMPDIR/g1_predict.py < $TMPDIR/g1_arms.txt > $TMPDIR/g1_pred0.txt
+while read rung name pred; do
+  if [ "$pred" = "span?" ]; then prj=$(ls -d $(rdir $rung)/c0_$name/*.prj | head -n 1)
+    n3=$(python3 -c "import sys; sys.path.insert(0,'$T'); import sbx_model, sync_model; print(sum(len(sbx_model.epochs('$prj', e)) == 3 for e in sync_model.runlist('$prj')))")
+    pred=$([ "$n3" -gt 0 ] && echo changed || echo same); fi
+  echo "$rung $name $pred"; done < $TMPDIR/g1_pred0.txt > $TMPDIR/g1_pred.txt
 while read rung name pred; do d=$(rdir $rung)
   v=$(python3 $T/artifact_diff.py $d/c0_$name $d/g1_$name 2>&1 | tail -n 1); got=$([ "$v" = identical ] && echo same || echo changed)
   echo "$rung $name pred=$pred got=$got"; done < $TMPDIR/g1_pred.txt > $TMPDIR/g1_identity.txt
@@ -1508,7 +1557,8 @@ awk '$4 == "got=changed" {print $1, $2}' $TMPDIR/g1_identity.txt > $TMPDIR/g1_ch
       running `aie-opt --aie-ctrlpkt-core-start-check` on that dump.
     - Expected census:
       - rung 17: every core unproved, "a side effect before the gating acquire: <op>";
-      - span arms: "a cross-column multicast prefix (span)";
+      - span arms: "a cross-column multicast prefix (span)" for their prefix entries; their single-column entries
+        merge;
       - rungs 18, 19, 20 `off`/`column`: every core proved. Any `not proved` there is traced to its core.
 
 - [ ] **Step 4: Epochs per changed arm, before and after,** from `sbx_model.epochs` on every entry:
@@ -1574,8 +1624,8 @@ grep -vc 'rc=0' $TMPDIR/g1_gates.txt; grep -v 'rc=0' $TMPDIR/g1_gates.txt; cat $
 
 ```bash
 cat > $TMPDIR/g1_order.py <<'PY'
-# usage: g1_order.py <prj>: per entry, is every control push before the first data push closed by its matched sync
-# before that data push? prints BAD lines and a summary.
+# usage: g1_order.py <prj>: per entry, is every control push before the first data push or host register write closed
+# by its matched sync before it? prints BAD lines and a summary.
 import sys
 sys.path.insert(0, "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools")
 import sync_model, sync_sat
@@ -1583,10 +1633,13 @@ m = sync_model.load(sys.argv[1])
 bad = n = 0
 for e in m.runlist:
     ev = e.events
-    first_data = next((i for i, x in enumerate(ev) if isinstance(x, sync_model.Push) and not x.control), None)
+    # the first data push or host register write: nothing of the application may precede the delivery epochs
+    first_data = next((i for i, x in enumerate(ev) if (isinstance(x, sync_model.Push) and not x.control) or isinstance(x, sync_model.HostWrite)), None)
     if first_data is None:
         continue
     n += 1
+    if not any(isinstance(x, sync_model.Push) and x.control for x in ev[:first_data]):
+        bad += 1; print("BAD", e.name, "no control push before the first data push or host write"); continue
     match, _, _ = sync_sat.match_syncs(ev)
     for i, x in enumerate(ev[:first_data]):
         if isinstance(x, sync_model.Push) and x.control and not (i in match and match[i] < first_data):
@@ -1683,19 +1736,27 @@ python3 $T/deliver.py build_elf/ctrlpkt_parallel/fused_op_fused.mlir.d > $TMPDIR
 ```
 
   Expected:
-  - `ctrlpkt_parallel_span`: `differing_bins=0` (a cross-column prefix everywhere), `one_fewer=0`. No device run.
+  - `ctrlpkt_parallel_span`: changed. `one_fewer` is the span entries with no prefix phase (3 epochs on c0: about 97
+    per token, `op0_RMSNorm` 33, `op3_RoPE` 16, `op4_RoPE` 16, `op10_Transpose` 16, `op9_Softmax` 16) minus the 16
+    `op9_Softmax` entries, so about 81 (review r2-exec I3). The exact number is recorded.
   - `ctrlpkt_parallel` and `ctrlpkt_parallel_column`: changed. `one_fewer` counts the entries with cores except the
     16 `op9_Softmax` entries per token. The spec counts 290 enable drains per token, so about 274; the exact number
     is recorded, and any gap from "entries with cores minus 16" is traced to its remark.
-  - The only `not proved` remarks are `op9_Softmax`'s `released by a host set_lock (runtime parameter)`.
+  - The proof census is read from `build_elf/<m>/fused_op_fused.mlir.d/input_with_addresses.mlir` (cores with and
+    without `ctrl_pkt_core_gated`), since aiecc's remarks may not reach iron's build log (review r2-exec M3).
+    Expected: every core proved except `op9_Softmax`'s. Its reason, where the log carries it, is `a host MMIO write
+    to the core's tile`: the parameter `write32` to its own-tile buffer is tested before the lock walk. Its
+    `set_lock` rule would refuse it too (review r2-exec I4).
   - sync_sat GREEN; `bad=0`; `llama_gates.sh` reach PASS and wormhole SAFE; deliver PASS.
   - The overlap list is unchanged from the Plan 1a checkpoint: `op9_Softmax` locks 4 and 5 only.
 - [ ] **Step 4: The Softmax pre-device argument** (review r1-safety: `aie-lower-scratchpad-parameters`,
   `IRTransforms.h:800`, puts both `set_lock`s and the parameter `write32` in `@op9_Softmax`'s own runtime sequence,
   and no other llama device and no rung has host MMIO) (spec G1: "G1's pre-device argument then addresses the
   host-MMIO-vs-payload slack on that lock"). Write it into the ledger, and into rung 19's README in Task 13:
-  - The checker refuses a core whose gating lock a host `set_lock` releases. So every `op9_Softmax` configuration
-    keeps its enable epoch (Step 3's remark and epoch count show it on the artifact).
+  - The checker refuses a core whose tile a runtime-sequence host write targets (the parameter `write32` to its
+    own-tile buffer), and also any core whose gating lock a host `set_lock` releases. Both rules refuse
+    `op9_Softmax`'s core, so every `op9_Softmax` configuration keeps its enable epoch. Step 3's census and epoch
+    count show it on the artifact.
   - The RTP race's slack is therefore unchanged: the enable epoch's extra drain and host round trip between the
     config drain and the RTP writes.
   - G1 neither shrinks nor removes it, and the race stays a recorded finding in shipped code, as scoped at the
@@ -1751,7 +1812,8 @@ grep -c 'rc=0' $TMPDIR/m0_build_rc.txt
   - payload bytes from the `.ctrlpkt.bin` size.
 
   Write `$TMPDIR/m0_check.py` against the decoders' real API (`sync_model.load`/`instances`/`_local`,
-  `txn_decode.decode_file` → `(header, ops)` with `op.kind` in `W, BW, MW, SYNC, PATCH, ...`, `sbx_model.words`;
+  `txn_decode.decode_file` → the op list (`decode(bytes)` → `(header, ops)`), `op.kind` in `W, BW, MW, SYNC, PATCH,
+  ...`, `sbx_model.words`;
   review r1-exec I2):
 
 ```python
@@ -1765,7 +1827,7 @@ a, b, W, K = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 
 def ops(prj, e):
     inst, _ = sync_model.instances(prj)
-    return collections.Counter(op.kind for op in txn_decode.decode_file(sync_model._local(prj, inst[e]["TXN_ctrl_code_file"]))[1])
+    return collections.Counter(op.kind for op in txn_decode.decode_file(sync_model._local(prj, inst[e]["TXN_ctrl_code_file"])))
 
 
 def enable_cols(entry):
@@ -1802,6 +1864,19 @@ sys.exit(0 if ok else 1)
     - W2/W4/W8 give epochs +1/+3/+7 per entry (8 enable columns), identical op counts and identical payload;
     - K4/K16 give identical epochs, `MW` + K × (token pushes), and identical payload.
   - Ledger the per-entry ops added (K × token pushes): M0's per-op slope divides by this number.
+  - The driver (review r2-exec M6), every probe arm against its W1 null:
+
+```bash
+cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration
+while read rung dir flags; do case $dir in *_w1) continue;; esac
+  v=${dir##*_}; case $v in w*) W=${v#w}; K=0;; k*) W=1; K=${v#k};; esac
+  d=$( [ $rung = 17 ] && echo 17-whole-array-matmul || echo 18-reconfig-scaling )
+  a=$(ls -d $d/${dir%_*}_w1/*.prj | head -n 1); b=$(ls -d $d/$dir/*.prj | head -n 1)
+  python3 $TMPDIR/m0_check.py $a $b $W $K > $TMPDIR/m0_check_$dir.txt; echo "$dir W=$W K=$K rc=$?"
+done < $TMPDIR/m0_arms.txt | tee $TMPDIR/m0_check_rc.txt
+```
+
+    Expected: every line `rc=0`.
 
 - [ ] **Step 4: Gates on every `m0_` build except the W1 nulls** (identical to `c0_`): `sync_sat.py` GREEN, deliver,
   wormhole SAFE, reach, the same commands as Task 6 Step 5. Then make the `m0_` dirs read-only.
@@ -1873,8 +1948,9 @@ bash $TMPDIR/c_batch.sh post g1l
   - A nonzero rc stops with no re-run. A completed run with `bit-identical False` is a mismatch and gets one re-run.
   - A failure because the run cannot write into the read-only dir means stop and report (the protection needs
     another form).
-- [ ] **Step 3:** Ledger `$TMPDIR/g1_llama_correct.txt`. `ctrlpkt_parallel_span` is byte-identical to its baseline
-  (Task 7 Step 3), so it has no device run: it is unchanged, not "not done".
+- [ ] **Step 3: `ctrlpkt_parallel_span`,** in its own bracket (`g1l3`), the same command and checks (review r2-exec
+  I3: its single-column entries merge, so it is a changed arm).
+- [ ] **Step 4:** Ledger `$TMPDIR/g1_llama_correct.txt`.
 
 ---
 
@@ -1908,7 +1984,8 @@ bash $TMPDIR/c_batch.sh post g1l
 ```bash
 { for m in off column; do for v in w1 w2 w4 w8 k4 k16; do echo "18 m0_r18_${m}_$v $(grep " m0_r18_${m}_$v " $TMPDIR/m0_arms.txt | cut -d' ' -f3-) WARMUP=20 ITERS=30"; done; done
   echo "18 d1_r18_off_ps1 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt CTRL_MCAST=off PARALLEL=1 WARMUP=20 ITERS=30"; } > $TMPDIR/m0_r18_campaign_arms.txt
-{ for m in off column; do for v in w1 w2 w4 w8 k4 k16; do echo "17 m0_r17_c8_${m}_$v $(grep " m0_r17_c8_${m}_$v " $TMPDIR/m0_arms.txt | cut -d' ' -f3-) WARMUP=20 ITERS=30"; done; done; } > $TMPDIR/m0_r17_campaign_arms.txt
+{ for m in off column; do for v in w1 w2 w4 w8 k4 k16; do echo "17 m0_r17_c8_${m}_$v $(grep " m0_r17_c8_${m}_$v " $TMPDIR/m0_arms.txt | cut -d' ' -f3-) WARMUP=20 ITERS=30"; done; done
+  echo "17 d1_r17_c8_off_ps1 COLS=8 CTRL_MCAST=off PARALLEL_SHIMS=1 WARMUP=20 ITERS=30"; } > $TMPDIR/m0_r17_campaign_arms.txt
 cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration
 for l in $(cut -d' ' -f2 $TMPDIR/m0_r18_campaign_arms.txt); do f=$(grep " $l " $TMPDIR/m0_r18_campaign_arms.txt | cut -d' ' -f3-); (cd 18-reconfig-scaling && make BUILDDIR=$l $f all > $TMPDIR/m0_noop_$l.log 2>&1; echo "$l rc=$? steps=$(grep -c '==>' $TMPDIR/m0_noop_$l.log)"); done
 for l in $(cut -d' ' -f2 $TMPDIR/m0_r17_campaign_arms.txt); do f=$(grep " $l " $TMPDIR/m0_r17_campaign_arms.txt | cut -d' ' -f3-); (cd 17-whole-array-matmul && make BUILDDIR=$l $f all > $TMPDIR/m0_noop_$l.log 2>&1; echo "$l rc=$? steps=$(grep -c '==>' $TMPDIR/m0_noop_$l.log)"); done
@@ -1946,7 +2023,7 @@ bash $TMPDIR/c_batch.sh post m0r17
       differences on added drains (0, 1, 3, 7) with a repetition fixed effect.
     - **Operation:** `D_K = q10(K) − q10(W1)`; per-op cost = `D_K / (K × token pushes per entry)`, with its
       interval. K4 and K16 on each rung also show linearity.
-    - **A/A:** `d1_r18_off_ps1` − `m0_r18_off_w1`. Its interval must contain 0 (the two builds are identical). A
+    - **A/A:** `d1_r18_off_ps1` − `m0_r18_off_w1`, and `d1_r17_c8_off_ps1` − `m0_r17_c8_off_w1` (review r2-exec M4). Its interval must contain 0 (the two builds are identical). A
       nonzero A/A means the instrument is not sound for this campaign, and is reported as such.
     - **Sibling check (R106):** the op arms must move the metric monotonically in K. If they do not, the per-op null
       is not trusted.
@@ -1954,8 +2031,11 @@ bash $TMPDIR/c_batch.sh post m0r17
     the A/A, and the statement that the clock was not pinned (default power mode).
   - **What the drain number is** (review r1-exec I5; R71). Splitting the enable epoch into waves adds a host sync
     round trip per wave. It also serializes the enable chains' transfers, which otherwise overlap across the eight
-    shims. So the measured quantity is the cost of an *enable-epoch drain, including its un-overlapped chain time*.
-    That is exactly what G1 removes, so Task 12's reading uses the same definition.
+    shims. So the measured quantity is the cost of an *enable-epoch drain, including its un-overlapped chain time*:
+    about `RT + Te` per extra wave (host round trip plus one column's enable-chain time). G1 saves
+    `RT + max Tc + max Te - max(Tc + Te)`, which is `RT` on rung 18's identical columns. So the M0 drain is an
+    upper bound on G1's saving per configuration, and Task 12 reports its reading as the range `[RT, RT + Te]`
+    (review r2-exec I7).
     - Report `off` (4 enable BDs per column) and `column` (1 per column) side by side. Their difference is read as
       the transfer component, a hypothesis labelled as one.
     - The operation is a pre-push `maskwrite32`. A config-epoch drain also loses config overlap, and other op kinds
@@ -1976,20 +2056,22 @@ G1 arms are the `g1_` dirs with their flags plus `MERGE_ENABLE=1` (Global Constr
   - Run the no-op `make all` check on each arm first (as Task 11 Step 2), then the campaign: 60 repetitions,
     seed 1819, tag `g1r18`, inside a `c_batch.sh` bracket.
   - Parse offline: `g1 − d1` q10 per mode, paired, with interval and signs.
-  - Next to it, the M0 reading, labelled a model reading, not a measurement: 1 enable-epoch drain removed per
-    configuration × Task 11's per-drain cost for the same mode (same definition), plus the removed controller-id
+  - Next to it, the M0 reading, labelled a model reading, not a measurement: a range for the 1 enable-epoch drain
+    removed per configuration. The upper end is Task 11's per-drain cost for the same mode (`RT + Te`). The lower
+    end subtracts the `Te` estimate (the `off` − `column` per-drain difference, scaled per enable BD). Plus the removed controller-id
     `MW` count (counted from the TXN as in Task 8 Step 3) × the per-`MW` cost. Other removed op kinds (the enable
     pushes' `W`, the `SYNC`s) are listed by count with no cost attached, since no measured cost covers them
     (review r1-exec M7).
-- [ ] **Step 2: Rung 20** (one class): the class `$X` of Task 9 Step 1.
+- [ ] **Step 2: Rung 20** (one class per mode): `$X` for `off` and `$Y` for `column`, both from Task 9 Step 1.
   - Arms: `d1_r20_<m>_ps1` and `g1_r20_<m>_ps1` (flags `MODE=<m> PARALLEL_SHIMS=1`, plus `MERGE_ENABLE=1` for
-    `g1_`), with `ENTRY=$X WARMUP=20 ITERS=30`.
+    `g1_`), with `ENTRY=<class> WARMUP=20 ITERS=30`.
   - 60 repetitions, the same no-op check first, parsed the same way.
-- [ ] **Step 3: Llama** (`ctrlpkt_parallel`, `ctrlpkt_parallel_column`), c0 against G1, interleaved.
+- [ ] **Step 3: Llama** (`ctrlpkt_parallel`, `ctrlpkt_parallel_column`, `ctrlpkt_parallel_span`), c0 against G1,
+  interleaved.
   - **Write `$TMPDIR/g1_llama_ab.py`** from Plan 1a Task 18 Step 3's full listing (`ctrl-delivery-plan-1a.md`, the
     `g3_llama_ab.py` block; that script was specified, never produced, review r1-exec I3). Change:
     - the version names `c0`/`g3` → `c0`/`g1`, and the output to `$TMPDIR/g1_llama_ab.txt`;
-    - `ARMS` to the two arms;
+    - `ARMS` to the three arms;
     - the stamp reference per version: `llama_stamp_<m>.txt` for c0, `llama_stamp_g1_<m>.txt` for g1;
     - `AIECC_EXTRA_FLAGS` per version: `--dump-intermediates` for c0, `--dump-intermediates --ctrlpkt-merge-enable`
       for g1. It is used both in the stamp check and in the device command's environment.
@@ -2138,3 +2220,34 @@ Every finding is adopted.
 | safety M6 (M0 first runs not one entry) | Task 11 Step 1: a recorded deviation with its argument |
 | safety M7 (ps0 controls without their own sync_sat run) | Task 6 Step 5: inheritance stated |
 | safety M8 (keep rung 20's 12-class list off the device) | Task 6 Step 7: stated |
+
+## Review round 2
+
+Two fresh independent reviews of `7c844a50a`:
+- `.superpowers/sdd/ctrl-delivery-plan-g1-m0/plan-review-r2-safety.md`: no Critical, 1 Important, 5 Minor;
+- `plan-review-r2-exec.md`: no Critical, 7 Important, 8 Minor.
+
+No Critical in either, so review has converged. Every finding is adopted.
+
+The safety reviewer re-derived the checker's verdicts on the dumped insertion-point IR, with the round-1 rules:
+- r18 off 256/256 cores proved;
+- r20 off 76/76;
+- r19 c2 off 8/8, and dma_f4 off 16/16;
+- r17 C=8 column 0/32 (`zero_i32` before the gate);
+- llama `ctrlpkt_parallel` 102/103 (only `op9_Softmax`).
+
+| finding | disposition |
+|---|---|
+| safety I1: `proved_producer_core` gated on another tile's lock | Task 1: the lock is on the consumer's tile, released by the producer core; the rule "never relax a checker rule to pass a test" added |
+| safety m2: host ops outside the named list pass; relay DMA tiles unchecked | Task 1: a runtime-sequence allow-list (anything else refuses the device's cores); the host-tile check applied to relay DMAs |
+| safety m3: the order check ignored host writes | Task 6 Step 6: starts at the first data push or host write, and requires a control push before it |
+| safety m1, m4, m5 (held; hypothesis; wording) | m5 fixed (own-tile comment); m1 and m4 need no change |
+| exec I1: `m0_check.py` indexed the op list twice | Task 8 Step 3 fixed; a driver loop added (M6) |
+| exec I2: the FG1b locator found no data push on the real fixture | Task 3 Step 6: data ops include `dma_configure_task_for` (checked offline: ORDER at (1,2), (1,3)) |
+| exec I3: single-column span entries merge | Architecture, Task 6 Step 3 (span predicted from the c0 epochs), Task 7 (about 81 llama span entries), Task 10 Step 3 and Task 12 Step 3 (llama span device-run and measured), Budget |
+| exec I4: Softmax's remark is the host-MMIO one | Task 7 Steps 3-4: both rules refuse it; the census is read from the artifact |
+| exec I5: `merge_cross_sourced` built on a span fixture | Task 3: built from case 1 with `ctrl_pkt_src_col` |
+| exec I6: `elf_file` stubs break the expand test | Task 2: no stubs |
+| exec I7: the M0 drain is an upper bound on G1's saving | Task 11 Step 3 and Task 12 Step 1: the reading is a range `[RT, RT + Te]` |
+| exec M1-M8 | the empty-enable guard in the wave probe; this tree's `npu.write32` spelling; the llama census from `input_with_addresses.mlir`; a rung 17 A/A arm; `$Y` for column in Task 12; the `m0_check` driver; aie-opt's actual message and no rebuild in Task 1 Step 3; regex CHECKs for the repeated maskwrites |
+
