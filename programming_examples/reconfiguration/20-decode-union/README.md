@@ -189,37 +189,6 @@ wrote nothing to it) is refused: no reference is written, and the run exits 3 wi
 `error: reference for <cls> <arg> is all poison (the blockwrites dispatch wrote nothing)`.
 Partial poison is kept (e.g. an output the design writes only in one slice).
 
-### Several classes in one context (`ENTRIES=`)
-
-```
-make BUILDDIR=u_<mode>_ps<s> MODE=<mode> PARALLEL_SHIMS=<s> ENTRIES=<a>,<b>,<a> run
-./test.exe 1 --entries A,B,A --gendir G --refdir R [--tag T] [--dry-order 1] [--warmup W] [--iters I] ...
-```
-
-One `--entry` per process cannot put two classes in one hardware context, and the G3 three-entry device case needs
-exactly that: a class A that sets a shim mux field, a class B that only rewrites the overlay trunk at that shim, then
-A again. `--entries` runs one process on `union.elf`: `main:init` once, then every pass dispatches the listed
-classes in order, each poisoned, timed (stream `run`, one sample per list position) and byte-compared against its
-own `ref_<cls>.bin`. A class listed twice shares one set of buffers and is re-poisoned before each dispatch. Before
-the device opens the host prints `order: main:A main:B main:A`, computed by the same accessor the dispatch loop
-uses; `--dry-order 1` exits 0 there. A dispatch that does not complete ends the run (rc 2) with no further dispatch
-queued behind it. `ENTRIES` is run-only and exclusive with `ENTRY` and `BW=1`; every listed class must be a key of
-`build_gen/manifest.json`. `--entry X` runs through the same per-class load, poison and compare code, with its own
-output unchanged.
-
-The three-entry case on rung 20: **A = `gemv_rope`, B = `rmsnorm`, shim column 1**. In `input_physical.mlir`,
-`gemv_rope`'s `shim_mux_1_0` has `aie.connect<DMA : 1, North : 7>` (South7); `rmsnorm`'s has only the trunk
-`aie.connect<DMA : 0, North : 3>`, and its `switchbox_1_0` has only overlay rules on `South : 3` and no `South : 3`
-circuit. `sync_sat.py --trace 1,0,0x1F000` on `c0_r20_off_ps1` (`over/apply`, pass 0) gives shim (1,0)
-`MUX_CONFIG` = 0x4400 after `gemv_rope`, 0x400 after `rmsnorm`, 0x4400 after the second `gemv_rope`.
-
-Device, 2026-09-26 (pre-G3 build, `WARMUP=0 ITERS=1 TIMEOUT=10000`, validate 3/3 before and after): `ENTRIES=gemv_rope`
-and `ENTRY=gemv_rope` PASS on `off_ps0`; `ENTRIES=gemv_rope,rmsnorm,gemv_rope` PASS on all six arms. The 12-class
-list (`sync_model.runlist` order: `rmsnorm,gemv_rope,gemv_kv,repeat,gemv_scale,transpose,gemv_softmax,
-gemv_attn_out,residual_add,gemv_ffn_rms,gemv_ffn_swr,gemv_out_head`) on `off_ps0` completed and matched positions
-1-9, then `main:gemv_ffn_rms` (position 10) timed out with a driver TDR; `sync_sat.py` was GREEN on that list. The
-other five arms of that list were not run.
-
 ## Device: references, correctness, planted defect (2026-09-25, npu2)
 
 Default power mode; `xrt-smi validate` 3/3 before and after every batch; every run through
