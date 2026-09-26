@@ -181,6 +181,11 @@ aie.device(npu2) @merge_column_mcast {
 // prefix means some core's configuration comes from another shim's stream, so
 // the enable keeps its epoch: the prefix phase, then the enable phase.
 // (0,2) enable: 2301952; (2,2) enable: 69410816.
+// The merged (CHECK) and unmerged (OFF) shapes below coincide -- a span
+// prefix disables the merge either way -- so the expected-remark below (only
+// checked under CHECK's --verify-diagnostics) is the actual discriminator
+// proving merge-enable=true was engaged and evaluated this case, not the
+// CHECK pattern shape.
 // CHECK-LABEL: aie.device(npu2) @merge_span_prefix
 // CHECK: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col0_mm2s_chan0
 // CHECK-NEXT: dma_start_bd_chain_for {{.*}} for  @ctrlpkt_col2_mm2s_chan0

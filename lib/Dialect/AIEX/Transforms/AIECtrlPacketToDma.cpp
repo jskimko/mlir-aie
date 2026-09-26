@@ -517,13 +517,15 @@ struct AIECtrlPacketToDmaPass
         // column's config chain -- stream order within one shim's chain lands
         // it after that core's configuration where their trails are shared --
         // when every enable carries the core-start proof (the core waits on
-        // host-fed data, issued after every delivery epoch) and every BD rides
-        // its own column's shim, so no core's configuration comes from another
-        // stream. A column-multicast enable (spare id) then follows the
-        // members' residuals (native ids) with no drain between: that relies on
-        // the spare-id and native-id control routes sharing one trail to each
-        // member, which the pinned overlay gives and deliver.py's ORDER check
-        // (two routes to a tile in one epoch) verifies per build. All or
+        // host-fed data, issued after every delivery epoch): every BD is
+        // issued from its representative's own column; a multicast whose
+        // members lack residuals is then configured and enabled from that one
+        // shim's stream, so still ordered. A column-multicast enable (spare
+        // id) then follows the members' residuals (native ids) with no drain
+        // between: that relies on the spare-id and native-id control routes
+        // sharing one trail to each member, which the pinned overlay gives
+        // and deliver.py's ORDER check (two routes to a tile in one epoch)
+        // verifies per build. All or
         // nothing per configuration: a partial merge removes no drain.
         if (clMergeEnable && !enableGroups.empty()) {
           std::string why;
@@ -550,6 +552,10 @@ struct AIECtrlPacketToDmaPass
               if (why.empty() && g.xcolPrefix)
                 why = "a cross-column multicast prefix (span)";
               else if (why.empty() && g.srcCol != g.col)
+                // g.srcCol names the column of this group's REPRESENTATIVE
+                // tile -- the one whose shim stream this BD actually rides
+                // (issueCol above) -- not a column tile (c, r) itself
+                // belongs to.
                 why = llvm::formatv("tile ({0}, {1}) is issued from column {2}",
                                     g.col, g.row, g.srcCol)
                           .str();
