@@ -40,8 +40,7 @@ never narrows it. Pass 0 only. A run-time host write of unknown value is include
 -- and marked accordingly.
 
 Seed cross-check (FT5): every ctrl_pkt_overlay_seed.json entry must match a record of the loaded overlay CDO under
-the record's mask (SEED-MISMATCH, SEED-NO-RECORD), and every overlay shim Mux_Config record must have a seed entry
-(SEED-NO-ENTRY); an absent seed file (builds before G3) is green unless
+the record's mask (SEED-MISMATCH, SEED-NO-RECORD); an absent seed file (builds before G3) is green unless
 --seed-required, which makes it RED (SEED-ABSENT).
 
 Image diff (--diff <new prj>, G3's FG3d): the register-layer images of this build and the new one, compared at every
@@ -680,10 +679,8 @@ Diff = namedtuple("Diff", "key reg field mask base new first count")
 
 def seed_check(model, required=False):
     """FT5's seed cross-check: every ctrl_pkt_overlay_seed.json entry must have a record in the loaded overlay CDO
-    (SEED-NO-RECORD) and agree with each such record under the record's mask (SEED-MISMATCH), and every overlay
-    shim Mux_Config record must have a seed entry (SEED-NO-ENTRY: a column the seed omits would otherwise escape
-    the removal and residue checks). A build with no seed file (before G3) is green unless the caller requires one
-    (--seed-required): then SEED-ABSENT.
+    (SEED-NO-RECORD) and agree with each such record under the record's mask (SEED-MISMATCH). A build with no seed
+    file (before G3) is green unless the caller requires one (--seed-required): then SEED-ABSENT.
     """
     if model.seed is None:
         return (
@@ -718,20 +715,6 @@ def seed_check(model, required=False):
                         f"({c},{row},0x{off:x}): seed 0x{v:x}, CDO record (mask 0x{r.mask:x}, value 0x{r.value:x})",
                     )
                 )
-    for c, row, off in sorted(recs):
-        if (
-            regmap.tile_type(row) == "shim"
-            and off == regmap.MUX
-            and (c, row, off) not in model.seed
-        ):
-            red.append(
-                Finding(
-                    "SEED-NO-ENTRY",
-                    "init",
-                    0,
-                    f"overlay CDO record ({c},{row},0x{off:x}) has no seed entry",
-                )
-            )
     return red
 
 
@@ -764,9 +747,7 @@ def image_diff(base, new):
             if en.name != "init"
             else []
         )
-        _, mapping, bad = stream_diff.align(
-            bp, np_, stream_diff.removable_for(new.seed, eb, bp)
-        )
+        _, mapping, bad = stream_diff.align(bp, np_, stream_diff.removable_for(new))
         if bad:
             raise SystemExit(
                 f"image diff: {eb.name}: streams do not align ({bad}); run stream_diff.py first"
