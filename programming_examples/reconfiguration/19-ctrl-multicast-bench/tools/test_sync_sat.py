@@ -15,6 +15,7 @@ import unittest
 from test_tools import HERE, r17, run
 
 import cdo_decode
+import regmap
 import txn_decode
 
 
@@ -89,3 +90,61 @@ class Cdo(unittest.TestCase):
             SystemExit, "LOAD_PDI id 99 is not in the PDIs list"
         ):
             cdo_decode.pdi_records(r17("column"), 99)
+
+
+class RegMap(unittest.TestCase):
+    def test_shim_registers(self):
+        self.assertEqual(regmap.registers("shim")[0x1D214], "DMA_MM2S_0_TASK_QUEUE")
+        self.assertEqual(regmap.registers("shim")[0x1F000], "MUX_CONFIG")
+        self.assertEqual(regmap.shim_ctrl(1, 0), 0x1D210)
+        self.assertEqual(regmap.shim_queue(0, 1), 0x1D20C)
+        f = regmap.fields("shim", regmap.MUX)
+        self.assertEqual(set(f), {"SOUTH2", "SOUTH3", "SOUTH6", "SOUTH7"})
+        self.assertEqual(f["SOUTH3"][0], 0xC00)
+        self.assertEqual(regmap.defval("shim", 0x1D210), 0)
+        self.assertTrue(regmap.is_switch_reg("core", 0x3F000))
+        self.assertFalse(regmap.is_switch_reg("shim", regmap.MUX))
+
+    def test_every_module_of_a_tile_type(self):
+        self.assertEqual(
+            regmap.registers("shim")[0x3F000], "STREAM_SWITCH_MASTER_CONFIG_TILE_CTRL"
+        )
+        self.assertTrue(regmap.is_switch_reg("shim", 0x3F250))
+        self.assertEqual(regmap.slot_regs("shim", "South", 3)[0], 0x3F250)
+        self.assertEqual(regmap.slave_cfg_reg("shim", "South", 3), 0x3F114)
+        self.assertEqual(regmap.master_reg("core", "TileControl", 0), 0x3F00C)
+        self.assertEqual(regmap.master_reg("core", "South", 0), 0x3F014)
+        self.assertEqual(regmap.slot_regs("core", "North", 1)[0], 0x3F300)
+        self.assertEqual(regmap.registers("core")[0x1F000], "LOCK0_VALUE")
+        self.assertIn(0x3F000, regmap.master_regs("shim"))
+        self.assertIn(regmap.master_reg("core", "South", 0), regmap.master_regs("core"))
+        with self.assertRaisesRegex(KeyError, "STREAM_SWITCH_MASTER_CONFIG_AIE_CORE0"):
+            regmap.master_reg("shim", "Core", 0)
+
+    def test_rows_from_txn_header(self):
+        hdr = txn_decode.decode(
+            open(f"{r17('column')}/npu_insts_full_elf_main_sequence.bin", "rb").read()
+        )[0]
+        self.assertEqual(regmap.rows_of(hdr), 6)
+
+    def test_controller_id_rule(self):
+        # AIETargetModel.cpp:116-150: column-wise ids from kValidTileIds[0] up to 6 rows, sequential above.
+        self.assertEqual(regmap.controller_id(3, 0), 15)
+        self.assertEqual(regmap.controller_id(5, 2), 27)
+        self.assertEqual(regmap.controller_id(1, 7, rows=8), 7)
+
+    def test_controller_id_matches_host_maskwrites(self):
+        ops = txn_decode.decode_file(
+            f"{r17('column')}/npu_insts_full_elf_main_sequence.bin"
+        )
+        mws = [
+            o
+            for o in ops
+            if o.kind == "MW" and txn_decode.tile_of(o.addr)[2] in (0x1D210, 0x1D218)
+        ]
+        self.assertTrue(mws)
+        for o in mws:
+            c = txn_decode.tile_of(o.addr)[0]
+            self.assertEqual(
+                o.value & o.mask, (regmap.controller_id(c, 0) << 8) & o.mask
+            )
