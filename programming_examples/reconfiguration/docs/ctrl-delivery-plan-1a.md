@@ -114,7 +114,8 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
   - First runs of an emitted change are scheduled when the user says a reboot is acceptable.
 - **Baseline directories are read-only** (review R2-C1).
   - Every `c0_*` dir is made read-only (`chmod -R a-w`) at the end of Task 0 Step 3. The llama baselines are made
-    read-only after their Task 0 rebuild, and the G3 llama dirs once Task 15 has gated them.
+    read-only after their Task 0 rebuild, and the G3 llama dirs once Task 15 has gated them. The rung `g3_*` dirs are
+    made read-only once Task 15 Step 3's gates pass; an intended rebuild goes to a re-gated `g3b_` copy.
   - A no-op `make all` still succeeds in a read-only dir: the rungs' flag stamps are `cmp`-guarded and write nothing
     when unchanged, `mkdir -p` finds the dir, and the rung hosts write only under `$TMPDIR`.
   - A would-be rebuild fails at its first write, with rc != 0 and nothing overwritten. That matters because rung
@@ -4357,7 +4358,8 @@ EOF
     (review m3).
   - Check that amd-iron has not moved since Task 0, since iron's cache depends on its sources (review m6):
     `[ "$(git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt rev-parse HEAD)" = "$(cat
-    $TMPDIR/c0_amd_iron_head.txt)" ]`, with a clean working tree. Otherwise stop: both sides would be stale, and the
+    $TMPDIR/c0_amd_iron_head.txt)" ] && [ -z "$(git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt status
+    --short --untracked-files=no)" ]` (same HEAD and a clean tracked tree). Otherwise stop: both sides would be stale, and the
     read-only dirs would make every run fail with no dispatch.
 
 ```bash
