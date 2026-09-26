@@ -91,6 +91,105 @@ struct Checker {
     return dyn_cast_or_null<LockOp>(lock.getDefiningOp());
   }
 
+  // Whether a runtime sequence runs in the same entry as this device: one of
+  // the device's own, or one that configures it (aiex.configure) or loads its
+  // PDI (aiex.npu.load_pdi). Sequences that neither belong to nor reference
+  // the device run in other entries and are ignored.
+  bool inScope(RuntimeSequenceOp seq) {
+    if (seq->getParentOfType<DeviceOp>() == device)
+      return true;
+    StringRef name = device.getSymName();
+    bool refs = false;
+    seq.walk([&](Operation *op) {
+      if (auto c = dyn_cast<AIEX::ConfigureOp>(op))
+        refs |= c.getSymbol() == name;
+      else if (auto l = dyn_cast<AIEX::NpuLoadPdiOp>(op))
+        refs |= l.getDeviceRef() && *l.getDeviceRef() == name;
+    });
+    return refs;
+  }
+
+  void unresolved(std::string why) {
+    if (hostUnresolved.empty())
+      hostUnresolved = std::move(why);
+  }
+
+  // Host ops of every in-scope runtime sequence. An MMIO write targets the
+  // tile its column/row attributes, or its buffer symbol resolved in this
+  // device, name. A set_lock of one of this device's locks is recorded per
+  // lock; one of another device's locks (a sequence that configures this
+  // device) counts as a host write to that lock's tile, since tiles are shared
+  // by coordinates across configurations.
+  void collectHostOps() {
+    SmallVector<RuntimeSequenceOp> seqs;
+    if (auto module = device->getParentOfType<ModuleOp>())
+      module.walk([&](RuntimeSequenceOp seq) {
+        if (inScope(seq))
+          seqs.push_back(seq);
+      });
+    else
+      device.walk([&](RuntimeSequenceOp seq) { seqs.push_back(seq); });
+    for (RuntimeSequenceOp seq : seqs) {
+      seq.walk([&](Operation *op) {
+        if (auto s = dyn_cast<AIEX::SetLockOp>(op)) {
+          LockOp l = lockOf(s.getLock());
+          if (!l)
+            unresolved("a host set_lock not resolved to aie.lock");
+          else if (l->getParentOfType<DeviceOp>() == device)
+            hostSet.insert(s.getLock());
+          else
+            hostTiles.insert({l.getTileOp().getCol(), l.getTileOp().getRow()});
+          return;
+        }
+        if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
+                 AIEX::NpuBlockWriteOp>(op))
+          return;
+        std::optional<int> col, row;
+        if (auto c = op->getAttrOfType<IntegerAttr>("column"))
+          col = c.getInt();
+        if (auto r = op->getAttrOfType<IntegerAttr>("row"))
+          row = r.getInt();
+        if (auto b = op->getAttrOfType<FlatSymbolRefAttr>("buffer"))
+          if (auto buf = device.lookupSymbol<BufferOp>(b.getValue())) {
+            col = buf.getTileOp().getCol();
+            row = buf.getTileOp().getRow();
+          }
+        if (col && row)
+          hostTiles.insert({*col, *row});
+        else
+          unresolved("a host MMIO write not resolved to a tile");
+      });
+      // Any other runtime-sequence op that can touch device state and is not a
+      // data-movement op is outside the model: refuse the device's cores.
+      for (Operation &op : seq.getBody().front()) {
+        if (auto c = dyn_cast<AIEX::ConfigureOp>(op)) {
+          // Inside a configure region only aiex.run (its sequence is scanned
+          // on its own) and effect-free ops are modelled.
+          c.getBody().walk([&](Operation *in) {
+            if (in == c.getOperation() || in->getParentOp() != c)
+              return;
+            if (!isa<AIEX::RunOp>(in) && !isMemoryEffectFree(in))
+              unresolved(llvm::formatv("an unmodelled op in an aiex.configure "
+                                       "region: {0}",
+                                       in->getName().getStringRef())
+                             .str());
+          });
+          continue;
+        }
+        if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
+                 AIEX::NpuBlockWriteOp, AIEX::SetLockOp,
+                 AIEX::DMAConfigureTaskForOp, AIEX::DMAStartTaskOp,
+                 AIEX::DMAAwaitTaskOp, AIEX::DMAFreeTaskOp,
+                 AIEX::NpuDmaMemcpyNdOp, AIEX::NpuDmaWaitOp, AIEX::NpuSyncOp,
+                 AIEX::NpuLoadPdiOp>(op) &&
+            !isMemoryEffectFree(&op))
+          unresolved(llvm::formatv("an unmodelled runtime-sequence op: {0}",
+                                   op.getName().getStringRef())
+                         .str());
+      }
+    }
+  }
+
   void collect() {
     device.walk([&](Operation *op) {
       Value l;
@@ -116,42 +215,7 @@ struct Checker {
       if (u.release())
         releases[u.getLock()].push_back(u);
     });
-    device.walk([&](AIEX::SetLockOp s) { hostSet.insert(s.getLock()); });
-    device.walk([&](Operation *op) {
-      if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
-               AIEX::NpuBlockWriteOp>(op))
-        return;
-      std::optional<int> col, row;
-      if (auto c = op->getAttrOfType<IntegerAttr>("column"))
-        col = c.getInt();
-      if (auto r = op->getAttrOfType<IntegerAttr>("row"))
-        row = r.getInt();
-      if (auto b = op->getAttrOfType<FlatSymbolRefAttr>("buffer"))
-        if (auto buf = device.lookupSymbol<BufferOp>(b.getValue())) {
-          col = buf.getTileOp().getCol();
-          row = buf.getTileOp().getRow();
-        }
-      if (col && row)
-        hostTiles.insert({*col, *row});
-      else if (hostUnresolved.empty())
-        hostUnresolved = "a host MMIO write not resolved to a tile";
-    });
-    // Any other runtime-sequence op that can touch device state and is not a
-    // data-movement op is outside the model: refuse the device's cores.
-    device.walk([&](RuntimeSequenceOp seq) {
-      for (Operation &op : seq.getBody().front())
-        if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
-                 AIEX::NpuBlockWriteOp, AIEX::SetLockOp,
-                 AIEX::DMAConfigureTaskForOp, AIEX::DMAStartTaskOp,
-                 AIEX::DMAAwaitTaskOp, AIEX::DMAFreeTaskOp,
-                 AIEX::NpuDmaMemcpyNdOp, AIEX::NpuDmaWaitOp, AIEX::NpuSyncOp,
-                 AIEX::NpuLoadPdiOp>(op) &&
-            !isMemoryEffectFree(&op) && hostUnresolved.empty())
-          hostUnresolved =
-              llvm::formatv("an unmodelled runtime-sequence op: {0}",
-                            op.getName().getStringRef())
-                  .str();
-    });
+    collectHostOps();
     device.walk(
         [&](ShimDMAOp s) { staticShims.insert(s.getTile().getDefiningOp()); });
     auto chains = [&](Operation *dma, Operation *tile) {
@@ -270,8 +334,16 @@ struct Checker {
       }
       if (op.hasTrait<OpTrait::IsTerminator>())
         break;
-      if (op.getNumRegions() == 0 && isMemoryEffectFree(&op))
+      if (op.getNumRegions() == 0 && isMemoryEffectFree(&op)) {
+        // An op declared Pure can still read memory through a memref operand
+        // (aievec.upd): refuse it before the gate.
+        if (llvm::any_of(op.getOperandTypes(), llvm::IsaPred<MemRefType>))
+          return llvm::formatv(
+                     "a memref operand before the gating acquire: {0}",
+                     op.getName().getStringRef())
+              .str();
         continue;
+      }
       return llvm::formatv("a side effect before the gating acquire: {0}",
                            op.getName().getStringRef())
           .str();
@@ -329,6 +401,26 @@ struct Checker {
     return std::string("a BD with no acquire");
   }
 
+  // An S2MM releaser BD must move a known, nonzero length: whether a
+  // zero-length BD completes with no data is not modelled.
+  Verdict s2mmLength(Block *b) {
+    auto bds = b->getOps<DMABDOp>();
+    if (bds.empty())
+      return std::string("an S2MM BD block with no aie.dma_bd");
+    for (DMABDOp bd : bds) {
+      std::optional<int64_t> len = bd.getConstantLen();
+      if (!len && !bd.getLen())
+        if (auto t = dyn_cast<MemRefType>(bd.getBuffer().getType());
+            t && t.hasStaticShape())
+          len = t.getNumElements();
+      if (!len)
+        return std::string("an S2MM BD whose length is not a constant");
+      if (*len <= 0)
+        return std::string("a zero-length S2MM BD");
+    }
+    return std::nullopt;
+  }
+
   // An S2MM BD completes only when data arrives on its channel.
   Verdict s2mmFed(Operation *tile, int ch) {
     auto it = dmaSources.find({tile, ch});
@@ -384,6 +476,9 @@ struct Checker {
         return std::string("a releaser outside a core or a DMA BD chain");
       Operation *dma = r->getParentOp();
       Operation *tile = dma->getOperand(0).getDefiningOp();
+      if (!bc->second.first)
+        if (Verdict v = s2mmLength(r->getBlock()))
+          return v;
       Verdict v = bc->second.first ? bdFed(r->getBlock())
                                    : s2mmFed(tile, bc->second.second);
       if (v)

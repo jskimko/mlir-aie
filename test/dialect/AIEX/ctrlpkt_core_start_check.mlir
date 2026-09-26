@@ -2008,3 +2008,708 @@ aie.device(npu2) @unproved_unsigned_zero_trip {
     aie.end
   }
 }
+
+// -----
+
+// proved_configure_run: a host device's sequence configures this device and runs its sequence, with no other host
+// op: the core stays proved.
+// CHECK-LABEL: @proved_configure_run
+// CHECK: aie.core(%[[T:.*]]) {
+// CHECK: } {ctrl_pkt_core_gated}
+aie.device(npu2) @proved_configure_run {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @main_proved_configure_run {
+  %shim = aie.tile(0, 0)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    aiex.configure @proved_configure_run {
+      aiex.run @seq(%a) : (memref<16xi32>)
+    }
+  }
+}
+
+// -----
+
+// unproved_host_write_configuring_seq: the host device's sequence that configures this device writes a register of
+// the core's tile (0x1F010, the gating lock's value) after the configure, in the same entry.
+// CHECK-LABEL: @unproved_host_write_configuring_seq
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_host_write_configuring_seq {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a host MMIO write to the core's tile}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @main_unproved_host_write_configuring_seq {
+  %shim = aie.tile(0, 0)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    aiex.configure @unproved_host_write_configuring_seq {
+      aiex.run @seq(%a) : (memref<16xi32>)
+    }
+    %addr = arith.constant 0x1F010 : i32
+    %one = arith.constant 1 : i32
+    aiex.npu.write32(%addr, %one) {column = 0 : i32, row = 2 : i32} : i32, i32
+  }
+}
+
+// -----
+
+// unproved_host_write_in_configure (the review's h1 reproducer): the same write both inside the aiex.configure
+// region and after it; an op in a configure region other than aiex.run is unmodelled.
+// CHECK-LABEL: @unproved_host_write_in_configure
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_host_write_in_configure {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: an unmodelled op in an aiex.configure region: aiex.npu.write32}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @main_unproved_host_write_in_configure {
+  %shim = aie.tile(0, 0)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    aiex.configure @unproved_host_write_in_configure {
+      %addr = arith.constant 0x1F010 : i32
+      %one = arith.constant 1 : i32
+      aiex.npu.write32(%addr, %one) {column = 0 : i32, row = 2 : i32} : i32, i32
+      aiex.run @seq(%a) : (memref<16xi32>)
+    }
+    %addr2 = arith.constant 0x1F010 : i32
+    %one2 = arith.constant 1 : i32
+    aiex.npu.write32(%addr2, %one2) {column = 0 : i32, row = 2 : i32} : i32, i32
+  }
+}
+
+// -----
+
+// unproved_host_write_load_pdi_seq: a sequence that loads this device's PDI writes a register of the core's tile.
+// CHECK-LABEL: @unproved_host_write_load_pdi_seq
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_host_write_load_pdi_seq {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a host MMIO write to the core's tile}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @main_unproved_host_write_load_pdi_seq {
+  %shim = aie.tile(0, 0)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    aiex.npu.load_pdi {device_ref = @unproved_host_write_load_pdi_seq}
+    %addr = arith.constant 0x1F010 : i32
+    %one = arith.constant 1 : i32
+    aiex.npu.write32(%addr, %one) {column = 0 : i32, row = 2 : i32} : i32, i32
+  }
+}
+
+// -----
+
+// unproved_host_set_lock_configuring_seq: the configuring sequence sets a lock of its own device on tile (0, 2),
+// the core's tile.
+// CHECK-LABEL: @unproved_host_set_lock_configuring_seq
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_host_set_lock_configuring_seq {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a host MMIO write to the core's tile}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @main_unproved_host_set_lock_configuring_seq {
+  %shim = aie.tile(0, 0)
+  %ht = aie.tile(0, 2)
+  %hl = aie.lock(%ht, 1)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    aiex.configure @unproved_host_set_lock_configuring_seq {
+      aiex.run @seq(%a) : (memref<16xi32>)
+    }
+    aiex.set_lock(%hl, 1)
+  }
+}
+
+// -----
+
+// proved_host_write_unrelated_device: another device's sequence, which neither configures nor loads this device,
+// writes tile (0, 2): it runs in another entry, so the core stays proved.
+// CHECK-LABEL: @proved_host_write_unrelated_device
+// CHECK: aie.core(%[[T:.*]]) {
+// CHECK: } {ctrl_pkt_core_gated}
+aie.device(npu2) @proved_host_write_unrelated_device {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  aie.runtime_sequence @seq(%a: memref<16xi32>) {
+    aiex.npu.dma_memcpy_nd(%a[0, 0, 0, 0][1, 1, 1, 16][0, 0, 0, 1]) {id = 0 : i64, metadata = @in} : memref<16xi32>
+  }
+}
+aie.device(npu2) @other_proved_host_write_unrelated_device {
+  %shim = aie.tile(0, 0)
+  aie.runtime_sequence @run(%a: memref<16xi32>) {
+    %addr = arith.constant 0x1F010 : i32
+    %one = arith.constant 1 : i32
+    aiex.npu.write32(%addr, %one) {column = 0 : i32, row = 2 : i32} : i32, i32
+  }
+}
+
+// -----
+
+// unproved_memref_read_before_gate (the review's h2 reproducer): aievec.upd is Pure but reads its memref operand,
+// here the west neighbour's buffer in column 0, before the gating acquire.
+// CHECK-LABEL: @unproved_memref_read_before_gate
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_memref_read_before_gate {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(1, 2)
+  %w = aie.tile(0, 2)
+  %wb = aie.buffer(%w) {sym_name = "west_buf"} : memref<16xi32>
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (1, 2) not proved gated: a memref operand before the gating acquire: aievec.upd}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    %x = aievec.upd %wb[%c0] {index = 0 : i8, offset = 0 : i32} : memref<16xi32>, vector<16xi32>
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      vector.store %x, %wb[%c0] : memref<16xi32>, vector<16xi32>
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_s2mm_zero_length: the S2MM BD that releases the gating lock has len = 0.
+// CHECK-LABEL: @unproved_s2mm_zero_length
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_s2mm_zero_length {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a zero-length S2MM BD}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 0) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
