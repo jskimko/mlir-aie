@@ -2250,4 +2250,3 @@ The safety reviewer re-derived the checker's verdicts on the dumped insertion-po
 | exec I6: `elf_file` stubs break the expand test | Task 2: no stubs |
 | exec I7: the M0 drain is an upper bound on G1's saving | Task 11 Step 3 and Task 12 Step 1: the reading is a range `[RT, RT + Te]` |
 | exec M1-M8 | the empty-enable guard in the wave probe; this tree's `npu.write32` spelling; the llama census from `input_with_addresses.mlir`; a rung 17 A/A arm; `$Y` for column in Task 12; the `m0_check` driver; aie-opt's actual message and no rebuild in Task 1 Step 3; regex CHECKs for the repeated maskwrites |
-
