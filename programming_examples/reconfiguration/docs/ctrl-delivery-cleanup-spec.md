@@ -5,14 +5,15 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 # Removing avoidable overhead from in-band control delivery (design spec)
 
-**Status.** 2026-09-25, revision 3, for user review. Decisions (user, 2026-09-25): G1 is in, as an opt-in with a
+**Status.** 2026-09-25, revision 4, for user review. Decisions (user, 2026-09-25): G1 is in, as an opt-in with a
 compiler-proved precondition; N4 (kernel re-sends) gets its own spec after this one; the plans are ordered by safety
 and dependency. An independent coverage audit (`.superpowers/sdd/ctrl-mcast-plan-a0/overhead-coverage-report.md`)
 extended the inventory (rows N1-N8). An independent review of the first draft
 (`.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review.md`) found that G3 as drafted would stop control delivery
 on device; its findings are folded in and listed in "Review round 1". A second review
 (`.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review-r2.md`, no Critical) is folded in and listed in "Review
-round 2"; a third (1 Critical, `cleanup-spec-review-r3.md`) in "Review round 3".
+round 2"; a third (1 Critical, `cleanup-spec-review-r3.md`) in "Review round 3"; a fourth (no Critical,
+`cleanup-spec-review-r4.md`) in "Review round 4".
 
 **Why.** The paper's ablations must measure every feature at its best, and an offline audit
 (`.superpowers/sdd/ctrl-mcast-plan-a0/audit-mcast-overhead-report.md`, recorded in rung 20's README) found
@@ -66,7 +67,7 @@ that no longer fences a live DMA (G4), a core started early (G1). Every such ite
 cover its hang class (table below) before any device run of it, and then step 2. K1 has no hang class beyond the
 existing gates (it only reorders serial transfers, each drained before the next; deliver.py checks order); S4 adds
 a spare tree and an ordering constraint, so its classes are arbiter deadlock (`wormhole.py`) and sync pairing
-(`sync_sat.py`).
+(`sync_sat.py`); S3, once a design, reroutes flows, so its class is arbiter deadlock (`wormhole.py`).
 
 **Step 1: offline sync-satisfiability (a new tool, `19-ctrl-multicast-bench/tools/sync_sat.py`).**
 - *Inputs: what the device executes, plus two compiler-written artifacts.*
@@ -74,13 +75,20 @@ a spare tree and an ordering constraint, so its classes are arbiter deadlock (`w
     decoder moved from the coverage audit's scratch `txn.py` into `19-ctrl-multicast-bench/tools/`;
   - each entry's control payload binary (`*.ctrlpkt.bin`) for packet contents;
   - the runlist order per arm (llama: `ctrl_pkt_overlay_config.json`, whose `instance` order is the dispatch order;
-    rungs 17-20: the order the host program issues);
-  - the image of every PDI a LOAD_PDI can name (the config JSON's `PDIs` list; rungs 15-18 alternate
-    `ctrl_pkt_overlay.pdi` and `ctrl_pkt_overlay_copy.pdi`), decoded from its CDO by a new CDO decoder (CDO v2
-    records; none exists in the repo and `bootgen`/`cdoutil` are not available), unit-tested against the known
-    0x400 Mux_Config word of the overlay;
-  - `ctrl_pkt_overlay_seed.json`, (col, row, offset, value), written by the compiler with G3's seed, used only for
-    the FT5 cross-check.
+    rungs 17-20: a tool argument = the build's `ctrl_pkt_overlay_config.json` instance list where one exists (rung
+    17, rung 18: `init, config_1..8`) plus the host's cycling rule (rung 18: `N` entries per iteration; rung 20:
+    the one `--entry` class, or the `--entries` list of I3's host mode));
+  - the PDIs the TXN actually loads: every LOAD_PDI id in the decoded TXN, resolved through the config JSON's
+    `PDIs` list, failing loudly on an unresolved id. The pass can alternate `ctrl_pkt_overlay` and its copy on
+    per-config loads (`AIEExpandLoadPdi.cpp:155-158`), but in the shipped llama (id 21), rung 18 (id 10) and rung
+    17 (id 3) TXN the only LOAD_PDI is `main:init`'s; which builds carry per-config loads is read from the TXN, not
+    assumed. Each is decoded from its CDO by a new CDO decoder (CDO v2 records: 0x30108 write, 0x40107 masked write;
+    none exists in the repo and `bootgen`/`cdoutil` are not available), which keeps each record's (address, mask,
+    value);
+  - `ctrl_pkt_overlay_seed.json`, (col, row, offset, value), written by `aie-expand-load-pdi` under a pass option
+    (set by aiecc) into the build's `.prj` directory, with G3's seed; used only for the FT5 cross-check. Builds
+    before G3 have no seed file: the tool treats it as absent (the Plan 1a checkpoint runs so) and FT5 applies to
+    post-G3 builds only.
   Intermediate MLIR is not an input, so BD-ID assignment, TXN encoding and ELF assembly are inside what it checks.
   It walks `main:init` then every entry, twice (the second pass starts from steady state).
 - *Control vs data transfers.* A control transfer is a push on the argument whose BDs cover the shipped payload
@@ -97,7 +105,11 @@ a spare tree and an ordering constraint, so its classes are arbiter deadlock (`w
   - a token-less **data** push is assumed complete by the entry's awaited output (the design's data-plane contract,
     which no item here changes). This is an assumption, listed in the scope table, and the per-arm count is
     reported (llama today: 4706 token-less pushes per token, 2393 of them MM2S1 pushes with no later awaited push
-    on their queue).
+    on their queue). Control and data share the MM2S0 queue: in llama `op0_RMSNorm_0` (and rung 17 C=2 span) a
+    token-less data push precedes the teardown's control push on that queue, so that control sync depends on the
+    data BD completing; this holds today only because the teardown sync follows the entry's awaited output. Rule: a
+    control push queued behind a token-less data push on the same queue is RED unless its sync follows the entry's
+    awaited output (it matters for V2).
   The TCT sync matches only (col, row, dir, chan) (`include/aie/Runtime/TxnEncoding.h:151-161`), so a token left
   over would satisfy the next entry's first sync early; treating tokens as surviving the command boundary is a
   conservative assumption (firmware TCT state across runlist commands is unverified).
@@ -106,8 +118,22 @@ a spare tree and an ordering constraint, so its classes are arbiter deadlock (`w
   South2/3/6/7, Demux, Controller_ID bits 15:8, compared in full though the lowering writes only 12:8) come from
   `third_party/aie-rt/driver/src/global/xaie2pgbl_params.h` (Mux_Config :19156, Demux_Config :19176, shim DMA
   channel ctrl and task queue :18672-18803). It covers every shim's Mux_Config, Demux_Config, DMA channel ctrl and
-  task-queue registers and the overlay's switch master/slot/rule registers on control routes. Seed: the decoded
-  overlay CDO; FT5 compares it with `ctrl_pkt_overlay_seed.json` on the seeded registers, a mismatch is RED.
+  task-queue registers and the overlay's switch master/slot/rule registers on control routes. Initial image: every
+  register starts at its aie-rt DEFVAL from `xaie2pgbl_params.h` (an assumption, labelled; it also fixes Controller_ID
+  bits 15:13, which nothing writes), then `main:init`'s CDO applies. FT5 compares the decoded CDO with
+  `ctrl_pkt_overlay_seed.json` under the CDO record's mask (the seed is a full word folded from 0; the CDO record
+  is (mask 0xC00, value 0x400)); a mismatch is RED.
+- *Host/payload overlap report.* Beyond the register layer, the tool lists, per arm, every address (any tile type:
+  locks, data memory, BDs included) written both by a host write32/maskwrite32/blockwrite and by a payload write in
+  an earlier epoch of the same entry. The per-arm list for llama and rungs 17-20 is recorded at the Plan 1a
+  checkpoint. Known instance in shipped code: llama `op9_Softmax_*` host-writes core locks 4 and 5 (0x21F040,
+  0x21F050) and data memory 0x1400 of row 2 (the RTP handshake, 16 + 32 writes per token), after the enable epoch's
+  sync and before the output sync, while the config payload zeroes then inits lock 4 (initLocks, `AIERT.cpp:681-711`).
+  Under the host-MMIO rule that is the FT4b-x race class, live today: if the payload's init lands after the host's
+  set, the core waits on its RTP lock and the output sync hangs. It is recorded as a finding and scoped in writing
+  (the stream-landing assumption, plus the enable epoch's extra drain and host round trip between the config drain
+  and the RTP writes); it is not silently green. Items that shrink that slack (G1 removes the enable epoch; V2
+  changes entry boundaries) must address it in their pre-device argument.
 - *Landing rule, two orderings stated separately.*
   - Stream vs stream: payload writes on one chain land in chain order where their trail is shared; a payload write
     has landed by its chain's drain. That is an assumption, labelled as one: a drain proves the DMA finished
@@ -115,25 +141,33 @@ a spare tree and an ordering constraint, so its classes are arbiter deadlock (`w
     barrier's cross-shim assumption (within a column the enables already follow the config on the same stream).
     Writes from different columns in one epoch land in no defined order.
   - Host MMIO vs payload: on hardware the command processor's MMIO writes and stream packets are unordered. So a
-    host write32/maskwrite32 is not ordered after a payload write to the same register issued in any earlier epoch
-    of the entry, unless a later payload of the same (shim, trail) is shown to have landed first. This is
-    conservative; shipped arms are unaffected, since no shipped host write targets a register a payload writes
-    (host: shim BDs, queues, channel ctrl; payload: mux, demux, switch registers).
+    host write32/maskwrite32/blockwrite is not ordered after a payload write to the same address issued in any
+    earlier epoch of the entry; no rule shows otherwise. Across commands, entry k's payload writes are treated as
+    landed before entry k+1's host MMIO (an assumption, labelled: the entry ends with awaited drains and the next
+    command starts after it). Shipped code does have such an overlap (the llama Softmax RTP locks, below), so the
+    rule is not vacuous; the overlap report lists every instance.
   - Evaluation: per register, a value set, not subsets of pending writes: the value before the epoch plus each
     pending write's value, collapsed along chain order where the trail is shared. An invariant must hold for every
     value in the set.
   - A write that cuts its own chain's route is flagged at the next packet of the same chain.
-- *LOAD_PDI.* Firmware treats a repeated load of the same PDI as a no-op (`AIEExpandLoadPdi.cpp:155-158`), and
-  `main:init` reloads the same overlay PDI every token, so each invariant is evaluated both with every LOAD_PDI
-  applied (image reset to that PDI's decoded CDO) and with repeated loads skipped.
+- *LOAD_PDI.* A load applies the PDI's CDO records over the current image: a masked record (e.g. the overlay's
+  Mux_Config South3, mask 0xC00, value 0x400, which leaves South7 as it was) applies under its mask, a full record
+  writes the whole word. Whether firmware resets the partition on a non-repeated load is unverified, so both models
+  are evaluated: "CDO over current" and "DEFVAL, then CDO". Firmware treats a repeated load of the same PDI as a
+  no-op (`AIEExpandLoadPdi.cpp:155-158`), and `main:init` reloads the same overlay PDI every token, so each model is
+  evaluated with repeated loads applied and skipped. G3's image diff is read under "CDO over current" (the model in
+  which stale bits persist across tokens).
 - *Invariants.* At every control packet: the control trunk's mux bit and every mux/demux bit a control or TCT route
   uses is set, and the overlay route the packet rides is intact. Over the whole interval from each token-issuing
   push to its matching sync (the field is consumed when the task completes and whether hardware samples it at issue
   or at completion is unverified, hence the interval), with every payload write pending in that interval in its
   value set: the channel's Controller_ID equals the expected id. The expected id is re-derived in Python from the
-  deterministic tile-to-controller-id map (the same rule as `getTileToControllerIdMap`, used by
-  `lib/Dialect/AIEX/Transforms/AIEDmaToNpu.cpp:187-199`) and cross-checked against the value each host maskwrite
-  writes (today 0xF00, id 15, in every column); a disagreement is RED.
+  deterministic tile-to-controller-id map with `columnWiseUniqueIDs = true` and the device's row count (the rule of
+  `getTileToControllerIdMap`, `lib/Dialect/AIE/IR/AIETargetModel.cpp:116-150`, which differs above 6 rows; the
+  lowering prefers the tile's `controller_id` attribute from `AIEAssignTileCtrlIDs`, whose `column-wise-unique-ids`
+  option defaults to true, `include/aie/Dialect/AIE/Transforms/AIEPasses.td:567`, and falls back to the map,
+  `lib/Dialect/AIEX/Transforms/AIEDmaToNpu.cpp:175-199`), and cross-checked against the value each host maskwrite
+  writes (today 0xF00, id 15, in every column); a disagreement is RED and reports both values and the flag used.
 - *Image diff mode* (for G3): the register image of a baseline build and a changed build, compared at every push and
   packet across the runlist; every differing field is listed.
 - Falsifiers (each planted):
@@ -159,7 +193,8 @@ a spare tree and an ordering constraint, so its classes are arbiter deadlock (`w
 | hang class | covered by |
 |---|---|
 | data-path completion (a kernel that never produces; an S2MM data await that never returns): G1, G4 | G1: its precondition checker (FG1); FG1b is an order check only. G4: the per-pattern agent classification (FG4) |
-| token-less data pushes complete (the data-plane assumption) | the design's awaited output; per-arm count reported; no item changes it |
+| token-less data pushes complete (the data-plane assumption) | the design's awaited output; per-arm count reported; no item changes it; control pushes queued behind data on MM2S0 are checked (token layer) |
+| host MMIO vs payload on registers outside the register layer (locks, data memory, e.g. the llama Softmax RTP locks) | the overlap report (listed per arm, recorded, scoped in writing); G1 changes its slack and argues it pre-device; G4's agent analysis counts host lock writes as writers |
 | arbiter deadlock | `wormhole.py`; S2's resource-dependency check |
 | shim BD-slot reuse across entries while a token-less chain still runs (V2's dropped teardown drain) | V2's written pre-device argument, which counts BD liveness per shim across the entry boundary by hand from the decoded TXN (no tool) |
 | shim task-queue and TCT FIFO depth | `AIEAssignRuntimeSequenceBDIDs` fail-loud for BDs; queue/FIFO depth: each item's pre-device argument (not checked by any tool today) |
@@ -174,7 +209,8 @@ of the smallest design that exercises the change (named per item; for G3 the fir
 case, since the seed matters within one entry); the dispatch timeout of the rung 18/19 host (`--timeout MS`,
 `18-reconfig-scaling/test.cpp:36`, `19-ctrl-multicast-bench/test.cpp:55`) set so a hang is reported rather than
 blocking, with the process never killed or piped; `xrt-smi validate` and `dmesg` after. First runs are scheduled when
-a reboot is acceptable. Only then the item's second minimal case, then the rung regressions, then llama. V1-V4 device
+a reboot is acceptable. Within each batch the design's serial (ps0) arm runs before its shim-parallel arm (parent
+§5); this applies to G2, G3 and G4's first runs (S2 records its deviation). Only then the item's second minimal case, then the rung regressions, then llama. V1-V4 device
 controls also need a written pre-device argument. Never llama first, for every item: the rung hosts that take
 `--timeout MS` (rung 17 `17-whole-array-matmul/test.cpp:30,38`, rung 18 `18-reconfig-scaling/test.cpp:36`, rung 19
 `19-ctrl-multicast-bench/test.cpp:55`, rung 20 `20-decode-union/test.cpp:29`) come first.
@@ -197,8 +233,9 @@ it changes device register state (below).
   that follows to 0x4400. Skip the overlay connect and the data connect folds against 0 to a full write of 0x4000,
   clearing bit 10 (DMA0 -> North3, the control trunk). That write sits in the shim group, first in its chain, so the
   rest of the current chain cannot enter the array and its sync hangs within one entry. The teardown does not clear
-  the mux (`AIERT.cpp:919-923`), so the re-enable is load-bearing only through the fold; the same holds in rung
-  15-18 builds, whose per-config LOAD_PDI the fold also never sees.
+  the mux (`AIERT.cpp:919-923`), so the re-enable is load-bearing only through the fold; the same holds in any build
+  that carries per-config overlay LOAD_PDIs (the pass can emit them, `AIEExpandLoadPdi.cpp:155-158`), which the fold
+  also never sees.
 - Change, three parts:
   1. *Tagger.* Where the pathfinder moves a DMA-sourced packet-rules block into the shim mux
      (`AIECreatePathFindFlows.cpp:1318-1344`, one connect per block), tag the created connect `is_ctrl_pkt_overlay`
@@ -242,12 +279,16 @@ it changes device register state (below).
     `artifact_diff.py`'s IR diffs are expected; TXN and payload change only in builds that pass
     `skipCtrlPktOverlay=true` (write32 and reset-free builds pass false, `AIEExpandLoadPdi.cpp:205-211`), and every
     ctrl-pkt build is device-run;
-  - device, rung designs first (never llama first): step 2 on a single rung 18 or rung 17 config whose shim group
-    folds to 0x4400 (the plan picks it from the built `input_physical.mlir`: a shim mux with DMA:1 -> North:7);
-    then three entries on one shim from two rung 18 configs or rung 20 `single` classes: (1) an entry that sets
-    0x4400, (2) an entry that uses neither MM2S1 nor data on MM2S0 there, (3) entry 1 again; then the shared-channel
-    case on rung 20's GEMV class, after checking that its `switchbox_0_0 packet_rules(South : 3)` carries data and
-    overlay rules together; llama (op1 shim 0 is the shared case) only after these.
+  - device, rung designs first (never llama first), and in each batch the design's serial (ps0) arm before its
+    shim-parallel arm (parent §5): step 2 on a single rung 17 entry whose shim group folds to 0x4400 (every rung 17
+    and rung 18 physical file has DMA:1 -> North:7); then the three-entry case on one shim: (1) an entry that sets
+    0x4400, (2) an entry that uses neither MM2S1 nor data on MM2S0 there, (3) entry 1 again. No existing host can
+    issue it (every rung 18 config has the same shim-0 mux; the rung 20 host runs one `--entry` class per process,
+    `20-decode-union/test.cpp:4, 28`), so Plan 1a adds a rung 20 host mode `--entries A,B,A` over the union ELF,
+    keeping the per-dispatch `--timeout`; the pair is named from the built `input_physical.mlir` and must show
+    South7 set in (1), untouched in (2) and re-used in (3). Then the shared-channel case on rung 20's GEMV class,
+    after checking that its `switchbox_0_0 packet_rules(South : 3)` carries data and overlay rules together; llama
+    (op1 shim 0 is the shared case) only after these.
 
 ### G2 — every mode: write a channel's controller id once per sequence
 - Today every token-issuing push is preceded by a masked write of the controller id into bits 12:8 (mask 0x1F00,
@@ -263,18 +304,26 @@ it changes device register state (below).
   side, with token issue on every shim S2MM (`AIERT.cpp:641`): an orphan token no host sync accounts for, on any
   shim S2MM channel whether or not the runtime sequence pushes it with a token. No shipped design is exposed: no reconfiguration example or
   ctrl-pkt lit test has an `aie.shim_dma(`, and llama writes no control packet into 0x1D200-0x1D21C.
-- Refusal (structural, unconditional, lands before or with G2): `generateAndInsertConfigOps`
-  (`AIEToConfiguration.cpp:841-845`) errors, for control-packet output, on every `ShimDMAOp` in the config device
-  (that function sees only the config device, not which channels the runtime sequence pushes). It refuses nothing
-  shipped (no `aie.shim_dma(` in any reconfiguration `input_physical.mlir` or ctrl-pkt lit test). A lit test is red
-  on today's code (no refusal); FT1c covers the task-queue write offline. This makes the field's only other writer unreachable, so no tool proof is needed.
+- Refusal (structural, unconditional, lands before or with G2), at the site both config-to-control-packet paths
+  share: `AIELegalizeControlPacket` (`lib/Dialect/AIEX/Transforms/AIETxnToControlPacket.cpp:147-175`), added by the
+  ctrl-pkt expand pipeline (`tools/aiecc/IRTransforms.h:1196-1199`) and by `--get-ctrlpkt`'s
+  `getControlPacketPipeline` (convert-aie-to-transaction, then `AIETxnToControlPacket`, then the legalize pass;
+  `IRTransforms.h:1326-1339`, `aiecc.cpp:1573`). It errors on any control packet addressed to a shim tile's DMA BD,
+  channel ctrl or task-queue registers (0x1D000-0x1D21C), which is what a config `ShimDMAOp` becomes on either path.
+  Those are also the registers the host writes, so the MMIO-vs-payload conflict on them is closed structurally. It
+  refuses nothing shipped as far as known (no `aie.shim_dma(` in any reconfiguration `input_physical.mlir`, in the
+  `--get-ctrlpkt` tests `test/npu-xrt/ctrl_packet_reconfig*` and `add_one_ctrl_packet_col_overlay`, or in any
+  ctrl-pkt lit test); the plan confirms by building every arm, and a refusal there is a finding. FG2r's lit test
+  covers both entry points and is red on today's code; FT1c covers the task-queue write offline. This makes the
+  field's only other writer unreachable on every path, so no tool proof is needed.
   Carrying the field in the fold is a recorded follow-up; it would fix the payload's value but not its arrival
   order, so it would not by itself lift the refusal.
 - Scope and counts: within one runtime sequence only. Per 8-core configuration 10 of 26 maskwrites repeat the last
   value on their register (1-2-core: 2 of 11); ~3.4k / token before G3 (of 7741 in `ctrlpkt_npu_lowered.mlir`; the
   TXN decode counts 7637). G3 removes 967 pushes and their maskwrites, so the predicted count is recomputed from the
   post-G3 artifacts before G2 is implemented. Cross-entry elision (the 16 distinct pairs, ~7.6k) is V6.
-- Change, in AIEDmaToNpu (where the maskwrites are created): elide a maskwrite whose (tile, register, mask, value)
+- Change, as a walk over each lowered straight-line block after AIEDmaToNpu's rewrite (its DialectConversion
+  patterns guarantee no visit order, so the elision is not done inside them): elide a maskwrite whose (tile, register, mask, value)
   equals the last one written there. The last-written map is cleared at any `npu.load_pdi`, any `npu.preempt`, any
   write32/blockwrite/maskwrite32 with a non-constant or buffer-relative address, any region or loop boundary
   (straight-line blocks only), and any `npu.update_from_scratchpad` (UPDATE_REG; today on BD words such as 0x1D024)
@@ -294,7 +343,8 @@ it changes device register state (below).
   all 16 locks, then writes the explicit inits (`AIERT.cpp:681-711`); core DMA channels are not reset by the teardown,
   so a live DMA from the previous configuration between the zero and the init is blocked by the zero and could
   acquire a stale value without it. A superseded lock write is elided only if every agent that can acquire that lock
-  (the core, the tile's DMA channels, neighbour tiles) is proven held in reset or idle between the two writes, which
+  (the core, the tile's DMA channels, neighbour tiles, and the host, whose lock write32s the overlap report lists)
+  is proven held in reset or idle between the two writes, which
   requires the emitted DMA channel reset to precede it. The demux candidate is elided only after `sync_sat.py`
   shows no control or TCT route depends on the intermediate value.
 - Proof obligations: the classification table per pattern (register reference + agent analysis); `sync_sat.py`
@@ -314,7 +364,7 @@ it changes device register state (below).
 - Today (`AIECtrlPacketToDma.cpp:704-733`, `emitPhase`): a rest chain waits for all prefix batches if its source
   column holds a tile of a prefix tree, or if it configures a cross-sourced tile (`g.srcCol != g.col`, :722-725); a
   column's chain is never split (:713-714). Several batches are built when prefix trees from different source shims
-  overlap (:667-702), and rest chains follow all of them (`emitOne(after)`, :732). Under span epoch 0 holds col 0's
+  overlap (:667-702), and rest chains follow all of them (`emitOne(after)`, :732). Under span, of cols 0-1, epoch 0 holds col 0's
   prefix alone (1 BD) and col 1 is absent; the post-prefix epoch holds col 0's and col 1's residual chains (6 BDs
   each).
 - Condition (all must hold, else today's rule): append column c's rest chain to the prefix chain on c's shim only if
@@ -327,7 +377,9 @@ it changes device register state (below).
   if the multicast tree and the unicast route diverge and re-converge at a tile, the residual can win arbitration
   while the prefix's tail is still buffered, and `deliver.py` treats two trails reaching one tile in one epoch as
   unordered (`deliver.py:96-106`); column mode's device PASS does not cover it, since its trees follow the column
-  spine while span's spare tree crosses two columns. The appended order is prefix, then sh, mt, residuals. Other columns keep
+  spine while span's spare tree crosses two columns. (iv) is stricter than needed (only prefix members owe
+  prefix-before-residual), so before implementing, the plan reports the predicted merge count per arm (rung 17 C=2
+  span, llama span); relaxing (iv) to members is a later option. The appended order is prefix, then sh, mt, residuals. Other columns keep
   today's rule until S2.
 - Effect, a trade-off: minus one chain, one push (with its maskwrite and token) and one sync per affected
   configuration; plus col 0's residual words added before col 1 can start, since col 1 now waits on the drain of
@@ -423,8 +475,11 @@ it changes device register state (below).
   the gating acquire (a buffer store, a stream put, a cascade write) is inside the analysis, and every lock, buffer,
   cascade and stream the core touches before it lies in its own column (no neighbour-column lock or buffer, no
   cross-column cascade or circuit stream, since the peer column's lock zero-then-init, `AIERT.cpp:681-711`, may not
-  have landed). If it cannot be proved, the configuration keeps its enable epoch with a remark (an error only in
-  strict mode).
+  have landed). A gating acquire released by a host write32 to a lock (the llama Softmax RTP locks 4/5, 16
+  configs per token) has a valid root only if that write follows the delivery epochs in the TXN, and G1's
+  pre-device argument then addresses the host-MMIO-vs-payload slack on that lock (the overlap report); otherwise the
+  core is unprovable and keeps its epoch. If it cannot be proved, the configuration keeps its enable epoch with a
+  remark (an error only in strict mode).
 - Decidability: the analysis runs on each `aie.core` region after objectFifo lowering and before core-to-standard
   lowering, and passes its verdict to AIECtrlPacketToDma as a per-tile attribute. "First in program order" means the
   acquire that dominates every side-effecting op on every path. A call to an external kernel before the gating
@@ -477,9 +532,10 @@ corrected counts for items 4, 6 and 7. Items 9 and 14 were confirmed. Magnitudes
 
 ## Order and decomposition
 Ordered by safety and dependency; each plan ends with its own device verification and records.
-1. **Plan 1a: the safety tool and G3** — the TXN decoder moved into the repo, the CDO decoder, `sync_sat.py` with
-   its falsifiers (every later item's gate); a checkpoint running it on every shipped arm, results recorded, green
-   before G3 starts; then G3 (tagger, overlay-seeded fold with its seed artifact, skip, image diff). Every later
+1. **Plan 1a: the safety tool and G3** — the TXN decoder moved into the repo, the CDO decoder (masked records),
+   `sync_sat.py` with its falsifiers (every later item's gate) and its host/payload overlap report; the rung 20
+   host mode `--entries A,B,A` (G3's three-entry case); a checkpoint running the tool on every shipped arm (no seed
+   file yet), results and the per-arm overlap lists recorded, green or scoped in writing before G3 starts; then G3 (tagger, overlay-seeded fold with its seed artifact, skip, image diff). Every later
    count depends on G3.
 2. **Plan 1b: G2, G4, K1** — G2's refusal first, then G2 recounted on post-G3 artifacts; G4 after its
    classification; K1.
@@ -521,13 +577,15 @@ ablation campaign started before Plan 2 measures span before its fixes; its span
 | FT4a | `sync_sat.py` is green on a control payload write to a token-issuing shim channel ctrl register combined with G2's elision |
 | FT4b-x | the payload write in an earlier epoch, repaired by today's maskwrite before a later push: `sync_sat.py` green (expected RED under the host-MMIO rule; recorded as a latent race in today's code) |
 | FT4b-s | the payload write in the pushing chain itself: `sync_sat.py` green (expected RED under either rule, by the push-to-sync interval check) |
-| FT5 | `sync_sat.py` is green when its CDO-decoded overlay seed disagrees with `ctrl_pkt_overlay_seed.json` |
-| FT6 | the CDO decoder's unit test does not recover the overlay's 0x400 Mux_Config word |
+| FT5 | on a post-G3 build, `sync_sat.py` is green when the CDO-decoded overlay record disagrees with `ctrl_pkt_overlay_seed.json` under the record's mask |
+| FT6 | the CDO decoder's unit test does not recover (mask 0xC00, value 0x400) for Mux_Config on every shim of the overlay CDO |
+| FT7 | the overlap report omits the llama `op9_Softmax_*` lock 4 address (0x21F040) written by both host and payload |
+| FT8 | `sync_sat.py` is green on a planted control push queued behind a token-less data push on MM2S0 whose sync precedes the entry's awaited output |
 | FG3 | a per-configuration chain still carries an overlay shim-mux write |
 | FG3b | the naive skip (no seeding) passes the whole-stream identity check or `sync_sat.py` |
 | FG3c | a seed register outside Mux_Config/Demux_Config is accepted silently |
 | FG3d | the G3 image diff lists a differing field other than stale Mux_Config data bits |
-| FG2r | a ctrl-pkt config with a token-issuing `ShimDMAOp` compiles (red on today's code) |
+| FG2r | a ctrl-pkt config with any `ShimDMAOp` compiles, through either the ctrl-pkt expand pipeline or `--get-ctrlpkt` (red on today's code) |
 | FG2 | a sequence with maskwrite repeats elided loses a token or a delivery on device (after FT4a is red) |
 | FG4 | G4 elides a lock zero on a planted tile whose DMA is live between the zero and the init |
 | FK1 | `--ctrlpkt-sort-tiles=auto` changes any existing build |
@@ -618,3 +676,27 @@ Independent review of 363157c4c (`.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-sp
 | m9 FG1b is not data-path coverage | adopted: scope table corrected |
 | m10 landing rule exponential | adopted: per-register value sets |
 | m11 BD liveness owner | adopted: V2's written argument, by hand from the decoded TXN |
+
+## Review round 4
+Independent review of e78679945 (`.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review-r4.md`; no Critical,
+4 Important, 13 Minor). Every finding adopted.
+
+| finding | disposition |
+|---|---|
+| I1 shipped host writes overlap payload (llama Softmax RTP locks) | adopted: false claim removed; overlap report over all addresses (locks, data memory), per arm, recorded at the Plan 1a checkpoint (FT7); Softmax locks recorded as a live FT4b-x instance, scoped in writing; scope-table row; G1 (and V2) must argue the slack; G4 counts host lock writes |
+| I2 refusal on one path only | adopted: refusal moved to `AIELegalizeControlPacket`, shared by the ctrl-pkt expand pipeline and `--get-ctrlpkt`, on any control packet to shim 0x1D000-0x1D21C; FG2r covers both entry points |
+| I3 no host for the three-entry case | adopted: rung 20 host mode `--entries A,B,A` over the union ELF, budgeted in Plan 1a; the pair named from `input_physical.mlir` with South7 set / untouched / re-used |
+| I4 CDO masks and reset model | adopted: CDO records applied over the current image under their masks; unwritten registers start at aie-rt DEFVAL (assumption); both firmware models ("CDO over current", "DEFVAL, then CDO"); FT5 under the mask; FT6 expects (0xC00, 0x400) |
+| m1 PDI set | adopted: PDIs from the TXN's LOAD_PDI ids via `PDIs`, loud on unresolved; shipped llama/rung 17/18 load only `main:init`'s |
+| m2 rung order input | adopted: JSON instance list plus the host's cycling rule, as a tool argument |
+| m3 control behind data on MM2S0 | adopted: stated in the assumption; token-layer rule; FT8 |
+| m4 FG2r wording | adopted: any `ShimDMAOp`, both entry points |
+| m5 serial first | adopted: ps0 arm first in each batch, for G2, G3 and G4's first runs |
+| m6 MMIO escape clause | adopted: clause deleted; cross-command ordering stated as an assumption |
+| m7 seed file writer and timing | adopted: written by `aie-expand-load-pdi` under an aiecc-set option into `.prj`; absent at the Plan 1a checkpoint; FT5 post-G3 only |
+| m8 controller-id flag | adopted: `columnWiseUniqueIDs = true` and row count stated; red reports both values and the flag |
+| m9 G1 host-written lock roots | adopted: valid only if the host write follows the delivery epochs and the slack is argued; else unprovable |
+| m10 G2 elision placement | adopted: a walk over lowered straight-line blocks after the rewrite |
+| m11 S1 (iv) too strict | adopted: kept as written, with a predicted merge count per arm before implementing; relaxing to members is a later option |
+| m12 S1 "epoch 0" wording | adopted: "of cols 0-1" |
+| m13 S3 hang class | adopted: arbiter class, in the gate preamble |
