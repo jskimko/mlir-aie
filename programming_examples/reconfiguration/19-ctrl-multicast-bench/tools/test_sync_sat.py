@@ -1064,3 +1064,92 @@ class Registers(unittest.TestCase):
             sync(0, 0),
         )
         self.assertEqual(regs(e), [])
+
+    def test_host_write_in_a_chain_window_survives_its_landing(self):
+        # Host MMIO and the column-1 chain's packets are unordered: the chain's good id may land before the host's
+        # zero, so both values stay possible after the sync, and shim 0's later token push must see the zero.
+        def e(chain):
+            w = [pw(0, 0, 0x1D210, 0xF00, 0, 0)] if chain else []
+            return ent(
+                "e",
+                repair(1),
+                push(1, 0, control=True, chain=0, writes=w),
+                SM.HostWrite(0, 0, 0x1D210, 0x0),
+                sync(1, 0),
+                push(0, 0),
+                sync(0, 0),
+            )
+
+        self.assertEqual(rules(self.red_on(e(True))), ["CTRL-ID"])
+        self.assertEqual(rules(self.red_on(e(False))), ["CTRL-ID"])
+
+    def test_host_mux_write_in_a_chain_window_survives_its_landing(self):
+        def e(chain):
+            w = [pw(0, 0, regmap.MUX, 0x4400, 0, 0)] if chain else []
+            return ent(
+                "e",
+                repair(1),
+                repair(),
+                push(1, 0, control=True, chain=0, writes=w),
+                SM.HostWrite(0, 0, regmap.MUX, 0x0),
+                sync(1, 0),
+                push(0, 0, control=True, chain=0, writes=[pw(0, 2, 0x100, 1, 0, 0)]),
+                sync(0, 0),
+            )
+
+        self.assertEqual(rules(self.red_on(e(True))), ["MUX-CLEARED"])
+        self.assertEqual(rules(self.red_on(e(False))), ["MUX-CLEARED"])
+
+    def test_load_pdi_in_a_chain_window_survives_its_landing(self):
+        # a LoadPdi inside the window is no more ordered against the chain than a host write
+        e = ent(
+            "e",
+            repair(1),
+            repair(),
+            push(
+                1, 0, control=True, chain=0, writes=[pw(0, 0, regmap.MUX, 0x4400, 0, 0)]
+            ),
+            SM.LoadPdi(5, [cdo_decode.Record("W", regmap.MUX, 0xFFFFFFFF, 0x0)]),
+            sync(1, 0),
+            push(0, 0, control=True, chain=0, writes=[pw(0, 2, 0x100, 1, 0, 0)]),
+            sync(0, 0),
+        )
+        self.assertEqual(rules(self.red_on(e)), ["MUX-CLEARED"])
+
+    def pdi_models(self, pdi):
+        # init loads PDI 3 (the overlay's Mux 0x400); the entry then loads `pdi` holding only a Mux bit-11 clear
+        e = ent(
+            "e",
+            SM.LoadPdi(pdi, [cdo_decode.Record("MW", regmap.MUX, 0x800, 0x0)]),
+            repair(),  # after the load: "reset" would clear an earlier repair (a CTRL-ID red of its own)
+            push(0, 0, control=True, chain=0, writes=[pw(0, 2, 0x100, 1, 0, 0)]),
+            sync(0, 0),
+        )
+        m = model(e, init=init_with_overlay())
+        return {
+            (pm, rp): rules(sync_sat.register_layer(m, pm, rp)[0])
+            for pm, rp in sync_sat.MODELS
+        }
+
+    def test_load_pdi_models_diverge_on_a_repeated_pdi(self):
+        # "reset" starts from DEFVAL (the overlay's Mux bit 10 is lost); "skip" ignores the repeated PDI 3
+        self.assertEqual(
+            self.pdi_models(3),
+            {
+                ("over", "apply"): [],
+                ("over", "skip"): [],
+                ("reset", "apply"): ["MUX-CLEARED"],
+                ("reset", "skip"): [],
+            },
+        )
+
+    def test_load_pdi_skip_applies_a_different_pdi(self):
+        self.assertEqual(
+            self.pdi_models(4),
+            {
+                ("over", "apply"): [],
+                ("over", "skip"): [],
+                ("reset", "apply"): ["MUX-CLEARED"],
+                ("reset", "skip"): ["MUX-CLEARED"],
+            },
+        )

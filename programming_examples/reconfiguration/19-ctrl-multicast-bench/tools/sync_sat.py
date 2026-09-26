@@ -330,6 +330,9 @@ class Walk:
             None,
         )
         self.dirty = set()
+        # event index of the latest host write or applied LoadPdi per key in the current entry (reset_at: the
+        # latest "reset" LoadPdi, which rewrites every key): a chain landing after one of these keeps its values
+        self.at, self.touched, self.reset_at = -1, {}, -1
 
     def put(self, k, vals):
         self.settled[k] = frozenset(vals)
@@ -354,15 +357,17 @@ class Walk:
         self.last_pdi = x.pdi
         if self.pm == "reset":
             self.settled.clear()
+            self.reset_at = self.at
         for r in x.records:
             c, row, off = txn_decode.tile_of(r.addr)
             k = rkey(c, row, off)
             if _in_domain(k):
+                self.touched[k] = self.at
                 self.put(k, ((v & ~r.mask) | (r.value & r.mask) for v in self.view(k)))
 
     def entry(self, pas, e):
         ev = e.events
-        self.dirty = set()
+        self.dirty, self.touched, self.reset_at = set(), {}, -1
         match = match_syncs(ev)[0]
         land = landing(ev, match)
         writes, window, active, late, open_tok = {}, {}, set(), {}, {}
@@ -372,6 +377,7 @@ class Walk:
             return {v for p in active if p != skip for (_, v) in writes[p].get(k, ())}
 
         for i, x in enumerate(ev):
+            self.at = i
             if isinstance(x, LoadPdi):
                 self.load_pdi(x)
             elif isinstance(x, HostWrite):
@@ -420,6 +426,7 @@ class Walk:
                 (k, x.at),
                 f"run-time host write of unknown value to {fmt(k)} (op {x.at}): no register invariant can be proven over it",
             )
+            self.dirty.add(k)
             return
         pend = pending(k)
         res = {
@@ -428,6 +435,7 @@ class Walk:
         if self.rules == "both":
             res |= late.get(k, set())
         self.put(k, res)
+        self.touched[k] = self.at
         if (
             x.row == 0
             and x.offset in CTRL_REGS
@@ -441,7 +449,7 @@ class Walk:
                     name,
                     pas,
                     (k, x.at),
-                    f"host maskwrite on {fmt(k)} (op {x.at}) writes id {(x.value & x.mask) >> 8}, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
+                    f"host maskwrite on {fmt(k)} (op {x.at}) writes id {(x.value & x.mask & regmap.CONTROLLER_ID_MASK) >> 8}, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
                 )
 
     def chain(self, name, pas, x, active, writes, pending):
@@ -460,6 +468,9 @@ class Walk:
                 pkt = w.pkt
                 for k in suspect | own_inv:
                     m, v, rule = self.inv[k]
+                    # own[k] replaces view(k) even for trails this chain has not written: safe, because the
+                    # chain's first packet check (before any of its own writes) already checked view(k)
+
                     vals = (
                         set(own[k].values()) if k in own else set(self.view(k))
                     ) | others.get(k, set())
@@ -499,6 +510,9 @@ class Walk:
             late.setdefault(k, set()).update(v for _, v in lst)
             for q in ov:
                 vals |= {v for _, v in writes[q].get(k, ())}
+            if max(self.touched.get(k, -1), self.reset_at) > s0:
+                # a host write or LoadPdi after p's push is unordered against p's packets: p may have landed first
+                vals |= self.view(k)
             self.put(k, vals)
 
     def ctrl_id(self, name, pas, p, pending):
