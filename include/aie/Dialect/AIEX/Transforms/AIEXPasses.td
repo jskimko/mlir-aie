@@ -367,6 +367,13 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "(issue all config BDs, one join barrier, then the enable BDs) so "
            "independent per-column shim channels overlap (requires the "
            "ctrl-pkt overlay).">,
+    Option<"clMergeEnable", "merge-enable", "bool", /*default=*/"false",
+           "G1: in a configuration whose every enable carries the "
+           "ctrl_pkt_core_gated proof and whose every control BD is issued "
+           "from its own column's shim (no cross-column prefix), append each "
+           "column's enables to its config chain, so the configuration has no "
+           "enable epoch; any other configuration keeps its enable epoch, with "
+           "a remark.">,
   ];
 }
 

@@ -779,7 +779,8 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool bf16Emulation, bool loadPdiToCtrlPkt = false,
     bool skipObjectFifoVerify = false, bool autoPacketizeControlIngress = false,
     bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off",
-    int ctrlpktSpanSrcCol = -1, llvm::StringRef ctrlpktSpanGroups = "") {
+    int ctrlpktSpanSrcCol = -1, llvm::StringRef ctrlpktSpanGroups = "",
+    bool ctrlpktMergeEnable = false) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -895,6 +896,10 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
   dpm2.addPass(createAIEAssignBufferAddressesPass(bufOpts));
   dpm2.addPass(createAIEAssignCoreLinkFilesPass());
   dpm2.addPass(createAIEVectorTransferLoweringPass());
+  // G1's precondition, proved while core bodies still hold scf.for and the
+  // data movement is still unrouted flows; the verdict rides on the core.
+  if (ctrlpktMergeEnable)
+    pm->nest<DeviceOp>().addPass(X::createAIECtrlPktCoreStartCheckPass());
   pm->addPass(xilinx::AIEX::createAIESCFToControlFlowPass());
   return pm;
 }
@@ -1287,14 +1292,20 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // `parallelShims` threads --ctrlpkt-parallel-shims into the pass's
 // `parallel-shims` option: the pass itself re-gates on the device's
 // `has_ctrl_pkt_overlay` attribute, so passing true here is only ever
-// meaningful under --reconfig-method=ctrlpkt. Returns nullptr on parse
-// failure (mirrors getExpandLoadPdiPipeline's option-string idiom).
+// meaningful under --reconfig-method=ctrlpkt. `mergeEnable` threads
+// --ctrlpkt-merge-enable into `merge-enable`, appended only when set so the
+// default pipeline string is unchanged. Returns nullptr on parse failure
+// (mirrors getExpandLoadPdiPipeline's option-string idiom).
 inline std::unique_ptr<mlir::PassManager>
-getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false) {
+getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
+                        bool mergeEnable = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
-      (parallelShims ? "true" : "false") + "}";
+      (parallelShims ? "true" : "false");
+  if (mergeEnable)
+    pipelineStr += " merge-enable=true";
+  pipelineStr += "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))
     return nullptr;

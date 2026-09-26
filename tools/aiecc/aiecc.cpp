@@ -1038,6 +1038,11 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   std::vector<EdgeBase *> outputs;
   auto &input = g.fileInput(inputFile, "input.mlir");
 
+  // G1 (--ctrlpkt-merge-enable): the core-start proof runs only under
+  // ctrlpkt, the one method whose delivery has an enable epoch to remove.
+  const bool ctrlpktMergeEnableFlag = ctrlpktMergeEnable.getValue() &&
+                                      reconfigMethod == ReconfigMethod::Ctrlpkt;
+
   auto &withAddresses =
       input
           .map<ModRef>("placed.mlir",
@@ -1070,12 +1075,13 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    xtileDma = dmaFenceSharedMem.getValue(),
                    ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast),
                    spanSrc = ctrlpktSpanSrcCol.getValue(),
-                   spanGroups = ctrlpktSpanGroups.getValue()](
-                      mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
+                   spanGroups = ctrlpktSpanGroups.getValue(),
+                   mergeEnable = ctrlpktMergeEnableFlag](mlir::MLIRContext *ctx,
+                                                         mlir::ModuleOp mod) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
                         skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc,
-                        spanGroups);
+                        spanGroups, mergeEnable);
                   }});
 
   // Scratchpad run-time parameters sidecar file
@@ -1401,6 +1407,10 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // (the ctrl-packet-to-dma pass runs only there); a silent no-op otherwise.
   bool parallelShimsFlag =
       parallelShims.getValue() && method == ReconfigMethod::Ctrlpkt;
+  // G1: the proved configurations' enables ride their config chains (the
+  // merge engages only on the shim-parallel path; a no-op otherwise).
+  bool mergeEnableFlag =
+      ctrlpktMergeEnable.getValue() && method == ReconfigMethod::Ctrlpkt;
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
@@ -1435,16 +1445,17 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // ctrl-packet sequence is straight-line and only needs the per-device tail,
   // after its control packets are lowered to DMA.
   EdgeWithTypedOutput<ModRef> &npuDmaLowered =
-      ctrlPkt ? npuDataEntries
-                    .map<ModRef>("ctrlpkt_to_dma.mlir",
-                                 PassPipeline{getCtrlPktToDmaPipeline(
-                                     &context, parallelShimsFlag)})
-                    .map<ModRef>(
-                        "ctrlpkt_npu_lowered.mlir",
-                        PassPipeline{getPerDeviceDmaLoweringPipeline(&context)})
-              : npuDataEntries.map<ModRef>(
-                    "npu_dma_lowered.mlir",
-                    PassPipeline{getNpuDmaLoweringPipeline(&context)});
+      ctrlPkt
+          ? npuDataEntries
+                .map<ModRef>("ctrlpkt_to_dma.mlir",
+                             PassPipeline{getCtrlPktToDmaPipeline(
+                                 &context, parallelShimsFlag, mergeEnableFlag)})
+                .map<ModRef>(
+                    "ctrlpkt_npu_lowered.mlir",
+                    PassPipeline{getPerDeviceDmaLoweringPipeline(&context)})
+          : npuDataEntries.map<ModRef>(
+                "npu_dma_lowered.mlir",
+                PassPipeline{getNpuDmaLoweringPipeline(&context)});
 
   // Assign PDI ids on every flow, then (on the fold only) synthesize the shared
   // reconfig `init` and normalize each per-config load_pdi re-arm. The

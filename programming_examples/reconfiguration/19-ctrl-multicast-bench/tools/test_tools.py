@@ -375,6 +375,66 @@ class Artifacts(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("ORDER", out)
 
+    def test_fg1b_forced_span_enable_merge_is_order(self):
+        # FG1b: the span enable merged into the post-prefix epoch (the awaits
+        # just before the enable push removed) rides with column 1's residual
+        # from another shim: the order oracle must call it an ORDER hazard, the
+        # cross-shim merge the lowering must never make.
+        def merge_enable(text):
+            i = text.index("aie.runtime_sequence @config_1(")
+            end = (
+                text.index("aie.runtime_sequence", i + 1)
+                if "aie.runtime_sequence" in text[i + 1 :]
+                else len(text)
+            )
+            lines = text[i:end].split("\n")
+            push = [
+                n for n, l in enumerate(lines) if "aiex.dma_start_bd_chain_for" in l
+            ]
+            ctrl = [n for n in push if "@ctrlpkt_" in lines[n]]
+            data_ops = (
+                "aiex.dma_configure_task_for",
+                "aiex.dma_start_task",
+                "aiex.npu.dma_memcpy_nd",
+            )
+            first_data = next(
+                n
+                for n, l in enumerate(lines)
+                if (n in push and "@ctrlpkt_" not in l)
+                or (any(o in l for o in data_ops) and "@ctrlpkt_" not in l)
+            )
+            enable = max(n for n in ctrl if n < first_data)
+            prev = max(n for n in ctrl if n < enable)
+            keep = [
+                l
+                for n, l in enumerate(lines)
+                if not (prev < n < enable and "aiex.dma_await_task" in l)
+            ]
+            assert len(keep) < len(
+                lines
+            ), "no await between the post-prefix pushes and the enable push"
+            return text[:i] + "\n".join(keep) + text[end:]
+
+        with Planted(fixture("span"), merge_enable) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("ORDER", out)
+
+    def test_fg1b_control_harmless_edit_is_green(self):
+        # FG1b's control: a plant through the same harness that changes the
+        # text but not the schedule is green, so the ORDER above comes from the
+        # merged enable, not from the harness.
+        with Planted(
+            fixture("span"),
+            lambda t: t.replace(
+                "aie.runtime_sequence @config_1(",
+                "// fg1b control\n    aie.runtime_sequence @config_1(",
+                1,
+            ),
+        ) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 0, out)
+
     def test_planted_rejoin_is_duplicate(self):
         # A second branch of the column multicast (the spare) from (0,2) up to
         # (0,3) on a fresh channel K. (0,3) routes it onto a fresh amsel that

@@ -87,6 +87,13 @@ host_flags := -std=c++17 -lrt -lm -lstdc++ \
 # --no-xchesscc / --no-xbridge here. A rung appends its defining flag(s) after the include.
 aiecc_flags := --no-progress
 
+# G1 (cleanup spec): MERGE_ENABLE=1 removes each proved configuration's enable
+# epoch (aiecc --ctrlpkt-merge-enable). Rungs 18 and 20 do not track aiecc flags:
+# build it in a fresh BUILDDIR.
+ifeq ($(MERGE_ENABLE),1)
+aiecc_flags += --ctrlpkt-merge-enable
+endif
+
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))
 sweep_desc    ?= NUM $(SWEEP)  ($(arm_desc))

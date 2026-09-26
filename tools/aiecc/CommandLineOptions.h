@@ -445,6 +445,19 @@ inline cl::opt<bool> parallelShims(
              "default; --ctrlpkt-parallel-shims=false for serial delivery."),
     cl::init(true));
 
+// G1 (opt-in): under shim-parallel ctrlpkt delivery, a configuration whose
+// every enabled core aie-ctrlpkt-core-start-check proves waits on host-fed
+// data has no enable epoch: its enables ride its config chains. A no-op
+// without --reconfig-method=ctrlpkt and shim-parallel delivery.
+inline cl::opt<bool> ctrlpktMergeEnable(
+    "ctrlpkt-merge-enable",
+    cl::desc("G1 (opt-in): remove a configuration's enable epoch where "
+             "aie-ctrlpkt-core-start-check proves every core it enables waits "
+             "on host-fed data first (shim-parallel ctrlpkt only; a "
+             "configuration it cannot prove keeps its enable epoch, with a "
+             "remark)"),
+    cl::init(false));
+
 // Data-path-only entries: on the aiex.entry_device-marked host, each expanded
 // reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
 // configuration control packets), `<name>_data` (its data path, no control

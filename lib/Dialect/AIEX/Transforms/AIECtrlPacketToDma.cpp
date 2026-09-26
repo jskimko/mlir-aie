@@ -18,6 +18,7 @@
 #include "mlir/Pass/Pass.h"
 
 #include "llvm/ADT/TypeSwitch.h"
+#include "llvm/Support/FormatVariadic.h"
 
 #include <algorithm>
 #include <map>
@@ -512,6 +513,58 @@ struct AIECtrlPacketToDmaPass
         buildGroups(runStart, runEnd, /*splitAtEnable=*/true, configGroups,
                     enableGroups);
 
+        // G1 (merge-enable): a core's enable may ride the tail of its own
+        // column's config chain -- stream order within one shim's chain lands
+        // it after that core's configuration where their trails are shared --
+        // when every enable carries the core-start proof (the core waits on
+        // host-fed data, issued after every delivery epoch) and every BD rides
+        // its own column's shim, so no core's configuration comes from another
+        // stream. A column-multicast enable (spare id) then follows the
+        // members' residuals (native ids) with no drain between: that relies on
+        // the spare-id and native-id control routes sharing one trail to each
+        // member, which the pinned overlay gives and deliver.py's ORDER check
+        // (two routes to a tile in one epoch) verifies per build. All or
+        // nothing per configuration: a partial merge removes no drain.
+        if (clMergeEnable && !enableGroups.empty()) {
+          std::string why;
+          Operation *where = runStart;
+          bool inEnable = false;
+          for (Operation *o = runStart; o != runEnd && why.empty();
+               o = o->getNextNode()) {
+            auto cp = cast<NpuControlPacketOp>(o);
+            bool isEnable = isCoreEnableControlPacket(cp);
+            if (isEnable && !inEnable)
+              where = o;
+            inEnable |= isEnable;
+            if (!inEnable)
+              continue;
+            if (!isEnable)
+              why = "a non-enable control packet after the first enable";
+            else if (!cp->hasAttr(AIE::kCtrlPktCoreGatedAttr))
+              why = llvm::formatv("core ({0}, {1}) not proved gated",
+                                  cp.getColumnFromAddr(), cp.getRowFromAddr())
+                        .str();
+          }
+          for (auto *gs : {&configGroups, &enableGroups})
+            for (auto &g : *gs)
+              if (why.empty() && g.xcolPrefix)
+                why = "a cross-column multicast prefix (span)";
+              else if (why.empty() && g.srcCol != g.col)
+                why = llvm::formatv("tile ({0}, {1}) is issued from column {2}",
+                                    g.col, g.row, g.srcCol)
+                          .str();
+          if (why.empty()) {
+            configGroups.insert(configGroups.end(), enableGroups.begin(),
+                                enableGroups.end());
+            enableGroups.clear();
+          } else {
+            where->emitRemark()
+                << "ctrl-pkt merge-enable: configuration keeps its enable "
+                   "epoch: "
+                << why;
+          }
+        }
+
         // Build one column's `aie.bd_chain`: a linear no-dims `aie.dma_bd` per
         // controlled tile (offset/len drawn straight from the TileGroup, so the
         // payload words each BD reads are byte-identical to the serial memcpy
@@ -733,17 +786,23 @@ struct AIECtrlPacketToDmaPass
         };
 
         // Two-phase per-column chained emission. Config first, fully drained,
-        // then the enable phase (enable-last is the one load-bearing barrier:
-        // enables are issued only after every config chain has drained, i.e.
-        // its tail completion token has returned; arrival at the tile is not
-        // awaited). Each phase pushes every
-        // column's next_bd chain, then defers all completion syncs so the
-        // independent per-column shim MM2S channels overlap. Peak live control
-        // BDs per column is the physical tile count (<= 6, a shim + a memtile +
-        // <= 4 cores), well under the clean per-column device depth. The
-        // allocator (AIEAssignRuntimeSequenceBDIDs) remains the authoritative
-        // fail-loud on real over-budget, counting ALL co-resident live BDs on
-        // the shim.
+        // then the enable phase (enable-last is the load-bearing barrier by
+        // default: enables are issued only after every config chain has
+        // drained, i.e. its tail completion token has returned; arrival at the
+        // tile is not awaited). Under merge-enable a proved configuration has
+        // one phase: its enables were moved onto the tails of their columns'
+        // config chains above and enableGroups is empty, so the second
+        // emitPhase pushes nothing -- the core-start proof makes each core wait
+        // on host-fed data issued after this epoch, which is what the barrier
+        // guaranteed. Each phase pushes every column's next_bd chain, then
+        // defers all completion syncs so the independent per-column shim MM2S
+        // channels overlap. Peak live control BDs per column is the physical
+        // tile count (<= 6, a shim + a memtile + <= 4 cores) by default; under
+        // merge-enable a column's chain holds its config BDs plus its enable
+        // BDs (measured worst case 10: rung 18 `off`, rung 19 `dma_f4_off`,
+        // rung 20 `off` `gemv_rope`, 6 + 4). The allocator
+        // (AIEAssignRuntimeSequenceBDIDs) remains the authoritative fail-loud
+        // on real over-budget, counting ALL co-resident live BDs on the shim.
         emitPhase(configGroups); // config first, fully drained
         emitPhase(enableGroups); // then enable (enable-last barrier)
 
