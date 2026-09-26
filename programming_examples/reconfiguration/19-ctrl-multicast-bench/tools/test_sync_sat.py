@@ -252,8 +252,9 @@ class Model(unittest.TestCase):
                 sync_model.load(dst)
 
     def test_runtime_bd_and_missing_bd_refused(self):
-        # A queue push whose chain reaches a BD word set at run time (UPDATE_REG) stops the model immediately,
-        # in host_events itself -- before any control/data classification, which only happens later in load_entry.
+        # A queue push whose chain reaches a BD with a CRITICAL_BD_WORDS word set at run time (UPDATE_REG) stops
+        # the model immediately, in host_events itself -- before any control/data classification, which only
+        # happens later in load_entry. 0x1D01C is BD 0's word 7 (next_bd/use_next/valid).
         Op = txn_decode.Op
         bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
         with self.assertRaisesRegex(SystemExit, "set at run time"):
@@ -262,7 +263,7 @@ class Model(unittest.TestCase):
                 "e",
                 [
                     bd0,
-                    Op("UPDREG", addr=0x1D004),
+                    Op("UPDREG", addr=0x1D01C),
                     Op("W", addr=0x1D214, value=0x80000000),
                 ],
             )
@@ -270,27 +271,52 @@ class Model(unittest.TestCase):
             sync_model.host_events("x", "e", [Op("W", addr=0x1D214, value=0x80000003)])
 
     def test_data_push_over_unknown_bd_refused(self):
-        # The same BD, reached by an S2MM (never-control) push instead of the MM2S push above: the refusal does
-        # not depend on the push later being classified control, since that classification does not exist yet at
-        # this layer.
+        # The same BD, reached by an S2MM (never-control) push instead of the MM2S push above: a CRITICAL_BD_WORDS
+        # word (the length, a packet-header field, or next_bd/use_next/valid -- the words this module actually
+        # reads) set at run time refuses regardless of the push later being classified control, since that
+        # classification does not exist yet at this layer. 0x1D000/0x1D008/0x1D01C are BD 0's words 0, 2 and 7.
         Op = txn_decode.Op
         bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
-        with self.assertRaisesRegex(SystemExit, "set at run time"):
-            sync_model.host_events(
-                "x",
-                "e",
-                [
-                    bd0,
-                    Op("UPDREG", addr=0x1D004),
-                    Op("W", addr=0x1D204, value=0x80000000),  # shim S2MM 0 task queue
-                ],
-            )
+        for word_addr in (0x1D000, 0x1D008, 0x1D01C):
+            with self.assertRaisesRegex(SystemExit, "set at run time"):
+                sync_model.host_events(
+                    "x",
+                    "e",
+                    [
+                        bd0,
+                        Op("UPDREG", addr=word_addr),
+                        Op(
+                            "W", addr=0x1D204, value=0x80000000
+                        ),  # shim S2MM 0 task queue
+                    ],
+                )
+
+    def test_data_push_over_data_plane_word_accepted(self):
+        # A data push (S2MM) over a BD whose only run-time-set word is one this module does not read (word 1, the
+        # buffer address) is accepted -- the DDR patch mechanism already covers address resolution -- and the
+        # unknown word is recorded on the push and its BD, not silently dropped.
+        Op = txn_decode.Op
+        bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
+        ev = sync_model.host_events(
+            "x",
+            "e",
+            [bd0, Op("UPDREG", addr=0x1D004), Op("W", addr=0x1D204, value=0x80000000)],
+        )
+        p = [x for x in ev if isinstance(x, sync_model.Push)][0]
+        self.assertEqual(p.unknown_words, ((0, 1),))
+        self.assertTrue(p.bds[0].unknown)
+        self.assertEqual(p.bds[0].unknown_words, (1,))
 
     def test_require_known_checks_bd_flag_directly(self):
-        # require_known is a second, redundant check on an already-built chain (host_events/_chain refuse an
-        # unknown BD before a Push can ever carry one); exercised directly on a hand-built Push/BD.
+        # require_known is the check a push confirmed control still needs: _chain accepts a data-plane-only
+        # unknown word (address, dims/strides), so a control push carrying one is not refused until here.
         p = sync_model.Push(
-            0, 0, 1, 0, True, bds=[sync_model.BD(0, -1, 0, 8, unknown=True)]
+            0,
+            0,
+            1,
+            0,
+            True,
+            bds=[sync_model.BD(0, -1, 0, 8, unknown=True, unknown_words=(1,))],
         )
         with self.assertRaisesRegex(SystemExit, "set at run time"):
             sync_model.require_known(p, "x")

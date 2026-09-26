@@ -15,12 +15,16 @@ intermediate reads, for packet destinations only. A payload write to a shim task
 (source 'payload'). Files the JSON names are found in the .prj by basename.
 
 Register or queue state this module cannot model precisely is refused rather than guessed: a queue or ctrl register
-set at run time (UPDATE_REG); any push -- control or data -- whose BD chain reaches a BD word set at run time
-(a stale blockwrite would resolve the chain, or the control-argument vote, wrongly and say nothing); a control push
+set at run time (UPDATE_REG); a control push whose BD chain reaches a BD with any run-time-set word; any push --
+control or data -- whose BD chain reaches a BD whose run-time-set word is one this module actually reads (the
+length, the packet-header fields, or next_bd/use_next/valid: CRITICAL_BD_WORDS below) -- a stale blockwrite there
+would resolve the chain, the control-argument vote, or the packet routing wrongly and say nothing; a control push
 with a nonzero repeat count; a write that touches BD or task-queue register state outside the modelled shapes (a
 full 8-word BD blockwrite, or a lone write to the queue register that starts a push); a pushed BD with its valid
 bit clear; a DDR patch that does not target a BD's address word; and a LOAD_PDI naming a device other than the one
-the walk uses."""
+the walk uses. A data push whose BD reaches only a run-time-set word this module does not read (the buffer address,
+or a dims/strides word -- the data-plane contract covers those) is accepted; its unknown words are recorded on the
+push (`Push.unknown_words`) rather than silently dropped."""
 
 import json
 import os
@@ -38,6 +42,16 @@ CTRLS = {regmap.shim_ctrl(d, c) for d in (0, 1) for c in (0, 1)}
 BD_BASE, BD_STRIDE, BD_END = 0x1D000, 0x20, 0x1D200
 QUEUE_REPEAT_MASK, QUEUE_REPEAT_LSB = 0xFF0000, 16  # AIEDmaToNpu.cpp:213-236
 
+# The shim (row 0) 8-word BD layout (AIEDmaToNpu.cpp:747-791, WriteBdToBlockWritePattern's isShimNOCTile branch;
+# xaie2pgbl_params.h:16304-16429, XAIE2PGBL_NOC_MODULE_DMA_BD0_0.._7): word 0 is BUFFER_LENGTH; word 1 is
+# BASE_ADDRESS (low); word 2 is ENABLE_PACKET/OUT_OF_ORDER_BD_ID/PACKET_ID/PACKET_TYPE (and BASE_ADDRESS high bits);
+# words 3-6 are D0/D1/D2 size and stride, burst length, and iteration current/size/stride; word 7 is
+# NEXT_BD/USE_NEXT_BD/VALID_BD and the lock fields. This module reads word 0 (BD.words, the control-argument vote
+# and a chain's packet coverage), word 2 (a BD's packet fields could carry a different, possibly control, packet
+# id), and word 7 (chain traversal); it never reads words 1 and 3-6 (buffer address, dims/strides), which the
+# data-plane contract (not this safety model) covers.
+CRITICAL_BD_WORDS = {0, 2, 7}
+
 
 @dataclass
 class BD:
@@ -46,6 +60,9 @@ class BD:
     off: int
     words: int
     unknown: bool = False
+    unknown_words: (
+        tuple
+    ) = ()  # word indices set at run time (CRITICAL_BD_WORDS already refused before a BD exists)
 
 
 @dataclass
@@ -76,6 +93,9 @@ class Push:
         default_factory=dict
     )  # control: pkt index -> (pid, ((c, r, bundle, ch, (arb, msel), masters), ...))
     repeat: int = 0
+    unknown_words: (
+        tuple
+    ) = ()  # (bd, word index) set at run time; harmless here (a data push), refused if control
 
 
 @dataclass
@@ -184,8 +204,11 @@ def _overlaps(lo, hi, lo2, hi2):
 
 def _chain(bdw, patch, unknown, col, start, where):
     """The BD chain a push starting at BD `start` runs, resolved from `bdw`/`patch`. Any push -- control or data --
-    whose chain reaches a BD with a run-time-set word (`unknown`) raises: a stale blockwrite there would resolve
-    the chain (and the control-argument vote over it) wrongly, and say nothing."""
+    whose chain reaches a BD with a run-time-set CRITICAL_BD_WORDS word raises immediately: a stale blockwrite
+    there would resolve the chain, the control-argument vote, or the packet routing wrongly, and say nothing. A
+    run-time-set word this module does not read (the buffer address, a dims/strides word) does not raise here --
+    it is recorded on the returned BD (`unknown`, `unknown_words`), and only a push later confirmed control
+    refuses on it (require_known)."""
     out, bd, seen = [], start, set()
     while True:
         if bd in seen:
@@ -195,16 +218,17 @@ def _chain(bdw, patch, unknown, col, start, where):
             raise SystemExit(
                 f"shim {col}: push of BD {bd} with no BD blockwrite before it"
             )
-        if (col, bd) in unknown:
+        words = unknown.get((col, bd), set())
+        fatal = words & CRITICAL_BD_WORDS
+        if fatal:
             raise SystemExit(
-                f"{where}: BD {bd} on shim {col} word(s) {sorted(unknown[(col, bd)])} "
-                "set at run time (UPDATE_REG)"
+                f"{where}: BD {bd} on shim {col} word(s) {sorted(fatal)} set at run time (UPDATE_REG)"
             )
         w = bdw[(col, bd)]
         if not (w[7] >> 25) & 1:
             raise SystemExit(f"{where}: pushed BD {bd} on shim {col} has valid=0")
         arg, plus = patch.get((col, bd), (-1, w[1]))
-        out.append(BD(bd, arg, plus // 4, w[0]))
+        out.append(BD(bd, arg, plus // 4, w[0], bool(words), tuple(sorted(words))))
         if not (w[7] >> 26) & 1:
             return out
         bd = (w[7] >> 27) & 0xF
@@ -268,6 +292,7 @@ def host_events(prj, name, ops):
                     bdw, patch, unknown, c, o.value & regmap.QUEUE_START_BD, where
                 )
                 repeat = (o.value & QUEUE_REPEAT_MASK) >> QUEUE_REPEAT_LSB
+                uw = tuple((b.bd, w) for b in bds for w in b.unknown_words)
                 ev.append(
                     Push(
                         c,
@@ -278,6 +303,7 @@ def host_events(prj, name, ops):
                         bds,
                         at=k,
                         repeat=repeat,
+                        unknown_words=uw,
                     )
                 )
         elif o.kind == "PATCH":
@@ -319,13 +345,14 @@ def host_events(prj, name, ops):
 
 
 def require_known(p, where):
-    """A push's BD chain never carries an unknown BD in practice: `_chain` already refuses one for any push,
-    control or data, before a Push is ever built. This is a second, redundant check on the built chain.
-    """
+    """A control push refuses a BD carrying ANY run-time-set word, not only the CRITICAL_BD_WORDS `_chain` already
+    refuses for any push: a data-plane word (buffer address, a dims/strides word) is harmless for a data push, but
+    a control push's payload delivery depends on it too (sync_sat resolves the payload from the BD's declared
+    shape), so it is refused here once a push is confirmed control."""
     for b in p.bds:
         if b.unknown:
             raise SystemExit(
-                f"{where}: BD {b.bd} on shim {p.col} is set at run time (UPDATE_REG)"
+                f"{where}: BD {b.bd} on shim {p.col} word(s) {list(b.unknown_words)} set at run time (UPDATE_REG)"
             )
 
 
