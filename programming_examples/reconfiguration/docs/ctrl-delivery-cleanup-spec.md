@@ -69,6 +69,16 @@ covers a route rewritten under an in-flight packet once epochs merge), hop check
 the offline gate for V2, G1, S2, V4 and V1; its G3-only parts (the seed cross-check, image diff and `stream_diff.py`)
 are removed.
 
+**Preconditions of later plans (not built yet).**
+- **V2.** Before the tool can admit a token-corrected teardown, extend it across the entry boundary: carry the
+  teardown chain's pending writes into the next entry in the register layer, pass `carried` to the register layer's
+  and `ordered_tokenless`'s `match_syncs`, and extend the overlap report across the boundary. Falsifier: a teardown
+  write still in flight under the next entry's control packet must be RED. Until then a token-corrected teardown is
+  RED (the tool fails closed). The rung 20 12-class timeout (a driver TDR at position 10, `main:gemv_ffn_rms`, on a
+  list the tool calls GREEN; rung 19 README, "`sync_sat.py` checkpoint") must also be attributed first.
+- **S2.** The hop check does not consider circuit-mode masters that select a slave port the prefix walks. Extend the
+  check to them, or make them part of S2's pre-device argument.
+
 ## Inventory and scope
 Per 8-core llama GEMV configuration under shim-parallel `off` unless stated (audit counts, read from the built
 artifacts). Values are not estimated here: the per-drain and per-op unit costs are not measured.
