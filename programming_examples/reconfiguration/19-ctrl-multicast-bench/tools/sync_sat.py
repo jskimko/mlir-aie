@@ -32,6 +32,8 @@ is RED. LOAD_PDI either overlays its records on the image ("over") or resets it 
 the same PDI is applied or skipped.
 
 PREEMPT has no modelled effect on tokens or registers: an assumption, since G2 and V6 treat it as a state boundary.
+A sync with ncol or nrow > 1 (a merged sync) consumes one token per (col, row, dir, chan) key it covers: an
+assumption V1's investigation must confirm before a green result counts for V1.
 
 Host/payload overlap report, address-based: every (col, row, offset) a host write32/maskwrite32/blockwrite touches
 after a control push's payload write to it, in the same entry, at the same or an earlier epoch -- event order, a
