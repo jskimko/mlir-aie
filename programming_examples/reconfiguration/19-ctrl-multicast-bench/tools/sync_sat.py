@@ -37,26 +37,19 @@ after a control push's payload write to it, in the same entry, at the same or an
 conservative superset of the spec's "earlier epoch" list: a host write racing a still-pending payload write in the
 same epoch is at least as unordered as one in a strictly earlier epoch, so listing it too only widens the report,
 never narrows it. Pass 0 only. A run-time host write of unknown value is included -- its address may still collide
--- and marked accordingly.
-
-Seed cross-check (FT5): every ctrl_pkt_overlay_seed.json entry must match a record of the loaded overlay CDO under
-the record's mask (SEED-MISMATCH, SEED-NO-RECORD); an absent seed file (builds before G3) is green unless
---seed-required, which makes it RED (SEED-ABSENT).
-
-Image diff (--diff <new prj>, G3's FG3d): the register-layer images of this build and the new one, compared at every
-aligned snap point (stream_diff's removal-only alignment); each differing field is printed, and the build pair is
-G3-shaped (exit 0) only when every difference is a stale data mux bit -- shim MUX_CONFIG, outside the column's trunk
-field, the new build keeping every bit the base holds. Otherwise exit 1; a pair that cannot be diffed exits 2.
+-- and marked accordingly. The seed cross-check (FT5) has no cross-check implemented: a build that carries
+ctrl_pkt_overlay_seed.json is refused (exit 2) rather than passed silently, and --seed-required makes an absent
+seed file refuse too (exit 2); with neither, an absent seed (builds before G3 have none) is green. The CLI's image
+diff (--diff) is likewise refused (exit 2).
 """
 
 import argparse
 import functools
 import sys
-from collections import Counter, namedtuple
+from collections import Counter
 from dataclasses import dataclass
 
 import regmap
-import stream_diff
 import sync_model
 import txn_decode
 from sync_model import HostWrite, LoadPdi, Push, Sync
@@ -674,142 +667,22 @@ def overlap_report(model):
     return rows
 
 
-Diff = namedtuple("Diff", "key reg field mask base new first count")
-
-
 def seed_check(model, required=False):
-    """FT5's seed cross-check: every ctrl_pkt_overlay_seed.json entry must have a record in the loaded overlay CDO
-    (SEED-NO-RECORD) and agree with each such record under the record's mask (SEED-MISMATCH). A build with no seed
-    file (before G3) is green unless the caller requires one (--seed-required): then SEED-ABSENT.
+    """FT5's seed cross-check. A build with no ctrl_pkt_overlay_seed.json (before G3) is green, unless the caller
+    passes required=True (--seed-required), in which case an absent seed refuses too (exit 2): this checkpoint has
+    no cross-check implemented, so neither branch may pass a claim it cannot back up. A build that does carry a
+    seed file always refuses (exit 2) -- the cross-check is not implemented, so it never passes silently.
     """
     if model.seed is None:
-        return (
-            [Finding("SEED-ABSENT", "init", 0, "no ctrl_pkt_overlay_seed.json")]
-            if required
-            else []
+        if not required:
+            return []
+        print(
+            "sync_sat: --seed-required set but the build carries no ctrl_pkt_overlay_seed.json",
+            file=sys.stderr,
         )
-    recs = {}
-    for x in model.init.events:
-        if isinstance(x, LoadPdi):
-            for r in x.records:
-                recs.setdefault(txn_decode.tile_of(r.addr), []).append(r)
-    red = []
-    for (c, row, off), v in sorted(model.seed.items()):
-        rs = recs.get((c, row, off))
-        if not rs:
-            red.append(
-                Finding(
-                    "SEED-NO-RECORD",
-                    "init",
-                    0,
-                    f"seed ({c},{row},0x{off:x}) = 0x{v:x} has no CDO record in the loaded overlay",
-                )
-            )
-        for r in rs or ():
-            if (v & r.mask) != (r.value & r.mask):
-                red.append(
-                    Finding(
-                        "SEED-MISMATCH",
-                        "init",
-                        0,
-                        f"({c},{row},0x{off:x}): seed 0x{v:x}, CDO record (mask 0x{r.mask:x}, value 0x{r.value:x})",
-                    )
-                )
-    return red
-
-
-def image_diff(base, new):
-    """Register-layer images of two builds of one arm (CDO over current, repeated loads applied), compared at every
-    surviving control packet (stream_diff alignment), every data host push and every entry end, across the runlist
-    twice; one Diff per distinct (register field, base values, new values), with its first point and count.
-
-    Per entry, two runs of both walkers: a dry run finds the keys either build writes in the entry; the walkers are
-    rewound to their state before it; the real run snapshots those keys plus every key whose value already differs
-    between the builds (a stale bit from an earlier entry differs at every point without being written). Findings
-    the walkers collect here are not reported: the plain mode reports them. Runlists that differ, or streams that do
-    not align as removal-only, raise SystemExit."""
-    if len(base.runlist) != len(new.runlist):
-        raise SystemExit(
-            f"image diff: runlists differ ({len(base.runlist)} vs {len(new.runlist)} entries)"
-        )
-    wb, wn = Walk(base), Walk(new)
-    seen = {}
-    for (pas, eb), (_, en) in zip(sequence(base), sequence(new)):
-        if eb.name != en.name:
-            raise SystemExit(f"image diff: runlists differ ({eb.name} vs {en.name})")
-        bp = (
-            sync_model.packet_list(stream_diff.entry_words(base.prj, eb.name))
-            if eb.name != "init"
-            else []
-        )
-        np_ = (
-            sync_model.packet_list(stream_diff.entry_words(new.prj, en.name))
-            if en.name != "init"
-            else []
-        )
-        _, mapping, bad = stream_diff.align(bp, np_, stream_diff.removable_for(new))
-        if bad:
-            raise SystemExit(
-                f"image diff: {eb.name}: streams do not align ({bad}); run stream_diff.py first"
-            )
-        saved = [(w, dict(w.settled), w.last_pdi) for w in (wb, wn)]
-        stale = {
-            k for k in wb.settled.keys() | wn.settled.keys() if wb.view(k) != wn.view(k)
-        }
-        for w, e in ((wb, eb), (wn, en)):
-            w.snap = None
-            w.entry(pas, e)
-        watch = frozenset(stale | wb.dirty | wn.dirty)
-        for w, st, lp in saved:
-            w.settled, w.last_pdi = st, lp
-        sb, sn = {}, {}
-        wb.snap_keys = wn.snap_keys = watch
-        wb.snap = lambda pt, img: sb.__setitem__(pt, img)
-        wn.snap = lambda pt, img: sn.__setitem__(
-            ("pkt", mapping[pt[1]]) if pt[0] == "pkt" else pt, img
-        )
-        wb.entry(pas, eb)
-        wn.entry(pas, en)
-        for pt in sb.keys() & sn.keys():
-            for k in watch:
-                a, b = sb[pt][k], sn[pt][k]
-                if a == b:
-                    continue
-                name = regmap.registers(k[2]).get(k[3], hex(k[3]))
-                for f, (fm, _) in (
-                    regmap.fields(k[2], k[3]) or {"WORD": (0xFFFFFFFF, 0)}
-                ).items():
-                    fa, fb = frozenset(v & fm for v in a), frozenset(v & fm for v in b)
-                    if fa != fb:
-                        key = (k, name, f, fm, fa, fb)
-                        if key in seen:
-                            seen[key][1] += 1
-                        else:
-                            seen[key] = [(eb.name, pas, pt), 1]
-    return [
-        Diff(k, name, f, fm, fa, fb, first, n)
-        for (k, name, f, fm, fa, fb), (first, n) in seen.items()
-    ]
-
-
-def g3_diffs_ok(diffs, model):
-    """OK iff every diff is a stale data mux bit: on a shim's MUX_CONFIG, outside the column's trunk field (the mask
-    of the overlay's own Mux_Config record for that column), and in the stale direction -- the new build keeps every
-    bit the base holds in that field."""
-    trunk = {
-        k[0]: m
-        for k, (m, _, _) in overlay_invariants(model).items()
-        if k[2] == "shim" and k[3] == regmap.MUX
-    }
-    bad = [
-        d
-        for d in diffs
-        if d.key[2] != "shim"
-        or d.reg != "MUX_CONFIG"
-        or d.mask & trunk.get(d.key[0], 0xFFFFFFFF)
-        or any(b & ~n for b in d.base for n in d.new)
-    ]
-    return not bad, bad
+        raise SystemExit(2)
+    print("sync_sat: the seed cross-check (FT5) is not implemented", file=sys.stderr)
+    raise SystemExit(2)
 
 
 def check(model, rules="both", seed_required=False, trace=()):
@@ -843,7 +716,7 @@ def main(argv=None):
     try:
         m = sync_model.load(a.prj, ents)
         other = sync_model.load(a.diff, ents) if a.diff else None
-    except (SystemExit, OSError) as e:
+    except SystemExit as e:
         print(f"sync_sat: input error: {e}", file=sys.stderr)
         return 2
     if other is not None:
@@ -871,22 +744,8 @@ def main(argv=None):
 
 
 def image_diff_main(base, new):
-    """The --diff mode: exit 0 when every field difference is G3-shaped (G3-CLASS: OK), 1 when one is not (BAD), 2
-    when the diff cannot be computed (the runlists differ or the streams do not align as removal-only).
-    """
-    try:
-        diffs = image_diff(base, new)
-    except SystemExit as e:
-        print(f"sync_sat: input error: {e}", file=sys.stderr)
-        return 2
-    ok, bad = g3_diffs_ok(diffs, base)
-    for d in diffs:
-        print(
-            f"DIFF {fmt(d.key)} {d.field} base={hexs(d.base)} new={hexs(d.new)} first={d.first} count={d.count}"
-            + ("  <-- not a stale data mux bit" if d in bad else "")
-        )
-    print(f"IMAGE-DIFF: {len(diffs)} field(s); G3-CLASS: {'OK' if ok else 'BAD'}")
-    return 0 if ok else 1
+    print("sync_sat: the image diff (--diff) is not implemented", file=sys.stderr)
+    raise SystemExit(2)
 
 
 if __name__ == "__main__":
