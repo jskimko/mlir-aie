@@ -804,7 +804,31 @@ struct AIECtrlPacketToDmaPass
         // (AIEAssignRuntimeSequenceBDIDs) remains the authoritative fail-loud
         // on real over-budget, counting ALL co-resident live BDs on the shim.
         emitPhase(configGroups); // config first, fully drained
-        emitPhase(enableGroups); // then enable (enable-last barrier)
+        // M0 probe (enable-waves): the enable phase in W drained waves of
+        // consecutive columns, first-seen order. A span enable (one prefix
+        // chain) is left as it is.
+        if (clEnableWaves > 1 && !enableGroups.empty() &&
+            llvm::none_of(enableGroups,
+                          [](const TileGroup &g) { return g.xcolPrefix; })) {
+          std::vector<int> cols;
+          for (auto &g : enableGroups)
+            if (!llvm::is_contained(cols, g.srcCol))
+              cols.push_back(g.srcCol);
+          size_t per = llvm::divideCeil(
+              cols.size(), std::min<size_t>(clEnableWaves, cols.size()));
+          for (size_t w = 0; w * per < cols.size(); ++w) {
+            std::set<int> in(cols.begin() + w * per,
+                             cols.begin() +
+                                 std::min(cols.size(), (w + 1) * per));
+            std::vector<TileGroup> wave;
+            for (auto &g : enableGroups)
+              if (in.count(g.srcCol))
+                wave.push_back(g);
+            emitOne(wave);
+          }
+        } else {
+          emitPhase(enableGroups); // then enable (enable-last barrier)
+        }
 
         // Trailing region = app-run ops interleaved with the teardown control-
         // packet run(s). Emit IN PROGRAM ORDER (like the serial path it

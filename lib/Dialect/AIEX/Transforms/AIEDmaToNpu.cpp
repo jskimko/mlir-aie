@@ -149,8 +149,14 @@ struct PushQueuetoWrite32Pattern : OpConversionPattern<NpuPushQueueOp> {
 public:
   using OpConversionPattern::OpConversionPattern;
 
-  PushQueuetoWrite32Pattern(MLIRContext *context, PatternBenefit benefit = 1)
-      : OpConversionPattern(context, benefit) {}
+  // M0 measurement probe (ctrl-id-repeats): emit `repeats` EXTRA copies of the
+  // token-issuing controller-id maskwrite32 (0 -- the default -- is today's
+  // single write).
+  unsigned repeats;
+
+  PushQueuetoWrite32Pattern(MLIRContext *context, unsigned repeats = 0,
+                            PatternBenefit benefit = 1)
+      : OpConversionPattern(context, benefit), repeats(repeats) {}
 
   LogicalResult
   matchAndRewrite(NpuPushQueueOp op, OpAdaptor adaptor,
@@ -199,12 +205,15 @@ public:
       }
       uint32_t data = (uint32_t)pktId << 8;
       uint32_t mask = 0x00001F00;
-      NpuMaskWrite32Op::create(
-          rewriter, op->getLoc(),
-          createConstantI32(rewriter, op->getLoc(), ctrl_offset),
-          createConstantI32(rewriter, op->getLoc(), data),
-          createConstantI32(rewriter, op->getLoc(), mask), nullptr, nullptr,
-          nullptr);
+      // M0 probe (ctrl-id-repeats): `repeats` extra identical maskwrite32s
+      // (same register, same value) -- 0 is today's single write.
+      for (unsigned k = 0; k <= repeats; ++k)
+        NpuMaskWrite32Op::create(
+            rewriter, op->getLoc(),
+            createConstantI32(rewriter, op->getLoc(), ctrl_offset),
+            createConstantI32(rewriter, op->getLoc(), data),
+            createConstantI32(rewriter, op->getLoc(), mask), nullptr, nullptr,
+            nullptr);
     }
 
     // the offset of the task queue register in the tile
@@ -958,7 +967,7 @@ struct AIEDmaToNpuPass : xilinx::AIEX::impl::AIEDmaToNpuBase<AIEDmaToNpuPass> {
     patterns.insert<DmaToNpuPattern>(&getContext());
     patterns.insert<DmaWaitToSyncPattern>(&getContext());
     patterns.insert<MaskWrite32SymToAddr>(&getContext());
-    patterns.insert<PushQueuetoWrite32Pattern>(&getContext());
+    patterns.insert<PushQueuetoWrite32Pattern>(&getContext(), clCtrlIdRepeats);
     patterns.insert<RtpToWrite32Pattern>(&getContext());
     patterns.insert<Write32SymToAddr>(&getContext());
     patterns.insert<WriteBdToBlockWritePattern>(&getContext(), &dataMemrefCache,

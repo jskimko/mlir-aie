@@ -458,6 +458,25 @@ inline cl::opt<bool> ctrlpktMergeEnable(
              "remark)"),
     cl::init(false));
 
+// M0 measurement probes (not supported options): hidden, opt-in, ctrlpkt-gated
+// like the options above. enable-waves splits the enable epoch's drain into N
+// waves; ctrl-id-repeats repeats each token push's controller-id maskwrite N
+// extra times. Both add host operations at an unchanged epoch count and
+// unchanged payload -- see aie-ctrl-packet-to-dma's `enable-waves` and
+// aie-dma-to-npu's `ctrl-id-repeats`.
+inline cl::opt<unsigned> ctrlpktProbeEnableWaves(
+    "ctrlpkt-probe-enable-waves",
+    cl::desc("M0 measurement probe, not a supported option: deliver the "
+             "enable phase in N drained waves (aie-ctrl-packet-to-dma "
+             "enable-waves)"),
+    cl::init(0), cl::Hidden);
+inline cl::opt<unsigned> ctrlpktProbeCtrlIdRepeats(
+    "ctrlpkt-probe-ctrl-id-repeats",
+    cl::desc("M0 measurement probe, not a supported option: repeat each token "
+             "push's controller-id maskwrite N extra times (aie-dma-to-npu "
+             "ctrl-id-repeats)"),
+    cl::init(0), cl::Hidden);
+
 // Data-path-only entries: on the aiex.entry_device-marked host, each expanded
 // reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
 // configuration control packets), `<name>_data` (its data path, no control

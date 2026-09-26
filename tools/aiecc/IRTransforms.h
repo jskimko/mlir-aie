@@ -1271,9 +1271,16 @@ getMaterializeRuntimeSeqPipeline(mlir::MLIRContext *ctx) {
 }
 
 // Per-device DMA→NPU lowering, for both user DMA ops and the DMA ops lowered
-// from control packets.
+// from control packets. `ctrlIdRepeats` threads
+// --ctrlpkt-probe-ctrl-id-repeats into aie-dma-to-npu's `ctrl-id-repeats` (M0
+// measurement probe, not a supported option): 0 (the default) adds
+// createAIEDmaToNpuPass() exactly as before, so the default pipeline is
+// unchanged; otherwise the option string is parsed into the same nested
+// device pass manager, at the same position. Returns nullptr on parse
+// failure (mirrors getCtrlPktToDmaPipeline's option-string idiom).
 inline std::unique_ptr<mlir::PassManager>
-getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx) {
+getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
+                                unsigned ctrlIdRepeats = 0) {
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
@@ -1282,7 +1289,14 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx) {
   dpm.addPass(X::createAIEAssignRuntimeSequenceBDIDsPass());
   dpm.addPass(mlir::createCanonicalizerPass());
   dpm.addPass(X::createAIEDMATasksToNPUPass());
-  dpm.addPass(X::createAIEDmaToNpuPass());
+  if (ctrlIdRepeats == 0) {
+    dpm.addPass(X::createAIEDmaToNpuPass());
+  } else {
+    std::string pipelineStr =
+        "aie-dma-to-npu{ctrl-id-repeats=" + std::to_string(ctrlIdRepeats) + "}";
+    if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))
+      return nullptr;
+  }
   dpm.addPass(X::createAIELowerSetLockPass());
   return pm;
 }
@@ -1294,17 +1308,22 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // `has_ctrl_pkt_overlay` attribute, so passing true here is only ever
 // meaningful under --reconfig-method=ctrlpkt. `mergeEnable` threads
 // --ctrlpkt-merge-enable into `merge-enable`, appended only when set so the
-// default pipeline string is unchanged. Returns nullptr on parse failure
-// (mirrors getExpandLoadPdiPipeline's option-string idiom).
+// default pipeline string is unchanged. `enableWaves` threads
+// --ctrlpkt-probe-enable-waves into `enable-waves` (M0 measurement probe, not
+// a supported option), appended only when > 1 (0 or 1 is today's single
+// epoch) so the default pipeline string is unchanged. Returns nullptr on
+// parse failure (mirrors getExpandLoadPdiPipeline's option-string idiom).
 inline std::unique_ptr<mlir::PassManager>
 getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
-                        bool mergeEnable = false) {
+                        bool mergeEnable = false, unsigned enableWaves = 0) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
       (parallelShims ? "true" : "false");
   if (mergeEnable)
     pipelineStr += " merge-enable=true";
+  if (enableWaves > 1)
+    pipelineStr += " enable-waves=" + std::to_string(enableWaves);
   pipelineStr += "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))

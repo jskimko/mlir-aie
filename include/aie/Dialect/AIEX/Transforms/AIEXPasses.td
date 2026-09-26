@@ -196,6 +196,13 @@ def AIEDmaToNpu : Pass<"aie-dma-to-npu", "AIE::DeviceOp"> {
     "xilinx::AIE::AIEDialect",
     "xilinx::AIEX::AIEXDialect",
   ];
+  let options = [
+    Option<"clCtrlIdRepeats", "ctrl-id-repeats", "unsigned", /*default=*/"0",
+           "M0 measurement probe, not a supported option: emit each "
+           "token-issuing push's controller-id maskwrite32 this many extra "
+           "times (same register, same value), adding host operations at an "
+           "unchanged number of epochs and unchanged payload.">,
+  ];
 }
 
 def AIENpuToCert : Pass<"aie-npu-to-cert", "mlir::ModuleOp"> {
@@ -374,6 +381,12 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "column's enables to its config chain, so the configuration has no "
            "enable epoch; any other configuration keeps its enable epoch, with "
            "a remark.">,
+    Option<"clEnableWaves", "enable-waves", "unsigned", /*default=*/"0",
+           "M0 measurement probe, not a supported option: deliver the enable "
+           "phase's column chains in this many drained waves of consecutive "
+           "columns (capped at the column count; 0 or 1: one epoch). The same "
+           "pushes and awaits are reordered, so each extra wave adds one drain "
+           "at an unchanged operation count.">,
   ];
 }
 

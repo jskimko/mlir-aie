@@ -94,6 +94,17 @@ ifeq ($(MERGE_ENABLE),1)
 aiecc_flags += --ctrlpkt-merge-enable
 endif
 
+# M0 measurement probes (not supported options; cleanup spec revision 5, M0):
+# PROBE_WAVES=W splits the enable epoch into W drained waves at an unchanged op
+# count; PROBE_IDREP=K repeats every token push's controller-id maskwrite K extra
+# times at an unchanged epoch count. Fresh BUILDDIR per setting on rungs 18, 20.
+ifneq ($(filter-out 0 1,$(PROBE_WAVES)),)
+aiecc_flags += --ctrlpkt-probe-enable-waves=$(PROBE_WAVES)
+endif
+ifneq ($(filter-out 0,$(PROBE_IDREP)),)
+aiecc_flags += --ctrlpkt-probe-ctrl-id-repeats=$(PROBE_IDREP)
+endif
+
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))
 sweep_desc    ?= NUM $(SWEEP)  ($(arm_desc))
