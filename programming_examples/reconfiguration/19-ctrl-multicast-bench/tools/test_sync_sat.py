@@ -175,3 +175,19 @@ class RegMap(unittest.TestCase):
                             k in registered or regmap._is_suffix_macro(k, d),
                             f"{k} is neither a register nor a field/attribute macro of one",
                         )
+
+    def test_suffix_macro_needs_a_corroborating_macro(self):
+        # A macro K = X + suffix is a field/attribute macro of X only when some OTHER macro corroborates X (X
+        # itself is defined, or X + a different suffix is defined). A register whose own name happens to end
+        # in a suffix, with no such corroboration, is a register in its own right.
+        reg = {
+            "P_FOO_WIDTH": 0x1000,
+            "P_FOO_WIDTH_WIDTH": 32,
+            "P_FOO_WIDTH_MASK": 0xFFFFFFFF,
+        }
+        self.assertFalse(regmap._is_suffix_macro("P_FOO_WIDTH", reg))
+        self.assertTrue(regmap._is_suffix_macro("P_FOO_WIDTH_WIDTH", reg))
+        self.assertTrue(regmap._is_suffix_macro("P_FOO_WIDTH_MASK", reg))
+
+        lone = {"P_BAR_WIDTH": 0x2000}
+        self.assertFalse(regmap._is_suffix_macro("P_BAR_WIDTH", lone))

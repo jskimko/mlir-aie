@@ -46,7 +46,12 @@ PORT_EN, PKT_EN, MST_ARB, MST_MSELEN, MST_DROP_HEADER = (
     0x78,
     0x80,
 )
-SUFFIX = ("_LSB", "_MASK", "_WIDTH", "_DEFVAL", "_MSB")
+SUFFIX = (
+    "_LSB",
+    "_MASK",
+    "_WIDTH",
+    "_DEFVAL",
+)  # no _MSB macro exists in the pinned header
 MUX, DEMUX = 0x1F000, 0x1F004
 QUEUE_TOKEN, QUEUE_START_BD = 0x80000000, 0xF
 CONTROLLER_ID_MASK = 0xFF00
@@ -77,10 +82,17 @@ def _defs():
 
 
 def _is_suffix_macro(k, d):
-    """k is a register's or field's own _LSB/_MASK/_WIDTH/_DEFVAL/_MSB attribute -- not itself a register, even
-    when its name happens to end in one of those strings -- only if stripping the suffix leaves the name of a
-    register or field that is itself defined (has its own _WIDTH)."""
-    return any(k.endswith(s) and k[: -len(s)] + "_WIDTH" in d for s in SUFFIX)
+    """k = X + suffix is a register's or field's own attribute -- not itself a register, even when its own name
+    happens to end in a suffix -- only when some OTHER macro corroborates X: X itself is defined, or X plus a
+    different suffix is defined. (Checking X + the same suffix would just reconstruct k and always be true.)
+    """
+    for s in SUFFIX:
+        if not k.endswith(s):
+            continue
+        base = k[: -len(s)]
+        if base in d or any(s2 != s and base + s2 in d for s2 in SUFFIX):
+            return True
+    return False
 
 
 @functools.lru_cache(maxsize=None)
