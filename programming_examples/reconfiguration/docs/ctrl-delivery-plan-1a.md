@@ -91,7 +91,15 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
   - Never pipe a device command. That means no `| head`, `grep -m`, `timeout` or `sed` on `xrt-smi`, `test.exe` or
     `llama_npu.py`. Redirect to a file and filter the file.
 - **A device run** is a `make ... all` that prints no `==>` line, followed by the `./test.exe` command that
-  `make -n ... run` prints, started directly in the build dir. Never `make run`.
+  `make -n ... run` prints, started directly in the build dir. Never `make run`. (Here `make -n` only reads the
+  run command; it is never a staleness check.)
+- **Llama device runs** (review R2-C2):
+  - Every llama build and llama device invocation exports `AIECC_EXTRA_FLAGS=--dump-intermediates`, so iron's
+    options stamp matches.
+  - Before each llama device command, `$TMPDIR/c_llama_stamp.py <m> build_elf/<m> $TMPDIR/llama_stamp_<m>.txt`
+    must exit 0 for the build it will use. If it does not, that arm is NOT RUN: no dispatch, and report it. A
+    stamp mismatch would make iron recompile inside the device command and dispatch an ungated ELF.
+  - Gated llama dirs are read-only, so a recompile would fail before any dispatch.
 - **Failures, one rule for every device step** (the runner `c_run1.sh`, `campaign.py` after Task 9 Step 0, and
   `g3_llama_ab.py` all apply it):
   - The following stop the batch at once, with **no re-run**:
@@ -104,16 +112,24 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
     INTERMITTENT; a second failure stops the batch.
   - There is no device reset; a wedge means a reboot.
   - First runs of an emitted change are scheduled when the user says a reboot is acceptable.
-- **Baseline directories are never rebuilt into.**
-  - `c0_*`, and `build_elf_c0/*` for llama, are written once in Task 0 (or Task 15 for llama) and afterwards only
-    read.
-  - A host rebuild for device use happens in a copy: `cp -a c0_X h9_X`, then build there.
-  - Rung 20's `union.elf` depends on `$(AIECC_BIN)` (`20-decode-union/Makefile:94`). Every `c0_r20_*` therefore
-    looks stale after Task 11's install, and a `make all` there would silently rebuild it with the new toolchain.
-    After Task 11, never run `make` (other than `make -n`) in a `c0_*` dir.
-  - Identity is measured by `artifact_diff.py` on the files, which runs no make. `c_run1.sh` refuses a run whose
-    `make all` would rebuild anything.
-  - For llama, `build_elf_c0/<m>` is made read-only and hashed before any device use (Task 18).
+- **Baseline directories are read-only** (review R2-C1).
+  - Every `c0_*` dir is made read-only (`chmod -R a-w`) at the end of Task 0 Step 3. The llama baselines are made
+    read-only after their Task 0 rebuild, and the G3 llama dirs once Task 15 has gated them.
+  - A no-op `make all` still succeeds in a read-only dir: the rungs' flag stamps are `cmp`-guarded and write nothing
+    when unchanged, `mkdir -p` finds the dir, and the rung hosts write only under `$TMPDIR`.
+  - A would-be rebuild fails at its first write, with rc != 0 and nothing overwritten. That matters because rung
+    20's `union.elf` depends on `$(AIECC_BIN)` (`20-decode-union/Makefile:94`), so after Task 11's install every
+    `c0_r20_*` looks stale to make.
+  - `make -n` / `make -q` cannot be used as staleness checks here. The forced, `cmp`-guarded flag stamps make them
+    always print every recipe (verified by the round-2 review on rung 17). No step of this plan uses them for that.
+  - A host rebuild for device use happens in a writable copy: `cp -a c0_X h9_X && chmod -R u+w h9_X`, then build
+    there.
+  - Identity is measured by `artifact_diff.py` on the files, which runs no make.
+  - `c_run1.sh` refuses (exit 3, NOT RUN) any run whose real `make all` printed a `==>` line. In an `h9_` or `g3_`
+    dir the rebuild has then already happened, so that arm is re-gated (sync_sat on its runlists; identity against
+    its `c0_`) before it may run.
+  - `campaign.py` runs `make all` in the `c0_r18_*` dirs (Task 17 Step 2). Being read-only, they either do nothing
+    or fail, and a failure is NOT RUN.
 - **Order:**
   - Within every batch, a design's serial (`ps0`) arm runs before its shim-parallel (`ps1`) arm.
   - Shim-parallel runs only where `wormhole.py` is SAFE.
@@ -140,13 +156,17 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
   - 76 arms, three times (`c0`, `t13`, `g3`);
   - 3 × 4 sample arms (`t11`, `t12`);
   - one throwaway naive-skip arm;
-  - 7 llama builds (6 ctrl-pkt + expand) at about 20 min each, two at a time: about 1.5 h.
+  - 13 llama builds, at about 20 min each, two at a time, about 2.5 h:
+    - 6 baseline rebuilds in Task 0, which give them iron's options stamp (review R2-C2);
+    - 6 G3 builds;
+    - expand.
 - **Disk:**
   - each llama ctrl-pkt arm is 42 GB (measured);
   - 6 baseline arms + 6 G3 arms + the expand copy come to about 550 GB;
   - 1.4 TB was free on 2026-09-25, and Task 0 requires at least 600 GB.
 - **Device:**
-  - Task 9: 12 runs (6 arms × `--entries A,B,A`, plus the single-entry controls);
+  - Task 9: 14 runs: the `ENTRIES=$A` first run, the `ENTRY=$A` control, 6 × `A,B,A`, and 6 × the 12-class list
+    (review R2-I3/I4);
   - Task 16: 6 staged runs;
   - Task 17: every changed rung arm (about 76) plus a 60-invocation rung 18 campaign;
   - Task 18: 6 llama correctness runs plus 60 llama invocations.
@@ -295,21 +315,61 @@ grep -c 'rc=0' $TMPDIR/c0_build_rc.txt; grep -v 'rc=0' $TMPDIR/c0_build_rc.txt
   - An arm that fails to build is a finding. Record its log's error line in the ledger and drop it from
     `c1_arms.txt` with a `#` comment naming the reason. It is not silently omitted.
 
-- [ ] **Step 4: Llama baselines.** The six ctrl-pkt arms under `$TMPDIR/llama_run/build_elf/<m>` are the
-  baselines if they postdate the toolchain. Keep a copy of the `expand` arm (the top-level files of `build_elf/`).
+  Then make the baselines read-only (review R2-C1), and show a no-op `make all` still passes there:
 
 ```bash
-cd $TMPDIR/llama_run/build_elf
-for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do
-  [ $m/fused_op.elf -nt /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/install/bin/aiecc ] && echo "$m newer" || echo "$m OLDER"; done
-mkdir -p ../build_elf_c0/expand && cp -a fused_op.elf fused_op_fused.mlir.d ../build_elf_c0/expand/
+grep -v '^#' $TMPDIR/c1_arms.txt | while read rung name flags; do chmod -R a-w $(rdir $rung)/c0_$name; done
+(cd 17-whole-array-matmul && make BUILDDIR=c0_r17_c2_off_ps0 COLS=2 CTRL_MCAST=off PARALLEL_SHIMS=0 all > $TMPDIR/c0_ro_check.log 2>&1; echo "rc=$? steps=$(grep -c '==>' $TMPDIR/c0_ro_check.log)")
+```
+
+  Expected: `rc=0 steps=0`. If the no-op make fails on a read-only dir, stop and report: the read-only protection
+  then needs another form.
+
+- [ ] **Step 4: Llama baselines, rebuilt so each carries iron's options stamp** (review R2-C2).
+  - Since `amd-iron-ctrlpkt` cd256e3 (2026-09-25), iron reuses a fused ELF only if
+    `fused_op.elf.aiecc_options` exists and equals the options it would build with now
+    (`iron/common/compilation/base.py:354-364`). Those options include `$AIECC_EXTRA_FLAGS` (`:715-727`). The six
+    existing `build_elf/<m>` predate that commit and have no stamp (verified). A device run would therefore
+    silently recompile them.
+  - So rebuild all six now with the pre-change toolchain, under the same `AIECC_EXTRA_FLAGS` every later build and
+    device run uses. Write the stamp check once, then run the rebuild:
+
+```bash
+cat > $TMPDIR/c_llama_stamp.py <<'EOF'
+# usage (under llama_env.sh): c_llama_stamp.py <method|expand> <build dir> [reference stamp file]
+# exit 0 iff fused_op.elf.aiecc_options exists, starts with iron's reconfig options for the method plus
+# $AIECC_EXTRA_FLAGS (iron/common/compilation/base.py:659-727), and equals the reference file when given.
+import os, shlex, sys
+from iron.common.compilation import base as B
+m, d = sys.argv[1], sys.argv[2]
+want = B._full_elf_reconfig_options(None if m == "expand" else m) + shlex.split(os.environ.get("AIECC_EXTRA_FLAGS", ""))
+p = os.path.join(d, "fused_op.elf.aiecc_options")
+got = open(p).read() if os.path.exists(p) else None
+ok = got is not None and got.splitlines()[: len(want)] == want
+if ok and len(sys.argv) > 3:
+    ok = got == open(sys.argv[3]).read()
+print(f"{m} {'STAMP-OK' if ok else 'STAMP-BAD'} want={want} got={got!r}")
+sys.exit(0 if ok else 1)
+EOF
+cd $TMPDIR/llama_run; source $TMPDIR/llama_env.sh; export AIECC_EXTRA_FLAGS=--dump-intermediates
+R=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/20-decode-union/tools
+M="ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span"
+mkdir -p build_elf_pre_stamp; for m in $M; do mv build_elf/$m build_elf_pre_stamp/$m; done
+for m in $M; do echo $m; done | xargs -P2 -I{} bash -c 'python3 '$R'/llama_build_only.py {} > $TMPDIR/c0_llama_build_{}.log 2>&1; echo "{} rc=$? $(tail -1 $TMPDIR/c0_llama_build_{}.log)"'
+for m in $M; do python3 $TMPDIR/c_llama_stamp.py $m build_elf/$m && cp build_elf/$m/fused_op.elf.aiecc_options $TMPDIR/llama_stamp_$m.txt; done
+for m in $M; do chmod -R a-w build_elf/$m; done
+mkdir -p build_elf_c0/expand && cp -a build_elf/fused_op.elf build_elf/fused_op_fused.mlir.d build_elf_c0/expand/
 ls $TMPDIR/llama_logits_expand.npy
 ```
 
   Expected:
-  - Six `newer`. An `OLDER` arm is rebuilt now, with the Task 15 Step 6 command, before anything changes.
+  - Each build log ends `[build-only] <m> fused decode compiled in <N>s`, with N > 600 (it really compiled).
+  - Six `STAMP-OK`, each stamp saved as `$TMPDIR/llama_stamp_<m>.txt`: the reference every later llama check
+    compares against.
+  - Then remove the stamp-less `build_elf_pre_stamp/` (about 250 GB) once the ledger has the six rebuild logs; it
+    is not a baseline.
   - The expand copy exists, and so does the reference logits file.
-  - Ledger it.
+  - Ledger it. The new baselines are what the checkpoint (Task 10) reads and what Task 15 moves to `build_elf_c0/`.
 
 - [ ] **Step 5: Device health, no runs.** Run `xrt-smi validate > $TMPDIR/c0_validate.log 2>&1; grep -ac PASSED
   $TMPDIR/c0_validate.log`. Expected: 3. Ledger it.
@@ -647,8 +707,10 @@ def mux_ok(records, cols):
   - Constants for the packet-switch fields:
     - slot: `SLOT_ID 0x1F000000` (28:24), `SLOT_MASK 0x001F0000` (20:16), `SLOT_EN 0x100`, `SLOT_MSEL 0x30` (5:4),
       `SLOT_ARB 0x7` (2:0), from `..._SLAVE_SOUTH_3_SLOT0_*`;
-    - master: `PORT_EN 0x80000000`, `PKT_EN 0x40000000`, arbiter 2:0 and msel-enable 6:3, from
-      `stream_switch/xaie_ss.c:46-49`;
+    - master: `PORT_EN 0x80000000`, `PKT_EN 0x40000000`, `MST_DROP_HEADER 0x80` (`..._DROP_HEADER_MASK`), arbiter
+      2:0 and msel-enable 6:3, from `stream_switch/xaie_ss.c:46-49`;
+    - `master_regs(tt) -> tuple[offset]`: every `STREAM_SWITCH_MASTER_CONFIG_*` register of the tile type, for the
+      single-destination check (review R2-I1).
     - `rows_of(txn_header) -> int`: word 0 bits 31:24, the TXN's `numRows` (`TxnEncoding.h` `TxnDeviceInfo`).
   - Constants `MUX = 0x1F000`, `DEMUX = 0x1F004`, `QUEUE_TOKEN = 0x80000000`, `QUEUE_START_BD = 0xF` and
     `CONTROLLER_ID_MASK = 0xFF00`.
@@ -680,6 +742,8 @@ class RegMap(unittest.TestCase):
         self.assertEqual(regmap.master_reg("core", "South", 0), 0x3F014)
         self.assertEqual(regmap.slot_regs("core", "North", 1)[0], 0x3F300)
         self.assertEqual(regmap.registers("core")[0x1F000], "LOCK0_VALUE")
+        self.assertIn(0x3F000, regmap.master_regs("shim"))
+        self.assertIn(regmap.master_reg("core", "South", 0), regmap.master_regs("core"))
         with self.assertRaisesRegex(KeyError, "STREAM_SWITCH_MASTER_CONFIG_AIE_CORE0"):
             regmap.master_reg("shim", "Core", 0)
 
@@ -732,7 +796,7 @@ PREFIX = {
 BUNDLE = {"North": "NORTH", "South": "SOUTH", "East": "EAST", "West": "WEST", "DMA": "DMA",
           "TileControl": "TILE_CTRL", "FIFO": "FIFO", "Core": "AIE_CORE"}
 SLOT_ID, SLOT_MASK, SLOT_EN, SLOT_MSEL, SLOT_ARB = 0x1F000000, 0x001F0000, 0x100, 0x30, 0x7
-PORT_EN, PKT_EN, MST_ARB, MST_MSELEN = 0x80000000, 0x40000000, 0x7, 0x78
+PORT_EN, PKT_EN, MST_ARB, MST_MSELEN, MST_DROP_HEADER = 0x80000000, 0x40000000, 0x7, 0x78, 0x80
 SUFFIX = ("_LSB", "_MASK", "_WIDTH", "_DEFVAL", "_MSB")
 MUX, DEMUX = 0x1F000, 0x1F004
 QUEUE_TOKEN, QUEUE_START_BD = 0x80000000, 0xF
@@ -819,6 +883,12 @@ def slot_regs(tt, bundle, ch):
     return [_lookup(tt, f"STREAM_SWITCH_SLAVE_{_port(bundle, ch, False)}_SLOT{k}") for k in range(4)]
 
 
+@functools.lru_cache(maxsize=None)
+def master_regs(tt):
+    """Every stream-switch master-config register of the tile type, by offset."""
+    return tuple(sorted(o for o, n in _regs(tt).items() if n.startswith("STREAM_SWITCH_MASTER_CONFIG_")))
+
+
 def rows_of(header):
     return (header[0] >> 24) & 0xFF
 
@@ -902,7 +972,9 @@ def controller_id(col, row, rows=6, column_wise=True):
   - `Sync(col, row, dir, chan, ncol=1, nrow=1, at=0)`.
   - `HostWrite(col, row, offset, value, mask=0xFFFFFFFF, kind="W", at=0)`.
   - `LoadPdi(pdi, records, at=0)`.
-  - `Entry(name, events, control_arg=-1, payload_words=0)`.
+  - `Entry(name, events, control_arg=-1, payload_words=0, problems=[])`. `problems` holds every walk problem
+    (UNMATCHED, MULTIMATCH, DUPLICATE, LOOP, EXIT, ...), kept rather than dropped when some tile is still reached
+    (review R2-I1). `sync_sat` reports each as `WALK`.
   - `Model(prj, init, runlist, seed=None, rows=6)`, where `seed` maps `(col, row, offset) -> value` from
     `ctrl_pkt_overlay_seed.json`, or is None when absent. `rows` is read from the init TXN's header (review M9).
   - `instances(prj) -> (dict id -> instance, [ids in order])`.
@@ -1076,6 +1148,7 @@ class Entry:
     events: list
     control_arg: int = -1
     payload_words: int = 0
+    problems: list = field(default_factory=list)  # walk problems (sbx_model), reported by sync_sat as WALK
 
 
 @dataclass
@@ -1234,6 +1307,7 @@ def load_entry(prj, name, inst, devices):
                 _, pid, hdr, data = pkts[n]
                 tiles, hops, probs = _walk(devices, dname, dev, x.col, x.chan, pid)
                 x.hops[n] = (pid, hops)
+                e.problems += [f"packet {n} (id {pid}) from shim {x.col} MM2S {x.chan}: {p}" for p in probs]
                 if not tiles:
                     raise SystemExit(f"{prj} {name}: id {pid} from shim {x.col} MM2S {x.chan} reaches no tile: {probs}")
                 for (tc, tr), trails in sorted(tiles.items()):
@@ -1930,12 +2004,20 @@ def register_layer(model, pdi_model="over", repeat="apply", rules="both", trace=
 
 - [ ] **Step 5: Commit** `reconfig: sync_sat -- register layer, value sets, host-MMIO rule, LOAD_PDI models (FT3, FT4a, FT4b-x, FT4b-s)`.
 
-### Task 6a: the hop-presence check (FT9), so destinations follow from the bytes
+### Task 6a: the hop check (FT9, FT9b), so each packet goes where the walk says and only there
 
-Controller ruling (a), review I2. Packet destinations come from `sbx_model`'s walk of the design device in
-`input_physical.mlir`. This check makes each hop of that walk answer to the decoded register image, which is built
-from the overlay CDO, the TXN and the payload. A walk the registers do not implement is RED, so the destinations
-are no longer the compiler's claim checked against itself. `OVERLAY-ROUTE` stays as well.
+Controller ruling (a), review I2 and round-2 review R2-I1. Packet destinations come from `sbx_model`'s walk of the
+design device in `input_physical.mlir`. This check makes each hop of that walk answer to the decoded register
+image, which is built from the overlay CDO, the TXN and the payload.
+- Presence: every walked hop is implemented.
+- Single destination: at each walked hop, no master outside the walk carries the packet's arbiter and msel, so the
+  packet cannot also leave by an untracked port.
+- Every walked master keeps the header.
+- Every walk problem is reported.
+
+Scope of the claim: along the walked trail the registers route the packet exactly to the walked masters. A master
+the registers enable on a tile the walk never reaches cannot carry this packet, because no walked hop feeds it.
+`OVERLAY-ROUTE` stays as well.
 
 **Files:**
 - Modify: `$T/sync_sat.py` (`Walk.hops_ok`, `Walk.vals`, `_slot_match`, `_hop_verdict`; called from `Walk.chain`)
@@ -1954,7 +2036,12 @@ are no longer the compiler's claim checked against itself. `OVERLAY-ROUTE` stays
        msel;
     3. no enabled slot matches the id with another arbiter/msel;
     4. every master the amsel drives is enabled in packet mode on that arbiter, with that msel's enable bit
-       (bit 3 + msel) set.
+       (bit 3 + msel) set, and with `DROP_HEADER` (bit 7) clear. A control packet needs its header at the tile
+       control port, and the control mastersets carry `keep_pkt_header = true` (`AIERT.cpp:806-822`);
+    5. **no other master** of the tile (`regmap.master_regs`) is enabled in packet mode on that arbiter with that
+       msel's bit set (review R2-I1): the packet goes nowhere the walk does not track.
+  - Rule `WALK`: every walk problem `sbx_model` reports (kept in `Entry.problems`, Task 4), one finding each,
+    including walks that still reached some tile.
   - Verdicts are cached per (pid, arbiter, msel, value sets).
   - `_hop_verdict(pid, arb, msel, cfg_vals, slot_vals, master_vals) -> str` returns "" or the reason.
 
@@ -1978,6 +2065,10 @@ class Hops(unittest.TestCase):
         wrong = [frozenset({slot(15, 31, 4, 3)})] + [frozenset({0})] * 3
         self.assertIn("amsel<4>(3)", sync_sat._hop_verdict(15, 5, 3, cfg, wrong, [good_m]))
         self.assertIn("master", sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [frozenset({EN | 5})]))
+        self.assertIn("drops the packet header", sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [frozenset({EN | (1 << 6) | 5 | 0x80})]))
+        # R2-I1: an extra master on the same arbiter and msel sends the packet elsewhere too
+        self.assertIn("goes elsewhere", sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [good_m], [frozenset({0}), good_m]))
+        self.assertEqual(sync_sat._hop_verdict(15, 5, 3, cfg, s_ok, [good_m], [frozenset({EN | (1 << 4) | 5})]), "")
         # a slot that matches only in some possible values does not implement the hop
         maybe = [frozenset({slot(15, 31, 5, 3), 0})] + [frozenset({0})] * 3
         self.assertIn("no slot", sync_sat._hop_verdict(15, 5, 3, cfg, maybe, [good_m]))
@@ -1997,12 +2088,40 @@ class Hops(unittest.TestCase):
         self.assertLess(len(ld.records), n)
         red = sync_sat.register_layer(m)[0]
         self.assertTrue(any(f.rule == "HOP-ABSENT" and f"id {pid}" in f.detail and f"({c},{r}) {b}:{ch}" in f.detail for f in red), red)
+
+    def test_ft9b_extra_master_in_the_image(self):
+        # FT9b (review R2-I1): enable one more master at the first hop's tile on the hop's arbiter and msel (a stale
+        # multicast master, say) -> HOP-ABSENT "goes elsewhere"; destinations are single, not just present.
+        m = sync_model.load(r17("column"))
+        p = next(x for x in m.runlist[0].events if isinstance(x, SM.Push) and x.control)
+        pid, hops = p.hops[min(p.hops)]
+        c, r, b, ch, (arb, msel), masters = hops[0]
+        tt = regmap.tile_type(r)
+        used = {regmap.master_reg(tt, mb, mch) for mb, mch in masters}
+        other = next(o for o in regmap.master_regs(tt) if o not in used)
+        ld = next(x for x in m.init.events if isinstance(x, SM.LoadPdi))
+        ld.records.append(cdo_decode.Record("W", (c << 25) | (r << 20) | other, 0xFFFFFFFF,
+                                            regmap.PORT_EN | regmap.PKT_EN | (1 << (3 + msel)) | arb))
+        red = sync_sat.register_layer(m)[0]
+        self.assertTrue(any(f.rule == "HOP-ABSENT" and "goes elsewhere" in f.detail for f in red), red)
+
+    def test_walk_problems_are_findings(self):
+        e = ent("e")
+        e.problems = ["packet 0 (id 27) from shim 0 MM2S 0: UNMATCHED id 27 at (0,3) South:1"]
+        self.assertEqual(rules(sync_sat.walk_problems(model(e))), ["WALK"])
 ```
 
 - [ ] **Step 2: Run them.** Expected: `AttributeError: module 'sync_sat' has no attribute '_hop_verdict'`.
 
 - [ ] **Step 3: Implement.**
   - In `Walk.__init__`, add `self.hop_cache = {}`.
+  - In `check()` (Task 7), add `red += walk_problems(model)` after the token layer, and define:
+
+```python
+def walk_problems(model):
+    return [Finding("WALK", e.name, 0, p) for e in model.runlist for p in e.problems]
+```
+
   - In `Walk.chain`, right after `pkt = w.pkt`, add `if pkt in x.hops: self.hops_ok(name, pas, x, pkt, own, others)`.
   - Add these methods to `Walk`:
 
@@ -2019,10 +2138,13 @@ class Hops(unittest.TestCase):
             cfg = rkey(c, r, regmap.slave_cfg_reg(tt, b, ch))
             slots = [rkey(c, r, o) for o in regmap.slot_regs(tt, b, ch)]
             msts = [rkey(c, r, regmap.master_reg(tt, mb, mch)) for mb, mch in masters]
+            mine = {k[3] for k in msts}
+            extra = [rkey(c, r, o) for o in regmap.master_regs(tt) if o not in mine]
             state = tuple(self.vals(k, own, others) for k in [cfg, *slots, *msts])
-            ck = (pid, arb, msel, len(slots), state)
+            xstate = tuple(self.vals(k, own, others) for k in extra)
+            ck = (pid, arb, msel, len(slots), state, xstate)
             if ck not in self.hop_cache:
-                self.hop_cache[ck] = _hop_verdict(pid, arb, msel, state[0], state[1 : 1 + len(slots)], state[1 + len(slots) :])
+                self.hop_cache[ck] = _hop_verdict(pid, arb, msel, state[0], state[1 : 1 + len(slots)], state[1 + len(slots) :], xstate)
             why = self.hop_cache[ck]
             if why:
                 self.report("HOP-ABSENT", name, pas, (c, r, b, ch, pid), f"packet {pkt} (id {pid}) of the chain on shim {x.col} MM2S {x.chan} (op {x.at}): hop ({c},{r}) {b}:{ch} amsel<{arb}>({msel}) is not in the register image: {why}")
@@ -2035,7 +2157,11 @@ def _slot_match(v, pid):
     return bool(v & regmap.SLOT_EN) and not ((pid ^ ((v & regmap.SLOT_ID) >> 24)) & ((v & regmap.SLOT_MASK) >> 16))
 
 
-def _hop_verdict(pid, arb, msel, cfg, slots, msts):
+def _carries(v, arb, msel):
+    return bool(v & regmap.PORT_EN and v & regmap.PKT_EN) and (v & regmap.MST_ARB) == arb and bool((v >> (3 + msel)) & 1)
+
+
+def _hop_verdict(pid, arb, msel, cfg, slots, msts, extra=()):
     if any(not (v & regmap.PORT_EN and v & regmap.PKT_EN) for v in cfg):
         return f"slave port not enabled in packet mode ({hexs(cfg)})"
     for vs in slots:
@@ -2046,15 +2172,21 @@ def _hop_verdict(pid, arb, msel, cfg, slots, msts):
         return f"no slot matches id {pid} in every possible value ({[hexs(vs) for vs in slots]})"
     for vs in msts:
         for v in vs:
-            if not (v & regmap.PORT_EN and v & regmap.PKT_EN) or (v & regmap.MST_ARB) != arb or not (v >> (3 + msel)) & 1:
+            if not _carries(v, arb, msel):
                 return f"master 0x{v:x} does not carry arbiter {arb} msel {msel}"
+            if v & regmap.MST_DROP_HEADER:
+                return f"master 0x{v:x} drops the packet header (a control packet needs it at the tile control port)"
+    for vs in extra:
+        for v in vs:
+            if _carries(v, arb, msel):
+                return f"a master the walk does not use (0x{v:x}) also carries arbiter {arb} msel {msel}: the packet goes elsewhere too"
     return ""
 ```
 
   - `sbx_model` parses `aie.amsel<A> (M)` as `(A, M)` = (arbiter, msel) (`sbx_model.py:84`). A hop's masters
     are `Device.masters[(c, r, amsel)]`.
 
-- [ ] **Step 4: Run the tools suite.** Expected: T0 + 34, OK. FT9 is red on its plant.
+- [ ] **Step 4: Run the tools suite.** Expected: T0 + 36, OK. FT9 and FT9b are red on their plants.
   - This check (Tasks 3-6a code) was prototyped on 2026-09-25, while writing this plan, from the plan's own code
     blocks. It was green on:
     - the r17 column and span fixtures;
@@ -2065,6 +2197,10 @@ def _hop_verdict(pid, arb, msel, cfg, slots, msts):
     - rung 20 `u_off_ps1` (`--entries gemv_kv,repeat,gemv_kv`);
     - llama `op9_Softmax_9`.
   - It was red on the FT9 plant: `HOP-ABSENT ... hop (0,0) South:3 amsel<5>(3) ... no slot matches id 15`.
+  - With the round-2 single-destination and header checks, it was re-run on the same builds on 2026-09-25: still
+    green, with no `WALK` finding.
+  - It was red on the FT9b plant: `... a master the walk does not use (0xc0000045) also carries arbiter 5 msel 3:
+    the packet goes elsewhere too`.
   - A red on a real build here is a finding: stop and report.
 
 - [ ] **Step 5: Commit** `reconfig: sync_sat -- hop-presence check: walked hops must be in the decoded register image (FT9)`.
@@ -2222,7 +2358,7 @@ if __name__ == "__main__":
   Move the `import argparse` and `import sync_model` lines to the module's import block (pre-commit's linters flag
   late imports).
 
-- [ ] **Step 4: Run the tools suite.** Expected: T0 + 36, OK. Also run the CLI on the llama `ctrlpkt_parallel`
+- [ ] **Step 4: Run the tools suite.** Expected: T0 + 38, OK. Also run the CLI on the llama `ctrlpkt_parallel`
   build as a timing check:
 
 ```bash
@@ -2561,7 +2697,7 @@ def image_diff_main(base, new):
   - `init` has no payload, so `align([], [], ...)` gives an empty mapping.
   - Findings the walkers collect in diff mode are not reported: the CLI's plain mode reports them.
 
-- [ ] **Step 4: Run the tools suite.** Expected: T0 + 41, OK. FT5 is red on its planted mismatch, and FG3d's
+- [ ] **Step 4: Run the tools suite.** Expected: T0 + 43, OK. FT5 is red on its planted mismatch, and FG3d's
   classifier is red on a trunk-field diff and on a Demux diff.
 
 - [ ] **Step 5: Commit** `reconfig: stream_diff and sync_sat image diff / seed check -- G3's offline obligations (FT5, FG3d)`.
@@ -2648,7 +2784,7 @@ def image_diff_main(base, new):
     at a temporary directory.
 
   - Update the module docstring's "A failed arm gets one re-run" sentence to the rule.
-  - The tools suite then passes (T0 + 42).
+  - The tools suite then passes (T0 + 44).
   - Commit `reconfig: campaign.py -- a timeout stops the campaign without a re-run`.
 
 - [ ] **Step 1: The failing pre-device checks.** These exit before the device opens, but test.exe still runs:
@@ -2810,7 +2946,6 @@ int run_entries(Config &cfg, const RungArgs &ra) {
   rpt.init_note = "init overlay";
   rpt.init_detail = [] { return std::string("create + kernel lookups + 1 load_pdi dispatch, "); };
   rpt.lat_detail = [] { return std::string("one main:<cls> dispatch of the list"); };
-  bool reported = false;
   return reconf_bench(
       cfg, rpt, /*steps=*/(int)order.size(),
       [&](Bench &b) {
@@ -2836,6 +2971,8 @@ int run_entries(Config &cfg, const RungArgs &ra) {
             c.k.emplace(*context, "main:" + c.cls);
           double setup_us = us_since(t);
           xrt::run r_init(*k_init);
+          // main:init is the overlay's load_pdi entry: it moves no data, so the buffers bound here are never
+          // read. The single-entry path binds its own class the same way (review m1).
           bind(classes[0], r_init);
           auto d = timed_dispatch(r_init, timeout_ms);
           return {setup_us + d.us, d.completed};
@@ -2882,8 +3019,7 @@ int run_entries(Config &cfg, const RungArgs &ra) {
               return true;
             },
             "output mismatch vs " + c.ref_path, [] { sched_yield(); });
-        if (!ok && !reported) {
-          reported = true;
+        if (!ok) {  // every failing dispatch prints its detail, warmup or timed (review m2)
           fprintf(stderr, "\nmismatch: main:%s (list position %d of %zu) vs %s: %s\n", c.cls.c_str(), s,
                   order.size(), c.ref_path.c_str(), detail.c_str());
         }
@@ -2936,7 +3072,7 @@ endif
 
 ```bash
 cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/20-decode-union
-for m in off column span; do for s in 0 1; do rm -rf h9_r20_${m}_ps$s; cp -a c0_r20_${m}_ps$s h9_r20_${m}_ps$s
+for m in off column span; do for s in 0 1; do rm -rf h9_r20_${m}_ps$s; cp -a c0_r20_${m}_ps$s h9_r20_${m}_ps$s && chmod -R u+w h9_r20_${m}_ps$s
   make BUILDDIR=h9_r20_${m}_ps$s MODE=$m PARALLEL_SHIMS=$s all > $TMPDIR/c9_host_${m}_$s.log 2>&1; echo "$m $s rc=$? $(grep '==>' $TMPDIR/c9_host_${m}_$s.log | tr '\n' ' ')"; done; done
 cd h9_r20_off_ps1
 ./test.exe 1 --entries gemv_kv,nosuch,gemv_kv --gendir ../build_gen --refdir ../build_refs > $TMPDIR/c9_pre1.log 2>&1; echo rc=$?; cat $TMPDIR/c9_pre1.log
@@ -2946,7 +3082,7 @@ cd h9_r20_off_ps1
 grep -qx 'order: main:gemv_kv main:repeat main:gemv_kv' $TMPDIR/c9_order.log && echo ORDER-OK || echo ORDER-WRONG
 cd ..; make -n BUILDDIR=h9_r20_off_ps1 MODE=off PARALLEL_SHIMS=1 ENTRIES=gemv_kv,repeat,gemv_kv run | grep test.exe
 make -n BUILDDIR=h9_r20_off_ps1 MODE=off PARALLEL_SHIMS=1 ENTRIES=nosuch run > $TMPDIR/c9_mk.log 2>&1; echo rc=$?; tail -1 $TMPDIR/c9_mk.log
-python3 ../19-ctrl-multicast-bench/tools/artifact_diff.py c0_r20_off_ps1 h9_r20_off_ps1
+for m in off column span; do for s in 0 1; do echo "$m $s $(python3 ../19-ctrl-multicast-bench/tools/artifact_diff.py c0_r20_${m}_ps$s h9_r20_${m}_ps$s)"; done; done
 ```
 
   Expected:
@@ -2958,7 +3094,8 @@ python3 ../19-ctrl-multicast-bench/tools/artifact_diff.py c0_r20_off_ps1 h9_r20_
     `main:repeat main:gemv_kv` and read past the vector's end.
   - The make dry run prints a `./test.exe ... --entries gemv_kv,repeat,gemv_kv ...` line.
   - `ENTRIES=nosuch` stops with `ENTRIES: nosuch is not a class`.
-  - `artifact_diff` gives `identical`, since `test.exe` is not compared.
+  - `artifact_diff` gives `identical` for all six copies (review R2-I4), since `test.exe` is not compared. So the
+    sync_sat checks run on the `c0_` prjs below hold for the `h9_` copies the device runs use.
   - Build warnings are fixed before continuing (pre-commit runs clang-format and clang-tidy).
 
 - [ ] **Step 5: Choose the three-entry case.** It needs (1) a class A that sets South7 (DMA:1 -> North:7) on some
@@ -3045,8 +3182,21 @@ for m in off column span; do for s in 0 1; do
   echo "$m $s aba rc=$r1 a rc=$r2"; done; done
 ```
 
-  Expected: every line GREEN (both the `A,B,A` list and the single-entry `A` control of Step 6). A red keeps that
-  arm off the device.
+  Also check, on the same six builds, the full 12-class list that Step 6 runs as the pre-G3 control (review R2-I3,
+  moved here from Task 10), and `wormhole.py` on the shim-parallel arms Step 6 runs (review R2-I4):
+
+```bash
+all=$(python3 -c "import sys; sys.path.insert(0,'19-ctrl-multicast-bench/tools'); import sync_model; print(','.join(sync_model.runlist('$(ls -d 20-decode-union/c0_r20_off_ps1/*.prj)')))"); echo "$all" > $TMPDIR/c10_r20_all12.txt
+for m in off column span; do for s in 0 1; do p=20-decode-union/c0_r20_${m}_ps$s/union.prj
+  python3 19-ctrl-multicast-bench/tools/sync_sat.py $p --entries $all > $TMPDIR/c9_ss_all12_${m}_$s.log 2>&1; echo "$m $s all12 rc=$?"
+  [ $s = 1 ] && { python3 19-ctrl-multicast-bench/tools/wormhole.py $p > $TMPDIR/c9_wormhole_${m}.log 2>&1; echo "$m wormhole rc=$? $(tail -1 $TMPDIR/c9_wormhole_${m}.log)"; }
+done; done
+```
+
+  - Expected: every line GREEN, covering the `A,B,A` list, the single entry `A` and the 12-class list, and every
+    shim-parallel arm is `SAFE`. A red keeps that arm off the device.
+  - `c10_r20_all12.txt` is written here. Task 10 and Task 15 re-check the same list, and Task 17 passes it
+    verbatim.
 
 - [ ] **Step 6: Device, the host itself** (a changed artifact: every rung 20 `test.exe`). Run it in the `h9_` copies
   only.
@@ -3056,17 +3206,16 @@ for m in off column span; do for s in 0 1; do
 
 ```bash
 #!/bin/bash
-# One arm on device: `make all` must rebuild nothing, then the test.exe command `make -n run` prints, started
-# directly in the build dir, never piped. usage: c_run1.sh <rung> <builddir> "<make flags>" "<run vars>" <tag>
-# exit 0 PASS; 3 NOT RUN; 4 TIMEOUT or no completed check (stop the batch, never re-run); 5 completed MISMATCH
-# (one re-run allowed).
+# One arm on device: the real `make all` must rebuild nothing, then the test.exe command `make -n run` prints,
+# started directly in the build dir, never piped. usage: c_run1.sh <rung> <builddir> "<make flags>" "<run vars>" <tag>
+# exit 0 PASS; 3 NOT RUN (nothing dispatched: bad dir, make failed or rebuilt, no command) -- stop the batch; if
+# make rebuilt an h9_/g3_ dir, re-gate that arm before it may run; 4 TIMEOUT or no completed check (stop the batch,
+# never re-run); 5 completed MISMATCH (one re-run allowed).
 root=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0; source $root/tmp/env.sh >/dev/null 2>&1
 rung=$1 dir=$2 flags=$3 runvars=$4 tag=$5
 case $rung in 17) r=17-whole-array-matmul;; 18) r=18-reconfig-scaling;; 19) r=19-ctrl-multicast-bench;; 20) r=20-decode-union;; esac
 case $dir in c0_*) if [ "${ALLOW_C0:-0}" != 1 ]; then echo "$dir NOT RUN: baseline dir (set ALLOW_C0=1 only for a planned baseline run)"; exit 3; fi;; esac
-cd $root/mlir-aie/programming_examples/reconfiguration/$r || exit 1
-make -n BUILDDIR=$dir $flags all > $TMPDIR/${tag}_dry_$dir.log 2>&1; k=$(grep -c '==>' $TMPDIR/${tag}_dry_$dir.log)
-if [ $k != 0 ]; then echo "$dir NOT RUN: make would rebuild ($k step(s))"; exit 3; fi
+cd $root/mlir-aie/programming_examples/reconfiguration/$r || { echo "NOT RUN: no rung dir $r"; exit 3; }
 make BUILDDIR=$dir $flags all > $TMPDIR/${tag}_pre_$dir.log 2>&1; mrc=$?; k=$(grep -c '==>' $TMPDIR/${tag}_pre_$dir.log)
 if [ $mrc != 0 ] || [ $k != 0 ]; then echo "$dir NOT RUN: make rc=$mrc, $k build step(s)"; exit 3; fi
 cmd=$(make -n BUILDDIR=$dir $flags $runvars run 2>/dev/null | grep './test.exe' | grep -v '^echo' | sed 's/^cd [^ ]* && //')
@@ -3079,8 +3228,13 @@ if grep -aqE 'timeout\(s\)|timed out|did not complete' $L || ! grep -aq 'mismatc
 exit 5
 ```
 
-  - The `make -n` pre-check refuses before any make runs, so a stale baseline is never rebuilt (review I8). The
-    `c0_*` guard refuses baseline dirs unless a step names them.
+  - The runner has no `make -n` staleness check (review R2-C1): the rungs' forced, `cmp`-guarded flag stamps make
+    `make -n` print every recipe.
+  - Baselines are protected by being read-only (Task 0 Step 3). A rebuild there fails at its first write, with
+    rc != 0, and the run is NOT RUN (exit 3).
+  - In a writable `h9_`/`g3_` dir, a real `make all` that rebuilds is refused after the fact (exit 3). That arm is
+    then re-gated before it may run: sync_sat on each runlist it will use, and `artifact_diff` against its `c0_`.
+  - The `c0_*` guard additionally refuses baseline dirs unless a step names them.
   - Write the batch bracket to `$TMPDIR/c_batch.sh` (review M3, controller ruling (c)): a journal cursor, robust to
     rotation. It is used before and after every device batch in this plan:
 
@@ -3101,20 +3255,33 @@ n=$(grep -aicE 'amdxdna|tdr|timeout|timed out' $TMPDIR/${tag}_kmsg_new.log); ech
 [ "$v" = 3 ] && [ "$n" = 0 ]
 ```
 
+  - **Reboot window first** (review R2-I2). Ask the user whether a reboot is acceptable now, and wait for a yes
+    before any command below. These runs dispatch new sequences in one context, and a hang means a reboot.
   - Then, with `bash $TMPDIR/c_batch.sh pre c9d` before and `bash $TMPDIR/c_batch.sh post c9d` after, run one at a
-    time, serial first:
-    1. `bash $TMPDIR/c_run1.sh 20 h9_r20_off_ps0 "MODE=off PARALLEL_SHIMS=0" "ENTRIES=$A,$B,$A WARMUP=0 ITERS=1
-       TIMEOUT=10000" c9d`;
-    2. the same on `h9_r20_off_ps1` (`PARALLEL_SHIMS=1`);
-    3. `h9_r20_off_ps1` with `"ENTRY=$A WARMUP=0 ITERS=1 TIMEOUT=10000"` (the single-entry path, unchanged code);
-    4. the other four arms (column and span, `ps0` before `ps1`) with `ENTRIES=$A,$B,$A`.
-  - Before each run, check the previous one's exit: 0 continues; 5 gets one re-run; 4 or a second 5 stops. In
-    every stopping case, run the post bracket and report.
+    time, serial first. Every runlist here was checked GREEN in Step 5.
+    1. **The first run, one entry** (Global: a first run is one entry): `bash $TMPDIR/c_run1.sh 20 h9_r20_off_ps0
+       "MODE=off PARALLEL_SHIMS=0" "ENTRIES=$A WARMUP=0 ITERS=1 TIMEOUT=10000" c9d`. This is the new code path with
+       a single class.
+    2. `h9_r20_off_ps0` with `"ENTRY=$A WARMUP=0 ITERS=1 TIMEOUT=10000"`: the existing single-entry path, whose
+       code is unchanged but whose `test.exe` was rebuilt.
+    3. `h9_r20_off_ps0` with `"ENTRIES=$A,$B,$A WARMUP=0 ITERS=1 TIMEOUT=10000"`.
+    4. The same on the other five arms, `ps0` before `ps1` in each mode (`off_ps1`, `column_ps0`, `column_ps1`,
+       `span_ps0`, `span_ps1`).
+    5. The pre-G3 control of Task 17's 12-class list (review R2-I3): each of the six arms, in the same order, with
+       `"ENTRIES=$(cat $TMPDIR/c10_r20_all12.txt) WARMUP=0 ITERS=1 TIMEOUT=10000"`. A Task 17 failure can then be
+       told apart from cross-class sequencing, which runs here on the pre-G3 build.
+  - Before each run, check the previous one's exit:
+    - 0 continues;
+    - 5 (a completed mismatch) gets one re-run;
+    - 3 (NOT RUN: nothing was dispatched) stops the batch. If `make` rebuilt an `h9_` dir, re-gate it (Step 5's
+      checks) before retrying;
+    - 4 (timeout or no completed check), or a second 5, stops.
+  - In every stopping case, run the post bracket and report.
 
   Expected:
   - Both brackets exit 0: validate 3, no new driver lines.
-  - Every run exits 0. The log's first line is `order: main:$A main:$B main:$A` (the dispatch order, before the
-    device opened), then `result=PASS` with 0 timeouts.
+  - All 14 runs exit 0. Each `--entries` log's first line is the `order: ...` line of its list (the dispatch
+    order, printed before the device opened), then `result=PASS` with 0 timeouts.
   - Record the table in the ledger.
 
 - [ ] **Step 7: README and commit.** Add the `--entries` / `ENTRIES=` usage to rung 20's README, with its purpose
@@ -3156,11 +3323,12 @@ grep -v '^#' $TMPDIR/c1_arms.txt | while read rung name flags; do
   else ss $prj "" $name; fi
 done > $TMPDIR/c10_rc_rungs.txt
 grep -c 'rc=0' $TMPDIR/c10_rc_rungs.txt; grep -v 'rc=0' $TMPDIR/c10_rc_rungs.txt
-echo "$(python3 -c "import sys; sys.path.insert(0,'$T'); import sync_model; print(','.join(sync_model.runlist('$(ls -d 20-decode-union/c0_r20_off_ps1/*.prj)')))")" > $TMPDIR/c10_r20_all12.txt
+cmp <(python3 -c "import sys; sys.path.insert(0,'$T'); import sync_model; print(','.join(sync_model.runlist('$(ls -d 20-decode-union/c0_r20_off_ps1/*.prj)')))") $TMPDIR/c10_r20_all12.txt && echo ALL12-SAME
 ```
 
   - Expected: every line is `rc=0 sync_sat: GREEN`. That is 70 non-rung-20 arms plus 6 × 14 rung 20 runs.
-  - `c10_r20_all12.txt` holds the 12-class list Task 17 passes as `ENTRIES=`, exactly as checked here.
+  - `ALL12-SAME`: the 12-class list written in Task 9 Step 5 is unchanged. Task 17 passes it as `ENTRIES=`, exactly
+    as checked here.
 
 - [ ] **Step 2: Run it on the six llama arms,** two at a time:
 
@@ -3177,7 +3345,8 @@ for m in ctrlpkt_parallel; do grep -P '^op9_Softmax\S*\t0\t2\t0x1f0[45]0' $TMPDI
   - Data memory 0x1400 is host-written but not payload-written, so it is not an overlap. This was verified on
     2026-09-25 on `ctrlpkt_parallel` with the prototype, which reported overlap=2.
   - The prototype run of the full `ctrlpkt_parallel` runlist took 69 s and 0.3 GB: GREEN, `tokenless_data=4706
-    tokenless_data_unclosed=2393`, the audit's counts exactly.
+    tokenless_data_unclosed=2393`, the audit's counts exactly. With the round-2 single-destination check it took
+    182 s, still GREEN. The rung 20 12-class list on `u_off_ps1` is GREEN too.
   - The token-less data counts are near the audit's 4706 per token and 2393 unclosed. A difference is recorded
     with its cause, not "fixed".
 
@@ -3208,8 +3377,9 @@ for m in ctrlpkt_parallel; do grep -P '^op9_Softmax\S*\t0\t2\t0x1f0[45]0' $TMPDI
     - the overlap lists and their written scope;
     - the stated assumptions: DEFVAL initial image, landing by the drain, cross-command landing, token survival,
       the data-plane contract;
-    - the one intermediate read (packet destinations from `input_physical.mlir`), and that every hop of it is checked
-      against the decoded register image (`HOP-ABSENT`, FT9), so no destination is trusted unchecked.
+    - the one intermediate read (packet destinations from `input_physical.mlir`). Every walked hop is checked against
+      the decoded register image: implemented, with no other master at that hop carrying the packet, and header kept
+      (`HOP-ABSENT`, FT9, FT9b). Walk problems are findings (`WALK`).
   - Commit `reconfig: sync_sat checkpoint -- green on every shipped arm; overlap lists scoped`.
 
 ### Task 11: G3 part 1, the shim-mux connect tagger
@@ -3378,9 +3548,10 @@ module {
 - [ ] **Step 4: Suites and identity.**
   - Rebuild. Both tests PASS, and the lit suite gives L0 + 2 discovered with no new FAIL.
   - From this install on, every `c0_r20_*` looks stale to make: `union.elf` depends on `$(AIECC_BIN)`,
-    `20-decode-union/Makefile:94` (review I8). Never run `make` other than `make -n` in a `c0_*` dir from here.
-    Identity is measured by `artifact_diff.py` on the files, and `c_run1.sh` refuses a `c0_*` dir and any run that
-    would rebuild.
+    `20-decode-union/Makefile:94` (review I8).
+    - The `c0_*` dirs are read-only (Task 0 Step 3), so a make there fails before it overwrites anything.
+    - Identity is measured by `artifact_diff.py` on the files, which runs no make.
+    - `c_run1.sh` refuses a `c0_*` dir, and any run whose real `make all` rebuilt.
   - The tag alone changes no TXN or payload: AIERT's `ShimMux` loop reads no tag yet, and the connect skips at
     `AIERT.cpp:781` and `:1008` iterate switchbox blocks only.
   - Rebuild four sample arms into `t11_<name>` (`r17_c2_column_ps1`, `r18_off_ps1`, `r19_span22_ps0`,
@@ -3974,7 +4145,8 @@ head -n 1 $TMPDIR/g3_shared.txt
   - Each arm is 42 GB, so this step holds about 550 GB (Task 0 checked that 600 GB were free).
 
 ```bash
-cd $TMPDIR/llama_run; source $TMPDIR/llama_env.sh
+cd $TMPDIR/llama_run; source $TMPDIR/llama_env.sh; export AIECC_EXTRA_FLAGS=--dump-intermediates
+export XCOL_LLAMA=$TMPDIR/llama_run/build_elf_c0   # the tools suite's FT7 test reads the baselines from here on (review m5)
 mkdir -p build_elf_c0
 for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do mv build_elf/$m build_elf_c0/$m; done
 R=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/20-decode-union/tools
@@ -3989,6 +4161,8 @@ for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_c
   python3 $T/sync_sat.py $n --seed-required > $TMPDIR/g3_llama_ss_$m.log 2>&1; echo "$m ss rc=$? $(tail -1 $TMPDIR/g3_llama_ss_$m.log)"
   python3 $T/sync_sat.py $b --diff $n > $TMPDIR/g3_llama_img_$m.log 2>&1; echo "$m img rc=$? $(tail -1 $TMPDIR/g3_llama_img_$m.log)"; done > $TMPDIR/g3_llama_gates.txt
 cat $TMPDIR/g3_llama_gates.txt; bash $R/llama_gates.sh > $TMPDIR/g3_llama_order_gates.txt 2>&1; tail -n 20 $TMPDIR/g3_llama_order_gates.txt
+for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do
+  python3 $TMPDIR/c_llama_stamp.py $m build_elf/$m $TMPDIR/llama_stamp_$m.txt && chmod -R a-w build_elf/$m; done
 ```
 
   Expected:
@@ -4001,6 +4175,10 @@ cat $TMPDIR/g3_llama_gates.txt; bash $R/llama_gates.sh > $TMPDIR/g3_llama_order_
   - sync_sat is GREEN with the seed present, and the image diff is `G3-CLASS: OK` (stale data mux bits on op1 GEMV's
     DMA1 -> North7, say).
   - `llama_gates.sh` gives deliver and reach PASS, and wormhole SAFE on the shim-parallel arms.
+  - Six `STAMP-OK` against the Task 0 references. The G3 build used the same options as the baseline, so iron
+    will reuse it in Task 18 and not recompile.
+  - Each gated G3 dir is then read-only (review R2-C2), so an unexpected recompile fails before any dispatch.
+  - From here, run the tools suite with `XCOL_LLAMA=$TMPDIR/llama_run/build_elf_c0` (review m5).
 
 - [ ] **Step 7: Record** `$TMPDIR/g3_table.txt` and the ledger. No commit: nothing tracked changed.
 
@@ -4086,10 +4264,7 @@ for m in off column span; do for v in c0 g3; do
   Then:
 
 ```bash
-cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling
-# the c0 arms are baselines: confirm nothing would rebuild before campaign.py's `make all` touches them (review I8)
-for m in off column span; do make -n BUILDDIR=c0_r18_${m}_ps1 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt CTRL_MCAST=$m PARALLEL=1 all 2>&1 | grep -c '==>'; done
-cd ../19-ctrl-multicast-bench/tools
+cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools
 bash $TMPDIR/c_batch.sh pre g3r18
 python3 campaign.py $TMPDIR/g3_r18_arms.txt --reps 10 --seed 181 --tag g3r18 --samples > $TMPDIR/g3r18_campaign.out 2>&1; echo rc=$?; tail -1 $TMPDIR/cp_g3r18.txt
 bash $TMPDIR/c_batch.sh post g3r18
@@ -4106,7 +4281,10 @@ EOF
 ```
 
   - Expected:
-    - the three `make -n` counts are 0 (a nonzero count means a stale baseline: stop, and do not run it);
+    - the `c0_r18_*` dirs are read-only (Task 0 Step 3), so campaign.py's `make all` there either does nothing or
+      fails (review R2-C1);
+    - a failure, or any `==>` line, is `NOTRUN` in campaign.py (`run_arm` returns `(3, -1, "NOTRUN")`, so
+      `timeouts` is -1). The Task 9 Step 0 rule treats that as no completed check and stops with no re-run;
     - `CAMPAIGN DONE`, and every invocation PASS (campaign.py stops on a timeout without a re-run, Task 9 Step 0);
     - both brackets exit 0.
   - The paired g3 − c0 differences are recorded as measured, with their interval and signs. They are reported, not
@@ -4123,21 +4301,26 @@ EOF
 - [ ] **Step 1: The first llama run, one arm** (never before the rungs; here after Task 17).
 
 ```bash
-source $TMPDIR/llama_env.sh; cd $TMPDIR/llama_run
+source $TMPDIR/llama_env.sh; cd $TMPDIR/llama_run; export AIECC_EXTRA_FLAGS=--dump-intermediates
 Rl=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt/iron/applications/llama_3.2_1b
+python3 $TMPDIR/c_llama_stamp.py ctrlpkt build_elf/ctrlpkt $TMPDIR/llama_stamp_ctrlpkt.txt || { echo "ctrlpkt NOT RUN: stamp"; exit 3; }
 bash $TMPDIR/c_batch.sh pre g3l
 python $Rl/reconfig_correctness.py llama-dummy/model.safetensors llama-dummy/tokenizer.model --reconfig-method ctrlpkt --out $TMPDIR/llama_logits_g3_ctrlpkt.npy > $TMPDIR/g3l_ctrlpkt.log 2>&1; echo "rc=$? compiled=$(grep -ac 'aiecc\|Compiling' $TMPDIR/g3l_ctrlpkt.log)"
 python3 -c "import numpy as n; print('bit-identical', n.array_equal(n.load('$TMPDIR/llama_logits_expand.npy'), n.load('$TMPDIR/llama_logits_g3_ctrlpkt.npy')))"
 bash $TMPDIR/c_batch.sh post g3l
 ```
 
-  - Expected: `rc=0 compiled=0` (the G3 build was used, not recompiled), `bit-identical True`, and both brackets
-    exit 0.
+  - Expected: `STAMP-OK`, `rc=0 compiled=0`, `bit-identical True`, and both brackets exit 0.
+  - The stamp check before the device command is the real guard: a matching stamp means iron reuses the gated
+    read-only ELF. `compiled` is only a backstop (review m4).
   - llama's host has no dispatch timeout, so a hang blocks it. A nonzero rc stops everything with no re-run.
+  - If the run fails because it cannot write into the read-only build dir, stop and report. The dirs' protection
+    then needs another form, and no llama device run happens until the user rules.
 
 - [ ] **Step 2: The other five arms,** serial first (`ctrlpkt_column`, `ctrlpkt_span`, then `ctrlpkt_parallel`,
   `ctrlpkt_parallel_column`, `ctrlpkt_parallel_span`), inside one `c_batch.sh pre|post g3l2` bracket, with the
-  same command and comparison.
+  same export, the same per-arm stamp check first (a `STAMP-BAD` arm is NOT RUN), and the same command and
+  comparison.
   - The one rule applies. A completed run whose logits differ (`bit-identical False`) is a mismatch and gets one
     re-run. A nonzero rc, or `compiled` > 0, stops with no re-run.
   - Expected: every arm `rc=0 compiled=0 bit-identical True`, and both brackets exit 0.
@@ -4147,17 +4330,13 @@ bash $TMPDIR/c_batch.sh post g3l
     interleaved by swapping `build_elf/<m>` between the two builds through a symlink.
   - First, in `$TMPDIR/llama_run`, `mkdir -p build_elf_g3 && mv build_elf/<m> build_elf_g3/<m>` for those three.
   - Protect the baselines (review I8). If `llama_npu.py` decided to recompile while `build_elf/<m>` pointed at
-    `build_elf_c0/<m>`, it would overwrite the baseline with a G3 build. So before the campaign, make both sides
-    read-only and hash them:
-
-```bash
-cd $TMPDIR/llama_run
-for v in c0 g3; do for m in ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do chmod -R a-w build_elf_$v/$m; sha256sum build_elf_$v/$m/fused_op.elf; done; done > $TMPDIR/g3_llama_ab_sha.txt
-```
-
-    The script checks the hash before and after every invocation, and restores write permission in its `finally`.
-    If the first invocation fails because it could not write into the (read-only) build dir, stop. Record that
-    llama needs a writable build dir, and that the before/after latency was not measured this way.
+    `build_elf_c0/<m>`, it would overwrite the baseline with a G3 build.
+    - Both sides are already read-only (Task 0 and Task 15) and stamped.
+    - The script checks, before every invocation, that the target's stamp matches its reference. A mismatch means
+      no dispatch.
+    - It also checks the ELF's hash before and after every invocation.
+    - It changes no permission, so there is no mode to restore (review m3). Record the modes it starts from with
+      `stat -c '%a %n' build_elf_{c0,g3}/*/fused_op.elf > $TMPDIR/g3_llama_ab_modes.txt`.
   - Then write `$TMPDIR/g3_llama_ab.py`, modelled on `20-decode-union/tools/llama_timing.py`:
 
 ```python
@@ -4195,11 +4374,18 @@ try:
         random.Random(4200 + k).shuffle(order)
         for m, v in order:
             point(m, v)
+            stamp_ok = subprocess.run([sys.executable, f"{T}/c_llama_stamp.py", m, f"{RUN}/build_elf/{m}",
+                                       f"{T}/llama_stamp_{m}.txt"], capture_output=True,
+                                      env=dict(os.environ, AIECC_EXTRA_FLAGS="--dump-intermediates")).returncode == 0
+            if not stamp_ok:  # iron would recompile inside the device command: no dispatch
+                out.write(f"STOP at rep={k} {m} {v}: options stamp mismatch, NOT RUN\n")
+                sys.exit(1)
             base = f"{T}/g3ab_{m}_{v}_rep{k}"
             cmd = [sys.executable, f"{R}/llama_npu.py", "llama-dummy/model.safetensors", "llama-dummy/tokenizer.model",
                    "--num-tokens", "32", "--prompt-len", "8", "--reconfig-method", m]
             with open(base + ".log", "w") as f:
-                rc = subprocess.run(cmd, cwd=RUN, env=dict(os.environ, LLAMA_DISPATCH_LOG=base + ".disp"),
+                rc = subprocess.run(cmd, cwd=RUN, env=dict(os.environ, LLAMA_DISPATCH_LOG=base + ".disp",
+                                                           AIECC_EXTRA_FLAGS="--dump-intermediates"),
                                     stdout=f, stderr=subprocess.STDOUT).returncode
             log = open(base + ".log", errors="replace").read()
             comp = log.count("aiecc") + log.count("Compiling")
@@ -4217,15 +4403,15 @@ try:
 finally:
     for m in ARMS:
         point(m, "g3")
-    subprocess.run(["chmod", "-R", "u+w"] + [f"{RUN}/build_elf_{v}/{m}" for v in ("c0", "g3") for m in ARMS])
     out.close()
 ```
 
   - It reads one number per token from the `.disp` file, as `llama_timing.py` counts tokens. If
     `llama_timing_parse.py` reads that file differently (other fields, other units), parse it the way
     `llama_timing_parse.py` does.
-  - Run it inside `bash $TMPDIR/c_batch.sh pre g3ab` / `post g3ab` (validate and kernel log, review M3), with
-    `python3 $TMPDIR/g3_llama_ab.py > $TMPDIR/g3_llama_ab.out 2>&1`.
+  - Run it under `source $TMPDIR/llama_env.sh` (so `iron` imports) inside `bash $TMPDIR/c_batch.sh pre g3ab` /
+    `post g3ab` (validate and kernel log, review M3), with `python3 $TMPDIR/g3_llama_ab.py >
+    $TMPDIR/g3_llama_ab.out 2>&1`.
   - It always leaves `build_elf/<m>` pointing at `build_elf_g3/<m>`; ledger that.
   - Expected: every invocation PASS with no recompilation. The paired differences are recorded as measured.
   - If the first symlinked invocation recompiles or fails, stop the campaign. Restore the directory, and record
@@ -4252,8 +4438,8 @@ finally:
   - G3's counts against the spec's predictions (llama `off`: 2576 packets and 967 chains per token);
   - the stale-field lists with the inertness argument;
   - the device tables and the latency results, "reported, not gated";
-  - packet destinations: read from `input_physical.mlir` and checked hop by hop against the decoded register image
-    (controller ruling (a), FT9);
+  - packet destinations: read from `input_physical.mlir` and checked hop by hop against the decoded register image,
+    present and single (controller ruling (a), review R2-I1, FT9, FT9b);
   - the seed-domain wording (review M14).
 - [ ] **Step 2: Commit** `reconfig: records -- Plan 1a (sync_sat checkpoint, G3 on device)`, after pre-commit.
 - [ ] **Step 3: Vault Progress entry.** Add `### <date> — Plan 1a: sync_sat and G3`. It covers what was built,
@@ -4286,6 +4472,7 @@ finally:
 | FT7 | `test_ft7_softmax_lock4`; every llama arm at the checkpoint | 7, 10 |
 | FT8 | `test_ft8_control_behind_data` | 5 |
 | FT9 (plan-local, controller ruling (a)) | `test_ft9_hop_removed_from_the_image`: one hop's slot records dropped from the overlay CDO -> `HOP-ABSENT` | 6a |
+| FT9b (plan-local, review R2-I1) | `test_ft9b_extra_master_in_the_image`: one extra master enabled on the hop's arbiter/msel -> `HOP-ABSENT` "goes elsewhere" | 6a |
 | FG3 | `ctrl_pkt_overlay_mux_skip.mlir` red on today's emission; `overlay_only=0` on every arm | 14, 15 |
 | FG3b | the `AIE_PROBE_G3_NAIVE` build: `IDENTITY: FAIL` and sync_sat RED; `test_align_removal_only` | 14, 8 |
 | FG3c | `ctrl_pkt_overlay_seed_domain.mlir` | 12 |
@@ -4304,7 +4491,7 @@ finally:
 | register layer keyed with tile type; LOAD_PDI "CDO over current" / "DEFVAL, then CDO", repeated applied and skipped | 6 |
 | landing rule: stream vs stream, host MMIO vs payload, value sets, in-chain self-cut | 6 |
 | invariants: mux/demux bits, overlay route (shim row included, review C2), Controller_ID over push-to-sync | 3, 6 |
-| destinations not trusted unchecked: every walked hop in the decoded image (ruling (a)) | 6a |
+| destinations checked against the bytes: every walked hop implemented, no extra master on its arbiter/msel, header kept, walk problems reported (ruling (a), R2-I1) | 6a |
 | host/payload overlap report, per arm, scoped in writing (Softmax RTP) | 7, 10 |
 | image diff mode | 8 |
 | rung 20 `--entries A,B,A` | 9 |
@@ -4322,12 +4509,15 @@ finally:
 **Packet destinations (controller ruling (a)):**
 - Destinations come from `sbx_model`'s walk of the entry's design device in `input_physical.mlir`, with
   `npu_materialized.mlir` naming it.
-- They are not relied on unchecked. Every hop the walk uses must be implemented by the decoded register image
-  (overlay CDO + TXN + payload) at that packet, or the tool is RED (`HOP-ABSENT`, Task 6a, FT9).
+- They are not relied on unchecked. At each packet, every hop the walk uses must be implemented by the decoded
+  register image (overlay CDO + TXN + payload), or the tool is RED (`HOP-ABSENT`, Task 6a, FT9):
+  - no other master at that hop may carry the packet's arbiter and msel (FT9b);
+  - every walked master keeps the header;
+  - every walk problem is a `WALK` finding.
 - The overlay's switch registers are also checked intact at every packet (`OVERLAY-ROUTE`), and after review C2
   that includes the shim row.
-- What remains trusted from MLIR is only which hops to check. A walk that names a hop the registers do not
-  implement is RED.
+- What remains trusted from MLIR is where the walk starts, i.e. which shim port a push enters (checked by the mux
+  invariant). Along the trail, the registers must route the packet exactly to the walked masters.
 
 ## Review round 1
 
@@ -4369,3 +4559,29 @@ Independent review of `fc621fe62` (`.superpowers/sdd/ctrl-mcast-plan-a0/plan-1a-
 | M16 PREEMPT | adopted: stated as an assumption in `sync_sat`'s docstring |
 | M17 rung 16 | adopted as an option offered to the user in Task 16 Step 4 (build, gate and run steps named) |
 | ruling (b) 76 arms | kept |
+
+## Review round 2
+
+Round-2 review of `db8e672aa` (`.superpowers/sdd/ctrl-mcast-plan-a0/plan-1a-review-r2.md`: 2 Critical, 4 Important,
+7 Minor; C1, C2, I1 and I4-I7 verified as holding). Every finding is adopted.
+- The plan's Python was re-extracted and run in scratch under the workspace `tmp/p1a_r2/`, never in the repo: the
+  tools suite gave 119 OK (T0 75 + 44).
+- Green, with no `WALK` finding, on the builds listed in Task 6a Step 4, on the llama `ctrlpkt_parallel` runlist and
+  on the rung 20 12-class list.
+- Red on the FT9b plant.
+
+| finding | disposition |
+|---|---|
+| R2-C1 `make -n` never passes | adopted: every `make -n`/`make -q` staleness check removed (runner, Task 17 Step 2); Global states why they cannot work; `c0_*` made `chmod -R a-w` at the end of Task 0 Step 3, with a no-op `make all` shown to still pass there (`rc=0 steps=0`, else stop); `h9_` copies `chmod -R u+w`; the real-make `==>` refusal kept for `h9_`/`g3_` with a re-gate before any retry; campaign.py's `make all` on read-only `c0_r18_*` either does nothing or is `NOTRUN` (`timeouts=-1`), which the round-1 rule stops without a re-run |
+| R2-C2 iron options stamp | adopted: Task 0 Step 4 rebuilds the six llama baselines with the pre-change toolchain under `AIECC_EXTRA_FLAGS=--dump-intermediates`, checks each stamp (`c_llama_stamp.py`: iron's `_full_elf_reconfig_options` + the flags, `base.py:659-727`), saves it as the reference and makes the dir read-only; Global: every llama build and device invocation exports the flag, and a stamp check against the reference precedes every llama device command (fail = NOT RUN, no dispatch); Task 15 checks the G3 stamps equal the references and makes the gated G3 dirs read-only; `g3_llama_ab.py` checks the stamp before every invocation and passes the flag |
+| R2-I1 fan-out not checked | adopted (the check, not the narrowing): for every walked hop, no other `STREAM_SWITCH_MASTER_CONFIG_*` of the tile (`regmap.master_regs`) may carry the hop's arbiter/msel; `DROP_HEADER` must be clear on every walked master (control keeps its header to the tile control port, `AIERT.cpp:806-822`); walk problems are kept in `Entry.problems` and reported as `WALK`; unit cases (extra master, dropped header) and FT9b (an extra master planted in the overlay CDO); claims restated to exactly this scope |
+| R2-I2 reboot window, first run | adopted: Task 9 Step 6 opens with the reboot-window ask; its first run is `ENTRIES=$A`, one entry, then the `ENTRY=$A` control, then `A,B,A` |
+| R2-I3 12-class list pre-G3 | adopted: its sync_sat check moved to Task 9 Step 5 (writes `c10_r20_all12.txt`; Task 10 re-checks it is unchanged); Task 9 Step 6 runs it on all six `h9_` copies as the pre-G3 device control |
+| R2-I4 rules and counts | adopted: budget is 14 Task 9 runs and 13 llama builds; exit 3 defined in the runner header and in Step 6; `artifact_diff` on all six `h9_` copies; `wormhole.py` on the three shim-parallel rung 20 prjs in Task 9 Step 5; Global 113 rewritten (R2-C1) |
+| m1 init buffers | adopted: comment that `main:init` moves no data |
+| m2 mismatch detail once | adopted: every failing dispatch prints its detail |
+| m3 restore mode | adopted: the A/B script changes no permission (dirs stay read-only by design), and the starting modes are recorded |
+| m4 `compiled` grep | adopted: the pre-run stamp check is the guard; the grep is a backstop |
+| m5 FT7 during Task 15 | adopted: `XCOL_LLAMA=$TMPDIR/llama_run/build_elf_c0` from Task 15 Step 6 on |
+| m6 runner exit 1 | adopted: a failed `cd` is exit 3 |
+| m7 OLDER rebuild wording | adopted: Task 0 Step 4 now rebuilds every baseline with `llama_build_only.py` under the stamp env; no reference to Task 15's command |
