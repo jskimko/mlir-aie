@@ -8,7 +8,9 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revision 2 (2026-09-26):** review round 1 adopted in full, with the controller's rulings. The reviews are:
+**Revision 3 (2026-09-26):** review round 2 (`.superpowers/sdd/paper-reqs/p1-review-r2.md`, no Critical) folded in;
+see "Review round 2" at the end. **Revision 2:** review round 1 adopted in full, with the controller's rulings. The
+reviews are:
 - `.superpowers/sdd/paper-reqs/p1-review-r1-reqs.md` (paper-requirements axis);
 - `.superpowers/sdd/paper-reqs/p1-review-r1-exec.md` (executability axis).
 
@@ -126,13 +128,10 @@ Reused from `ctrl-delivery-plan-g1-m0.md` "Global Constraints", with this plan's
 - **Start gate** (exec C1). Nothing from Task 0 Step 1 on runs until Task 0 Step 0 passes. Step 0 requires:
   - G1/M0 finished (G1 ledger `## Task 12` and `## Task 14`);
   - no device command running;
-  - this plan's commit being an ancestor of HEAD.
+  - the executed plan revision (the plan file's last commit) being an ancestor of HEAD, with the plan file clean.
 
-  Task A is tools-only (no install, no Makefile edit) and may run before the gate, but only its offline steps. It
-  never reads `$TMPDIR/llama_run/build_elf/` (G1 Task 12 switches those symlinks); only `build_elf_c0/`. Before the
-  gate it runs only the `ArmCounts` unit tests, not the full tools suite, because
-  `test_sync_sat.Overlap.test_ft7_softmax_lock4` reads `build_elf/`. Its wholectx builds, the full suite and the
-  llama G1 line wait for the gate (builds load the CPU during G1's latency campaign).
+  Every task runs after the gate, Task A included (review round 2 I2): no P1 step edits a tracked file, builds, or
+  reads `$TMPDIR/llama_run/` while G1 Tasks 12-14 run and commit in this worktree.
 - **Toolchain:** `ninja -C build install > $TMPDIR/p1_ninja_<task>.log 2>&1`.
   - **Three installs:** Task 0, B and E. Each HEAD change rewrites `AIECCVersion.h`, so every install recompiles
     `aiecc.cpp` and relinks aiecc. That is expected. Task 0's install changes aiecc only; B and E also change
@@ -190,7 +189,7 @@ Reused from `ctrl-delivery-plan-g1-m0.md` "Global Constraints", with this plan's
 
 ## Budget
 
-- **Builds (about 192):**
+- **Builds (about 193):**
 
   | task | builds |
   |---|---|
@@ -199,7 +198,7 @@ Reused from `ctrl-delivery-plan-g1-m0.md` "Global Constraints", with this plan's
   | C | 6 |
   | D | 8 |
   | E | 76 + 12 |
-  | F | 5 |
+  | F | 6 |
 
 - **Disk:** about 60 GB. Task 0 checks that at least 150 GB is free.
 - **Device (about 26 correctness runs):**
@@ -221,8 +220,11 @@ Reused from `ctrl-delivery-plan-g1-m0.md` "Global Constraints", with this plan's
    - lit `ctrl_pkt_to_dma_split_await.mlir` prefix `ME`;
    - `p1_split_check.py` (payload identical, transfers equal, awaits and epochs on the per-phase formula);
    - `g1_order.py` on `s4me` (Task E Step 9).
-4. **The split applied to a span prefix phase.** Pinned by the lit `diff` on `ctrl_pkt_to_dma_prefix_rest_column.mlir`.
-   That fixture catches a removed guard; `prefix_disjoint` does not (exec I2).
+4. **A probe-enabled prefix phase routed to the split** (prefix-before-residual broken). Pinned by the lit `diff` on
+   `ctrl_pkt_to_dma_prefix_rest_column.mlir`: the mutation `if (llvm::none_of(...) || clSplitAwait > 1)` in `emitPhase`
+   turns it red (`r0` ≠ `r4`), measured in review round 2; `prefix_disjoint` does not catch it. Splitting inside the
+   prefix branch (its batches and `after`) is caught by neither and is harmless: it only adds drains and keeps
+   prefix-before-rest.
 5. **`arm_counts.py` miscounts awaits: data syncs counted, a merged epoch counted as an enable epoch, or total mixed
    up with critical-path.** Pinned by:
    - `ArmCounts.test_merge_enable_drops_the_enable_epoch` (12/3/2 → 10/2/0: total, critical-path and enable
@@ -269,12 +271,15 @@ Reused from `ctrl-delivery-plan-g1-m0.md` "Global Constraints", with this plan's
 ```bash
 source /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/env.sh; cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie
 grep -q '^## Task 12' $TMPDIR/g1_ledger.md && grep -q '^## Task 14' $TMPDIR/g1_ledger.md && echo "G1/M0 finished" || echo "GATE: G1/M0 not finished -- stop"
-pgrep -af 'test\.exe|xrt-smi|llama_npu|reconfig_correctness' && echo "GATE: a device command is running -- stop" || echo "no device command"
-git merge-base --is-ancestor 91a4f4147 HEAD && echo "plan commit is an ancestor" || echo "GATE: plan commit not in HEAD -- stop"
+pgrep -af 'test[.]exe|[x]rt-smi|[l]lama_npu|[r]econfig_correctness' && echo "GATE: a device command is running -- stop" || echo "no device command"
+PLAN=programming_examples/reconfiguration/docs/paper-evidence-plan-p1.md; REV=$(git log -1 --format=%H -- $PLAN); echo "executing plan revision $REV"
+git merge-base --is-ancestor $REV HEAD && git diff --quiet HEAD -- $PLAN && echo "plan revision is in HEAD and clean" || echo "GATE: plan revision not in HEAD or plan file modified -- stop"
 ```
 
-  - Expected: the three positive lines. Any `GATE:` line stops the plan here.
-  - Only Task A's offline steps may run (see Global Constraints).
+  - Expected: the three positive lines and the revision hash (ledgered). Any `GATE:` line stops the plan here.
+  - The `pgrep` alternatives are bracketed (`[x]rt-smi`, `test[.]exe`, ...) so the pattern cannot match the shell
+    that runs it. Measured in a quiet shell (2026-09-26, G1's offline llama gates running, no device command):
+    `no device command`. The unbracketed revision-2 pattern always matched its own tool wrapper (review round 2 I1).
 
 - [ ] **Step 1: State and suites.**
 
@@ -295,7 +300,7 @@ df -h /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0 | tail -1
   - 0 tracked files modified.
   - The install recompiles `aiecc.cpp` and relinks aiecc only (the embedded SHA changed): 1 changed binary,
     "aie-opt unchanged". Every rung 20 dir is a file reference from here on.
-  - Lit 0 FAIL: record L0. Tools `OK`: record T0 (if Task A has already committed, T0 includes its tests).
+  - Lit 0 FAIL: record L0. Tools `OK`: record T0.
   - 76 arm lines, 76 `d1_` dirs, at least 150 GB free.
 
 - [ ] **Step 2: Helpers.**
@@ -368,6 +373,8 @@ export -f rdir
   - `resolve`, `is_enable`, `summary`, `CORE_CONTROL`.
 - **Terms**, defined in the tool's docstring (reqs I-2, I-3, I-5, I-6):
   - `cp_write_bytes`: bytes the CP writes (4 per W/MW, 4 per BW word).
+  - `loadpdi_bytes`: the summed size of the PDI files an entry loads (on `main:init`, the one-time setup's size;
+    review round 2 m9).
   - `ctrl_awaits`: total awaits.
   - `crit_awaits`: critical-path awaits, the sum over epochs of the most awaits one lane pays.
   - `enable_awaits`.
@@ -479,6 +486,10 @@ class ArmCounts(unittest.TestCase):
         self.assertEqual(r["max_lane_words"], max(v["ctrl_words"] for v in lanes))
         self.assertEqual(r["epoch_enable"], [False, True, False])
         self.assertEqual(r["enable_awaits"], r["epoch_awaits"][1])
+        init = self.row(prj, "init")  # the one-time setup: the overlay load and its size
+        self.assertEqual((init["LOADPDI"], init["loadpdi_bytes"]),
+                         (1, os.path.getsize(f"{prj}/ctrl_pkt_overlay.pdi")))
+        self.assertEqual(r["loadpdi_bytes"], 0)
 
     def test_serial_counts(self):
         # Serial: every control transfer is its own awaited epoch.
@@ -579,6 +590,8 @@ Terms. Every entry, any method, from its TXN (txn_decode):
   bd_writes        8-word shim BD blockwrites (control and data): one per BD the host programs
   cp_write_bytes   bytes the command processor writes to the array: 4 per W and MW, 4 per BW data word
   empty            LOAD_PDIs naming an empty image (a reset of the array); --resets names every LOAD_PDI's device
+  loadpdi_bytes    the summed size of the PDI files the entry's LOAD_PDIs load (the overlay load on main:init: the
+                   one-time setup's size); n/a if a PDI file is not in the .prj
 Every entry with a control-packet payload (a ctrlpkt fold), from the safety gate's own readers (sync_model,
 sync_sat.match_syncs, sbx_model.epochs); n/a for any other entry, never a guess:
   ctrl_pushes      pushes whose BDs lie on the control argument
@@ -619,7 +632,7 @@ import txn_decode
 CORE_CONTROL = 0x32000  # xaie2pgbl_params.h XAIE2PGBL_CORE_MODULE_CORE_CONTROL
 CONFIGS = ("ctrl_pkt_overlay_config.json", "full_elf_config.json")
 KINDS = ("W", "BW", "MW", "SYNC", "PATCH", "LOADPDI")
-TXN_FIELDS = KINDS + ("other", "pushes", "bd_writes", "cp_write_bytes", "empty")
+TXN_FIELDS = KINDS + ("other", "pushes", "bd_writes", "cp_write_bytes", "empty", "loadpdi_bytes")
 CTRL_FIELDS = (
     "ctrl_pushes",
     "ctrl_awaits",
@@ -709,6 +722,9 @@ def txn_counts(prj, cfg, inst, name):
                 raise SystemExit(f"{path}: LOAD_PDI id {o.pdi} is not in the PDIs list")
             devs.append(pdis[o.pdi])
     row["empty"] = sum(d.startswith("empty") for d in devs)
+    sizes = [f"{prj}/{d}.pdi" for d in devs]
+    if all(os.path.isfile(f) for f in sizes):
+        row["loadpdi_bytes"] = sum(os.path.getsize(f) for f in sizes)
     return row, devs, os.path.basename(path)
 
 
@@ -916,10 +932,10 @@ if __name__ == "__main__":
 
 - [ ] **Step 4: Tests.**
   - `cd $T && XCOL_FIXTURES=.. XCOL_R17=../../17-whole-array-matmul python3 -m unittest test_tools.ArmCounts`:
-    9 tests OK. The plan's dry run gave 9/9.
-  - After the start gate only: the full suite, `OK` with T0 + 9.
+    9 tests OK. The plan's dry run gave 9/9, and review round 2 reproduced them.
+  - The full suite: `OK` with T0 + 9.
 
-- [ ] **Step 5: Acceptance on the recorded cases** (offline; allowed before the gate). Rung preamble, then `cd $T`.
+- [ ] **Step 5: Acceptance on the recorded cases** (offline). Rung preamble, then `cd $T`.
 
 ```bash
 R18=../../18-reconfig-scaling
@@ -945,6 +961,9 @@ python3 arm_counts.py $L/build_elf_c0/expand --resets | tail -n 1
 python3 arm_counts.py ../../17-whole-array-matmul/rv2_w32_c8 --resets | tail -n 1
 python3 arm_counts.py ../../17-whole-array-matmul/rv2_lpdi_c8 --resets | tail -n 1
 python3 arm_counts.py $R18/d1_r18_off_ps1 --resets | tail -n 1
+python3 arm_counts.py ../../20-decode-union/bw > $TMPDIR/p1a_r20_bw.csv; tail -n 1 $TMPDIR/p1a_r20_bw.csv
+python3 arm_counts.py ../../20-decode-union/bw --resets > $TMPDIR/p1a_r20_bw_resets.txt; tail -n 1 $TMPDIR/p1a_r20_bw_resets.txt
+python3 arm_counts.py $R18/d1_r18_off_ps1 --entries config_1 | sed -n 2p
 ```
 
   Expected (`config_1`):
@@ -984,9 +1003,15 @@ python3 arm_counts.py $R18/d1_r18_off_ps1 --resets | tail -n 1
     - write32: `RESETS init_loadpdi=1 init_empty=1 entry_loadpdi=0-0 entry_empty=0-0`;
     - loadpdi: `RESETS init_loadpdi=0 init_empty=0 entry_loadpdi=1-1 entry_empty=0-0`;
     - ctrlpkt rung 18: `RESETS init_loadpdi=1 init_empty=0 entry_loadpdi=0-0 entry_empty=0-0`.
+  - Rung 20 `bw/` (an existing N-ELF plain-full-ELF set: 12 standalone expand ELFs; review round 2 m7):
+    `SUMMARY elfs=12 entries=12 ctrl_entries=0 enable_entries=0`, rows `<stem>:<entry>`, control fields `n/a`, and
+    `RESETS init_loadpdi=0 init_empty=0 entry_loadpdi=2-2 entry_empty=2-2`. Every standalone expand ELF carries
+    two empty-image resets per entry, which answers T11's "a second at the end" (TK:108) for rung 20.
+  - One-time setup's size (m9): the `init` row of `d1_r18_off_ps1` has `LOADPDI` 1 and `loadpdi_bytes` 4144 (the
+    overlay PDI). The llama shipped `sequence` row loads 118,496 B of empty images per token.
   - Any other value is a finding, explained before the commit.
 
-- [ ] **Step 6: After the start gate: the rung 18 whole-context incumbents (reqs I-1, T11 "blockwrites").**
+- [ ] **Step 6: The rung 18 whole-context incumbents (reqs I-1, T11 "blockwrites").**
 
 ```bash
 cd ../../18-reconfig-scaling
@@ -1003,8 +1028,8 @@ grep -q -- '--ctrlpkt-merge-enable' $L/build_elf/ctrlpkt_parallel/fused_op.elf.a
   Expected:
   - Both builds `rc=0`: eight `full_c<i>_warm_n16[_bw].elf`, each with its `.prj` and a `full_elf_config.json`.
   - `SUMMARY elfs=8 ...`, with rows labelled `full_c<i>_...:<entry>`.
-  - `blockwrites`: every entry has at least 1 `empty`. The per-entry count (1, or 2 if the standalone ELF also resets
-    at its end, TK:108) is recorded as T11's blockwrites line.
+  - `blockwrites`: every entry has at least 1 `empty`; 2 is expected, as rung 20 `bw/` shows (Step 5). The count is
+    recorded as T11's blockwrites line.
   - `warm`: every entry has one LOAD_PDI, naming its own design's device, and `empty` 0.
   - Every control field is `n/a`.
   - The llama G1 line runs only if G1 Task 7 built it. Its totals are recorded against the G1 census.
@@ -1037,8 +1062,7 @@ and the shipped expand build at 322 empty-image resets and 3,315,128 CP write by
 
   Then `pre-commit run --hook-stage pre-push --files $T/arm_counts.py $T/test_tools.py
   $R/19-ctrl-multicast-bench/README.md`.
-- [ ] **Step 9: Commit** `reconfig: arm_counts -- per-entry counts of any built arm (T5) and its resets (T11)`. If
-  Step 6 has not run yet (before the gate), commit after it, and not before.
+- [ ] **Step 9: Commit** `reconfig: arm_counts -- per-entry counts of any built arm (T5) and its resets (T11)`.
 
 **Risks.**
 - `sync_model.load` refuses some control inputs (for example a runtime-set BD word). Then `arm_counts` exits with the
@@ -1896,7 +1920,9 @@ SH
     split as usual.
   - **enable-waves:** they compose. The waves probe groups columns into W drained waves (outer), and each wave's
     chains are split (inner).
-  - **Not split:** a phase carrying a cross-column prefix (emitted as today); serial delivery.
+  - **Not split:** a phase carrying a cross-column prefix (emitted as today); serial delivery. Skipping is per
+    phase: on span only the prefix phase stays unsplit, and its enable and teardown phases split (review round 2
+    m4: span k=8 `config_1` awaits 26 → 66, epochs 4 → 9). No span split arm is built or dispatched here.
   - **BD budget:** each awaited sub-chain returns its BD ids (`AIEAssignRuntimeSequenceBDIDs.cpp:204-239`).
   - **Waves are global barriers** (reqs m-2): wave j+1 waits for the slowest column of wave j. The model's unit is
     the wave (critical-path await). T6 reads `crit_awaits` and per-lane counts from `arm_counts --json`, not k.
@@ -2178,7 +2204,8 @@ aie.device(npu2) @split_gated {
            "await per sub-chain. Merged enables (merge-enable) ride the config "
            "phase's last sub-chain; with enable-waves the column waves are "
            "outer and the split inner; a phase with a cross-column prefix is "
-           "not split.">,
+           "not split (on span only its prefix phase: its enable and "
+           "teardown phases split).">,
 ```
 
 - [ ] **Step 4: The emission.**
@@ -2336,8 +2363,11 @@ lit -s build/test/create-packet-flows build/test/create-flows build/test/dialect
   - can a merged enable precede a config BD of its column?
   - can the probe act on a prefix phase, or on the default path?
 
-  To show the prefix guard's test is live, the reviewer deletes the `none_of(... xcolPrefix)` guard in a scratch
-  build; the `r0/r4` diff must fail. A finding gets a red-then-green lit case.
+  To show the prefix test is live, the reviewer applies, in a scratch build, the mutation that routes a probe-enabled
+  prefix phase to the split: in `emitPhase`, `if (llvm::none_of(groups, ...))` → `if (llvm::none_of(groups, ...) ||
+  clSplitAwait > 1)`. The `r0/r4` diff (`prefix_rest_column`) must fail; review round 2 measured it red, and
+  `prefix_disjoint` stays green under it. Deleting the guard outright is not a test: it breaks k=0 and k=4 alike, so
+  `r0` still equals `r4` (review round 2 I3). A finding gets a red-then-green lit case.
 - [ ] **Step 8: Builds, identity, the formula, the matched pair.**
 
 ```bash
@@ -2426,15 +2456,20 @@ python3 $T/arm_counts.py 18-reconfig-scaling/s8_r18_off_ps1 --vs 18-reconfig-sca
     | k=1 (`p1e`) | 24 | 3 |
     | s2 | 48 | 6 (2+2+2) |
     | s4 | 96 | 12 (4+4+4) |
-    | s8 | 128 | 16 (6+4+6) |
+    | s8 (effective k = 6/4/6, the tiles per column in each phase) | 128 | 16 (6+4+6) |
     | me1 → s4me (merged; phases config 6 and teardown 6) | 16 → 64 | 2 → 8 |
 
   - PAD 4000: the same counts over its own k=1 build.
-  - **The matched pair:** `sorted serial 128 128 | s8 128 16 [16, 16, 16, 16, 16, 16, 16, 16]`. The total awaits
+  - **The matched pair** (the arm is `s8`, whose effective k is 6/4/6 = tiles per column per phase; `PROBE_SPLIT=6`
+    would be byte-identical, since the probe caps at the BDs per column):
+    `sorted serial 128 128 | s8 128 16 [16, 16, 16, 16, 16, 16, 16, 16]`. The total awaits
     are equal (128 = 128, one per tile group). Each of the 8 lanes pays 16 = N/n, and the critical path is 16 against
     128.
-  - `s8 --vs p1e`: Δctrl_awaits +104, Δpushes +104, Δbd_writes 0, Δtransfers 0. The split lever moves pushes and
-    awaits at constant BD writes; the sort lever (Task B) moves BD writes too (reqs I-3).
+  - `s8 --vs p1e` on `config_1`, the whole op bundle one lever moves (review round 2 m3): ΔW +104 (the queue
+    pushes), ΔMW +104 (one controller-id maskwrite per push), ΔSYNC +104, Δpushes +104, Δctrl_awaits +104,
+    Δcp_write_bytes +832, Δenable_epochs +3 (the enable phase becomes 4 epochs, not a defect), Δbd_writes 0,
+    Δtransfers 0, Δbusiest_words_sum 0. The split lever moves pushes and awaits at constant BD writes; the sort lever
+    (Task B) moves BD blockwrites one for one with its awaits (reqs I-3).
 
 - [ ] **Step 9: Gates** on every dispatched dir (exec I4), `g1_order.py` on the merged arm, and overlaps scoped to
   Task E (exec M4):
@@ -2535,6 +2570,8 @@ make BUILDDIR=t14_r19_c2_off_ps0_sort COLS=2 NUM=2 CTRL_MCAST=off PARALLEL_SHIMS
 for a in "xroute_ps1 CTRL_MCAST=xroute PARALLEL_SHIMS=1" "off_ps1 CTRL_MCAST=off PARALLEL_SHIMS=1" "off_ps0 CTRL_MCAST=off PARALLEL_SHIMS=0" "off_ps0_sort CTRL_MCAST=off PARALLEL_SHIMS=0 SORT=on"; do
   set -- $a; n=$1; shift; make BUILDDIR=t14_r19_c4_$n COLS=4 NUM=2 "$@" all > $TMPDIR/t14_c4_$n.log 2>&1; echo "c4 $n rc=$?"; done
 grep -h -i 'controller id\|controller-id\|unique' $TMPDIR/t14_c4_xroute_ps1.log | head -n 5
+make BUILDDIR=t14_r19_c8_xroute_ps1 COLS=8 NUM=2 CTRL_MCAST=xroute PARALLEL_SHIMS=1 all > $TMPDIR/t14_c8_xroute.log 2>&1; echo "c8 xroute rc=$?"
+grep -h -i 'controller id\|controller-id\|unique' $TMPDIR/t14_c8_xroute.log | head -n 5
 cd ..
 ```
 
@@ -2542,6 +2579,10 @@ cd ..
   - `c4 xroute_ps1`: either `rc=0` (the id budget fits at COLS=4) or a fail-loud from
     `getGloballyUniqueControllerId`. The first grep lines are recorded verbatim. Either outcome is the result TK:170
     asks to confirm before 10-01.
+  - `c8 xroute`: expected to fail loud in `getGloballyUniqueControllerId` (review round 2 I4). Its message, with the
+    id count it needed against the ids available, is recorded verbatim as the evidence for D:246's `[verify]` ("about
+    25 usable … at least 35"). If it builds, that refutes D:246's "one shim cannot address the array". Either way it
+    gets a feed row (Task G) and, if it builds, joins Step 2's census.
 
 - [ ] **Step 2: Counts and the lane census.**
 
@@ -2559,7 +2600,7 @@ for x in e.events:
 for c in sorted(lanes):
     print(f"lane {c}: {len(lanes[c])} core tiles {sorted(lanes[c])}")
 PY
-for d in d1_r19_xroute_ps1 d1_r19_c2_off_ps1 d1_r19_c2_off_ps0 t14_r19_c2_off_ps0_sort t14_r19_c4_xroute_ps1 t14_r19_c4_off_ps1 t14_r19_c4_off_ps0 t14_r19_c4_off_ps0_sort; do
+for d in d1_r19_xroute_ps1 d1_r19_c2_off_ps1 d1_r19_c2_off_ps0 t14_r19_c2_off_ps0_sort t14_r19_c4_xroute_ps1 t14_r19_c4_off_ps1 t14_r19_c4_off_ps0 t14_r19_c4_off_ps0_sort t14_r19_c8_xroute_ps1; do
   [ -d 19-ctrl-multicast-bench/$d ] && ls 19-ctrl-multicast-bench/$d/*.elf > /dev/null 2>&1 || { echo "$d: not built"; continue; }
   python3 $T/arm_counts.py 19-ctrl-multicast-bench/$d --entries config_1 --json $TMPDIR/t14_$d.json > $TMPDIR/t14_$d.csv
   python3 -c "import json; r=json.load(open('$TMPDIR/t14_$d.json'))['rows'][-1]; print('$d', r['transfers'], r['ctrl_awaits'], r['crit_awaits'], r['epochs'], r['busiest_words_sum'], r['max_lane_words'], r['ctrl_bytes'])"
@@ -2577,7 +2618,8 @@ for d in t14_r19_c2_off_ps0_sort t14_r19_c4_xroute_ps1 t14_r19_c4_off_ps1 t14_r1
     readings, bytes). They are C3's N (serial sorted), the one-shim E, and the column-parallel bytes per lane.
 - [ ] **Step 3: Records and commit.**
   - Rung 19 README section "T14 offline: one-shim chained, column-parallel, serial (COLS=2, 4)": the table, the lane
-    census, the COLS=4 id-budget verdict, and "device run pending the user's decision on G1 and xroute".
+    census, the COLS=4 and COLS=8 id-budget verdicts (the COLS=8 message verbatim), and "device run pending the
+    user's decision on G1 and xroute".
   - Ledger `## Task F`.
   - Commit `reconfig: T14 offline -- rung 19 xroute/column/serial counts at COLS=2 and 4 (no device)`, after
     `pre-commit`.
@@ -2609,17 +2651,25 @@ edit the paper workspace; the paper session applies what it adopts.
 | draft line | sentence (abridged) | problem | measured replacement |
 |---|---|---|---|
 | D:151, D:101, D:49, D:158-159, D:45/52 | "E = 2", "configuration epoch, then enable epoch", "awaits once per chain per batch" | every shim-parallel reconfiguration also drains a teardown epoch | rung 18 8x4 off: 3 epochs (config, enable, teardown), span 4, G1 2; column-parallel 24 total / 3 critical-path awaits per reconfiguration (A) |
-| D:63, D:231 | "Await: … each costs c_aw"; "slopes that agree" | total and critical-path awaits differ under the split (per lane) | define A as critical-path awaits; per lever: sort Δawaits = Δbd_writes = Δpushes = −159; split s8 Δawaits = Δpushes = +104, Δbd_writes 0 (B, E) |
-| D:171, D:246 | "k = tiles per column awaits once per tile like sorted serial" | holds with the probe splitting every phase | s8 (k = 6/4/6 tiles per column and phase): 128 total awaits = sorted serial 128; 16 per lane; 16 vs 128 critical-path (E) |
+| D:63, D:231 | "Await: … each costs c_aw"; "slopes that agree" | total and critical-path awaits differ under the split (per lane), and the two levers move different host ops per await | define A as critical-path awaits; per lever: sort Δawaits = Δbd_writes = Δpushes = −159; split s8 (effective k 6/4/6) ΔW = ΔMW = ΔSYNC = Δpushes = Δawaits = +104, Δcp_write_bytes +832, Δbd_writes 0 (B, E) |
+| D:171, D:246 | "k = tiles per column awaits once per tile like sorted serial" | holds with the probe splitting every phase | s8, effective k 6/4/6 (the tiles per column in each phase): 128 total awaits = sorted serial 128; 16 per lane; 16 vs 128 critical-path (E) |
+| D:246 | "about 25 usable, while sourcing all 32 cores from one shim needs at least 35 [verify]" | the id ceiling was unconfirmed | rung 19 COLS=8 xroute build: the `getGloballyUniqueControllerId` message verbatim with its id counts, or "builds", which refutes the sentence (F) |
 | D:228, D:254 | "k ∈ {1, 2, 4, 8}", "k ∈ {1, 8}" | k = 8 is capped at the tile groups per column | rung 18 series is {1, 2, 4, 6}; label by count or plot against awaits (E) |
 | D:229 | "287 to 128 transfers … at nearly identical bytes" | bytes are identical | 287 → 128 transfers and awaits, 68384 B both, payload identical to shim-parallel's, same arm (B) |
 | D:248 | "290 of the 322 … each pays one enable await" | one enable await per enabling column per enable epoch | 290 configurations with an enable epoch; 483 enable awaits per token; G1 removes them where proved (A; G1 census) |
 | D:209, D:217 | "Per method, … null reconfiguration"; "floor-subtracted, the ratios are …" | only the ctrlpkt data-path floor exists | ctrlpkt floor `_data` on rung 18 (D); per-method null-switch floors not built, so the floor-subtracted ratios vs warm/blockwrites are not computable yet |
-| D:219 | Table 3 resets / one-time setup / CP write bytes | now counted per arm | llama shipped: 322 empty-image resets and 3,315,128 CP write bytes per token; ctrlpkt column-parallel: 0 resets per reconfiguration, overlay load once, 865,904 CP write bytes + 6,659,820 control payload bytes per token (A) |
+| D:219 | Table 3 resets / one-time setup / CP write bytes | now counted per arm | llama shipped: 322 empty-image resets (118,496 B loaded) and 3,315,128 CP write bytes per token; ctrlpkt column-parallel: 0 resets per reconfiguration, overlay load once (rung 18: 4144 B), 865,904 CP write bytes + 6,659,820 control payload bytes per token; rung 20 standalone expand ELFs: 2 empty-image resets per entry (A); the T11 table below |
 | D:175 | "{serial, column-parallel} × {multicast off, on} at matched sort" | available | the 2×2 map in rung 18 README (B) |
 | D:141 / Fig. 5b | "busiest lane" | two readings | busiest_words_sum (per-epoch maxima, what the barriers enforce) and max_lane_words; both printed (A) |
 | M:106-122 (requirements map §4) | G1-stale sentences (D:45, D:66, D:95, D:127, D:104/131, D:374-376) | as listed there | as listed there, with G1's device result |
 ```
+
+  Below the feed table, copy the T11 reset table from `$TMPDIR/p1_ledger.md` `## Task A` (review round 2 m6; TK:108
+  "a table in the lab with op counts per entry and the ELF hashes"). One row per arm: rung 18 ctrlpkt serial and
+  shim-parallel, rung 17 write32 and loadpdi, rung 18 warm and blockwrites (wholectx), rung 20 `bw/`, llama
+  `ctrlpkt_parallel` and shipped `expand`. Columns: dispatch model, init LOAD_PDIs and devices, init `loadpdi_bytes`,
+  per-entry LOAD_PDIs (min-max), per-entry empty (min-max), per-entry op counts by kind (min-max), ELF sha256 (from
+  `arm_counts --resets`).
 
   Commit in the vault worktree (message "ctrl-pkt: P1 feed for the paper workspace"). Also add a dated Progress
   entry and the hub Status, with the mlir-aie hashes. Then merge `main` into the workspace branch and
@@ -2639,7 +2689,7 @@ edit the paper workspace; the paper session applies what it adopts.
 | `DATA` unset changes a build or the host command | Task D Step 6 (6 arms; commands against the pre-edit capture) |
 | a part entry resolves to no or the wrong device | `DesignDevice.test_part_entry_loads_its_parent_design_device` |
 | split k=1 changes emission | lit `diff %t.k0 %t.k1`; Task E Step 8 (76 arms) |
-| the split applied to a prefix phase | lit `diff %t.r0 %t.r4` (`prefix_rest_column`: red if the guard is removed, exec I2), `diff %t.p0 %t.p4` |
+| a probe-enabled prefix phase routed to the split | lit `diff %t.r0 %t.r4` on `prefix_rest_column`, red under the mutation `none_of(...) \|\| clSplitAwait > 1` (Task E Step 7; review round 2 I3); `diff %t.p0 %t.p4` (not sensitive to it). Splitting inside the prefix branch is undetected and harmless (adds drains only) |
 | a merged enable ahead of its column's config | lit `ME`; `p1_split_check --merged` on `s4me`; `g1_order.py` |
 | the split changes payload, transfers or more than the TXN | Task E Step 8 (`bins=8 other=0`, `p1_split_check` payload) |
 | awaits or epochs off the per-phase formula | `p1_split_check.py` (per entry, per k, both PADs, rung 19) |
@@ -2660,10 +2710,11 @@ edit the paper workspace; the paper session applies what it adopts.
 | TK:45-48 "arms must be what the paper says they are … the `_par` tag lands on the serial artifact" | C | `_ser`; 6/6 identical under the map; host tag follows; device PASS |
 | D:209 "Per method, the same dispatch with a null reconfiguration" | D (partial) | the ctrlpkt data-path floor only, device PASS. D:217's floor-subtracted ratios need per-method null-switch arms (out of scope; feed row) |
 | D:228 "each column-parallel chain is cut into *k* ∈ {1, 2, 4, 8} awaited sub-chains over a byte-identical payload" | E | k=1 identical; k ∈ {2, 4, 8}: payload identical, per-phase formula, device PASS at PAD 0 and 4000 |
-| D:171, D:246 "with *k* = tiles per column, column-parallel awaits once per tile like sorted serial … *N/n* awaits each" | E | s8: 128 total awaits = sorted serial 128; 16 per lane = 128/8; 16 critical-path vs 128 |
+| D:171, D:246 "with *k* = tiles per column, column-parallel awaits once per tile like sorted serial … *N/n* awaits each" | E | s8, effective k 6/4/6 = tiles per column: 128 total awaits = sorted serial 128; 16 per lane = 128/8; 16 critical-path vs 128 |
+| D:246 "one shim cannot address the array" (id ceiling, `[verify]`; TK:170) | F | COLS=8 xroute build: fail-loud message and id counts recorded, or the sentence refuted |
 | D:254 "size … crossed with *k* ∈ {1, 8}" | E | PAD 0 and 4000 series built and PASS; the sweep is T12 |
 | D:213 "the split-await pair, the PAD step, CP writes at two sizes, and the reset pair" | E, A | the probe; `crit_awaits`, `cp_write_bytes` and resets for the fit (T6) |
-| D:239, TK:170 "all three arms use that same design"; "confirm … before 10-01" | F | the three arms at COLS=2 and 4 built and counted; COLS=4 id budget verdict; device pending the user |
+| D:239, TK:170 "all three arms use that same design"; "confirm … before 10-01" | F | the three arms at COLS=2 and 4 built and counted; COLS=4 and COLS=8 id budget verdicts; device pending the user |
 
 ## Spec coverage (cleanup spec K1)
 
@@ -2698,10 +2749,9 @@ edit the paper workspace; the paper session applies what it adopts.
 
 ## Risks (whole plan)
 
-- **Build time:** about 192 builds. B and E each rebuild all 76 arms for identity.
+- **Build time:** about 193 builds. B and E each rebuild all 76 arms for identity.
 - **Three installs** (Task 0, B, E). Each makes every rung 20 dir a file reference.
-- **G1 overlap:** the start gate keeps every build, install and Makefile edit behind G1/M0's device work. Only Task A's
-  offline steps may run earlier.
+- **G1 overlap:** the start gate keeps every P1 step, Task A included, behind G1/M0's work in this worktree.
 - **sync_sat on part entries** (D) may surface a gap. D then stops before the device; E does not depend on D.
 - **The whole-context `full_elf_config.json`** is assumed to be dumped by rung 18's standalone builds, as the llama
   plain full ELF does. If one is missing, `arm_counts` refuses it (Task A Step 6).
@@ -2730,3 +2780,23 @@ Two reviews of `91a4f4147`; every finding adopted, with the controller's rulings
 | exec I3: vacuous cmd-same | pre-edit capture (D Step 1) |
 | exec I4: ungated dispatched dirs; g1_order | every dispatched dir gated; `g1_order.py` on s4me |
 | exec M1 … M8 | M1 identity filter; M2 stub test, pipes and `AIECC_JOBS`; M3 gate log names; M4 overlap scope; M5 detached device steps; M6 first runs added (C, PAD 4000) or deviations stated (B, D); M7 rung 19 split check with a k=1 NUM=1 reference; M8 `with open`, no `|| exit 1` outside scripts, the lit stderr note, `REQUIRES: peano` kept (suite convention) |
+
+## Review round 2
+
+`.superpowers/sdd/paper-reqs/p1-review-r2.md`, of `3733b30f4`: no Critical, 4 Important, 9 Minor, all folded in.
+
+| finding | disposition |
+|---|---|
+| I1: the start gate's `pgrep` matches itself | alternatives bracketed (`test[.]exe`, `[x]rt-smi`, `[l]lama_npu`, `[r]econfig_correctness`); measured `no device command` in a quiet shell (Task 0 Step 0) |
+| I2: pre-gate Task A edits files G1 Tasks 13-14 commit | simplified: Task A runs after the start gate too; every pre-gate allowance removed (Global Constraints, Task 0, Task A Steps 4-9, Risks), including the llama run (m5) |
+| I3: the prefix-guard falsifier is stale | Task E Step 7 prescribes the `none_of(...) \|\| clSplitAwait > 1` mutation, red on `prefix_rest_column`; Review Focus 4 and the falsifier row reworded; the prefix-branch split noted as undetected and harmless |
+| I4: D:246's id ceiling | Task F builds COLS=8 xroute (expected fail-loud), records the message and id counts; feed and requirement rows added |
+| m1: ancestor check names revision 1 | Step 0 checks the plan file's last commit (`git log -1 --format=%H -- <plan>`) and that the plan file is clean, and ledgers the hash |
+| m2: matched-pair label | `s8` labelled effective k = 6/4/6 (tiles per column per phase) wherever the pair is cited; `PROBE_SPLIT=6` noted as byte-identical |
+| m3: the split's whole op bundle | Step 8 and the D:63 feed row: ΔW, ΔMW, ΔSYNC, Δpushes, Δawaits +104, Δcp_write_bytes +832, Δenable_epochs +3, Δbd_writes 0, Δbusiest 0 |
+| m4: prefix skipping is per phase | Semantics and the option text: on span only the prefix phase stays unsplit (span k=8 26 → 66 awaits) |
+| m5: pre-gate llama run | gone with I2 |
+| m6: T11 table in the lab | Task G copies the T11 reset table (with sha256) into the vault lab note |
+| m7: rung 20 `bw/` as an incumbent case | Task A Step 5: 12 ELFs, `entry_empty=2-2`; Step 6 expects 2 for rung 18 blockwrites |
+| m8: T0 double count | the parenthetical dropped |
+| m9: one-time setup size | new field `loadpdi_bytes` (PDI file sizes loaded); `init` 4144 B on rung 18; llama shipped 118,496 B; a unit-test assertion; the D:219 feed row |
