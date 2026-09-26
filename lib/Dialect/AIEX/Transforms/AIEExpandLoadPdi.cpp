@@ -24,6 +24,7 @@
 #include "aie/Dialect/AIE/IR/AIEDialect.h"
 #include "aie/Dialect/AIEX/IR/AIEXDialect.h"
 #include "aie/Dialect/AIEX/Transforms/AIEXPasses.h"
+#include "aie/Dialect/AIEX/Utils/CtrlPktUtils.h"
 
 #include "mlir/Dialect/MemRef/IR/MemRef.h"
 #include "mlir/Pass/Pass.h"
@@ -206,11 +207,32 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
       ctrlPkt     ? ("loadpdi_ctrlpkt_" + std::to_string(index) + "_")
       : resetFree ? ("loadpdi_write32_" + std::to_string(index) + "_")
                   : ("loadpdi_" + std::to_string(index));
+  Operation *beforeGen = loadPdiOp->getPrevNode();
   if (failed(xilinx::AIE::generateAndInsertConfigOps(
           builder, referencedDevice, /*clElfDir=*/"", outputType, prefix,
           /*skipCtrlPktOverlay=*/useOverlay))) {
     loadPdiOp.emitError("Failed to generate configuration operations");
     return failure();
+  }
+
+  // G1 hand-off: aie-ctrlpkt-core-start-check marks the config device's proved
+  // cores; the link from a control packet to its core exists only here (the
+  // load_pdi is erased below), so carry the mark onto each core's enable.
+  if (ctrlPkt) {
+    llvm::DenseSet<std::pair<int, int>> gated;
+    referencedDevice.walk([&](AIE::CoreOp c) {
+      if (c->hasAttr(AIE::kCtrlPktCoreGatedAttr))
+        gated.insert({c.getTileOp().getCol(), c.getTileOp().getRow()});
+    });
+    if (!gated.empty())
+      for (Operation *o = beforeGen ? beforeGen->getNextNode()
+                                    : &loadPdiOp->getBlock()->front();
+           o != loadPdiOp.getOperation(); o = o->getNextNode())
+        if (auto cp = dyn_cast<NpuControlPacketOp>(o);
+            cp && isCoreEnableControlPacket(cp) &&
+            gated.contains(
+                {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()}))
+          cp->setAttr(AIE::kCtrlPktCoreGatedAttr, builder.getUnitAttr());
   }
 
   // Self-clear epilogue: once this config's data completes, disable the ports

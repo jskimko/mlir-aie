@@ -145,6 +145,10 @@ struct AIECtrlPacketDedupMulticastPass
       rep->setAttr("mcast_pkt_id", b.getUI32IntegerAttr(spareId));
       for (unsigned t = 1; t < n; ++t) {
         NpuControlPacketOp dup = perTile[t][i];
+        // The merged packet enables every member: it keeps the merge-enable
+        // proof only if every member's copy had it.
+        if (!dup->hasAttr(AIE::kCtrlPktCoreGatedAttr))
+          rep->removeAttr(AIE::kCtrlPktCoreGatedAttr);
         dup.erase();
       }
     }
