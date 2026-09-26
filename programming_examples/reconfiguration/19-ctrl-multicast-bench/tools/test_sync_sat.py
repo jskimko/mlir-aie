@@ -20,7 +20,10 @@ from test_tools import HERE, r17, run
 
 import cdo_decode
 import regmap
+import sbx_model
 import sync_model
+import sync_sat
+import test_tools
 import txn_decode
 
 
@@ -487,3 +490,153 @@ class Model(unittest.TestCase):
         ) as m:
             sync_model.load_entry(prj, "sequence", inst, {})
         self.assertTrue(m.called)
+
+
+SM = sync_model
+
+
+def ent(name, *events):
+    return SM.Entry(name, list(events))
+
+
+def model(*entries, init=None):
+    return SM.Model("synthetic", init or ent("init"), list(entries), None)
+
+
+def push(col, chan, token=True, control=False, writes=(), d=1, chain=-1):
+    return SM.Push(col, 0, d, chan, token, [], control, "host", list(writes), chain)
+
+
+def sync(col, chan, d=1, ncol=1):
+    return SM.Sync(col, 0, d, chan, ncol)
+
+
+def rules(red):
+    return sorted({f.rule for f in red})
+
+
+class Tokens(unittest.TestCase):
+    def test_green_pair(self):
+        self.assertEqual(
+            sync_sat.token_layer(model(ent("e", push(0, 0), sync(0, 0))))[0], []
+        )
+
+    def test_ft1_unawaited(self):
+        self.assertEqual(
+            rules(sync_sat.token_layer(model(ent("e", push(0, 0))))[0]), ["UNAWAITED"]
+        )
+
+    def test_ft1b_tokenless_control(self):
+        red = sync_sat.token_layer(
+            model(ent("e", push(0, 0, token=False, control=True)))
+        )[0]
+        self.assertEqual(rules(red), ["TOKENLESS-CTRL"])
+        ok = model(
+            ent(
+                "e",
+                push(0, 0, token=False, control=True),
+                push(0, 0, control=True),
+                sync(0, 0),
+            )
+        )
+        red, st = sync_sat.token_layer(ok)
+        self.assertEqual(red, [])
+        self.assertEqual(st["tokenless_ctrl_ordered"], 1)
+
+    def test_ft1c_payload_token(self):
+        p = SM.Push(0, 0, 0, 0, True, source="payload")
+        self.assertIn(
+            "PAYLOAD-TOKEN", rules(sync_sat.token_layer(model(ent("e", p)))[0])
+        )
+
+    def test_ft1c_payload_push_without_token(self):
+        # A payload-issued push is RED whether or not it issues a token: the model never resolves its BD chain.
+        p = SM.Push(0, 0, 0, 0, False, source="payload")
+        self.assertIn(
+            "PAYLOAD-TOKEN", rules(sync_sat.token_layer(model(ent("e", p)))[0])
+        )
+
+    def test_ft2_sync_without_token(self):
+        self.assertEqual(
+            rules(sync_sat.token_layer(model(ent("e", sync(0, 0))))[0]),
+            ["NO-TOKEN-SYNC"],
+        )
+
+    def test_ft8_control_behind_data(self):
+        out_push, out_sync = push(0, 0, d=0), sync(0, 0, d=0)
+        bad = ent(
+            "e",
+            out_push,
+            push(0, 0, token=False),
+            push(0, 0, control=True),
+            sync(0, 0),
+            out_sync,
+        )
+        self.assertEqual(
+            rules(sync_sat.token_layer(model(bad))[0]), ["CTRL-BEHIND-DATA"]
+        )
+        ok = ent(
+            "e",
+            out_push,
+            push(0, 0, token=False),
+            push(0, 0, control=True),
+            out_sync,
+            sync(0, 0),
+        )
+        self.assertEqual(sync_sat.token_layer(model(ok))[0], [])
+
+    def test_sync_ncol_expands(self):
+        self.assertEqual(
+            sync_sat.token_layer(
+                model(ent("e", push(0, 0), push(1, 0), sync(0, 0, ncol=2)))
+            )[0],
+            [],
+        )
+        self.assertEqual(
+            rules(
+                sync_sat.token_layer(model(ent("e", push(0, 0), sync(0, 0, ncol=2))))[0]
+            ),
+            ["NO-TOKEN-SYNC"],
+        )
+
+    def test_sbx_no_token_accepts_ordered(self):
+        # A serial fixture's first CONTROL memcpy (its (offset, len) is one of the entry's control transfers),
+        # planted token-less inside that entry's own sequence text only: NO-TOKEN without `ordered`, none when the
+        # token layer vouches for it.
+        prj = test_tools.fixture("span_ser")
+        e = sbx_model.entries(prj)[0]
+        ctl = {(o, n) for ep in sbx_model.epochs(prj, e) for (_, o, n) in ep}
+        text = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+        seq = sbx_model.seq_text(text, e)
+        pat = re.compile(
+            r"\[0, 0, 0, (\d+)\]\[1, 1, 1, (\d+)\][^{]*\{[^}]*metadata = @(\w+)"
+        )
+        line, m = next(
+            (l, pat.search(l))
+            for l in seq.splitlines()
+            if "issue_token = true" in l
+            and pat.search(l)
+            and (int(pat.search(l).group(1)), int(pat.search(l).group(2))) in ctl
+        )
+        tr = (*sbx_model.allocs(prj)[m.group(3)], int(m.group(1)), int(m.group(2)))
+        start = text.index(seq)
+        planted_seq = seq.replace(
+            line, line.replace("issue_token = true", "issue_token = false"), 1
+        )
+        with test_tools.Planted(
+            prj, lambda t: t[:start] + planted_seq + t[start + len(seq) :]
+        ) as p:
+            self.assertTrue(
+                any(x.startswith("NO-TOKEN") for x in sbx_model.schedule(p, e)[1])
+            )
+            self.assertFalse(
+                any(
+                    x.startswith("NO-TOKEN")
+                    for x in sbx_model.schedule(p, e, ordered={tr})[1]
+                )
+            )
+
+    def test_deliver_uses_schedule_ordered(self):
+        src = open(f"{HERE}/deliver.py").read() + open(f"{HERE}/wormhole.py").read()
+        self.assertEqual(src.count("sbx_model.schedule_ordered("), 2)
+        self.assertNotIn("sbx_model.schedule(prj", src)

@@ -144,7 +144,7 @@ def main():
             else [sbx_model.OVERLAY, sbx_model.design_device(prj, entry)]
         )
         print(f"{entry}: walked {', '.join(devices)}")
-        eps, probs = sbx_model.schedule(prj, entry)
+        eps, probs = sbx_model.schedule_ordered(prj, entry)
         bad += [f"{entry}: {p}" for p in probs]
         bad += mixed_ids(prj, entry, eps)
         want = reference(prj, entry)

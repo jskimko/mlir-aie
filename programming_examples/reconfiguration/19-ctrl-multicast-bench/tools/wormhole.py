@@ -87,7 +87,7 @@ def epoch_worms(prj, entry, device):
                                 tct.setdefault(f"tct:({c},{r}):{pid}", set()).update(
                                     ((hc, hr), a[0]) for hc, hr, _, _, a in hops
                                 )
-    eps, sched = sbx_model.schedule(prj, entry)
+    eps, sched = sbx_model.schedule_ordered(prj, entry)
     problems += sched
     out = []
     for e, epoch in enumerate(eps):
