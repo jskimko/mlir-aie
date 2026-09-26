@@ -21,7 +21,8 @@ writes are pending from the push until its chain lands (a token push at its own 
 of the next awaited token push on its queue); a landing chain leaves its last value per trail together with every
 value of each chain in flight with it. A host write applies to every settled or pending value, and pending values
 may also land after it; under rules="both" (host MMIO and stream packets are unordered) so may every payload value
-already landed in the entry. At each control packet every overlay invariant (the init PDI's net effect on shim
+already landed in the entry. A chain's packets see every value of each chain whose push-to-landing window overlaps
+its own, pushed before or after it. At each control packet every overlay invariant (the init PDI's net effect on shim
 Mux/Demux and stream-switch registers) must hold for every possible value, and a token push's Controller_ID must be
 the expected one over its whole push-to-sync interval. At each control packet every stream-switch hop sbx_model's
 walk of input_physical.mlir assigns to it must be in the image for every possible value (slave port in packet
@@ -378,7 +379,15 @@ class Walk:
         self.touched, self.reset_at = {}, -1
         match = match_syncs(ev)[0]
         land = landing(ev, match)
-        writes, window, active, late, open_tok = {}, {}, set(), {}, {}
+        # every control push's grouped writes and landing window, known before the walk: a chain is in flight
+        # with every chain whose window overlaps its own, pushed before or after it
+        writes = {
+            i: _group(x.writes)
+            for i, x in enumerate(ev)
+            if isinstance(x, Push) and x.control
+        }
+        window = {i: (i, land.get(i, INF)) for i in writes}
+        active, late, open_tok = set(), {}, {}
 
         def pending(k, skip=None):
             return {v for p in active if p != skip for (_, v) in writes[p].get(k, ())}
@@ -393,8 +402,7 @@ class Walk:
                 if x.token and x.source == "host" and x.row == 0 and i in match:
                     open_tok[i] = match[i]
                 if x.control:
-                    self.chain(e.name, pas, x, active, writes, pending)
-                    writes[i], window[i] = _group(x.writes), (i, land.get(i, INF))
+                    self.chain(e.name, pas, x, _in_flight(i, window), writes)
                     active.add(i)
             elif isinstance(x, Sync):
                 for p in [p for p in active if land.get(p) == i]:
@@ -447,15 +455,17 @@ class Walk:
                     f"host maskwrite on {fmt(k)} (op {x.at}) writes id {(x.value & x.mask & regmap.CONTROLLER_ID_MASK) >> 8}, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
                 )
 
-    def chain(self, name, pas, x, active, writes, pending):
+    def chain(self, name, pas, x, ov, writes):
+        """Check every packet of the control push `x` against the image plus every value of the chains `ov` in
+        flight with it."""
         others = {}
-        for p in active:
+        for p in ov:
             for k, lst in writes[p].items():
                 others.setdefault(k, set()).update(v for _, v in lst)
         suspect = {
             k
             for k, (m, v, _) in self.inv.items()
-            if any((u & m) != v for u in set(self.view(k)) | others.get(k, set()))
+            if any((u & m) != v for u in self.vals(k, {}, others))
         }
         own, own_inv, pkt = {}, set(), None
         for w in x.writes:
@@ -528,10 +538,8 @@ class Walk:
 
     def land(self, p, active, writes, window, late):
         active.discard(p)
-        s0, s1 = window[p]
-        ov = [
-            q for q, (a, b) in window.items() if q != p and a < s1 and s0 < b
-        ]  # in flight together with p
+        s0, _ = window[p]
+        ov = _in_flight(p, window)
         for k, lst in writes[p].items():
             vals = set({t: v for t, v in lst}.values())
             late.setdefault(k, set()).update(v for _, v in lst)
@@ -560,6 +568,13 @@ class Walk:
                 (k, p.at),
                 f"token push on shim {p.col} {DIRN[p.dir]} {p.chan} (op {p.at}): Controller_ID may be {bad} before its sync, expected {want} (columnWiseUniqueIDs=true, rows={self.m.rows})",
             )
+
+
+def _in_flight(p, window):
+    """The control pushes whose landing window (push idx, landing sync idx) overlaps push `p`'s: in flight
+    together with it, whichever was pushed first."""
+    s0, s1 = window[p]
+    return [q for q, (a, b) in window.items() if q != p and a < s1 and s0 < b]
 
 
 def _slot_match(v, pid):

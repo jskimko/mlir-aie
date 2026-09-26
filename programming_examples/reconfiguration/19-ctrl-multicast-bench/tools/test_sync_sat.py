@@ -1115,6 +1115,30 @@ class Registers(unittest.TestCase):
         )
         self.assertEqual(rules(self.red_on(e)), ["MUX-CLEARED"])
 
+    def test_in_flight_values_do_not_depend_on_push_order(self):
+        # Two chains in one epoch: B's last packet writes shim 0's Mux 0x4000, then 0x4400 (a transient B never
+        # checks, having no later packet). A's packets are in flight with B's whatever the push order, so A's
+        # packet sees the transient either way.
+        a = push(1, 0, control=True, chain=0, writes=[pw(1, 2, 0x100, 1, 0, 0)])
+        b = push(
+            0,
+            0,
+            control=True,
+            chain=1,
+            writes=[
+                pw(0, 0, regmap.MUX, 0x4000, 1, 0),
+                pw(0, 0, regmap.MUX, 0x4400, 1, 0),
+            ],
+        )
+
+        def e(first, second):
+            return ent("e", repair(), repair(1), first, second, sync(1, 0), sync(0, 0))
+
+        self.assertEqual(rules(self.red_on(e(b, a))), ["MUX-CLEARED"])
+        self.assertEqual(rules(self.red_on(e(a, b))), ["MUX-CLEARED"])
+        ok = dataclasses.replace(b, writes=[pw(0, 0, regmap.MUX, 0x4400, 1, 0)])
+        self.assertEqual(self.red_on(e(a, ok)), [])  # the control: no transient, no red
+
     def pdi_models(self, pdi):
         # init loads PDI 3 (the overlay's Mux 0x400); the entry then loads `pdi` holding only a Mux bit-11 clear
         e = ent(
