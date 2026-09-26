@@ -915,6 +915,27 @@ from it.
 - **`router_diff.py <old aie-opt> <new aie-opt> [test root]`** runs every lit input that mentions
   `--aie-create-pathfinder-flows` through two binaries with the pass alone and reports each file whose stdout,
   stderr or exit code differs. It is the coarse net for a router change; the lit suite is the fine one.
+- **`txn_decode.py`** decodes and encodes a TXN control-code binary into ops (`W`/`MW`/`BW`/`PATCH`/`SYNC`/`LOADPDI`/
+  `UPDREG`) and reads a tile address into (col, row, offset), byte-exact on round trip. No CLI; a library for
+  `sync_model.py` and the tools below it.
+- **`cdo_decode.py`** decodes a PDI's CDO records (`pdi_records`) and checks the overlay's Mux_Config invariant
+  (`mux_ok`, mask 0xC00 value 0x400) over its shim columns. No CLI; a library for `sync_model.py` and `sync_sat.py`.
+- **`regmap.py`** is the shim/memtile/core register map -- offsets, field masks, DEFVALs, and the stream-switch
+  master/slave/slot register layout, read from `xaie2pgbl_params.h` -- plus the Controller_ID rule
+  (`controller_id`). No CLI; a library for `sync_model.py` and `sync_sat.py`.
+- **`sync_model.py`** builds each runtime entry's ordered events (host register writes, shim task-queue pushes with
+  their resolved BD chains, syncs, LOAD_PDIs) from its TXN and control payload, resolving a control push's payload
+  writes to the tiles its packets reach (`sbx_model`'s walk). Register or queue state it cannot model precisely (a
+  run-time-set critical BD word, a repeated control push, …) is refused rather than guessed. No CLI; a library for
+  `sync_sat.py`.
+- **`sync_sat.py <prj> [--entries a,b,...] [--rules both|stream] [--overlap FILE] [--diff OTHER_PRJ]
+  [--seed-required] [--trace C,R,OFF ...]`** is the offline sync-satisfiability gate over `sync_model`'s events: a
+  token layer (host pushes and syncs matched into a per-queue FIFO), a register layer (an image of value sets under
+  all four LOAD_PDI models, the overlay invariants, the hop-presence walk) and a host/payload overlap report (every
+  address a host write touches after payload wrote it earlier in the same entry, run-time-unknown writes included
+  and marked). Prints RED findings and a summary line; exits 0 green, 1 red, 2 on an input error. `--diff` and the
+  seed cross-check (FT5, on a build that carries `ctrl_pkt_overlay_seed.json`) are not implemented and refuse
+  rather than pass silently.
 - **`test_tools.py`** holds the unit tests and the planted-defect tests. The artifact tests read built fixtures and
   FAIL, never skip, when the fixture variables are unset.
 

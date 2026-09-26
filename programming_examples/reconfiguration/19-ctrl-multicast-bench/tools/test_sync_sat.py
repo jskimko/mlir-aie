@@ -1268,3 +1268,95 @@ class Hops(unittest.TestCase):
             "packet 0 (id 27) from shim 0 MM2S 0: UNMATCHED id 27 at (0,3) South:1"
         ]
         self.assertEqual(rules(sync_sat.walk_problems(model(e))), ["WALK"])
+
+
+def llama(arm):
+    d = os.environ.get("XCOL_LLAMA") or os.path.join(
+        os.environ["TMPDIR"], "llama_run/build_elf"
+    )
+    p = f"{d}/{arm}/fused_op_fused.mlir.d"
+    if not os.path.isdir(p):
+        raise AssertionError(f"llama build missing: {p} (set XCOL_LLAMA)")
+    return p
+
+
+def lists_lock4(rows):
+    return any((r[1], r[2], r[3]) == (0, 2, 0x1F040) for r in rows)
+
+
+class Overlap(unittest.TestCase):
+    def test_ft7_softmax_lock4(self):
+        # FT7: llama op9_Softmax host-writes core lock 4 (0x21F040) that its payload also writes; the report must
+        # list it, and must not once the host writes are planted away.
+        prj = llama("ctrlpkt_parallel")
+        name = next(n for n in sync_model.runlist(prj) if n.startswith("op9_Softmax"))
+        m = sync_model.load(prj, [name])
+        self.assertTrue(lists_lock4(sync_sat.overlap_report(m)))
+        e = m.runlist[0]
+        e.events = [
+            x
+            for x in e.events
+            if not (
+                isinstance(x, SM.HostWrite)
+                and (x.col, x.row, x.offset) == (0, 2, 0x1F040)
+            )
+        ]
+        self.assertFalse(lists_lock4(sync_sat.overlap_report(m)))
+
+    def test_overlap_marks_a_run_time_unknown_host_write(self):
+        # ruling: a run-time (unknown-value) host write to an address payload also wrote earlier is still an
+        # overlap -- included, marked as unknown-value -- not dropped because its value cannot be read.
+        e = ent(
+            "e",
+            push(0, 0, control=True, chain=0, writes=[pw(0, 2, 0x1F040, 1, 0, 0)]),
+            sync(0, 0),
+            SM.HostWrite(0, 2, 0x1F040, None, at=5, unknown=True),
+        )
+        rows = sync_sat.overlap_report(model(e))
+        self.assertTrue(lists_lock4(rows))
+        row = next(r for r in rows if (r[1], r[2], r[3]) == (0, 2, 0x1F040))
+        self.assertIn("unknown", row[4])
+
+    def test_cli_green_on_fixture(self):
+        rc, out = run("sync_sat.py", r17("column"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("sync_sat: GREEN", out)
+        self.assertIn("seed=absent", out)
+
+
+class Check(unittest.TestCase):
+    def test_check_includes_walk_problems(self):
+        # ruling: check() wires walk_problems in, so a hop the walk could not match surfaces as a WALK finding
+        # from the top-level entry point, not only from walk_problems() called directly.
+        e = ent("e")
+        e.problems = [
+            "packet 0 (id 27) from shim 0 MM2S 0: UNMATCHED id 27 at (0,3) South:1"
+        ]
+        m = model(e, init=init_with_overlay())
+        red, stats, traces = sync_sat.check(m)
+        self.assertIn("WALK", rules(red))
+
+    def test_seed_check_absent_is_green(self):
+        m = model(ent("e"))
+        self.assertIsNone(m.seed)
+        self.assertEqual(sync_sat.seed_check(m), [])
+
+    def test_seed_check_present_is_not_implemented(self):
+        # ruling: a post-G3 build (one that does carry a seed file) must never pass silently -- the cross-check
+        # itself is not implemented yet, so it is refused rather than skipped.
+        m = model(ent("e"))
+        m.seed = {(0, 0, 0x1F000): 0x400}
+        with self.assertRaisesRegex(SystemExit, "not implemented"):
+            sync_sat.seed_check(m)
+
+    def test_unknown_words_counted_in_stats(self):
+        p = SM.Push(0, 0, 1, 0, True, unknown_words=((0, 1),))
+        red, stats = sync_sat.token_layer(model(ent("e", p, sync(0, 0))))
+        self.assertEqual(stats["unknown_words"], 1)
+
+    def test_cli_diff_not_implemented(self):
+        # ruling: --diff raises SystemExit "not implemented" with exit code 2, never a silent pass.
+        prj = r17("column")
+        with self.assertRaises(SystemExit) as ctx:
+            sync_sat.main([prj, "--diff", prj])
+        self.assertEqual(ctx.exception.code, 2)

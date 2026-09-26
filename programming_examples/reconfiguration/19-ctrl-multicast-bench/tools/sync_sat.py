@@ -31,14 +31,23 @@ is RED. LOAD_PDI either overlays its records on the image ("over") or resets it 
 the same PDI is applied or skipped.
 
 PREEMPT has no modelled effect on tokens or registers: an assumption, since G2 and V6 treat it as a state boundary.
+
+Host/payload overlap report, address-based: every (col, row, offset) a host write32/maskwrite32/blockwrite touches
+after an earlier control push's payload write to it lands in the same entry, pass 0 only. A run-time host write of
+unknown value is included -- its address may still collide -- and marked accordingly. The seed cross-check (FT5) is
+green only when the build carries no ctrl_pkt_overlay_seed.json (builds before G3 have none); a build that does
+carry one has no cross-check implemented, so it is refused rather than passed silently. The CLI's image diff
+(--diff) is likewise refused.
 """
 
+import argparse
 import functools
 import sys
 from collections import Counter
 from dataclasses import dataclass
 
 import regmap
+import sync_model
 import txn_decode
 from sync_model import HostWrite, LoadPdi, Push, Sync
 
@@ -188,6 +197,8 @@ def token_layer(model):
                         )
                     )
                 continue
+            if p.unknown_words and pas == 1:
+                stats["unknown_words"] += 1
             if not p.token:
                 if p.control:
                     if not _proven_ordered(ev, i, match):
@@ -629,5 +640,98 @@ def register_layer(model, pdi_model="over", repeat="apply", rules="both", trace=
     return Walk(model, pdi_model, repeat, rules, trace).run()
 
 
+def overlap_report(model):
+    """(entry, col, row, offset, host kind, push op index) for every address (any tile type) a host write touches
+    after an earlier control push's payload write to it lands in the same entry -- pass 0 only, one token. A
+    run-time host write of unknown value is included (its address may still collide) and its kind marked
+    "(unknown)"."""
+    rows = []
+    for pas, e in sequence(model):
+        if pas:
+            break
+        written = {}
+        for x in e.events:
+            if isinstance(x, Push) and x.control:
+                for w in x.writes:
+                    written.setdefault((w.col, w.row, w.offset), x.at)
+            elif isinstance(x, HostWrite):
+                a = (x.col, x.row, x.offset)
+                if a in written and written[a] < x.at:
+                    kind = f"{x.kind}(unknown)" if x.unknown else x.kind
+                    rows.append((e.name, x.col, x.row, x.offset, kind, written[a]))
+    return rows
+
+
+def seed_check(model, required=False):
+    """FT5's seed cross-check. A build with no ctrl_pkt_overlay_seed.json (before G3) is green; one that carries a
+    seed file has no cross-check implemented, so it never passes silently."""
+    if model.seed is None:
+        return []
+    raise SystemExit("sync_sat: the seed cross-check (FT5) is not implemented")
+
+
+def check(model, rules="both", seed_required=False, trace=()):
+    red, stats = token_layer(model)
+    red += walk_problems(model)
+    traces = {}
+    for pm, rp in MODELS:
+        r, t = register_layer(model, pm, rp, rules, trace)
+        red += [Finding(f.rule, f.entry, f.pas, f"[{pm}/{rp}] {f.detail}") for f in r]
+        traces[(pm, rp)] = t
+    red += seed_check(model, seed_required)
+    return red, stats, traces
+
+
+def _trace_arg(s):
+    c, r, off = s.split(",")
+    return rkey(int(c), int(r), int(off, 0))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("prj")
+    ap.add_argument("--entries")
+    ap.add_argument("--rules", choices=("both", "stream"), default="both")
+    ap.add_argument("--overlap")
+    ap.add_argument("--diff")
+    ap.add_argument("--seed-required", action="store_true")
+    ap.add_argument("--trace", action="append", default=[])
+    a = ap.parse_args(argv)
+    ents = a.entries.split(",") if a.entries else None
+    try:
+        m = sync_model.load(a.prj, ents)
+        other = sync_model.load(a.diff, ents) if a.diff else None
+    except SystemExit as e:
+        print(f"sync_sat: input error: {e}", file=sys.stderr)
+        return 2
+    if other is not None:
+        return image_diff_main(m, other)
+    red, stats, traces = check(
+        m, a.rules, a.seed_required, [_trace_arg(t) for t in a.trace]
+    )
+    rows = overlap_report(m)
+    if a.overlap:
+        with open(a.overlap, "w") as f:
+            for r in rows:
+                f.write(f"{r[0]}\t{r[1]}\t{r[2]}\t0x{r[3]:x}\t{r[4]}\t{r[5]}\n")
+    for f in red:
+        print(f)
+    for (pm, rp), t in traces.items():
+        for line in t:
+            print(f"TRACE [{pm}/{rp}] {line}")
+    print(
+        f"sync_sat: {'RED' if red else 'GREEN'} entries={len(m.runlist)} findings={len(red)} "
+        f"tokenless_data={stats['tokenless_data']} tokenless_data_unclosed={stats['tokenless_data_unclosed']} "
+        f"tokenless_ctrl_ordered={stats['tokenless_ctrl_ordered']} unknown_words={stats['unknown_words']} "
+        f"overlap={len({(r[1], r[2], r[3]) for r in rows})} seed={'absent' if m.seed is None else 'present'}"
+    )
+    return 1 if red else 0
+
+
+def image_diff_main(base, new):
+    print("sync_sat: the image diff (--diff) is not implemented", file=sys.stderr)
+    raise SystemExit(2)
+
+
 if __name__ == "__main__":
-    sys.exit("sync_sat: no command-line interface")
+    sys.exit(main())
