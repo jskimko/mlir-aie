@@ -148,3 +148,30 @@ class RegMap(unittest.TestCase):
             self.assertEqual(
                 o.value & o.mask, (regmap.controller_id(c, 0) << 8) & o.mask
             )
+
+    def test_register_whose_name_ends_in_a_field_suffix(self):
+        # XAIE2PGBL_NOC_MODULE_INTERRUPT_CONTROLLER_2ND_LEVEL_MASK: a genuine register at 0x15000 whose own
+        # name happens to end in "_MASK", not the "_MASK" attribute of some shorter macro.
+        self.assertEqual(
+            regmap.registers("shim")[0x15000], "INTERRUPT_CONTROLLER_2ND_LEVEL_MASK"
+        )
+        self.assertEqual(regmap.reg_mask("shim", 0x15000), 0xFFFF)
+        f = regmap.fields("shim", 0x15000)
+        self.assertEqual(set(f), {"IRQ_MASK_A"})
+        self.assertEqual(f["IRQ_MASK_A"], (0xFFFF, 0))
+        self.assertEqual(regmap.defval("shim", 0x15000), 0)
+
+    def test_every_offset_macro_is_a_register_or_an_attribute_of_one(self):
+        # Every macro under the five module prefixes must be classified as either a register (regmap.registers)
+        # or a genuine field/attribute macro of one (regmap._is_suffix_macro): a naming deviation that neither
+        # rule recognizes must fail loudly here, rather than silently dropping a register.
+        d = regmap._defs()
+        for tt, prefixes in regmap.PREFIX.items():
+            registered = set(regmap._full(tt).values())
+            for p in prefixes:
+                for k in d:
+                    if k.startswith(p):
+                        self.assertTrue(
+                            k in registered or regmap._is_suffix_macro(k, d),
+                            f"{k} is neither a register nor a field/attribute macro of one",
+                        )

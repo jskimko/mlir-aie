@@ -76,6 +76,13 @@ def _defs():
     }
 
 
+def _is_suffix_macro(k, d):
+    """k is a register's or field's own _LSB/_MASK/_WIDTH/_DEFVAL/_MSB attribute -- not itself a register, even
+    when its name happens to end in one of those strings -- only if stripping the suffix leaves the name of a
+    register or field that is itself defined (has its own _WIDTH)."""
+    return any(k.endswith(s) and k[: -len(s)] + "_WIDTH" in d for s in SUFFIX)
+
+
 @functools.lru_cache(maxsize=None)
 def _full(tt):
     """offset -> full macro name, over every module of the tile type; two macros at one offset fail loudly."""
@@ -84,7 +91,7 @@ def _full(tt):
         for k, v in d.items():
             if (
                 k.startswith(p)
-                and not k.endswith(SUFFIX)
+                and not _is_suffix_macro(k, d)
                 and k + "_WIDTH" in d
                 and k + "_LSB" not in d
             ):
