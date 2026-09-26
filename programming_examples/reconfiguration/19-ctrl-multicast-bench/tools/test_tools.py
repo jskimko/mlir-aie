@@ -990,18 +990,46 @@ class Latency(unittest.TestCase):
         self.assertTrue(all(sorted(r) == ["a", "b", "c"] for r in reps))
         self.assertGreater(len({tuple(r) for r in reps}), 1)
 
-    def test_campaign_stops_after_second_failure(self):
+    def test_campaign_timeout_stops_without_rerun(self):
         import campaign
 
         calls = []
 
         def fake(rung, name, flags, log, smp, runner=None):
             calls.append(name)
-            return (1, 1, "FAIL")
+            return (1, 1, "FAIL")  # one timeout
 
         ok = campaign.run_campaign(
             [("17", "a", "")], reps=3, seed=1, tag="t", run_arm=fake, out=os.devnull
         )
+        self.assertFalse(ok)
+        self.assertEqual(calls, ["a"])
+
+    def test_campaign_mismatch_gets_one_rerun(self):
+        import campaign
+
+        calls = []
+
+        def fake(rung, name, flags, log, smp, runner=None):
+            calls.append(name)
+            with open(log, "w") as f:
+                f.write("result=FAIL (1 mismatch(es))\n")
+            return (1, 0, "FAIL")  # completed, output mismatch, no timeout
+
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            saved = os.environ.get("TMPDIR")
+            os.environ["TMPDIR"] = d
+            try:
+                ok = campaign.run_campaign(
+                    [("17", "a", "")],
+                    reps=3,
+                    seed=1,
+                    tag="t",
+                    run_arm=fake,
+                    out=os.devnull,
+                )
+            finally:
+                os.environ["TMPDIR"] = saved
         self.assertFalse(ok)
         self.assertEqual(calls, ["a", "a"])
 

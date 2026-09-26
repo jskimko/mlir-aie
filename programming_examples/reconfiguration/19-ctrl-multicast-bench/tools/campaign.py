@@ -4,8 +4,10 @@
 #
 """Interleaved device campaign: every repetition runs each arm once, in a seeded
 shuffled order; raw logs (and per-dispatch samples) are persisted for offline
-parsing. A failed arm gets one re-run; a second failure stops the campaign. An
-arm name is a bare builddir, or a label@builddir when one ELF is timed under
+parsing. Only a completed output mismatch gets one re-run, and a second failure
+stops the campaign; a timeout, or a failure without a completed output check,
+stops it at once with no re-run (a hung sync must not have work queued behind
+it). An arm name is a bare builddir, or a label@builddir when one ELF is timed under
 several labels (label keys the logs, samples and cp_<T>.txt lines; builddir is
 what BUILDDIR= and the test.exe cwd use)."""
 
@@ -88,6 +90,19 @@ def run_campaign(arms, reps, seed, tag, run_arm=run_arm, out=None, samples=False
                         if t == 2:
                             o.write(f"rep={k} {label} INTERMITTENT\n")
                         break
+                    log = base + ".log"
+                    mism = (
+                        os.path.exists(log)
+                        and "mismatch(es)" in open(log, errors="replace").read()
+                    )
+                    if to != 0 or not mism:
+                        # a timeout (hung sync) or a failure without a completed
+                        # output check: never re-run
+                        o.write(
+                            f"STOP at rep={k} {label} (timeout or no completed "
+                            "check: no re-run)\n"
+                        )
+                        return False
                     if t == 2:
                         o.write(f"STOP at rep={k} {label}\n")
                         return False
