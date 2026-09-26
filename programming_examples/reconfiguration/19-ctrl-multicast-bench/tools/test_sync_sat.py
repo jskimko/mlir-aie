@@ -6,7 +6,9 @@
 # Star-imported by test_tools.py, so the tools suite command is unchanged. Artifact tests read the fixtures named
 # by XCOL_FIXTURES / XCOL_R17 and the llama builds (XCOL_LLAMA, else $TMPDIR/llama_run/build_elf), and FAIL --
 # never skip -- when those are missing.
+import contextlib
 import dataclasses
+import io
 import glob
 import json
 import os
@@ -23,6 +25,7 @@ import cdo_decode
 import regmap
 import sbx_model
 import sync_model
+import stream_diff
 import sync_sat
 import test_tools
 import txn_decode
@@ -1355,32 +1358,194 @@ class Check(unittest.TestCase):
         self.assertIsNone(m.seed)
         self.assertEqual(sync_sat.seed_check(m), [])
 
-    def test_seed_check_present_is_not_implemented(self):
-        # ruling: a post-G3 build (one that does carry a seed file) must never pass silently -- the cross-check
-        # itself is not implemented yet, so it is refused (exit 2, consistent with --diff) rather than skipped.
-        m = model(ent("e"))
-        m.seed = {(0, 0, 0x1F000): 0x400}
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.seed_check(m)
-        self.assertEqual(ctx.exception.code, 2)
-
-    def test_seed_check_required_but_absent_refuses(self):
-        # ruling: --seed-required now has meaning -- an absent seed file refuses (exit 2) instead of being
-        # silently accepted the way it was before this flag did anything.
+    def test_seed_check_required_but_absent_is_red(self):
+        # --seed-required: an absent seed file is a RED finding (the CLI exits 1 like any RED), never green
         m = model(ent("e"))
         self.assertIsNone(m.seed)
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.seed_check(m, required=True)
-        self.assertEqual(ctx.exception.code, 2)
+        self.assertEqual(rules(sync_sat.seed_check(m, required=True)), ["SEED-ABSENT"])
+        red, _, _ = sync_sat.check(m, seed_required=True)
+        self.assertIn("SEED-ABSENT", rules(red))
 
     def test_unknown_words_counted_in_stats(self):
         p = SM.Push(0, 0, 1, 0, True, unknown_words=((0, 1),))
         red, stats = sync_sat.token_layer(model(ent("e", p, sync(0, 0))))
         self.assertEqual(stats["unknown_words"], 1)
 
-    def test_cli_diff_not_implemented(self):
-        # ruling: --diff raises SystemExit "not implemented" with exit code 2, never a silent pass.
+
+MUXPID = 15
+
+
+def pk(off, val, pid=MUXPID):
+    return (0, pid, off & 0xFFFFF, (val,))
+
+
+def _main_out(fn, argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+        rc = fn(argv)
+    return rc, buf.getvalue()
+
+
+class G3Support(unittest.TestCase):
+    def test_align_removal_only(self):
+        a, m400, m4400, c = (
+            pk(0x100, 1, 27),
+            pk(0x1F000, 0x400),
+            pk(0x1F000, 0x4400),
+            pk(0x200, 2, 27),
+        )
+        ov = stream_diff.overlay_only_pred({0x400})
+        removed, mapping, bad = stream_diff.align(
+            [a, m400, m4400, c], [a, m4400, c], ov
+        )
+        self.assertEqual((removed, bad), ([1], None))
+        self.assertEqual(mapping, {0: 0, 1: 2, 2: 3})
+        # FG3b's shape: the naive skip's surviving mux write differs in value -> not a removal-only stream
+        _, _, bad = stream_diff.align(
+            [a, m400, m4400, c], [a, pk(0x1F000, 0x4000), c], ov
+        )
+        self.assertIsNotNone(bad)
+        # a dropped DATA mux write is not a removal
+        _, _, bad = stream_diff.align([a, m400, m4400, c], [a, c], ov)
+        self.assertIsNotNone(bad)
+
+    def test_image_diff_self_is_empty(
+        self,
+    ):  # every snap point (packets, data pushes, entry ends) aligns
+        m = sync_model.load(r17("column"))
+        self.assertEqual(sync_sat.image_diff(m, sync_model.load(r17("column"))), [])
+
+    def test_image_diff_names_a_planted_payload_write(self):
+        # one control payload write to shim Mux_Config changed in the new build: its register and field differ
+        m, m2 = sync_model.load(r17("column")), sync_model.load(r17("column"))
+        w = next(
+            w
+            for p in m2.runlist[0].events
+            if isinstance(p, SM.Push) and p.control
+            for w in p.writes
+            if (w.row, w.offset, w.value) == (0, regmap.MUX, 0x4400)
+        )
+        w.value = 0x4000
+        diffs = sync_sat.image_diff(m, m2)
+        hit = [d for d in diffs if d.key == sync_sat.rkey(w.col, 0, regmap.MUX)]
+        self.assertTrue(hit, diffs)
+        self.assertEqual({(d.reg, d.field) for d in hit}, {("MUX_CONFIG", "SOUTH3")})
+        self.assertFalse(
+            sync_sat.g3_diffs_ok(diffs, m)[0]
+        )  # a trunk-field diff is not G3-shaped
+
+    def test_image_diff_names_a_planted_overlay_record(self):
+        # one overlay CDO record appended in the new build (shim 0 Demux_Config SOUTH2): it differs from init on
+        m, m2 = sync_model.load(r17("column")), sync_model.load(r17("column"))
+        k = sync_sat.rkey(0, 0, regmap.DEMUX)
+        fm = regmap.fields("shim", regmap.DEMUX)["SOUTH2"][0]
+        cur = sync_sat.overlay_invariants(m).get(
+            k, (0, regmap.defval("shim", regmap.DEMUX), "")
+        )[1]
+        pdi = next(x for x in m2.init.events if isinstance(x, SM.LoadPdi))
+        pdi.records = list(pdi.records) + [
+            cdo_decode.Record("MW", regmap.DEMUX, fm, ~cur & fm)
+        ]
+        diffs = sync_sat.image_diff(m, m2)
+        hit = [d for d in diffs if d.key == k]
+        self.assertTrue(hit, diffs)
+        self.assertEqual({(d.reg, d.field) for d in hit}, {("DEMUX_CONFIG", "SOUTH2")})
+        self.assertEqual(hit[0].first[0], "init")
+        self.assertFalse(sync_sat.g3_diffs_ok(diffs, m)[0])
+
+    def test_identity_self(self):
+        rows = stream_diff.identity(r17("column"), r17("column"))
+        self.assertTrue(rows)
+        self.assertTrue(all(r["removed"] == 0 and r["bad"] is None for r in rows), rows)
+
+    def test_stream_diff_cli_self_passes(self):
+        rc, out = _main_out(stream_diff.main, [r17("column"), r17("column")])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.strip().splitlines()[-1], "IDENTITY: PASS")
+
+    def test_ft5_seed_cross_check(self):
+        m = model(ent("e"), init=init_with_overlay())
+        m.seed = {
+            (0, 0, 0x1F000): 0x400,
+            (1, 0, 0x1F000): 0x4400,
+        }  # under the record's mask 0xC00 both agree
+        self.assertEqual(sync_sat.seed_check(m), [])
+        m.seed = {(0, 0, 0x1F000): 0x0}
+        self.assertEqual(rules(sync_sat.seed_check(m)), ["SEED-MISMATCH"])
+        m.seed = {(0, 0, 0x1F004): 0x10}
+        self.assertEqual(rules(sync_sat.seed_check(m)), ["SEED-NO-RECORD"])
+        m.seed = None
+        self.assertEqual(sync_sat.seed_check(m), [])
+        self.assertEqual(rules(sync_sat.seed_check(m, required=True)), ["SEED-ABSENT"])
+
+    def test_cli_seed_required_absent_exits_red(self):
+        rc, out = _main_out(sync_sat.main, [r17("column"), "--seed-required"])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("RED SEED-ABSENT", out)
+
+    def test_fg3d_classifier(self):
+        m = model(ent("e"), init=init_with_overlay())
+        k = sync_sat.rkey(0, 0, 0x1F000)
+        stale = sync_sat.Diff(
+            k,
+            "MUX_CONFIG",
+            "SOUTH7",
+            0xC000,
+            frozenset({0}),
+            frozenset({0x4000}),
+            None,
+            1,
+        )
+        trunk = stale._replace(field="SOUTH3", mask=0xC00)
+        demux = stale._replace(
+            key=sync_sat.rkey(0, 0, 0x1F004),
+            reg="DEMUX_CONFIG",
+            field="SOUTH3",
+            mask=0xC0,
+        )
+        cleared = stale._replace(
+            base=frozenset({0x4000}), new=frozenset({0})
+        )  # the new build CLEARS a data bit
+        self.assertTrue(sync_sat.g3_diffs_ok([stale], m)[0])
+        self.assertFalse(sync_sat.g3_diffs_ok([stale, trunk], m)[0])
+        self.assertFalse(sync_sat.g3_diffs_ok([stale, demux], m)[0])
+        self.assertFalse(sync_sat.g3_diffs_ok([cleared], m)[0])
+
+    def test_cli_diff_self_ok(self):
         prj = r17("column")
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.main([prj, "--diff", prj])
-        self.assertEqual(ctx.exception.code, 2)
+        rc, out = _main_out(sync_sat.main, [prj, "--diff", prj])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(
+            out.strip().splitlines()[-1], "IMAGE-DIFF: 0 field(s); G3-CLASS: OK"
+        )
+
+    def test_cli_diff_bad_exits_1(self):
+        prj = r17("column")
+        k = sync_sat.rkey(0, 0, regmap.MUX)
+        trunk = sync_sat.Diff(
+            k,
+            "MUX_CONFIG",
+            "SOUTH3",
+            0xC00,
+            frozenset({0x400}),
+            frozenset({0}),
+            None,
+            1,
+        )
+        with mock.patch.object(sync_sat, "image_diff", return_value=[trunk]):
+            rc, out = _main_out(sync_sat.main, [prj, "--diff", prj])
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(
+            out.strip().splitlines()[-1], "IMAGE-DIFF: 1 field(s); G3-CLASS: BAD"
+        )
+
+    def test_cli_diff_input_errors_exit_2(self):
+        prj = r17("column")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            self.assertEqual(_main_out(sync_sat.main, [prj, "--diff", d])[0], 2)
+        with mock.patch.object(
+            sync_sat,
+            "image_diff",
+            side_effect=SystemExit("image diff: e: streams do not align"),
+        ):
+            self.assertEqual(_main_out(sync_sat.main, [prj, "--diff", prj])[0], 2)
