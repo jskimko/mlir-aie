@@ -319,11 +319,15 @@ grep -c 'rc=0' $TMPDIR/c0_build_rc.txt; grep -v 'rc=0' $TMPDIR/c0_build_rc.txt
 
 ```bash
 grep -v '^#' $TMPDIR/c1_arms.txt | while read rung name flags; do chmod -R a-w $(rdir $rung)/c0_$name; done
-(cd 17-whole-array-matmul && make BUILDDIR=c0_r17_c2_off_ps0 COLS=2 CTRL_MCAST=off PARALLEL_SHIMS=0 all > $TMPDIR/c0_ro_check.log 2>&1; echo "rc=$? steps=$(grep -c '==>' $TMPDIR/c0_ro_check.log)")
+for spec in "17 r17_c2_off_ps0" "18 r18_off_ps1" "20 r20_off_ps1"; do set -- $spec; l=$(grep " $2 " $TMPDIR/c1_arms.txt); set -- $l
+  (cd $(rdir $1) && make BUILDDIR=c0_$2 "${@:3}" all > $TMPDIR/c0_ro_check_$2.log 2>&1; echo "$2 rc=$? steps=$(grep -c '==>' $TMPDIR/c0_ro_check_$2.log)"); done
 ```
 
-  Expected: `rc=0 steps=0`. If the no-op make fails on a read-only dir, stop and report: the read-only protection
-  then needs another form.
+  - Expected: `rc=0 steps=0` for rung 17, for rung 18 (`c0_r18_off_ps1`, the one baseline that is dispatched on
+    device, in Task 17's campaign) and for rung 20 (review R3-I2).
+  - If the no-op make fails on a read-only dir, stop and report: the read-only protection then needs another form.
+  - Rebuilding a dropped or failed baseline after this point needs `chmod -R u+w <rung dir>/c0_<name>` first, then
+    `chmod -R a-w` again after the rebuild (review m4).
 
 - [ ] **Step 4: Llama baselines, rebuilt so each carries iron's options stamp** (review R2-C2).
   - Since `amd-iron-ctrlpkt` cd256e3 (2026-09-25), iron reuses a fused ELF only if
@@ -354,8 +358,11 @@ EOF
 cd $TMPDIR/llama_run; source $TMPDIR/llama_env.sh; export AIECC_EXTRA_FLAGS=--dump-intermediates
 R=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/20-decode-union/tools
 M="ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span"
+git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt rev-parse HEAD > $TMPDIR/c0_amd_iron_head.txt; git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt status --short | wc -l
 mkdir -p build_elf_pre_stamp; for m in $M; do mv build_elf/$m build_elf_pre_stamp/$m; done
-for m in $M; do echo $m; done | xargs -P2 -I{} bash -c 'python3 '$R'/llama_build_only.py {} > $TMPDIR/c0_llama_build_{}.log 2>&1; echo "{} rc=$? $(tail -1 $TMPDIR/c0_llama_build_{}.log)"'
+set -- $M; first=$1; shift
+python3 $R/llama_build_only.py $first > $TMPDIR/c0_llama_build_$first.log 2>&1; echo "$first rc=$? $(tail -1 $TMPDIR/c0_llama_build_$first.log)"
+for m in "$@"; do echo $m; done | xargs -P2 -I{} bash -c 'python3 '$R'/llama_build_only.py {} > $TMPDIR/c0_llama_build_{}.log 2>&1; echo "{} rc=$? $(tail -1 $TMPDIR/c0_llama_build_{}.log)"'
 for m in $M; do python3 $TMPDIR/c_llama_stamp.py $m build_elf/$m && cp build_elf/$m/fused_op.elf.aiecc_options $TMPDIR/llama_stamp_$m.txt; done
 for m in $M; do chmod -R a-w build_elf/$m; done
 mkdir -p build_elf_c0/expand && cp -a build_elf/fused_op.elf build_elf/fused_op_fused.mlir.d build_elf_c0/expand/
@@ -363,6 +370,12 @@ ls $TMPDIR/llama_logits_expand.npy
 ```
 
   Expected:
+  - The amd-iron HEAD is recorded in `c0_amd_iron_head.txt`, and its working tree is clean (0).
+    - Iron's cache also depends on the mtimes of the amd-iron generator and kernel sources, so a checkout change
+      between Task 0 and Task 18 would make both sides stale.
+    - Task 18 checks the HEAD is unchanged before any llama run (review m6).
+  - The first arm builds alone, so the prefill context in `llama_run/build` (shared by every arm) is brought
+    current once. The other five then build two at a time (review m5).
   - Each build log ends `[build-only] <m> fused decode compiled in <N>s`, with N > 600 (it really compiled).
   - Six `STAMP-OK`, each stamp saved as `$TMPDIR/llama_stamp_<m>.txt`: the reference every later llama check
     compares against.
@@ -3257,6 +3270,14 @@ n=$(grep -aicE 'amdxdna|tdr|timeout|timed out' $TMPDIR/${tag}_kmsg_new.log); ech
 
   - **Reboot window first** (review R2-I2). Ask the user whether a reboot is acceptable now, and wait for a yes
     before any command below. These runs dispatch new sequences in one context, and a hang means a reboot.
+  - Set the variables in the shell that runs the device commands (review R3-I1). An empty `$A` would reach the
+    host as `--entries ,,`.
+
+```bash
+read A B X < $TMPDIR/c9_pair.txt; echo "Task 9 Step 6: A=$A B=$B X=$X" | tee -a $TMPDIR/c_ledger.md
+[ -n "$A" ] && [ -n "$B" ] && [ -n "$X" ] || { echo "c9_pair.txt incomplete: stop"; exit 1; }
+```
+
   - Then, with `bash $TMPDIR/c_batch.sh pre c9d` before and `bash $TMPDIR/c_batch.sh post c9d` after, run one at a
     time, serial first. Every runlist here was checked GREEN in Step 5.
     1. **The first run, one entry** (Global: a first run is one entry): `bash $TMPDIR/c_run1.sh 20 h9_r20_off_ps0
@@ -4073,6 +4094,8 @@ grep -c 'ad=changed IDENTITY: PASS' $TMPDIR/g3_identity.txt; grep -v 'ad=changed
 - [ ] **Step 3: sync_sat (seed required, FT5 live), the image diff (FG3d) and the order gates.**
 
 ```bash
+cd /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration; T=19-ctrl-multicast-bench/tools; read A B X < $TMPDIR/c9_pair.txt
+rdir() { case $1 in 17) echo 17-whole-array-matmul;; 18) echo 18-reconfig-scaling;; 19) echo 19-ctrl-multicast-bench;; 20) echo 20-decode-union;; esac; }
 grep -v '^#' $TMPDIR/c1_arms.txt | while read rung name flags; do d=$(rdir $rung); b=$(ls -d $d/c0_$name/*.prj); n=$(ls -d $d/g3_$name/*.prj)
   if [ $rung = 20 ]; then lists="$(python3 -c "import sys; sys.path.insert(0,'$T'); import sync_model; print(' '.join(sync_model.runlist('$n')))") $(cat $TMPDIR/c10_r20_all12.txt) $A,$B,$A"; else lists=ALL; fi
   for L in $lists; do e=$([ $L = ALL ] && echo "" || echo "--entries $L"); tag=${name}_${L//,/-}
@@ -4093,6 +4116,19 @@ grep -E ' ss=[^0]| img=[^0]|rc=[^0]' $TMPDIR/g3_gates.txt; grep -c 'G3-CLASS: OK
     "Device state changes"). An NPU shim has no PL, so a mux bit only selects which shim MM2S channel feeds the
     South port. An idle MM2S channel drives nothing, and any configuration that uses the channel rewrites the whole
     word through the fold.
+
+  Once every gate above passes, freeze the gated rung builds (review R3-I3):
+
+```bash
+grep -v '^#' $TMPDIR/c1_arms.txt | while read rung name flags; do chmod -R a-w $(rdir $rung)/g3_$name; done
+```
+
+  - A no-op `make all` still passes in a read-only dir (Task 0 Step 3 showed it on rungs 17, 18 and 20). So
+    `c_run1.sh` works, and a rebuild there, after any later `ninja install` for instance, fails before it replaces
+    the gated artifact.
+  - The `c0`/`g3` identity evidence is kept.
+  - Any intended rebuild of an arm goes to a new copy (`cp -a g3_X g3b_X && chmod -R u+w g3b_X`), which is re-gated
+    as in Steps 2-3.
   - Any other field is a defect (FG3d red on a real build). Stop.
 
 - [ ] **Step 4: Confirm the step 2 designs offline.**
@@ -4127,10 +4163,11 @@ for c in sync_model.runlist(prj):
     if any("is_ctrl_pkt_overlay" in l for l in rl) and any("is_ctrl_pkt_overlay" not in l for l in rl):
         print(c)
 EOF
-head -n 1 $TMPDIR/g3_shared.txt
+head -n 1 $TMPDIR/g3_shared.txt > $TMPDIR/g3_S.txt; S=$(cat $TMPDIR/g3_S.txt); echo "S=$S"
 ```
 
-  Expected: at least one class. The first is `S`; ledger it. If there is none, record that rung 20 has no
+  Expected: at least one class. The first is `S`, written to `$TMPDIR/g3_S.txt` (review R3-I1), which Task 16 reads;
+  ledger it. If there is none, record that rung 20 has no
   shared-channel instance, and llama's op1 shim 0 is then the only one. Report it before Task 16, since the user
   may want a planted rung case.
 
@@ -4148,9 +4185,13 @@ head -n 1 $TMPDIR/g3_shared.txt
 cd $TMPDIR/llama_run; source $TMPDIR/llama_env.sh; export AIECC_EXTRA_FLAGS=--dump-intermediates
 export XCOL_LLAMA=$TMPDIR/llama_run/build_elf_c0   # the tools suite's FT7 test reads the baselines from here on (review m5)
 mkdir -p build_elf_c0
-for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do mv build_elf/$m build_elf_c0/$m; done
+# a read-only dir cannot move to another parent (its `..` changes): open the top dir only, move, close (review R3-C1)
+for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do
+  chmod u+w build_elf/$m && mv build_elf/$m build_elf_c0/$m && chmod a-w build_elf_c0/$m
+  [ ! -e build_elf/$m ] && [ -d build_elf_c0/$m ] || { echo "$m: move failed, stop"; exit 1; }; done
 R=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/20-decode-union/tools
-for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do echo $m; done | xargs -P2 -I{} bash -c \
+AIECC_EXTRA_FLAGS=--dump-intermediates python3 $R/llama_build_only.py ctrlpkt > $TMPDIR/g3_llama_build_ctrlpkt.log 2>&1; echo "ctrlpkt rc=$? $(tail -1 $TMPDIR/g3_llama_build_ctrlpkt.log)"
+for m in ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do echo $m; done | xargs -P2 -I{} bash -c \
   'AIECC_EXTRA_FLAGS=--dump-intermediates python3 '$R'/llama_build_only.py {} > $TMPDIR/g3_llama_build_{}.log 2>&1; echo "{} rc=$? $(tail -1 $TMPDIR/g3_llama_build_{}.log)"'
 rm -rf build_elf/fused_op.elf build_elf/fused_op_fused.mlir.d
 AIECC_EXTRA_FLAGS=--dump-intermediates python3 $R/llama_build_only.py expand > $TMPDIR/g3_llama_build_expand.log 2>&1; echo "expand rc=$? $(tail -1 $TMPDIR/g3_llama_build_expand.log)"
@@ -4162,7 +4203,8 @@ for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_c
   python3 $T/sync_sat.py $b --diff $n > $TMPDIR/g3_llama_img_$m.log 2>&1; echo "$m img rc=$? $(tail -1 $TMPDIR/g3_llama_img_$m.log)"; done > $TMPDIR/g3_llama_gates.txt
 cat $TMPDIR/g3_llama_gates.txt; bash $R/llama_gates.sh > $TMPDIR/g3_llama_order_gates.txt 2>&1; tail -n 20 $TMPDIR/g3_llama_order_gates.txt
 for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do
-  python3 $TMPDIR/c_llama_stamp.py $m build_elf/$m $TMPDIR/llama_stamp_$m.txt && chmod -R a-w build_elf/$m; done
+  python3 $TMPDIR/c_llama_stamp.py $m build_elf/$m $TMPDIR/llama_stamp_$m.txt && chmod -R a-w build_elf/$m || { echo "$m STAMP-BAD: stop"; exit 1; }; done
+python3 $T/deliver.py build_elf/ctrlpkt_parallel/fused_op_fused.mlir.d > $TMPDIR/g3_llama_deliver_ctrlpkt_parallel.log 2>&1; echo "ctrlpkt_parallel deliver rc=$?"
 ```
 
   Expected:
@@ -4174,7 +4216,9 @@ for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_c
     recorded before device.
   - sync_sat is GREEN with the seed present, and the image diff is `G3-CLASS: OK` (stale data mux bits on op1 GEMV's
     DMA1 -> North7, say).
-  - `llama_gates.sh` gives deliver and reach PASS, and wormhole SAFE on the shim-parallel arms.
+  - `llama_gates.sh` gives reach PASS on all six arms and wormhole SAFE on the shim-parallel ones. Its `deliver`
+    covers five arms: it runs no deliver for `ctrlpkt_parallel`, which the separate `deliver.py` line above covers.
+    All six must PASS (review m2).
   - Six `STAMP-OK` against the Task 0 references. The G3 build used the same options as the baseline, so iron
     will reuse it in Task 18 and not recompile.
   - Each gated G3 dir is then read-only (review R2-C2), so an unexpected recompile fails before any dispatch.
@@ -4191,7 +4235,15 @@ for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_c
 - Produces: `$TMPDIR/g3_dev_stage.txt`, one line per run with rc, timeouts and result.
 
 - [ ] **Step 1: Schedule.** Ask the user whether a reboot is acceptable now (spec step 2: first runs are scheduled
-  when one is). Wait for a yes before any device command.
+  when one is). Wait for a yes before any device command. Then set the variables every later step of this task
+  uses, in the shell that runs them (review R3-I1):
+
+```bash
+read A B X < $TMPDIR/c9_pair.txt; S=$(cat $TMPDIR/g3_S.txt 2>/dev/null); echo "Task 16: A=$A B=$B X=$X S=$S" | tee -a $TMPDIR/c_ledger.md
+[ -n "$A" ] && [ -n "$B" ] && [ -n "$X" ] || { echo "c9_pair.txt incomplete: stop"; exit 1; }
+```
+
+  An empty `S` means Task 15 found no shared-channel class, and Step 4 is skipped as it says.
 
 - [ ] **Step 2: Step 2 of the safety gate: one rung 17 entry whose shim group folds to 0x4400.**
   - Run `bash $TMPDIR/c_batch.sh pre g3s1`; it must exit 0.
@@ -4242,6 +4294,8 @@ for m in ctrlpkt ctrlpkt_column ctrlpkt_span ctrlpkt_parallel ctrlpkt_parallel_c
   `$TMPDIR/cp_g3r18.txt` (the paired campaign).
 
 - [ ] **Step 1: Every changed rung arm.**
+  - If this task starts in a later session than Task 16, or after a pause, ask the user again whether a reboot is
+    acceptable now, and wait for a yes (review m3).
   - Run `bash $TMPDIR/c_batch.sh pre g3r`.
   - Then, one arm at a time in `g3_devrun.txt` order (serial first), run `bash $TMPDIR/c_run1.sh <rung> g3_<name>
     "<flags>" "<runvars>" g3r`.
@@ -4299,6 +4353,12 @@ EOF
 - Produces: `$TMPDIR/g3_llama_correct.txt` and `$TMPDIR/g3_llama_ab.txt` (paired latency).
 
 - [ ] **Step 1: The first llama run, one arm** (never before the rungs; here after Task 17).
+  - Ask the user again whether a reboot is acceptable now, if this starts in a later session or after a pause
+    (review m3).
+  - Check that amd-iron has not moved since Task 0, since iron's cache depends on its sources (review m6):
+    `[ "$(git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt rev-parse HEAD)" = "$(cat
+    $TMPDIR/c0_amd_iron_head.txt)" ]`, with a clean working tree. Otherwise stop: both sides would be stale, and the
+    read-only dirs would make every run fail with no dispatch.
 
 ```bash
 source $TMPDIR/llama_env.sh; cd $TMPDIR/llama_run; export AIECC_EXTRA_FLAGS=--dump-intermediates
@@ -4328,14 +4388,25 @@ bash $TMPDIR/c_batch.sh post g3l
 - [ ] **Step 3: Paired latency, c0 against G3** (reported, not gated).
   - The shim-parallel arms are `ctrlpkt_parallel`, `ctrlpkt_parallel_column` and `ctrlpkt_parallel_span`. They run
     interleaved by swapping `build_elf/<m>` between the two builds through a symlink.
-  - First, in `$TMPDIR/llama_run`, `mkdir -p build_elf_g3 && mv build_elf/<m> build_elf_g3/<m>` for those three.
+  - First move the three G3 dirs aside. They are read-only (Task 15), and a read-only dir cannot move to another
+    parent, so open the top dir only, move, close, and assert the move (review R3-C1):
+
+```bash
+cd $TMPDIR/llama_run; mkdir -p build_elf_g3
+for m in ctrlpkt_parallel ctrlpkt_parallel_column ctrlpkt_parallel_span; do
+  chmod u+w build_elf/$m && mv build_elf/$m build_elf_g3/$m && chmod a-w build_elf_g3/$m
+  [ ! -e build_elf/$m ] && [ -d build_elf_g3/$m ] || { echo "$m: move failed, stop"; exit 1; }; done
+```
+
   - Protect the baselines (review I8). If `llama_npu.py` decided to recompile while `build_elf/<m>` pointed at
     `build_elf_c0/<m>`, it would overwrite the baseline with a G3 build.
     - Both sides are already read-only (Task 0 and Task 15) and stamped.
     - The script checks, before every invocation, that the target's stamp matches its reference. A mismatch means
       no dispatch.
     - It also checks the ELF's hash before and after every invocation.
-    - It changes no permission, so there is no mode to restore (review m3). Record the modes it starts from with
+    - The script itself changes no permission. The only permission changes in this step are the top-dir
+      `u+w`/`a-w` pair around each move above, which ends read-only again. So there is no mode to restore (review
+      m3, restated after review R3-C1). Record the modes the script starts from with
       `stat -c '%a %n' build_elf_{c0,g3}/*/fused_op.elf > $TMPDIR/g3_llama_ab_modes.txt`.
   - Then write `$TMPDIR/g3_llama_ab.py`, modelled on `20-decode-union/tools/llama_timing.py`:
 
@@ -4361,6 +4432,8 @@ def sha(v, m):
 
 def point(m, v):
     link = f"{RUN}/build_elf/{m}"
+    if os.path.exists(link) and not os.path.islink(link):  # the move above failed (review R3-C1): never dispatch
+        raise SystemExit(f"{link} is a directory, not the A/B symlink: stop")
     if os.path.islink(link):
         os.remove(link)
     os.symlink(f"../build_elf_{v}/{m}", link)
@@ -4580,8 +4653,26 @@ Round-2 review of `db8e672aa` (`.superpowers/sdd/ctrl-mcast-plan-a0/plan-1a-revi
 | R2-I4 rules and counts | adopted: budget is 14 Task 9 runs and 13 llama builds; exit 3 defined in the runner header and in Step 6; `artifact_diff` on all six `h9_` copies; `wormhole.py` on the three shim-parallel rung 20 prjs in Task 9 Step 5; Global 113 rewritten (R2-C1) |
 | m1 init buffers | adopted: comment that `main:init` moves no data |
 | m2 mismatch detail once | adopted: every failing dispatch prints its detail |
-| m3 restore mode | adopted: the A/B script changes no permission (dirs stay read-only by design), and the starting modes are recorded |
+| m3 restore mode | adopted: the A/B script changes no permission (dirs stay read-only by design), and the starting modes are recorded. Restated in round 3: the step's moves open only the top dir and close it again (R3-C1) |
 | m4 `compiled` grep | adopted: the pre-run stamp check is the guard; the grep is a backstop |
 | m5 FT7 during Task 15 | adopted: `XCOL_LLAMA=$TMPDIR/llama_run/build_elf_c0` from Task 15 Step 6 on |
 | m6 runner exit 1 | adopted: a failed `cd` is exit 3 |
 | m7 OLDER rebuild wording | adopted: Task 0 Step 4 now rebuilds every baseline with `llama_build_only.py` under the stamp env; no reference to Task 15's command |
+
+## Review round 3
+
+Round-3 review of `d5819cbf5` (`.superpowers/sdd/ctrl-mcast-plan-a0/plan-1a-review-r3.md`: 1 Critical, which fails
+closed, 3 Important, 6 Minor; everything else verified working). Every finding is adopted. Nothing else changed.
+
+| finding | disposition |
+|---|---|
+| R3-C1 read-only llama dirs cannot move | adopted: every move of a read-only llama dir (Task 15 Step 6 to `build_elf_c0`, Task 18 Step 3 to `build_elf_g3`) is `chmod u+w <dir> && mv ... && chmod a-w <dest>`, followed by an assertion (source gone, destination present) that stops otherwise; `g3_llama_ab.py`'s `point()` refuses to run if `build_elf/<m>` is still a directory; the R2-m3 disposition is restated |
+| R3-I1 unset shell variables | adopted: Task 9 Step 6 and Task 16 Step 1 open with `read A B X < $TMPDIR/c9_pair.txt` (and `S=$(cat $TMPDIR/g3_S.txt)` in Task 16), echo them into the ledger and stop on an empty pair; Task 15 Step 4 now writes `S` to `$TMPDIR/g3_S.txt`; Task 15 Step 3's shell reads the pair itself |
+| R3-I2 read-only check on rung 17 only | adopted: Task 0 Step 3's no-op `make all` check runs on `c0_r17_c2_off_ps0`, `c0_r18_off_ps1` (the one baseline dispatched, in Task 17's campaign) and `c0_r20_off_ps1`, each expecting `rc=0 steps=0` |
+| R3-I3 rung `g3_` dirs writable | adopted: after Task 15 Step 3's gates pass, `chmod -R a-w` on every rung `g3_` dir; any intended rebuild goes to a writable `g3b_` copy that is re-gated |
+| m1 stamp loop continues | adopted: `|| { echo "$m STAMP-BAD: stop"; exit 1; }` |
+| m2 `llama_gates.sh` deliver | adopted: a separate `deliver.py` run for `ctrlpkt_parallel`; Expected says `llama_gates.sh`'s deliver covers five arms and all six must PASS |
+| m3 reboot ask in Tasks 17-18 | adopted: each asks again when it starts in a later session or after a pause |
+| m4 rebuilding a baseline | adopted: Task 0 Step 3 says to `chmod -R u+w` the `c0_` dir first and `a-w` after |
+| m5 shared prefill context | adopted: in Task 0 Step 4 and Task 15 Step 6 the first llama arm builds alone, then the other five two at a time |
+| m6 amd-iron checkout drift | adopted: Task 0 records amd-iron's HEAD (and that the tree is clean); Task 18 Step 1 checks it is unchanged before any llama run |
