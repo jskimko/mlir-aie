@@ -16,15 +16,16 @@ intermediate reads, for packet destinations only. A payload write to a shim task
 
 Register or queue state this module cannot model precisely is refused rather than guessed: a queue or ctrl register
 set at run time (UPDATE_REG); a control push whose BD chain reaches a BD with any run-time-set word; any push --
-control or data -- whose BD chain reaches a BD whose run-time-set word is one this module actually reads (the
-length, the packet-header fields, or next_bd/use_next/valid: CRITICAL_BD_WORDS below) -- a stale blockwrite there
-would resolve the chain, the control-argument vote, or the packet routing wrongly and say nothing; a control push
-with a nonzero repeat count; a write that touches BD or task-queue register state outside the modelled shapes (a
-full 8-word BD blockwrite, or a lone write to the queue register that starts a push); a pushed BD with its valid
-bit clear; a DDR patch that does not target a BD's address word; and a LOAD_PDI naming a device other than the one
-the walk uses. A data push whose BD reaches only a run-time-set word this module does not read (the buffer address,
-or a dims/strides word -- the data-plane contract covers those) is accepted; its unknown words are recorded on the
-push (`Push.unknown_words`) rather than silently dropped."""
+control or data -- whose BD chain reaches a BD with a run-time-set CRITICAL_BD_WORDS word (the length and
+next_bd/use_next/valid, which this module reads, and the packet fields, refused conservatively) -- a stale
+blockwrite there would resolve the chain or the control-argument vote wrongly and say nothing; a control push with a
+nonzero repeat count; a write that touches BD or task-queue register state outside the modelled shapes (a full
+8-word BD blockwrite, or a lone write to the queue register that starts a push); a control-payload write into a shim
+DMA BD register (BD state the payload sets is not tracked); a pushed BD with its valid bit clear; a DDR patch that
+does not target a BD's address word; and a LOAD_PDI naming a device other than the one the walk uses. A data push
+whose BD reaches only a run-time-set word this module does not use for it (the buffer address, or a dims/strides
+word -- the data-plane contract covers those) is accepted; its unknown words are recorded on the push
+(`Push.unknown_words`) rather than silently dropped."""
 
 import json
 import os
@@ -47,9 +48,10 @@ QUEUE_REPEAT_MASK, QUEUE_REPEAT_LSB = 0xFF0000, 16  # AIEDmaToNpu.cpp:213-236
 # BASE_ADDRESS (low); word 2 is ENABLE_PACKET/OUT_OF_ORDER_BD_ID/PACKET_ID/PACKET_TYPE (and BASE_ADDRESS high bits);
 # words 3-6 are D0/D1/D2 size and stride, burst length, and iteration current/size/stride; word 7 is
 # NEXT_BD/USE_NEXT_BD/VALID_BD and the lock fields. This module reads word 0 (BD.words, the control-argument vote
-# and a chain's packet coverage), word 2 (a BD's packet fields could carry a different, possibly control, packet
-# id), and word 7 (chain traversal); it never reads words 1 and 3-6 (buffer address, dims/strides), which the
-# data-plane contract (not this safety model) covers.
+# and a chain's packet coverage) and word 7 (chain traversal). Word 1 (the address) matters only on the control
+# path (a control BD's offset into the payload), where require_known refuses any run-time-set word. Word 2 (the
+# packet fields) is not read; a run-time-set word 2 is refused conservatively. Words 3-6 (dims/strides) are never
+# read; the data-plane contract (not this safety model) covers them.
 CRITICAL_BD_WORDS = {0, 2, 7}
 
 
@@ -204,9 +206,9 @@ def _overlaps(lo, hi, lo2, hi2):
 def _chain(bdw, patch, unknown, col, start, where):
     """The BD chain a push starting at BD `start` runs, resolved from `bdw`/`patch`. Any push -- control or data --
     whose chain reaches a BD with a run-time-set CRITICAL_BD_WORDS word raises immediately: a stale blockwrite
-    there would resolve the chain, the control-argument vote, or the packet routing wrongly, and say nothing. A
-    run-time-set word this module does not read (the buffer address, a dims/strides word) does not raise here --
-    it is recorded on the returned BD (`unknown`, `unknown_words`), and only a push later confirmed control
+    there would resolve the chain or the control-argument vote wrongly and say nothing (the packet fields are
+    refused conservatively). Any other run-time-set word (the buffer address, a dims/strides word) does not raise
+    here -- it is recorded on the returned BD (`unknown`, `unknown_words`), and only a push later confirmed control
     refuses on it (require_known)."""
     out, bd, seen = [], start, set()
     while True:
@@ -493,6 +495,11 @@ def load_entry(prj, name, inst, devices):
                     for trail in trails:
                         for j, v in enumerate(data):
                             off = (hdr & 0xFFFFF) + 4 * j
+                            if tr == 0 and BD_BASE <= off < BD_END:
+                                raise SystemExit(
+                                    f"{where}: a payload write reaches the shim BD range at shim {tc} 0x{off:x} "
+                                    f"(packet {n}, id {pid}): BD state the payload sets is not modelled"
+                                )
                             x.writes.append(
                                 PayloadWrite(tc, tr, off, v, chain, trail, n)
                             )

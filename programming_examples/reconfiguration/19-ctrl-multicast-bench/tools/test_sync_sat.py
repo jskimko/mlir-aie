@@ -254,6 +254,40 @@ class Model(unittest.TestCase):
             ):
                 sync_model.load(dst)
 
+    def test_payload_write_into_shim_bd_range_refused(self):
+        # The model does not track BD state a control payload writes, so a payload write into a shim DMA BD register
+        # fails closed. Plant: retarget the first shim-bound packet of the r17 fixture's payload to BD 0 word 1.
+        src = r17("column")
+        m = sync_model.load(src)
+        w = next(
+            w
+            for p in m.runlist[0].events
+            if isinstance(p, SM.Push) and p.control
+            for w in p.writes
+            if w.row == 0
+        )
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            dst = f"{t}/bd.prj"
+            shutil.copytree(
+                src,
+                dst,
+                ignore=shutil.ignore_patterns(
+                    "elfs_*", "objects_*", "*.ll", "lowered_*"
+                ),
+            )
+            inst, _ = sync_model.instances(dst)
+            f = f"{dst}/{os.path.basename(inst['sequence']['ctrl_packet_file'])}"
+            raw = open(f, "rb").read()
+            words = list(struct.unpack(f"<{len(raw) // 4}I", raw))
+            k = sync_model.packet_list(words)[w.pkt][0]
+            self.assertEqual(words[k + 1] & 0xFFFFF, w.offset)
+            words[k + 1] = (words[k + 1] & ~0xFFFFF) | 0x1D004
+            open(f, "wb").write(struct.pack(f"<{len(words)}I", *words))
+            with self.assertRaisesRegex(
+                SystemExit, rf"sequence: .*shim BD range .*shim {w.col} 0x1d004"
+            ):
+                sync_model.load(dst)
+
     def test_runtime_bd_and_missing_bd_refused(self):
         # A queue push whose chain reaches a BD with a CRITICAL_BD_WORDS word set at run time (UPDATE_REG) stops
         # the model immediately, in host_events itself -- before any control/data classification, which only
