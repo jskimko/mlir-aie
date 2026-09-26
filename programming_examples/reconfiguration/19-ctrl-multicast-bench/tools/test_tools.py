@@ -1380,3 +1380,6 @@ class Gate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# sync_sat.py's tests live beside it; imported here so `python3 -m unittest test_tools` runs them too.
+from test_sync_sat import *  # noqa: E402,F401,F403
