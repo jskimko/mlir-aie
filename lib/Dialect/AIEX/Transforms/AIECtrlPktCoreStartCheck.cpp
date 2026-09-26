@@ -75,13 +75,43 @@ struct Checker {
   std::set<std::pair<int, int>> hostTiles;
   // Why a host op's target is unknown ("" if none).
   std::string hostUnresolved;
+  // Why a lock is not resolved to one aie.lock ("" if none). Releases and
+  // set_locks are keyed on the aie.lock result, so a lock reached through any
+  // other value (arith.select, an iter_arg, a function argument) would be
+  // unseen: such a device's cores are all refused.
+  std::string lockUnresolved;
 
   DenseMap<Operation *, Verdict> coreMemo;
   DenseMap<Value, Verdict> lockMemo;
   DenseSet<Operation *> coreBusy;
   DenseSet<Value> lockBusy;
 
+  // The aie.lock a lock operand names, or null if it is not one directly.
+  static LockOp lockOf(Value lock) {
+    return dyn_cast_or_null<LockOp>(lock.getDefiningOp());
+  }
+
   void collect() {
+    device.walk([&](Operation *op) {
+      Value l;
+      if (auto u = dyn_cast<UseLockOp>(op))
+        l = u.getLock();
+      else if (auto s = dyn_cast<AIEX::SetLockOp>(op))
+        l = s.getLock();
+      else
+        return;
+      if (!lockOf(l) && lockUnresolved.empty())
+        lockUnresolved = llvm::formatv("a lock not resolved to aie.lock: {0}",
+                                       op->getName().getStringRef())
+                             .str();
+    });
+    device.walk([&](LockOp l) {
+      for (Operation *user : l->getUsers())
+        if (!isa<UseLockOp, AIEX::SetLockOp>(user) && lockUnresolved.empty())
+          lockUnresolved = llvm::formatv("a lock passed to a non-lock op: {0}",
+                                         user->getName().getStringRef())
+                               .str();
+    });
     device.walk([&](UseLockOp u) {
       if (u.release())
         releases[u.getLock()].push_back(u);
@@ -103,7 +133,7 @@ struct Checker {
         }
       if (col && row)
         hostTiles.insert({*col, *row});
-      else
+      else if (hostUnresolved.empty())
         hostUnresolved = "a host MMIO write not resolved to a tile";
     });
     // Any other runtime-sequence op that can touch device state and is not a
@@ -185,7 +215,9 @@ struct Checker {
   // release); nullopt if the value or the initial value is unknown.
   std::optional<bool> gates(UseLockOp u) {
     std::optional<int> v = constant(u);
-    LockOp l = u.getLockOp();
+    LockOp l = lockOf(u.getLock());
+    if (!l)
+      return std::nullopt;
     TileOp t = l.getTileOp();
     std::optional<int> init;
     if (auto i = l.getInit())
@@ -208,7 +240,10 @@ struct Checker {
       if (auto u = dyn_cast<UseLockOp>(op)) {
         if (u.release())
           return std::string("a release before the gating acquire");
-        if (u.getLockOp().getTileOp().getOperation() != tile)
+        LockOp l = lockOf(u.getLock());
+        if (!l)
+          return std::string("a lock not resolved to aie.lock");
+        if (l.getTileOp().getOperation() != tile)
           return std::string("a lock on another tile");
         if (nonBlocking(u))
           return std::string("a non-blocking acquire");
@@ -225,7 +260,10 @@ struct Checker {
       if (auto f = dyn_cast<scf::ForOp>(op)) {
         std::optional<int64_t> lb = getConstantIntValue(f.getLowerBound());
         std::optional<int64_t> ub = getConstantIntValue(f.getUpperBound());
-        if (!lb || !ub || *lb >= *ub)
+        bool runs =
+            lb && ub &&
+            (f.getUnsignedCmp() ? (uint64_t)*lb < (uint64_t)*ub : *lb < *ub);
+        if (!runs)
           return std::string(
               "a loop that may not run before the gating acquire");
         return walk(*f.getBody(), tile, gate);
@@ -252,6 +290,8 @@ struct Checker {
     TileOp t = core.getTileOp();
     if (core.getElfFile())
       v = std::string("a core given as elf_file");
+    else if (!lockUnresolved.empty())
+      v = lockUnresolved;
     else if (!hostUnresolved.empty())
       v = hostUnresolved;
     else if (hostTiles.count({t.getCol(), t.getRow()}))
@@ -273,7 +313,10 @@ struct Checker {
       if (u.acquire() || u.acquireGE()) {
         if (!u.getAcqEn() || nonBlocking(u))
           return std::string("a BD acquire that does not wait");
-        if (u.getLockOp().getTileOp().getOperation() != tile)
+        LockOp l = lockOf(u.getLock());
+        if (!l)
+          return std::string("a lock not resolved to aie.lock");
+        if (l.getTileOp().getOperation() != tile)
           return std::string("a BD acquire of another tile's lock");
         TileOp bt = cast<TileOp>(tile);
         if (hostTiles.count({bt.getCol(), bt.getRow()}))
