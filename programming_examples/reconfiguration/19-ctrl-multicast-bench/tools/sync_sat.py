@@ -325,17 +325,12 @@ def _group(writes):
 
 
 class Walk:
-    """The register-layer walk under one LOAD_PDI model. `.dirty` holds the domain keys written in the current
-    entry. When `snap` is set, `snap(point, image)` is called at each control packet (("pkt", idx); a control push's
-    point is its first packet), at each data host push (("dpush", ordinal)) and at the entry end (("end",)), with
-    image = {k: value set} for k in `.snap_keys`."""
+    """The register-layer walk under one LOAD_PDI model."""
 
-    def __init__(
-        self, model, pdi_model="over", repeat="apply", rules="both", trace=(), snap=None
-    ):
+    def __init__(self, model, pdi_model="over", repeat="apply", rules="both", trace=()):
         self.m, self.pm, self.rp, self.rules = model, pdi_model, repeat, rules
         self.inv = overlay_invariants(model)
-        self.trace, self.snap, self.snap_keys = list(trace), snap, frozenset()
+        self.trace = list(trace)
         self.settled, self.red, self.traces, self.seen, self.last_pdi = (
             {},
             [],
@@ -343,7 +338,6 @@ class Walk:
             set(),
             None,
         )
-        self.dirty = set()
         # event index of the latest host write or applied LoadPdi per key in the current entry (reset_at: the
         # latest "reset" LoadPdi, which rewrites every key): a chain landing after one of these keeps its values
         self.at, self.touched, self.reset_at = -1, {}, -1
@@ -351,7 +345,6 @@ class Walk:
 
     def put(self, k, vals):
         self.settled[k] = frozenset(vals)
-        self.dirty.add(k)
 
     def view(self, k):
         return self.settled.get(k) or frozenset([regmap.defval(k[2], k[3])])
@@ -382,11 +375,10 @@ class Walk:
 
     def entry(self, pas, e):
         ev = e.events
-        self.dirty, self.touched, self.reset_at = set(), {}, -1
+        self.touched, self.reset_at = {}, -1
         match = match_syncs(ev)[0]
         land = landing(ev, match)
         writes, window, active, late, open_tok = {}, {}, set(), {}, {}
-        dpush = 0  # data (non-control) host pushes so far: an image-diff snap point common to both builds
 
         def pending(k, skip=None):
             return {v for p in active if p != skip for (_, v) in writes[p].get(k, ())}
@@ -400,15 +392,6 @@ class Walk:
             elif isinstance(x, Push):
                 if x.token and x.source == "host" and x.row == 0 and i in match:
                     open_tok[i] = match[i]
-                if self.snap and x.source == "host" and not x.control:
-                    self.snap(
-                        ("dpush", dpush),
-                        {
-                            k: frozenset(set(self.view(k)) | pending(k))
-                            for k in self.snap_keys
-                        },
-                    )
-                    dpush += 1
                 if x.control:
                     self.chain(e.name, pas, x, active, writes, pending)
                     writes[i], window[i] = _group(x.writes), (i, land.get(i, INF))
@@ -422,8 +405,6 @@ class Walk:
                     del open_tok[t]
         for p in list(active):
             self.land(p, active, writes, window, late)
-        if self.snap:
-            self.snap(("end",), {k: self.view(k) for k in self.snap_keys})
         for k in self.trace:
             self.traces.append(
                 f"entry={e.name} pass={pas} end {fmt(k)} = {hexs(self.view(k))}"
@@ -441,7 +422,6 @@ class Walk:
                 (k, x.at),
                 f"run-time host write of unknown value to {fmt(k)} (op {x.at}): no register invariant can be proven over it",
             )
-            self.dirty.add(k)
             return
         pend = pending(k)
         res = {
@@ -496,9 +476,6 @@ class Walk:
                             k,
                             f"at packet {pkt} of the chain on shim {x.col} MM2S {x.chan} (op {x.at}): {fmt(k)} may hold {hexs(bad)}; the overlay needs (mask 0x{m:x}) = 0x{v:x}",
                         )
-                if self.snap:
-                    img = {k: self.vals(k, own, others) for k in self.snap_keys}
-                    self.snap(("pkt", pkt), img)
             k = rkey(w.col, w.row, w.offset)
             if not _in_domain(k):
                 continue
