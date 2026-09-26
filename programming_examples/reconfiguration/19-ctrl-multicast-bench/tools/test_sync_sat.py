@@ -522,8 +522,8 @@ class _TokenlessPush:
     `drop_sync`, the npu.sync immediately following that push (the one that would otherwise consume it) is also
     removed from both representations, leaving no sync between the push and the next real push on its queue --
     the shape sync_sat's token layer proves ordered. Exposes `tr`, the (col, MM2S channel, off, words) of the
-    planted push as sbx_model.schedule constructs it from the mlir text, independent of sync_model's BD-derived
-    reading of the same push."""
+    planted push as sbx_model.schedule constructs it from the mlir text, and `txn_tr`, the same push's BD-derived
+    reading through sync_model -- the caller asserts the two agree."""
 
     def __init__(self, prj, entry, drop_sync):
         self.prj, self.entry, self.drop_sync = prj, entry, drop_sync
@@ -577,11 +577,9 @@ class _TokenlessPush:
             for x in e.events[i1 + 1 : i2]
             if isinstance(x, sync_model.Sync) and key in sync_sat.keys(x)
         )
-        # cross-check: the mlir-text tuple (schedule's own construction) and the BD-derived one (sync_sat's) agree
-        assert self.tr == (p1.col, p1.chan, p1.bds[0].off, p1.bds[0].words), (
-            self.tr,
-            p1,
-        )
+        # the mlir-text tuple (schedule's own construction): the caller asserts it against sync_model's BD-derived
+        # reading of the same push (self.txn_tr) -- a unit mismatch between the two forms must not pass silently
+        self.txn_tr = (p1.col, p1.chan, p1.bds[0].off, p1.bds[0].words)
 
         inst, _ = sync_model.instances(dst)
         # resolved by basename inside dst, never the source project's own path (never write to a shared fixture)
@@ -602,6 +600,40 @@ class _TokenlessPush:
 
     def __exit__(self, *exc):
         self.tmp.cleanup()
+
+
+_SYNC = (
+    "aiex.npu.sync {column = 0 : i32, row = 0 : i32, direction = 1 : i32, "
+    "channel = 0 : i32, column_num = 1 : i32, row_num = 1 : i32}"
+)
+
+
+def _synth_push(arg, off, ln, token):
+    return (
+        f"aiex.npu.dma_memcpy_nd(%{arg}[0, 0, 0, {off}][1, 1, 1, {ln}][0, 0, 0, 1]) "
+        f'{{id = 0 : i64, issue_token = {"true" if token else "false"}, metadata = @q0}} : memref<?xi32>'
+    )
+
+
+def _synthetic_entry(dirpath, entry, seq_lines, nwords):
+    """A minimal ctrlpkt_to_dma.mlir + full_elf_main_<entry>.ctrlpkt.bin -- everything sbx_model.schedule reads
+    (no TXN, no config json): one shim alloc @q0 at (col 0, MM2S 0), and `entry`'s runtime sequence built from
+    `seq_lines` (_synth_push / _SYNC) verbatim, in order."""
+    body = "\n      ".join(seq_lines)
+    text = f"""module {{
+  aie.device(npu2) {{
+    %tile_0_0 = aie.tile(0, 0)
+    aie.shim_dma_allocation @q0(%tile_0_0, MM2S, 0)
+    aie.runtime_sequence @{entry}(%arg0: memref<?xi32>, %arg1: memref<?xi32>) {{
+      {body}
+    }}
+  }}
+}}
+"""
+    open(f"{dirpath}/ctrlpkt_to_dma.mlir", "w").write(text)
+    open(f"{dirpath}/full_elf_main_{entry}.ctrlpkt.bin", "wb").write(
+        struct.pack(f"<{nwords}I", *range(nwords))
+    )
 
 
 class Tokens(unittest.TestCase):
@@ -702,6 +734,79 @@ class Tokens(unittest.TestCase):
         safe = ent("e", cp(0, 0, False), cp(0, 0, True), sync(0, 0))
         self.assertEqual(sync_sat.ordered_tokenless(model(safe), "e"), {(0, 0, 0, 1)})
 
+    def test_tokenless_ctrl_uses_the_same_strict_predicate_as_ordered_tokenless(self):
+        # token_layer's own TOKENLESS-CTRL check must be exactly as strict as ordered_tokenless: a sync between
+        # the token-less push and its later awaited partner is red here too, not only unvouched there.
+        bad = ent(
+            "e",
+            push(0, 0, token=False, control=True),
+            sync(0, 0),
+            push(0, 0, control=True),
+            sync(0, 0),
+        )
+        self.assertEqual(
+            rules(sync_sat.token_layer(model(bad))[0]),
+            ["NO-TOKEN-SYNC", "TOKENLESS-CTRL"],
+        )
+
+    def test_schedule_ties_ordered_debt_to_its_own_partner_data(self):
+        # D0 (data, token) is queued before the ordered push P0; D1 (data, token) is P0's real partner, queued
+        # after, with no sync between P0 and D1. A later real control push must stay in P0's SAME epoch: D0's own
+        # (earlier) sync closes D0 only, and must not release P0's debt before D1's sync actually does.
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            _synthetic_entry(
+                d,
+                "e",
+                [
+                    _synth_push("arg1", 0, 1, True),  # D0: data, token, queued first
+                    _synth_push(
+                        "arg0", 0, 21, False
+                    ),  # P0: control, ordered (token-less)
+                    _synth_push(
+                        "arg1", 1, 1, True
+                    ),  # D1: data, token -- P0's real partner
+                    _SYNC,  # pops D0 -- must NOT release P0's debt
+                    _synth_push(
+                        "arg0", 21, 5, True
+                    ),  # a later real control push, same queue
+                    _SYNC,  # pops D1 -- releases P0's debt
+                    _SYNC,  # pops the later real control push
+                ],
+                26,
+            )
+            eps, probs = sbx_model.schedule(d, "e", ordered=frozenset({(0, 0, 0, 21)}))
+            self.assertEqual(probs, [])
+            self.assertEqual(eps, [[("q0", 0, 21), ("q0", 21, 5)]])
+
+    def test_schedule_ties_ordered_debt_to_its_own_partner_control(self):
+        # Same shape, but the earlier-queued entry is itself a real control push (T0), not a data push.
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as d:
+            _synthetic_entry(
+                d,
+                "e",
+                [
+                    _synth_push(
+                        "arg0", 0, 5, True
+                    ),  # T0: control, real token, queued first
+                    _synth_push(
+                        "arg0", 5, 21, False
+                    ),  # P0: control, ordered (token-less)
+                    _synth_push(
+                        "arg1", 0, 1, True
+                    ),  # D1: data, token -- P0's real partner
+                    _SYNC,  # pops T0 -- must NOT release P0's debt
+                    _synth_push(
+                        "arg0", 26, 3, True
+                    ),  # a later real control push, same queue
+                    _SYNC,  # pops D1 -- releases P0's debt
+                    _SYNC,  # pops the later real control push
+                ],
+                29,
+            )
+            eps, probs = sbx_model.schedule(d, "e", ordered=frozenset({(0, 0, 5, 21)}))
+            self.assertEqual(probs, [])
+            self.assertEqual(eps, [[("q0", 0, 5), ("q0", 5, 21), ("q0", 26, 3)]])
+
     def test_schedule_ordered_teaches_a_proven_ordered_push(self):
         # A real fixture's first control push made token-less with no sync before the later push that closes it
         # (span_ser is serial: normally one sync per push): sync_sat proves it ordered -- the same (col, MM2S
@@ -710,11 +815,11 @@ class Tokens(unittest.TestCase):
         e = sbx_model.entries(prj)[0]
         plant = _TokenlessPush(prj, e, drop_sync=True)
         with plant as p:
+            self.assertEqual(plant.tr, plant.txn_tr)
             m = sync_model.load(p, [e])
             self.assertEqual(sync_sat.ordered_tokenless(m, e), {plant.tr})
             eps, probs = sbx_model.schedule_ordered(p, e)
-            self.assertFalse(any(x.startswith("NO-TOKEN") for x in probs), probs)
-            self.assertFalse(any(x.startswith("UNCLOSED") for x in probs), probs)
+            self.assertEqual(probs, [])
 
     def test_schedule_ordered_leaves_a_sync_between_red(self):
         # Same plant, but the sync between the token-less push and its later awaited partner stays in place (the
@@ -722,7 +827,9 @@ class Tokens(unittest.TestCase):
         # later push on the same queue is eventually awaited.
         prj = test_tools.fixture("span_ser")
         e = sbx_model.entries(prj)[0]
-        with _TokenlessPush(prj, e, drop_sync=False) as p:
+        plant = _TokenlessPush(prj, e, drop_sync=False)
+        with plant as p:
+            self.assertEqual(plant.tr, plant.txn_tr)
             m = sync_model.load(p, [e])
             self.assertEqual(sync_sat.ordered_tokenless(m, e), set())
             eps, probs = sbx_model.schedule_ordered(p, e)

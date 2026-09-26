@@ -104,6 +104,20 @@ def _later_awaited(ev, i, match):
     ]
 
 
+def _no_sync_between(ev, i, j, key):
+    return not any(isinstance(x, Sync) and key in keys(x) for x in ev[i + 1 : j])
+
+
+def _proven_ordered(ev, i, match):
+    """Whether the token-less push at ev[i] is proven ordered by a later push on its own queue: some later push on
+    that queue is itself awaited (matched to a sync), AND no sync targets the queue in between -- a sync there
+    would have nothing to consume and hang, regardless of what the later push eventually proves. The one predicate
+    both ordered_tokenless and token_layer's TOKENLESS-CTRL check use, so neither can accept a shape the other
+    would refuse."""
+    later = _later_awaited(ev, i, match)
+    return bool(later) and _no_sync_between(ev, i, later[0], qkey(ev[i]))
+
+
 def token_layer(model):
     red, stats, carried = [], Counter(), Counter()
     for pas, e in sequence(model):
@@ -157,21 +171,21 @@ def token_layer(model):
                     )
                 continue
             if not p.token:
-                later = _later_awaited(ev, i, match)
-                if p.control and not later:
-                    red.append(
-                        Finding(
-                            "TOKENLESS-CTRL",
-                            e.name,
-                            pas,
-                            f"token-less control push on {qkey(p)} (op {p.at}) with no later awaited push on its queue",
+                if p.control:
+                    if not _proven_ordered(ev, i, match):
+                        red.append(
+                            Finding(
+                                "TOKENLESS-CTRL",
+                                e.name,
+                                pas,
+                                f"token-less control push on {qkey(p)} (op {p.at}) with no later awaited push on its queue, or a sync intervenes before it",
+                            )
                         )
-                    )
+                    elif pas == 1:
+                        stats["tokenless_ctrl_ordered"] += 1
                 elif pas == 1:
-                    stats[
-                        "tokenless_ctrl_ordered" if p.control else "tokenless_data"
-                    ] += 1
-                    if not p.control and not later:
+                    stats["tokenless_data"] += 1
+                    if not _later_awaited(ev, i, match):
                         stats["tokenless_data_unclosed"] += 1
                 continue
             if p.control and i in match and _behind_open_data(ev, i, match):
@@ -187,23 +201,20 @@ def token_layer(model):
     return red, stats
 
 
-def _no_sync_between(ev, i, j, key):
-    return not any(isinstance(x, Sync) and key in keys(x) for x in ev[i + 1 : j])
-
-
 def ordered_tokenless(model, name):
-    """(col, MM2S channel, BD word offset, words) of every token-less control push of entry `name` that a later
-    awaited push on its own queue proves ordered: the later push must close (a sync matches it) before any sync
-    targets the same queue -- a sync in between would have nothing to consume and hang, so it is not vouched for.
-    """
+    """(col, MM2S channel, BD word offset, words) of every token-less control push of entry `name` that
+    _proven_ordered vouches for -- the same predicate token_layer's TOKENLESS-CTRL check uses, so a push RED there
+    is never taught to schedule as safe."""
     e = next(x for x in model.runlist if x.name == name)
     match = match_syncs(e.events)[0]
     out = set()
     for i, p in enumerate(e.events):
-        if not (isinstance(p, Push) and p.control and not p.token):
-            continue
-        later = _later_awaited(e.events, i, match)
-        if later and _no_sync_between(e.events, i, later[0], qkey(p)):
+        if (
+            isinstance(p, Push)
+            and p.control
+            and not p.token
+            and _proven_ordered(e.events, i, match)
+        ):
             out |= {(p.col, p.chan, b.off, b.words) for b in p.bds}
     return out
 

@@ -328,10 +328,13 @@ def schedule(prj, entry, ordered=frozenset()):
     control transfer in `ordered` (col, MM2S channel, word offset, words) --
     a token-less push sync_sat's token layer proves ordered by a later
     awaited push on its queue -- is not NO-TOKEN: it stays counted in flight,
-    but queues no completion of its own, so it is the later push's own sync
-    that closes both it and its debt together. A control transfer never
-    closed by a matching sync is UNCLOSED; a sync whose operands do not
-    resolve while control is in flight is UNRESOLVED-SYNC."""
+    but queues no completion of its own, so it is tied to its specific
+    partner's own queue entry (the next one appended on that queue after it)
+    and released only when THAT entry pops -- an earlier-queued entry's sync
+    (queued before the ordered push, closed before its partner is) must not
+    release it early. A control transfer never closed by a matching sync is
+    UNCLOSED; a sync whose operands do not resolve while control is in
+    flight is UNRESOLVED-SYNC."""
     txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
     seq = seq_text(txt, entry)
     nwords = len(words(prj, entry))
@@ -360,9 +363,18 @@ def schedule(prj, entry, ordered=frozenset()):
     arg = payload[0]
     out, cur, inflight, covered, problems = [], [], set(), 0, []
     queues, nctl = {}, 0  # (col, MM2S ch) -> [control transfer | None (data)]
+    appended, popped = (
+        {},
+        {},
+    )  # (col, MM2S ch) -> count of real queue entries ever appended / popped
     debt = (
         {}
-    )  # (col, MM2S ch) -> [ordered token-less transfer, not queued, still counted in flight]
+    )  # (col, MM2S ch) -> {target append-index -> [ordered token-less transfer, not queued]}
+
+    def enqueue(key, entry):
+        queues.setdefault(key, []).append(entry)
+        appended[key] = appended.get(key, 0) + 1
+
     for m in PUSH.finditer(seq):
         if m.group("chain") and m.group("carg") == arg:
             for o, n in chain_bds(m.group("chain")):
@@ -382,20 +394,24 @@ def schedule(prj, entry, ordered=frozenset()):
                 )
             elif not has_token and key in ordered:
                 nctl += 1
-                debt.setdefault(al[tr[0]], []).append(tr)
+                ck = al[tr[0]]
+                target = appended.get(
+                    ck, 0
+                )  # released when the NEXT entry on this queue pops
+                debt.setdefault(ck, {}).setdefault(target, []).append(tr)
             else:
                 if not has_token:
                     problems.append(
                         f"NO-TOKEN control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
                         "no sync can close it"
                     )
-                queues.setdefault(al[tr[0]], []).append(tr)
+                enqueue(al[tr[0]], tr)
                 nctl += 1
         elif m.group("meta") or m.group("darg"):
             line = seq[m.start() : seq.find("\n", m.start())]
             meta = re.search(r"metadata = @(\w+)", line)
             if "issue_token = true" in line and meta and meta.group(1) in al:
-                queues.setdefault(al[meta.group(1)], []).append(None)
+                enqueue(al[meta.group(1)], None)
         elif m.group("await"):
             inflight.discard(m.group("await"))
         elif m.group("sops") is not None or m.group("sattr") is not None:
@@ -410,11 +426,16 @@ def schedule(prj, entry, ordered=frozenset()):
             if direction != 1 or not row <= 0 < row + nrow:
                 continue
             for c in range(col, col + ncol):
-                q = queues.get((c, chan))
+                ck = (c, chan)
+                q = queues.get(ck)
                 if q:
+                    idx = popped.get(ck, 0)
+                    popped[ck] = idx + 1
                     if q.pop(0) is not None:
                         nctl -= 1
-                    nctl -= len(debt.pop((c, chan), ()))
+                    # release only the debt tied to THIS specific entry (its own partner popping), never an
+                    # earlier-queued entry's sync closing before the debt's real partner is even reached
+                    nctl -= len(debt.get(ck, {}).pop(idx, ()))
                 else:
                     problems.append(
                         f"STRAY-SYNC on (column {c}, MM2S {chan}): no token-issuing "
@@ -432,12 +453,13 @@ def schedule(prj, entry, ordered=frozenset()):
                     f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
                     "no npu.sync on its (column, MM2S channel) follows"
                 )
-    for trs in debt.values():
-        for tr in trs:
-            problems.append(
-                f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
-                "the later push it was proven ordered by was never closed by a sync"
-            )
+    for targets in debt.values():
+        for trs in targets.values():
+            for tr in trs:
+                problems.append(
+                    f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
+                    "the later push it was proven ordered by was never closed by a sync"
+                )
     if covered != nwords:
         raise SystemExit(
             f"{prj} {entry}: control transfers cover {covered} of {nwords} payload words"
