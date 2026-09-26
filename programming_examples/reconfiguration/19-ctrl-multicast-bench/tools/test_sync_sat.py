@@ -1388,6 +1388,30 @@ class Overlap(unittest.TestCase):
         )
         self.assertTrue(lists_lock4(sync_sat.overlap_report(model(e))))
 
+    def test_cli_decoder_error_is_an_input_error(self):
+        # exit 2 is an input error, exit 1 is RED: a TXN the decoder rejects must not traceback into exit 1
+        src = r17("column")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            dst = f"{t}/bad.prj"
+            shutil.copytree(
+                src,
+                dst,
+                ignore=shutil.ignore_patterns(
+                    "elfs_*", "objects_*", "*.ll", "lowered_*"
+                ),
+            )
+            with open(f"{dst}/npu_insts_full_elf_main_sequence.bin", "ab") as f:
+                f.write(b"\0\0\0\0")  # one word after the header's ops
+            rc, out = run("sync_sat.py", dst)
+            self.assertEqual(rc, 2, out)
+            self.assertIn("sync_sat: input error:", out)
+            self.assertIn("words after the header", out)
+            self.assertNotIn("Traceback", out)
+            rc, out = run("sync_sat.py", f"{t}/absent.prj")
+            self.assertEqual(rc, 2, out)
+            self.assertIn("sync_sat: input error:", out)
+            self.assertNotIn("Traceback", out)
+
     def test_cli_green_on_fixture(self):
         rc, out = run("sync_sat.py", r17("column"))
         self.assertEqual(rc, 0, out)

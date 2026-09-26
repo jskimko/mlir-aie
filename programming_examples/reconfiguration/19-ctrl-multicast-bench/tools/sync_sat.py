@@ -43,6 +43,7 @@ never narrows it. Pass 0 only. A run-time host write of unknown value is include
 
 import argparse
 import functools
+import struct
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -683,7 +684,8 @@ def main(argv=None):
     ents = a.entries.split(",") if a.entries else None
     try:
         m = sync_model.load(a.prj, ents)
-    except SystemExit as e:
+    except (SystemExit, ValueError, OSError, struct.error) as e:
+        # a refusal, a decoder rejecting its input, or an unreadable file: an input error (exit 2), never RED
         print(f"sync_sat: input error: {e}", file=sys.stderr)
         return 2
     red, stats, traces = check(m, a.rules, [_trace_arg(t) for t in a.trace])
