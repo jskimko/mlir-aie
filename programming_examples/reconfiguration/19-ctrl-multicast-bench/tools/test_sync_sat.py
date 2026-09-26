@@ -9,13 +9,16 @@
 import glob
 import os
 import re
+import shutil
 import struct
+import tempfile
 import unittest
 
 from test_tools import HERE, r17, run
 
 import cdo_decode
 import regmap
+import sync_model
 import txn_decode
 
 
@@ -191,3 +194,74 @@ class RegMap(unittest.TestCase):
 
         lone = {"P_BAR_WIDTH": 0x2000}
         self.assertFalse(regmap._is_suffix_macro("P_BAR_WIDTH", lone))
+
+
+class Model(unittest.TestCase):
+    def test_model_r17_column(self):
+        m = sync_model.load(r17("column"))
+        self.assertEqual(m.runlist[0].name, "sequence")
+        self.assertIsNone(m.seed)
+        self.assertEqual(
+            sum(isinstance(x, sync_model.LoadPdi) for x in m.init.events), 1
+        )
+        e = m.runlist[0]
+        ctl = [x for x in e.events if isinstance(x, sync_model.Push) and x.control]
+        self.assertTrue(ctl)
+        self.assertEqual(sum(b.words for p in ctl for b in p.bds), e.payload_words)
+        self.assertTrue(all(p.writes for p in ctl))
+        self.assertTrue(all(0 <= w.row < 6 for p in ctl for w in p.writes))
+        mux = [w for p in ctl for w in p.writes if (w.row, w.offset) == (0, 0x1F000)]
+        self.assertIn(0x4400, {w.value for w in mux})
+        self.assertEqual(m.rows, 6)
+        self.assertTrue(
+            all(p.hops and set(p.hops) == {w.pkt for w in p.writes} for p in ctl)
+        )
+        self.assertTrue(
+            any(
+                h[1] == 0 and h[2] == "South"
+                for p in ctl
+                for _, hs in p.hops.values()
+                for h in hs
+            )
+        )
+
+    def test_packet_list_refuses_non_write(self):
+        with self.assertRaisesRegex(SystemExit, "not a write"):
+            sync_model.packet_list([15, (1 << 22) | 0x1F000, 0x400])
+
+    def test_model_resolves_by_basename(self):  # a moved copy reads its own files
+        src = r17("column")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            dst = f"{t}/moved.prj"
+            shutil.copytree(
+                src,
+                dst,
+                ignore=shutil.ignore_patterns(
+                    "elfs_*", "objects_*", "*.ll", "lowered_*"
+                ),
+            )
+            a, b = sync_model.load(src), sync_model.load(dst)
+            self.assertEqual(len(a.runlist[0].events), len(b.runlist[0].events))
+            os.remove(f"{dst}/npu_insts_full_elf_main_sequence.bin")
+            with self.assertRaisesRegex(
+                SystemExit, "missing npu_insts_full_elf_main_sequence.bin"
+            ):
+                sync_model.load(dst)
+
+    def test_runtime_bd_and_missing_bd_refused(self):
+        Op = txn_decode.Op
+        bd0 = Op("BW", addr=0x1D000, data=(4, 0, 0, 0, 0, 0, 0, 0x02000000))
+        ev = sync_model.host_events(
+            "x",
+            [bd0, Op("UPDREG", addr=0x1D004), Op("W", addr=0x1D214, value=0x80000000)],
+        )
+        p = [x for x in ev if isinstance(x, sync_model.Push)][0]
+        self.assertTrue(p.bds[0].unknown)
+        with self.assertRaisesRegex(SystemExit, "set at run time"):
+            sync_model.require_known(p, "x")
+        with self.assertRaisesRegex(SystemExit, "no BD blockwrite"):
+            sync_model.host_events("x", [Op("W", addr=0x1D214, value=0x80000003)])
+
+    def test_runlist_unknown_entry(self):
+        with self.assertRaisesRegex(SystemExit, "not a runtime entry"):
+            sync_model.runlist(r17("column"), ["nosuch"])
