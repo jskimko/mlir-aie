@@ -1544,7 +1544,8 @@ complete by the entry's awaited output, the design's data-plane contract, counte
 layer, an image of value sets keyed by (column, row, tile type, offset) over the shim Mux/Demux, DMA channel ctrl
 and task-queue registers and the overlay's switch registers, evaluated under all four LOAD_PDI models (CDO over
 current / DEFVAL-then-CDO, each with repeated loads applied and skipped) and checked against the overlay invariants
-(control-trunk mux bit, Controller_ID) and a hop-presence walk of every packet's route against the decoded image;
+(control-trunk mux bit, Controller_ID) and a hop-presence walk of every packet's route against the decoded image
+(a chain's packets see every value of each chain in flight with it, whichever was pushed first);
 and a host/payload overlap report. Inputs: the TXN of every entry (`.ctrltext` / `npu_insts_full_elf_*.bin`), each
 entry's control payload (`*.ctrlpkt.bin`), the runlist order per arm (the build's `ctrl_pkt_overlay_config.json`
 instance order for llama and rungs 17-19; a tool argument for rung 20, one class or the ordered 12-class list), and
@@ -1567,24 +1568,37 @@ than a later push, repaired by today's maskwrite -- RED under the host-MMIO rule
 (`test_ft7_softmax_lock4`), FT8 a control push queued behind a token-less data push whose sync precedes the entry's
 awaited output (`test_ft8_control_behind_data`), FT9 a hop dropped from the decoded image
 (`test_ft9_hop_removed_from_the_image`) and FT9b an extra master enabled at a walked hop
-(`test_ft9b_extra_master_in_the_image`). (FT5, the seed cross-check against `ctrl_pkt_overlay_seed.json`, was G3's
-only; it was removed with the rest of the image-diff surface when G3 was dropped.) All pass.
+(`test_ft9b_extra_master_in_the_image`). Three more plant a hazard or an input fault: a transient Mux value in the
+last packet of a chain pushed after another in the same epoch, RED whichever chain was pushed first
+(`test_in_flight_values_do_not_depend_on_push_order`); a control-payload write into a shim DMA BD register, refused
+as an input the model does not track (`test_payload_write_into_shim_bd_range_refused`); and a TXN the decoder
+rejects, or a missing build, reported as an input error (exit 2), never as RED (exit 1)
+(`test_cli_decoder_error_is_an_input_error`). (FT5, the seed cross-check against `ctrl_pkt_overlay_seed.json`, was
+G3's only; it was removed with the rest of the image-diff surface when G3 was dropped.) All pass (tools suite: 160
+tests).
 
-**Per-arm results.** Every shipped rung 17-20 arm and the six llama arms are GREEN, zero findings.
+**Per-arm results.** Every shipped rung 17-20 arm and the six llama arms are GREEN, zero findings. Green is
+necessary, not sufficient: the spec's scope table names what the tool does not cover and what does (G1's core-start
+class is G1's own precondition checker; V2's BD liveness across the entry boundary is a written argument; shim
+task-queue and TCT FIFO depth and the driver's ERT chain packing are written arguments).
 - Rungs 17-19 (70 arms): one `sync_sat.py` run per arm (its build's JSON instance order), 70/70 GREEN.
-- Rung 20 (6 arms, `off`/`column`/`span` x `ps0`/`ps1`): every runlist a device step uses -- each of the 12
-  `sync_model.runlist` classes singly, and the full 12-class list in that order -- 13 runs per arm, 78/78 GREEN.
+- Rung 20 (6 arms, `off`/`column`/`span` x `ps0`/`ps1`): each of the 12 `sync_model.runlist` classes singly, and
+  the full 12-class list in that order, 13 runs per arm, 78/78 GREEN. The 148 rung runs take 4:25 wall time in all,
+  run one after another.
 - Llama (6 arms: `ctrlpkt`, `ctrlpkt_column`, `ctrlpkt_span`, `ctrlpkt_parallel`, `ctrlpkt_parallel_column`,
   `ctrlpkt_parallel_span`), one run each over the full 322-entry runlist, 6/6 GREEN:
 
   | arm | entries | tokenless_data | tokenless_data_unclosed | unknown_words | overlap | wall time |
   |---|---|---|---|---|---|---|
-  | ctrlpkt | 322 | 4706 | 2393 | 32 | 2 | 3:22.69 |
-  | ctrlpkt_column | 322 | 4706 | 2393 | 32 | 2 | 1:56.84 |
-  | ctrlpkt_span | 322 | 4706 | 2393 | 32 | 2 | 1:57.44 |
-  | ctrlpkt_parallel | 322 | 4706 | 2393 | 32 | 2 | 3:06.93 |
-  | ctrlpkt_parallel_column | 322 | 4706 | 2393 | 32 | 2 | 1:54.86 |
-  | ctrlpkt_parallel_span | 322 | 4706 | 2393 | 32 | 2 | 1:50.53 |
+  | ctrlpkt | 322 | 4706 | 2393 | 32 | 2 | 3:37.39 |
+  | ctrlpkt_column | 322 | 4706 | 2393 | 32 | 2 | 2:09.75 |
+  | ctrlpkt_span | 322 | 4706 | 2393 | 32 | 2 | 2:03.33 |
+  | ctrlpkt_parallel | 322 | 4706 | 2393 | 32 | 2 | 3:08.19 |
+  | ctrlpkt_parallel_column | 322 | 4706 | 2393 | 32 | 2 | 1:56.50 |
+  | ctrlpkt_parallel_span | 322 | 4706 | 2393 | 32 | 2 | 1:52.36 |
+
+  Wall time is `/usr/bin/time -v`'s elapsed time per run, two runs at a time, on a 32-core host shared with the
+  ad-hoc value-set measurement below.
 
   The token-less data counts match the audit's per-token figures (4706, 2393 unclosed) on every arm; they are an
   assumption's count, not something an item here changes.
@@ -1607,11 +1621,21 @@ write has landed by its chain's drain. **G1** (removes the enable epoch) and **V
 shrink or remove that slack and must address this lock pair in their pre-device argument; neither is scoped to
 assume it away.
 
+**Open finding: rung 20's 12-class list in one hardware context.** Dispatched in one hardware context (by a host
+mode since removed, mlir-aie `0533d6117`), the 12-class list timed out with a driver TDR at position 10,
+`main:gemv_ffn_rms`, on `c0_r20_off_ps0`'s writable copy (`h9_r20_off_ps0`); positions 1-9 completed and matched
+their references. `sync_sat.py` is GREEN on that list. The cause is unexplained: a bug in that host mode, or state
+carried across entries outside the tool's domain. It must be attributed before the tool gates V2 or V4.
+
 **Known coverage limits.** Every shipped build carries exactly one `LOAD_PDI` (`main:init`'s); none of rungs 17-20
 or llama has a per-configuration overlay reload, so the tool's four LOAD_PDI models (CDO-over-current /
 DEFVAL-then-CDO, repeated loads applied or skipped) cannot diverge on any shipped arm -- that divergence is
-exercised only by the unit tests' planted per-config loads. Consistent with that, no register in any of the 154
-runs above ends the checkpoint with more than one possible value in its tracked image.
+exercised only by the unit tests' planted per-config loads. The repeat-skip models (a repeated load of the same PDI
+skipped) are the "no overlay reload" model for V4, over the tracked register domain only; locks, BDs, program
+memory and memtile state stay V4's own argument. No register ends an entry with more than one possible value in
+its tracked image, in any of the 154 runs above, under any of the four models, in either pass: an ad-hoc
+measurement, not CLI output (a `sync_sat.Walk` subclass that records the largest value set in the image after
+every entry, run over the same runlists; the largest set is 1 everywhere).
 
 **Labelled assumptions**, carried by every green result above:
 - **Stream landing by drain.** A payload write on one chain lands by that chain's drain; a drain proves the DMA
@@ -1623,6 +1647,8 @@ runs above ends the checkpoint with more than one possible value in its tracked 
   command starts after it.
 - **DEFVAL initial image.** A register the model has not yet seen starts at its aie-rt DEFVAL
   (`xaie2pgbl_params.h`), including Controller_ID bits 15:13, which nothing in the runlist ever writes.
+- **Merged syncs.** A sync with `ncol` or `nrow` > 1 consumes one token per (column, row, direction, channel) key it
+  covers. V1's investigation must confirm this before the tool's green counts for V1.
 - **Tokens surviving command boundaries.** The TCT sync matches only (column, row, direction, channel), not the
   entry it belongs to; an unconsumed token left at an entry's end is carried into the next entry's FIFO rather than
   dropped, a conservative choice (firmware TCT state across runlist commands is unverified).
