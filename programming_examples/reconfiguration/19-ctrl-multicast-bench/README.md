@@ -1532,3 +1532,97 @@ spine + its FileCheck lines; `make checkspine` / `make spinesweep` lower it thro
 the control-freeze + pathfinder passes and prove the N destinations collapse onto
 ONE `is_ctrl_pkt_overlay` masterset at the shim (a genuine switchbox multicast).
 This is the routing-substrate proof, independent of the device design above.
+
+## `sync_sat.py` checkpoint
+
+`sync_sat.py` (`../docs/ctrl-delivery-cleanup-spec.md`, "Hardware-safety gate") is the offline safety gate for the
+delivery-mechanism refinements kept by the cleanup spec's revision 5 (V2, G1, S2, V4 and V1): a token layer over
+host TXN pushes and control-payload task-queue writes, matched per (column, row, direction, channel) into a FIFO,
+that a sync consumes an unconsumed token, that every token-issuing push is awaited in its own entry, and that a
+token-less control push is otherwise shown ordered before its entry ends (a token-less data push is assumed
+complete by the entry's awaited output, the design's data-plane contract, counted rather than checked); a register
+layer, an image of value sets keyed by (column, row, tile type, offset) over the shim Mux/Demux, DMA channel ctrl
+and task-queue registers and the overlay's switch registers, evaluated under all four LOAD_PDI models (CDO over
+current / DEFVAL-then-CDO, each with repeated loads applied and skipped) and checked against the overlay invariants
+(control-trunk mux bit, Controller_ID) and a hop-presence walk of every packet's route against the decoded image;
+and a host/payload overlap report. Inputs: the TXN of every entry (`.ctrltext` / `npu_insts_full_elf_*.bin`), each
+entry's control payload (`*.ctrlpkt.bin`), the runlist order per arm (the build's `ctrl_pkt_overlay_config.json`
+instance order for llama and rungs 17-19; a tool argument for rung 20, one class or the ordered 12-class list), and
+the PDIs the TXN's LOAD_PDI ops actually load, resolved through the config JSON's `PDIs` list and decoded from their
+CDO records. The one intermediate-MLIR read is `input_physical.mlir`, used to walk a control push's payload writes
+to the tiles its packets reach; every walked hop is checked against the decoded register image (implemented, no
+other master at that hop carrying the packet, header kept), and a walk problem is a finding (`WALK`).
+
+The falsifier suite (`test_sync_sat.py`) plants each hazard and requires the tool RED on it: FT1 a token-issuing
+push never awaited (`test_ft1_unawaited`), FT1b a token-less control push with no later awaited push on its queue
+(`test_ft1b_tokenless_control`), FT1c an orphan token from a payload task-queue write
+(`test_ft1c_payload_token`, `test_ft1c_payload_push_without_token`), FT2 a sync with no token-issuing push
+(`test_ft2_sync_without_token`), FT3 the naive control-trunk skip caught in-chain
+(`test_ft3_mux_cleared_in_chain`, `test_ft3_naive_skip_on_fixture`), FT4a a payload write to a token-issuing shim
+channel's ctrl register (`test_ft4a_payload_write_with_elided_repair`), FT4b-x the same write in an earlier epoch
+than a later push, repaired by today's maskwrite -- RED under the host-MMIO rule, GREEN under the stream rule alone
+(`test_ft4b_x_earlier_epoch_repaired`), FT4b-s the write in the pushing chain itself, RED under either rule
+(`test_ft4b_s_pushing_chain_writes_its_ctrl`), FT6 the CDO decoder recovers the overlay's Mux_Config invariant
+(`test_ft6_overlay_mux_records`), FT7 the overlap report carries the llama `op9_Softmax` lock addresses
+(`test_ft7_softmax_lock4`), FT8 a control push queued behind a token-less data push whose sync precedes the entry's
+awaited output (`test_ft8_control_behind_data`), FT9 a hop dropped from the decoded image
+(`test_ft9_hop_removed_from_the_image`) and FT9b an extra master enabled at a walked hop
+(`test_ft9b_extra_master_in_the_image`). (FT5, the seed cross-check against `ctrl_pkt_overlay_seed.json`, was G3's
+only; it was removed with the rest of the image-diff surface when G3 was dropped.) All pass.
+
+**Per-arm results.** Every shipped rung 17-20 arm and the six llama arms are GREEN, zero findings.
+- Rungs 17-19 (70 arms): one `sync_sat.py` run per arm (its build's JSON instance order), 70/70 GREEN.
+- Rung 20 (6 arms, `off`/`column`/`span` x `ps0`/`ps1`): every runlist a device step uses -- each of the 12
+  `sync_model.runlist` classes singly, and the full 12-class list in that order -- 13 runs per arm, 78/78 GREEN.
+- Llama (6 arms: `ctrlpkt`, `ctrlpkt_column`, `ctrlpkt_span`, `ctrlpkt_parallel`, `ctrlpkt_parallel_column`,
+  `ctrlpkt_parallel_span`), one run each over the full 322-entry runlist, 6/6 GREEN:
+
+  | arm | entries | tokenless_data | tokenless_data_unclosed | unknown_words | overlap | wall time |
+  |---|---|---|---|---|---|---|
+  | ctrlpkt | 322 | 4706 | 2393 | 32 | 2 | 3:22.69 |
+  | ctrlpkt_column | 322 | 4706 | 2393 | 32 | 2 | 1:56.84 |
+  | ctrlpkt_span | 322 | 4706 | 2393 | 32 | 2 | 1:57.44 |
+  | ctrlpkt_parallel | 322 | 4706 | 2393 | 32 | 2 | 3:06.93 |
+  | ctrlpkt_parallel_column | 322 | 4706 | 2393 | 32 | 2 | 1:54.86 |
+  | ctrlpkt_parallel_span | 322 | 4706 | 2393 | 32 | 2 | 1:50.53 |
+
+  The token-less data counts match the audit's per-token figures (4706, 2393 unclosed) on every arm; they are an
+  assumption's count, not something an item here changes.
+
+**Overlap lists.** For every rung 17-20 arm, on every runlist run, the overlap report is empty: no address is
+written by a host write32/maskwrite32/blockwrite after a payload write to it in an earlier or the same epoch of the
+same entry. For each llama arm the report holds exactly one instance, at two addresses: `op9_Softmax`'s host writes
+of core locks 4 and 5 (tile-local offset 0x1F040 / 0x1F050, column 0, row 2 -- 0x21F040 / 0x21F050 in the spec's
+full-address form), recurring at all 16 `op9_Softmax` occurrences per token, after a payload write to the same
+locks earlier in the entry (`initLocks` zeroes all 16 locks then inits lock 4, `AIERT.cpp:681-711`). Data memory
+0x1400 of row 2, also host-written by the Softmax RTP handshake, is not in the report: no payload write reaches it,
+so there is nothing for the host write to race. The report is event-order (a payload write earlier in the same
+entry, at the same or an earlier epoch), a conservative superset of the spec's earlier-epoch list.
+
+This is the FT4b-x race class, live in shipped code: on hardware the command processor's MMIO writes and stream
+packets are unordered, so nothing shows the payload's lock-4 init lands before the host's set; if it does not, the
+core waits on its RTP lock and the output sync hangs. It rests on: the enable epoch's extra drain and the host
+round trip it buys between the config drain and the RTP writes, and the stream-landing assumption that a payload
+write has landed by its chain's drain. **G1** (removes the enable epoch) and **V2** (moves the entry boundary) both
+shrink or remove that slack and must address this lock pair in their pre-device argument; neither is scoped to
+assume it away.
+
+**Known coverage limits.** Every shipped build carries exactly one `LOAD_PDI` (`main:init`'s); none of rungs 17-20
+or llama has a per-configuration overlay reload, so the tool's four LOAD_PDI models (CDO-over-current /
+DEFVAL-then-CDO, repeated loads applied or skipped) cannot diverge on any shipped arm -- that divergence is
+exercised only by the unit tests' planted per-config loads. Consistent with that, no register in any of the 154
+runs above ends the checkpoint with more than one possible value in its tracked image.
+
+**Labelled assumptions**, carried by every green result above:
+- **Stream landing by drain.** A payload write on one chain lands by that chain's drain; a drain proves the DMA
+  finished reading, not that the write arrived at the tile (`AIECtrlPacketToDma.cpp:735-741`). It is also the enable
+  barrier's cross-shim assumption (within a column, enables already follow the config on the same stream).
+- **Host MMIO vs payload.** A host write32/maskwrite32/blockwrite is not ordered after a payload write to the same
+  address issued in any earlier epoch of the entry (unordered on hardware); across commands, entry k's payload
+  writes are treated as landed before entry k+1's host MMIO, since the entry ends with awaited drains and the next
+  command starts after it.
+- **DEFVAL initial image.** A register the model has not yet seen starts at its aie-rt DEFVAL
+  (`xaie2pgbl_params.h`), including Controller_ID bits 15:13, which nothing in the runlist ever writes.
+- **Tokens surviving command boundaries.** The TCT sync matches only (column, row, direction, channel), not the
+  entry it belongs to; an unconsumed token left at an entry's end is carried into the next entry's FIFO rather than
+  dropped, a conservative choice (firmware TCT state across runlist commands is unverified).
