@@ -110,8 +110,10 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
   - A hung sync is not intermittent.
   - Only a completed run whose output mismatches (`mismatch(es)` with 0 timeouts) gets one re-run. A pass then is
     INTERMITTENT; a second failure stops the batch.
-  - There is no device reset; a wedge means a reboot.
-  - First runs of an emitted change are scheduled when the user says a reboot is acceptable.
+  - There is no device reset; a wedge means a reboot. The device is robust in practice (user, 2026-09-25): the known
+    wedge trigger is interrupting a device command, above all the NPU validate command (Ctrl+C, a time-limit wrapper,
+    or a pipe that exits early). Never interrupt one; let every device command finish. If a run hangs or the device
+    stops responding, stop the plan and tell the user; do not retry.
 - **Baseline directories are read-only** (review R2-C1).
   - Every `c0_*` dir is made read-only (`chmod -R a-w`) at the end of Task 0 Step 3. The llama baselines are made
     read-only after their Task 0 rebuild, and the G3 llama dirs once Task 15 has gated them. The rung `g3_*` dirs are
@@ -171,7 +173,7 @@ Reviews: `.superpowers/sdd/ctrl-mcast-plan-a0/cleanup-spec-review*.md`. Parent c
   - Task 16: 6 staged runs;
   - Task 17: every changed rung arm (about 76) plus a 60-invocation rung 18 campaign;
   - Task 18: 6 llama correctness runs plus 60 llama invocations.
-- **Reboot window:** a window in which a reboot is acceptable must cover Task 9 Step 6 and Tasks 16-18.
+- **Device commands run to completion:** no interrupting, killing or piping a device command in Task 9 Step 6 and Tasks 16-18 (or anywhere).
 
 ## Review Focus
 
@@ -3269,8 +3271,8 @@ n=$(grep -aicE 'amdxdna|tdr|timeout|timed out' $TMPDIR/${tag}_kmsg_new.log); ech
 [ "$v" = 3 ] && [ "$n" = 0 ]
 ```
 
-  - **Reboot window first** (review R2-I2). Ask the user whether a reboot is acceptable now, and wait for a yes
-    before any command below. These runs dispatch new sequences in one context, and a hang means a reboot.
+  - **Run to completion** (review R2-I2, revised by the user 2026-09-25: no reboot-window ask is needed). These runs
+    dispatch new sequences in one context: never interrupt one; if one hangs, stop and tell the user.
   - Set the variables in the shell that runs the device commands (review R3-I1). An empty `$A` would reach the
     host as `--entries ,,`.
 
@@ -4235,9 +4237,8 @@ python3 $T/deliver.py build_elf/ctrlpkt_parallel/fused_op_fused.mlir.d > $TMPDIR
 - Consumes: Task 15's gates (all green), `$TMPDIR/c_run1.sh`, the chosen `A B X` and `S`.
 - Produces: `$TMPDIR/g3_dev_stage.txt`, one line per run with rc, timeouts and result.
 
-- [ ] **Step 1: Schedule.** Ask the user whether a reboot is acceptable now (spec step 2: first runs are scheduled
-  when one is). Wait for a yes before any device command. Then set the variables every later step of this task
-  uses, in the shell that runs them (review R3-I1):
+- [ ] **Step 1: Set up.** No reboot-window ask (user, 2026-09-25); device commands run to completion, and a hang
+  stops the plan. Set the variables every later step of this task uses, in the shell that runs them (review R3-I1):
 
 ```bash
 read A B X < $TMPDIR/c9_pair.txt; S=$(cat $TMPDIR/g3_S.txt 2>/dev/null); echo "Task 16: A=$A B=$B X=$X S=$S" | tee -a $TMPDIR/c_ledger.md
@@ -4295,8 +4296,6 @@ read A B X < $TMPDIR/c9_pair.txt; S=$(cat $TMPDIR/g3_S.txt 2>/dev/null); echo "T
   `$TMPDIR/cp_g3r18.txt` (the paired campaign).
 
 - [ ] **Step 1: Every changed rung arm.**
-  - If this task starts in a later session than Task 16, or after a pause, ask the user again whether a reboot is
-    acceptable now, and wait for a yes (review m3).
   - Run `bash $TMPDIR/c_batch.sh pre g3r`.
   - Then, one arm at a time in `g3_devrun.txt` order (serial first), run `bash $TMPDIR/c_run1.sh <rung> g3_<name>
     "<flags>" "<runvars>" g3r`.
@@ -4354,8 +4353,6 @@ EOF
 - Produces: `$TMPDIR/g3_llama_correct.txt` and `$TMPDIR/g3_llama_ab.txt` (paired latency).
 
 - [ ] **Step 1: The first llama run, one arm** (never before the rungs; here after Task 17).
-  - Ask the user again whether a reboot is acceptable now, if this starts in a later session or after a pause
-    (review m3).
   - Check that amd-iron has not moved since Task 0, since iron's cache depends on its sources (review m6):
     `[ "$(git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt rev-parse HEAD)" = "$(cat
     $TMPDIR/c0_amd_iron_head.txt)" ] && [ -z "$(git -C /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt status
@@ -4650,7 +4647,7 @@ Round-2 review of `db8e672aa` (`.superpowers/sdd/ctrl-mcast-plan-a0/plan-1a-revi
 | R2-C1 `make -n` never passes | adopted: every `make -n`/`make -q` staleness check removed (runner, Task 17 Step 2); Global states why they cannot work; `c0_*` made `chmod -R a-w` at the end of Task 0 Step 3, with a no-op `make all` shown to still pass there (`rc=0 steps=0`, else stop); `h9_` copies `chmod -R u+w`; the real-make `==>` refusal kept for `h9_`/`g3_` with a re-gate before any retry; campaign.py's `make all` on read-only `c0_r18_*` either does nothing or is `NOTRUN` (`timeouts=-1`), which the round-1 rule stops without a re-run |
 | R2-C2 iron options stamp | adopted: Task 0 Step 4 rebuilds the six llama baselines with the pre-change toolchain under `AIECC_EXTRA_FLAGS=--dump-intermediates`, checks each stamp (`c_llama_stamp.py`: iron's `_full_elf_reconfig_options` + the flags, `base.py:659-727`), saves it as the reference and makes the dir read-only; Global: every llama build and device invocation exports the flag, and a stamp check against the reference precedes every llama device command (fail = NOT RUN, no dispatch); Task 15 checks the G3 stamps equal the references and makes the gated G3 dirs read-only; `g3_llama_ab.py` checks the stamp before every invocation and passes the flag |
 | R2-I1 fan-out not checked | adopted (the check, not the narrowing): for every walked hop, no other `STREAM_SWITCH_MASTER_CONFIG_*` of the tile (`regmap.master_regs`) may carry the hop's arbiter/msel; `DROP_HEADER` must be clear on every walked master (control keeps its header to the tile control port, `AIERT.cpp:806-822`); walk problems are kept in `Entry.problems` and reported as `WALK`; unit cases (extra master, dropped header) and FT9b (an extra master planted in the overlay CDO); claims restated to exactly this scope |
-| R2-I2 reboot window, first run | adopted: Task 9 Step 6 opens with the reboot-window ask; its first run is `ENTRIES=$A`, one entry, then the `ENTRY=$A` control, then `A,B,A` |
+| R2-I2 reboot window, first run | adopted, then revised by the user (2026-09-25: no reboot ask; run to completion, a hang stops the plan); its first run is `ENTRIES=$A`, one entry, then the `ENTRY=$A` control, then `A,B,A` |
 | R2-I3 12-class list pre-G3 | adopted: its sync_sat check moved to Task 9 Step 5 (writes `c10_r20_all12.txt`; Task 10 re-checks it is unchanged); Task 9 Step 6 runs it on all six `h9_` copies as the pre-G3 device control |
 | R2-I4 rules and counts | adopted: budget is 14 Task 9 runs and 13 llama builds; exit 3 defined in the runner header and in Step 6; `artifact_diff` on all six `h9_` copies; `wormhole.py` on the three shim-parallel rung 20 prjs in Task 9 Step 5; Global 113 rewritten (R2-C1) |
 | m1 init buffers | adopted: comment that `main:init` moves no data |
@@ -4674,7 +4671,7 @@ closed, 3 Important, 6 Minor; everything else verified working). Every finding i
 | R3-I3 rung `g3_` dirs writable | adopted: after Task 15 Step 3's gates pass, `chmod -R a-w` on every rung `g3_` dir; any intended rebuild goes to a writable `g3b_` copy that is re-gated |
 | m1 stamp loop continues | adopted: `|| { echo "$m STAMP-BAD: stop"; exit 1; }` |
 | m2 `llama_gates.sh` deliver | adopted: a separate `deliver.py` run for `ctrlpkt_parallel`; Expected says `llama_gates.sh`'s deliver covers five arms and all six must PASS |
-| m3 reboot ask in Tasks 17-18 | adopted: each asks again when it starts in a later session or after a pause |
+| m3 reboot ask in Tasks 17-18 | superseded by the user (2026-09-25): no reboot ask |
 | m4 rebuilding a baseline | adopted: Task 0 Step 3 says to `chmod -R u+w` the `c0_` dir first and `a-w` after |
 | m5 shared prefill context | adopted: in Task 0 Step 4 and Task 15 Step 6 the first llama arm builds alone, then the other five two at a time |
 | m6 amd-iron checkout drift | adopted: Task 0 records amd-iron's HEAD (and that the tree is clean); Task 18 Step 1 checks it is unchanged before any llama run |
