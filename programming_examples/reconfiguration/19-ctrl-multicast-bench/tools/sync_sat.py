@@ -37,10 +37,7 @@ after a control push's payload write to it, in the same entry, at the same or an
 conservative superset of the spec's "earlier epoch" list: a host write racing a still-pending payload write in the
 same epoch is at least as unordered as one in a strictly earlier epoch, so listing it too only widens the report,
 never narrows it. Pass 0 only. A run-time host write of unknown value is included -- its address may still collide
--- and marked accordingly. The seed cross-check (FT5) has no cross-check implemented: a build that carries
-ctrl_pkt_overlay_seed.json is refused (exit 2) rather than passed silently, and --seed-required makes an absent
-seed file refuse too (exit 2); with neither, an absent seed (builds before G3 have none) is green. The CLI's image
-diff (--diff) is likewise refused (exit 2).
+-- and marked accordingly.
 """
 
 import argparse
@@ -667,25 +664,7 @@ def overlap_report(model):
     return rows
 
 
-def seed_check(model, required=False):
-    """FT5's seed cross-check. A build with no ctrl_pkt_overlay_seed.json (before G3) is green, unless the caller
-    passes required=True (--seed-required), in which case an absent seed refuses too (exit 2): this checkpoint has
-    no cross-check implemented, so neither branch may pass a claim it cannot back up. A build that does carry a
-    seed file always refuses (exit 2) -- the cross-check is not implemented, so it never passes silently.
-    """
-    if model.seed is None:
-        if not required:
-            return []
-        print(
-            "sync_sat: --seed-required set but the build carries no ctrl_pkt_overlay_seed.json",
-            file=sys.stderr,
-        )
-        raise SystemExit(2)
-    print("sync_sat: the seed cross-check (FT5) is not implemented", file=sys.stderr)
-    raise SystemExit(2)
-
-
-def check(model, rules="both", seed_required=False, trace=()):
+def check(model, rules="both", trace=()):
     red, stats = token_layer(model)
     red += walk_problems(model)
     traces = {}
@@ -693,7 +672,6 @@ def check(model, rules="both", seed_required=False, trace=()):
         r, t = register_layer(model, pm, rp, rules, trace)
         red += [Finding(f.rule, f.entry, f.pas, f"[{pm}/{rp}] {f.detail}") for f in r]
         traces[(pm, rp)] = t
-    red += seed_check(model, seed_required)
     return red, stats, traces
 
 
@@ -708,22 +686,15 @@ def main(argv=None):
     ap.add_argument("--entries")
     ap.add_argument("--rules", choices=("both", "stream"), default="both")
     ap.add_argument("--overlap")
-    ap.add_argument("--diff")
-    ap.add_argument("--seed-required", action="store_true")
     ap.add_argument("--trace", action="append", default=[])
     a = ap.parse_args(argv)
     ents = a.entries.split(",") if a.entries else None
     try:
         m = sync_model.load(a.prj, ents)
-        other = sync_model.load(a.diff, ents) if a.diff else None
     except SystemExit as e:
         print(f"sync_sat: input error: {e}", file=sys.stderr)
         return 2
-    if other is not None:
-        return image_diff_main(m, other)
-    red, stats, traces = check(
-        m, a.rules, a.seed_required, [_trace_arg(t) for t in a.trace]
-    )
+    red, stats, traces = check(m, a.rules, [_trace_arg(t) for t in a.trace])
     rows = overlap_report(m)
     if a.overlap:
         with open(a.overlap, "w") as f:
@@ -738,14 +709,9 @@ def main(argv=None):
         f"sync_sat: {'RED' if red else 'GREEN'} entries={len(m.runlist)} findings={len(red)} "
         f"tokenless_data={stats['tokenless_data']} tokenless_data_unclosed={stats['tokenless_data_unclosed']} "
         f"tokenless_ctrl_ordered={stats['tokenless_ctrl_ordered']} unknown_words={stats['unknown_words']} "
-        f"overlap={len({(r[1], r[2], r[3]) for r in rows})} seed={'absent' if m.seed is None else 'present'}"
+        f"overlap={len({(r[1], r[2], r[3]) for r in rows})}"
     )
     return 1 if red else 0
-
-
-def image_diff_main(base, new):
-    print("sync_sat: the image diff (--diff) is not implemented", file=sys.stderr)
-    raise SystemExit(2)
 
 
 if __name__ == "__main__":

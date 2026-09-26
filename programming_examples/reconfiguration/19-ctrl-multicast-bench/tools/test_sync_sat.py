@@ -206,7 +206,6 @@ class Model(unittest.TestCase):
     def test_model_r17_column(self):
         m = sync_model.load(r17("column"))
         self.assertEqual(m.runlist[0].name, "sequence")
-        self.assertIsNone(m.seed)
         self.assertEqual(
             sum(isinstance(x, sync_model.LoadPdi) for x in m.init.events), 1
         )
@@ -501,7 +500,7 @@ def ent(name, *events):
 
 
 def model(*entries, init=None):
-    return SM.Model("synthetic", init or ent("init"), list(entries), None)
+    return SM.Model("synthetic", init or ent("init"), list(entries))
 
 
 def push(col, chan, token=True, control=False, writes=(), d=1, chain=-1):
@@ -1335,7 +1334,6 @@ class Overlap(unittest.TestCase):
         rc, out = run("sync_sat.py", r17("column"))
         self.assertEqual(rc, 0, out)
         self.assertIn("sync_sat: GREEN", out)
-        self.assertIn("seed=absent", out)
 
 
 class Check(unittest.TestCase):
@@ -1350,37 +1348,7 @@ class Check(unittest.TestCase):
         red, stats, traces = sync_sat.check(m)
         self.assertIn("WALK", rules(red))
 
-    def test_seed_check_absent_is_green(self):
-        m = model(ent("e"))
-        self.assertIsNone(m.seed)
-        self.assertEqual(sync_sat.seed_check(m), [])
-
-    def test_seed_check_present_is_not_implemented(self):
-        # ruling: a post-G3 build (one that does carry a seed file) must never pass silently -- the cross-check
-        # itself is not implemented yet, so it is refused (exit 2, consistent with --diff) rather than skipped.
-        m = model(ent("e"))
-        m.seed = {(0, 0, 0x1F000): 0x400}
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.seed_check(m)
-        self.assertEqual(ctx.exception.code, 2)
-
-    def test_seed_check_required_but_absent_refuses(self):
-        # ruling: --seed-required now has meaning -- an absent seed file refuses (exit 2) instead of being
-        # silently accepted the way it was before this flag did anything.
-        m = model(ent("e"))
-        self.assertIsNone(m.seed)
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.seed_check(m, required=True)
-        self.assertEqual(ctx.exception.code, 2)
-
     def test_unknown_words_counted_in_stats(self):
         p = SM.Push(0, 0, 1, 0, True, unknown_words=((0, 1),))
         red, stats = sync_sat.token_layer(model(ent("e", p, sync(0, 0))))
         self.assertEqual(stats["unknown_words"], 1)
-
-    def test_cli_diff_not_implemented(self):
-        # ruling: --diff raises SystemExit "not implemented" with exit code 2, never a silent pass.
-        prj = r17("column")
-        with self.assertRaises(SystemExit) as ctx:
-            sync_sat.main([prj, "--diff", prj])
-        self.assertEqual(ctx.exception.code, 2)

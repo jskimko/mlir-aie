@@ -928,15 +928,13 @@ from it.
   writes to the tiles its packets reach (`sbx_model`'s walk). Register or queue state it cannot model precisely (a
   run-time-set critical BD word, a repeated control push, …) is refused rather than guessed. No CLI; a library for
   `sync_sat.py`.
-- **`sync_sat.py <prj> [--entries a,b,...] [--rules both|stream] [--overlap FILE] [--diff OTHER_PRJ]
-  [--seed-required] [--trace C,R,OFF ...]`** is the offline sync-satisfiability gate over `sync_model`'s events: a
-  token layer (host pushes and syncs matched into a per-queue FIFO), a register layer (an image of value sets under
-  all four LOAD_PDI models, the overlay invariants, the hop-presence walk) and a host/payload overlap report (every
-  address a host write touches after a payload write to it in the same entry, at the same or an earlier epoch --
-  event order, a conservative superset of the spec's "earlier epoch" list; run-time-unknown writes included and
-  marked). Prints RED findings and a summary line; exits 0 green, 1 red, 2 on an input error. `--diff` and the seed
-  cross-check (FT5, on a build that carries `ctrl_pkt_overlay_seed.json`) are not implemented and refuse (exit 2)
-  rather than pass silently; `--seed-required` makes an absent seed file refuse (exit 2) too.
+- **`sync_sat.py <prj> [--entries a,b,...] [--rules both|stream] [--overlap FILE] [--trace C,R,OFF ...]`** is the
+  offline sync-satisfiability gate over `sync_model`'s events: a token layer (host pushes and syncs matched into a
+  per-queue FIFO), a register layer (an image of value sets under all four LOAD_PDI models, the overlay invariants,
+  the hop-presence walk) and a host/payload overlap report (every address a host write touches after a payload
+  write to it in the same entry, at the same or an earlier epoch -- event order, a conservative superset of the
+  spec's "earlier epoch" list; run-time-unknown writes included and marked). Prints RED findings and a summary
+  line; exits 0 green, 1 red, 2 on an input error.
 - **`test_tools.py`** holds the unit tests and the planted-defect tests. The artifact tests read built fixtures and
   FAIL, never skip, when the fixture variables are unset.
 

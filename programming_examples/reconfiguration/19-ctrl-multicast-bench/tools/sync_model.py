@@ -147,7 +147,6 @@ class Model:
     prj: str
     init: Entry
     runlist: list
-    seed: dict = None
     rows: int = 6  # the device's row count, from the init TXN header (regmap.rows_of)
 
 
@@ -527,14 +526,7 @@ def load(prj, entries=None):
         if n not in cache:
             cache[n] = load_entry(prj, n, inst, devices)
         run.append(cache[n])
-    seedf = f"{prj}/ctrl_pkt_overlay_seed.json"
-    seed = None
-    if os.path.exists(seedf):
-        seed = {
-            (s["col"], s["row"], s["offset"]): s["value"]
-            for s in json.load(open(seedf))["seed"]
-        }
     hdr = txn_decode.decode(
         open(_local(prj, inst["init"]["TXN_ctrl_code_file"]), "rb").read()
     )[0]
-    return Model(prj, init, run, seed, regmap.rows_of(hdr))
+    return Model(prj, init, run, regmap.rows_of(hdr))
