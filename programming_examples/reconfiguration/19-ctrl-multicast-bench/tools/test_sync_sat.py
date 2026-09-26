@@ -1470,9 +1470,9 @@ class G3Support(unittest.TestCase):
             (1, 0, 0x1F000): 0x4400,
         }  # under the record's mask 0xC00 both agree
         self.assertEqual(sync_sat.seed_check(m), [])
-        m.seed = {(0, 0, 0x1F000): 0x0}
+        m.seed = {(0, 0, 0x1F000): 0x0, (1, 0, 0x1F000): 0x400}
         self.assertEqual(rules(sync_sat.seed_check(m)), ["SEED-MISMATCH"])
-        m.seed = {(0, 0, 0x1F004): 0x10}
+        m.seed = {(0, 0, 0x1F000): 0x400, (1, 0, 0x1F000): 0x400, (0, 0, 0x1F004): 0x10}
         self.assertEqual(rules(sync_sat.seed_check(m)), ["SEED-NO-RECORD"])
         m.seed = None
         self.assertEqual(sync_sat.seed_check(m), [])
@@ -1549,3 +1549,136 @@ class G3Support(unittest.TestCase):
             side_effect=SystemExit("image diff: e: streams do not align"),
         ):
             self.assertEqual(_main_out(sync_sat.main, [prj, "--diff", prj])[0], 2)
+
+
+def _words(*pkts):
+    """A control-packet stream of one-word writes: (pid, offset, value) per packet."""
+    return tuple(w for pid, off, val in pkts for w in (pid, off, val))
+
+
+def _g3_pair(base_pkts, new_pkts, seed):
+    """Synthetic base/new builds of one entry: one control chain on shim 0 MM2S 0 whose packets are `*_pkts`
+    ((pid, row, offset, value), each landing on column 0), and the entry_words each build's stream reads as.
+    """
+
+    def build(prj, pkts):
+        writes = [
+            pw(0, row, off, val, 0, n) for n, (_, row, off, val) in enumerate(pkts)
+        ]
+        e = ent(
+            "e", repair(), push(0, 0, control=True, chain=0, writes=writes), sync(0, 0)
+        )
+        m = SM.Model(prj, init_with_overlay(), [e], None)
+        return m, _words(*[(pid, off, val) for pid, _, off, val in pkts])
+
+    (bm, bw), (nm, nw) = build("base", base_pkts), build("new", new_pkts)
+    nm.seed = seed
+    words = {"base": bw, "new": nw}
+    return (
+        bm,
+        nm,
+        mock.patch.object(
+            stream_diff, "entry_words", side_effect=lambda prj, name: words[prj]
+        ),
+    )
+
+
+class G3SeedAndRemoval(unittest.TestCase):
+    SEED = {(0, 0, regmap.MUX): 0x400, (1, 0, regmap.MUX): 0x400}
+
+    def test_seed_missing_an_overlay_column_is_red(self):
+        m = model(ent("e"), init=init_with_overlay())
+        m.seed = dict(self.SEED)
+        self.assertEqual(sync_sat.seed_check(m), [])
+        del m.seed[(1, 0, regmap.MUX)]
+        red = sync_sat.seed_check(m)
+        self.assertEqual(rules(red), ["SEED-NO-ENTRY"])
+        self.assertIn("(1,0,0x1f000)", red[0].detail)
+
+    def test_overlay_only_refuses_a_mux_write_in_an_unseeded_column(self):
+        e = ent(
+            "e",
+            push(
+                0, 0, control=True, chain=0, writes=[pw(1, 0, regmap.MUX, 0x400, 0, 0)]
+            ),
+        )
+        m = model(e)
+        m.seed = {(0, 0, regmap.MUX): 0x400}
+        with self.assertRaisesRegex(SystemExit, "no seed entry"):
+            stream_diff.overlay_only(m)
+        m.seed = dict(self.SEED)
+        self.assertEqual(stream_diff.overlay_only(m), 1)
+
+    def test_zero_mux_write_is_never_overlay_only(self):
+        self.assertFalse(stream_diff.overlay_only_pred({0x400})(pk(0x1F000, 0)))
+        self.assertTrue(stream_diff.overlay_only_pred({0x400})(pk(0x1F000, 0x400)))
+        e = ent(
+            "e",
+            push(0, 0, control=True, chain=0, writes=[pw(0, 0, regmap.MUX, 0, 0, 0)]),
+        )
+        m = model(e)
+        m.seed = dict(self.SEED)
+        self.assertEqual(stream_diff.overlay_only(m), 0)
+        pl = SM.packet_list(_words((MUXPID, regmap.MUX, 0)))
+        self.assertFalse(stream_diff.removable_for(m.seed, e, pl)(pl[0]))
+
+    def test_removal_is_per_column(self):
+        # column 0's seed carries data bits (0x4400); that must not make column 1's 0x4400 write removable, and a
+        # packet the entry's writes do not place on any column is never removable
+        pl = SM.packet_list(
+            _words(
+                (MUXPID, regmap.MUX, 0x4400),
+                (MUXPID, regmap.MUX, 0x4400),
+                (MUXPID, regmap.MUX, 0x400),
+            )
+        )
+        e = ent(
+            "e",
+            push(
+                0,
+                0,
+                control=True,
+                chain=0,
+                writes=[
+                    pw(0, 0, regmap.MUX, 0x4400, 0, 0),
+                    pw(1, 0, regmap.MUX, 0x4400, 0, 1),
+                ],
+            ),
+        )
+        seed = {(0, 0, regmap.MUX): 0x4400, (1, 0, regmap.MUX): 0x400}
+        pred = stream_diff.removable_for(seed, e, pl)
+        self.assertEqual([pred(p) for p in pl], [True, False, False])
+        self.assertEqual(
+            [stream_diff.removable_for(None, e, pl)(p) for p in pl], [False] * 3
+        )
+
+    def test_image_diff_across_a_removed_overlay_packet(self):
+        # the new build drops the base's trailing-restore 0x400 mux write (mid-stream, so the surviving data
+        # packet maps new 1 -> base 2): the only difference is the stale data bit 0x4000 (SOUTH7), which is G3-shaped
+        mux, data = (MUXPID, 0, regmap.MUX), (27, 2, 0x100)
+        bm, nm, patch = _g3_pair(
+            [(*mux, 0x4400), (*mux, 0x400), (*data, 1)],
+            [(*mux, 0x4400), (*data, 1)],
+            dict(self.SEED),
+        )
+        with patch:
+            diffs = sync_sat.image_diff(bm, nm)
+        k = sync_sat.rkey(0, 0, regmap.MUX)
+        self.assertEqual(
+            [(d.key, d.reg, d.field, d.base, d.new) for d in diffs],
+            [(k, "MUX_CONFIG", "SOUTH7", frozenset({0}), frozenset({0x4000}))],
+        )
+        self.assertTrue(sync_sat.g3_diffs_ok(diffs, bm)[0])
+
+    def test_image_diff_refuses_a_dropped_data_mux_write(self):
+        mux, data = (MUXPID, 0, regmap.MUX), (27, 2, 0x100)
+        bm, nm, patch = _g3_pair(
+            [(*mux, 0x4400), (*mux, 0x400), (*data, 1)],
+            [(*mux, 0x400), (*data, 1)],
+            dict(self.SEED),
+        )
+        with patch:
+            with self.assertRaisesRegex(SystemExit, "streams do not align"):
+                sync_sat.image_diff(bm, nm)
+            rc, out = _main_out(lambda argv: sync_sat.image_diff_main(bm, nm), None)
+        self.assertEqual(rc, 2, out)

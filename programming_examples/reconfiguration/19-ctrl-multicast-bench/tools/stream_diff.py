@@ -7,7 +7,8 @@ base stream with only shim Mux_Config packets removed, every surviving packet by
 control header, data; offsets shift and are not compared); the count removed must equal the tagged shim-mux
 connects of the entry's design device; the control pushes dropped must equal the base chains whose packets were
 all removed (a chain left empty is not emitted); and no overlay-only mux write may remain (FG3). Only a shim
-Mux_Config write whose value has no bit outside some seed value is removable: a dropped data mux write is never
+Mux_Config write that is overlay-only under the seed of every column it lands on (non-zero, no bit outside that
+column's seed value) is removable: a dropped data mux write, a zero write, or a write to an unseeded column is never
 absorbed as a removal. An unloadable build, or two builds whose runlists differ, is an input error (exit 2).
   python3 stream_diff.py <base prj> <new prj> [--entries a,b]"""
 
@@ -37,18 +38,45 @@ def is_shim_mux(pkt):
     return pid == SHIM_ID and (hdr & 0xFFFFF) == regmap.MUX and len(data) == 1
 
 
+def _overlay_only_value(v, s):
+    """A Mux_Config value the overlay seed `s` accounts for: non-zero, with no bit outside `s`, and sharing a bit
+    with it (a zero write clears the trunk, which no overlay-only write does)."""
+    return bool(v) and bool(v & s) and not (v & ~s)
+
+
 def overlay_only_pred(seed_values):
     return lambda pkt: is_shim_mux(pkt) and any(
-        not (pkt[3][0] & ~s) for s in seed_values
+        _overlay_only_value(pkt[3][0], s) for s in seed_values
     )
 
 
-def removable_for(model):
-    return (
-        overlay_only_pred(set(model.seed.values()))
-        if model.seed
-        else (lambda pkt: False)
-    )
+def removable_for(seed, entry, pkts):
+    """Which base packets of `entry` (its packet list `pkts`) may be absent from the new stream: a shim Mux_Config
+    write that is overlay-only under the seed of EVERY column the entry's control pushes deliver it to. A packet
+    the entry's writes place on no shim Mux_Config, or on a column without a seed entry, is not removable; with no
+    seed (a self-identity) nothing is."""
+    if not seed:
+        return lambda pkt: False
+    cols = {}
+    for p in entry.events:
+        if isinstance(p, sync_model.Push) and p.control:
+            for w in p.writes:
+                if w.row == 0 and w.offset == regmap.MUX:
+                    cols.setdefault(pkts[w.pkt][0], set()).add(w.col)
+
+    def pred(pkt):
+        cs = cols.get(pkt[0])
+        return (
+            is_shim_mux(pkt)
+            and bool(cs)
+            and all(
+                (c, 0, regmap.MUX) in seed
+                and _overlay_only_value(pkt[3][0], seed[(c, 0, regmap.MUX)])
+                for c in cs
+            )
+        )
+
+    return pred
 
 
 def align(base, new, removable):
@@ -86,6 +114,9 @@ def predicted_removed(prj, name):
 
 
 def overlay_only(model):
+    """The FG3 residue: shim Mux_Config payload writes whose value is overlay-only under their column's seed. A
+    shim Mux_Config write in a column the seed has no entry for cannot be classified and is refused (SystemExit),
+    never counted as 0."""
     if model.seed is None:
         return 0
     n = 0
@@ -93,15 +124,20 @@ def overlay_only(model):
         for p in e.events:
             if isinstance(p, sync_model.Push) and p.control:
                 for w in p.writes:
-                    s = model.seed.get((w.col, w.row, w.offset))
-                    if (
-                        w.row == 0
-                        and w.offset == regmap.MUX
-                        and s is not None
-                        and not (w.value & ~s)
-                    ):
+                    if w.row != 0 or w.offset != regmap.MUX:
+                        continue
+                    s = model.seed.get((w.col, 0, regmap.MUX))
+                    if s is None:
+                        raise SystemExit(
+                            f"{e.name}: shim {w.col} Mux_Config payload write 0x{w.value:x} has no seed entry for its column"
+                        )
+                    if _overlay_only_value(w.value, s):
                         n += 1
     return n
+
+
+def _ctl(e):
+    return sum(isinstance(p, sync_model.Push) and p.control for p in e.events)
 
 
 def _chains_emptied(entry, removed_pkts):
@@ -127,25 +163,21 @@ def identity(base_prj, new_prj, entries=None):
     for be, ne in zip(bm.runlist, nm.runlist):
         b = sync_model.packet_list(entry_words(base_prj, be.name))
         n = sync_model.packet_list(entry_words(new_prj, ne.name))
-        removed, _, bad = align(b, n, removable_for(nm))
-        ctl = lambda e: sum(
-            isinstance(p, sync_model.Push) and p.control for p in e.events
-        )  # noqa: E731
+        removed, _, bad = align(b, n, removable_for(nm.seed, be, b))
         rows.append(
             {
                 "entry": be.name,
                 "removed": len(removed),
                 "predicted": predicted_removed(new_prj, ne.name),
-                "pushes_dropped": ctl(be) - ctl(ne),
+                "pushes_dropped": _ctl(be) - _ctl(ne),
                 "chains_emptied": _chains_emptied(be, set(removed)),
                 "overlay_only": 0,
                 "bad": bad,
             }
         )
     if rows:
-        rows[-1]["overlay_only"] = overlay_only(
-            nm
-        )  # whole-runlist count, reported once
+        # the whole-runlist count, reported once
+        rows[-1]["overlay_only"] = overlay_only(nm)
     return rows
 
 
