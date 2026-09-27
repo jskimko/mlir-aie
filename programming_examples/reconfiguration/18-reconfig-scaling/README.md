@@ -423,8 +423,11 @@ above: all four axes across seven arms (incl. `cold`), `ROWS` at `COLS=8`, 126/1
 (ctrlpkt `PARALLEL=0`, ctrlpkt `PARALLEL=1`, write32) are byte-identical, and a rebuild of an existing ctrlpkt
 build is identical under `artifact_diff.py`. The mode is in the artifact name (`_mcast`, `_mcast_span`), so a mode
 change is a new target. `SAMPLES=<path>` reaches the host as `--samples`, and `campaign.py` runs rung 18 arms.
-`PARALLEL=0` passes `--ctrlpkt-parallel-shims=false` (serial); as before the knob, the `PARALLEL=0` artifacts carry
-`_par` in their name.
+`PARALLEL=0` passes `--ctrlpkt-parallel-shims=false` (serial); the `PARALLEL=0` artifacts carry `_ser`. Until
+2026-09-26 they carried `_par`; the rename changed file names only (`artifact_diff.py --map _n16_par=_n16_ser`, 6/6
+identical), and dirs built before it keep the old names. `run_campaign.sh` pipes no device command (validate and
+every `make run` go to files) and passes `-j` as `AIECC_JOBS`, so `MERGE_ENABLE`, `SORT` and the `PROBE_*` flags
+still reach aiecc; it was checked with a stub `xrt-smi`, not run on the device.
 
 Six arms at the full array with trivial compute (`out = in + 11*i`), eight configurations cycled:
 
