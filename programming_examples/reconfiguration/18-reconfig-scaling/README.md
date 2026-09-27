@@ -820,3 +820,24 @@ builds are TXN-identical to the probe builds that passed.
 | rung 17 span C=8 | -3.66 [-4.72, -2.65], 10+/50- | -3.36 [-4.09, -2.67] |
 
 About one drain per configuration, which is M0's reading.
+
+## Every mechanism, baseline and refined, in one campaign (2026-09-27, npu2, 8x4)
+
+Ten arms built from one tree (`u_*`), gated, device-checked (10/10), then interleaved in campaign `umech`: 60 reps,
+seed 1831, frozen protocol, q10 per invocation (median beside); validate 3/3 before and after, 0 kernel lines.
+
+| mechanism | baseline (us) | refinement | refined (us) | refined - baseline, q10 [95%] |
+|---|---|---|---|---|
+| serial `off` | 801.84 | K1 (tile sort) | 400.38 | -402.88 [-409.74, -400.81] |
+| serial `column` | - | (sorted by construction) | 354.09 | -45.41 against sorted serial `off` |
+| shim-parallel `off` | 108.87 | G1 | 107.27 | -2.92 [-3.56, -1.96] |
+| shim-parallel `column` | 105.34 | G1 | 100.00 | -6.00 [-10.11, -5.30] |
+| shim-parallel `span` | 103.13 | S2 | 100.51 | -4.19 [-6.85, -1.64] |
+| blockwrites (whole context) | 357.62 | - | - | - |
+
+Between mechanisms (paired, q10):
+- shim-parallel `off` vs sorted serial: **-289.81 us (-72%)**;
+- `column` vs `off`: -2.66 at baseline, **-7.95 with G1 on both** (-7.4%);
+- serial `column` vs sorted serial `off`: -45.41 (-11%);
+- `span`+S2 vs `column`+G1: +0.01 [-1.17, +4.32], equal;
+- `column`+G1 vs blockwrites: -257.99 (-72%).
