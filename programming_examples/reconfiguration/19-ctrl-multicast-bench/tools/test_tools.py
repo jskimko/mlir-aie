@@ -16,6 +16,7 @@ import unittest
 
 import arm_counts
 import deliver
+import deps
 import regmap
 import sbx_model
 import sync_model
@@ -165,6 +166,34 @@ def run(tool, prj):
 
 
 KEEP = ("ctrlpkt_to_dma.mlir", "input_physical.mlir", "npu_materialized.mlir")
+
+
+class OrderDeps(unittest.TestCase):
+    """deps.py (cleanup spec S2 step 1, FS2): the order-aware resource-dependency check."""
+
+    A, B, C = ((1, 3), 5), ((1, 4), 5), ((1, 5), 5)
+
+    def test_opposite_order_pair_is_cyclic(self):
+        w = {"w1": deps.edges_of([[self.A, self.B]]), "w2": deps.edges_of([[self.B, self.A]])}
+        self.assertEqual(len(deps.cycles(w)), 1)
+
+    def test_three_worm_rotation_is_cyclic(self):
+        # each pair shares one resource and is consistent; the three together deadlock
+        w = {
+            "w1": deps.edges_of([[self.A, self.B]]),
+            "w2": deps.edges_of([[self.B, self.C]]),
+            "w3": deps.edges_of([[self.C, self.A]]),
+        }
+        self.assertEqual(len(deps.cycles(w)), 1)
+
+    def test_same_direction_climb_is_acyclic(self):
+        w = {"w1": deps.edges_of([[self.A, self.B, self.C]]), "w2": deps.edges_of([[self.A, self.B]])}
+        self.assertEqual(deps.cycles(w), [])
+
+    def test_one_worm_alone_is_never_a_cycle(self):
+        # a multicast tree's branches can revisit a resource set in either order; one worm cannot wait for itself
+        w = {"w1": deps.edges_of([[self.A, self.B], [self.B, self.A]])}
+        self.assertEqual(deps.cycles(w), [])
 
 
 class Planted:
