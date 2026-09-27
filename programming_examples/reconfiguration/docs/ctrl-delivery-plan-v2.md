@@ -8,6 +8,24 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Status: stopped after plan review r1 (2026-09-26); not executed.** The adversarial safety review
+> (`.superpowers/sdd/ctrl-delivery-plan-v2/plan-review-r1-safety.md`, archived under `docs/sdd/`) found that the
+> teardown drain is load-bearing, not idle:
+> - **Buffer lifetime.** The teardown reads its packets from the run's control-packet BO. XRT hands that BO out from
+>   a per-kernel cache (`buffer_cache::get_buffer` memcpy-refills a cached BO), and `~run_impl` returns it to the
+>   cache, or frees it when the cache is full (`xdna-driver/xrt/src/runtime_src/core/common/api/xrt_kernel.cpp`,
+>   `buffer_cache`, `~run_impl`). An undrained teardown can therefore read a buffer being refilled or already freed.
+>   Removing the drain needs a host contract (a fence before any run or context is destroyed, or a payload buffer
+>   that outlives its command), and the compiler cannot provide either.
+> - **Cross-shim write-after-write.** A carried teardown write can land after the next entry's write to the same
+>   data port or DMA channel from another shim (cross-sourced, xcol and span groups). The register layer does not
+>   track those addresses.
+> - **Queue depth.** Carried chains can fill the 4-deep shim task queue, and an overflowing push is lost.
+>
+> Verdict for the paper: a reader's "why wait for the teardown?" has an answer. The drain ends the command's use of
+> its payload buffer, so dropping it is a runtime-contract change, not a delivery refinement. The measurements and
+> the BD-budget table below remain valid.
+
 **Goal:** An opt-in `--ctrlpkt-async-teardown` stops each entry from waiting for its own teardown. The teardown chain
 is pushed without a completion token and without a drain, and the next entry's configuration, queued behind it on the
 same shim channel, orders it. The offline gate (`sync_sat.py`, extended across the entry boundary) must admit it, it
