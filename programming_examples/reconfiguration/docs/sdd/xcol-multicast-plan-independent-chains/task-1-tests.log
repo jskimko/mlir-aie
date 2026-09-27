@@ -1,0 +1,18 @@
+Peano found: /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/ironenv/lib/python3.12/site-packages/llvm-aie/bin/llc
+Chess tests disabled
+xrt found at /usr/lib
+Using xrt-smi: /opt/xilinx/xrt/bin/xrt-smi
+Found Ryzen AI device: [0000:c6:00.1]
+	model: 'Strix Halo'
+Running tests on NPU2 with command line: "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/ironenv/bin/python3" "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/utils/run_on_npu.py" "npu2"
+aiesimulator not found
+lit: /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/ironenv/lib/python3.12/site-packages/lit/llvm/subst.py:126: note: Did not find xchesscc_wrapper in /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/build/bin:/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/ironenv/lib/python3.12/site-packages/llvm-aie/bin:/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/my_install/mlir/bin
+-- Testing: 390 tests, 32 workers --
+Testing:  0.. 10.. 20.. 30.. 40.. 50.. 60.. 70.. 80.. 90..
+
+Testing Time: 2.40s
+
+Total Discovered Tests: 390
+  Unsupported      :  10 (2.56%)
+  Passed           : 379 (97.18%)
+  Expectedly Failed:   1 (0.26%)

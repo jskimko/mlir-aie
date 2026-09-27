@@ -1,0 +1,251 @@
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_col4/overlay_2_ctrlpkt_mcast.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpvb5yxtzj/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpvb5yxtzj/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_col4/overlay_2_ctrlpkt_mcast.prj/full_elf_main_config_1.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:231: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_col4/overlay_2_ctrlpkt_mcast.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  open(f"{mc}/input_physical.mlir").read(),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpw1_0isqk/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpw1_0isqk/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpgtj9srsd/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpgtj9srsd/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/full_elf_main_config_1.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:507: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  phys = open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmper9ccsbh/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmper9ccsbh/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp880cwx2v/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp880cwx2v/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpg0vzeq4l/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpg0vzeq4l/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpmmbs3lhn/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpmmbs3lhn/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_col4/overlay_2_ctrlpkt_mcast.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmprl92q8ho/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmprl92q8ho/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpu07_h5mv/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpu07_h5mv/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpx3yipeh0/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpx3yipeh0/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp5sdfsxfx/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp5sdfsxfx/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpu7h_1bhy/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpu7h_1bhy/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/d3_g4_ps1/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../../17-whole-array-matmul/d3_g4_ps1/overlay_1_ctrlpkt.prj/full_elf_main_sequence.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/d3_g4_ps1/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpr9kkqg4d/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpr9kkqg4d/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/d_g3_ps1/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../../17-whole-array-matmul/d_g3_ps1/overlay_1_ctrlpkt.prj/full_elf_main_sequence.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/d_g3_ps1/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpq5adtgob/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpq5adtgob/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/wormhole.py:60: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  text = open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/full_elf_main_config_1.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/full_elf_main_config_2.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp2_cjotid/p.prj/npu_materialized.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp2_cjotid/p.prj/npu_materialized.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/full_elf_main_sequence.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:124: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  dev = sbx_model.Device(open(f"{prj}/input_physical.mlir").read(), device)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpveq433pa/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpveq433pa/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpr6lhpb9f/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpr6lhpb9f/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp31co_rl_/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp31co_rl_/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/full_elf_main_sequence.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:124: ResourceWarning: unclosed file <_io.TextIOWrapper name='../../17-whole-array-matmul/build_t0d_r17span/overlay_1_ctrlpkt.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  dev = sbx_model.Device(open(f"{prj}/input_physical.mlir").read(), device)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp22mvnkmk/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp22mvnkmk/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span/overlay_2_ctrlpkt_c2_span.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  r"ctrl_pkt_mcast_group = (\d+)", open(f"{prj}/input_physical.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp2c_wa2q7/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmp2c_wa2q7/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpbj70vpar/p.prj/input_physical.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpbj70vpar/p.prj/input_physical.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpt154xfmh/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpt154xfmh/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpmyb5inst/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpmyb5inst/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:172: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpa19_0uc9/p.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  src = open(p).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/test_tools.py:176: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/tmpa19_0uc9/p.prj/ctrlpkt_to_dma.mlir' mode='w' encoding='UTF-8'>
+  open(p, "w").write(out)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:316: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  txt = open(f"{prj}/ctrlpkt_to_dma.mlir").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/full_elf_main_config_1.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:262: ResourceWarning: unclosed file <_io.TextIOWrapper name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/ctrlpkt_to_dma.mlir' mode='r' encoding='UTF-8'>
+  main = device_segment(open(f"{prj}/ctrlpkt_to_dma.mlir").read(), None)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/sbx_model.py:244: ResourceWarning: unclosed file <_io.BufferedReader name='../build_t0d_span_ser/overlay_2_ctrlpkt_c2_span_ser.prj/full_elf_main_config_2.ctrlpkt.bin'>
+  raw = open(f"{prj}/full_elf_main_{entry}.ctrlpkt.bin", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 45 tests in 5.374s
+
+OK
