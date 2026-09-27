@@ -275,6 +275,56 @@ class Artifacts(unittest.TestCase):
         self.assertIn("MIXED-ID", out)
         self.assertIn("sequences differ", out)
 
+    def test_planted_serial_bd_merge_is_red(self):
+        # The serial-path form of the same defect (rung 19 README, "Serial
+        # delivery"): before the serial lowering keyed its batches on the
+        # routing id, it fused the representative's multicast run with its
+        # native residual into one dma_memcpy_nd. Fuse the first adjacent pair
+        # on one shim whose first transfer starts on a multicast group id and
+        # whose second carries another id, and drop the second transfer's sync.
+        ser = fixture("span_ser")
+        w = sbx_model.words(ser, sbx_model.entries(ser)[0])
+        groups = {
+            int(g)
+            for g in re.findall(
+                r"ctrl_pkt_mcast_group = (\d+)",
+                open(f"{ser}/input_physical.mlir").read(),
+            )
+        }
+        xfer = re.compile(
+            r"[^\n]*dma_memcpy_nd\(%\w+\[0, 0, 0, (\d+)\]\[1, 1, 1, (\d+)\][^\n]*metadata = @(\w+)[^\n]*\n"
+        )
+
+        def edit(text):
+            ts = list(xfer.finditer(text))
+            for a, b in zip(ts, ts[1:]):
+                oa, na, ob, nb = map(int, (*a.groups()[:2], *b.groups()[:2]))
+                if (
+                    a.group(3) == b.group(3)
+                    and oa + na == ob
+                    and (w[oa] & 0x1F) in groups
+                    and (w[ob] & 0x1F) != (w[oa] & 0x1F)
+                ):
+                    first = a.group(0).replace(
+                        f"[1, 1, 1, {na}]", f"[1, 1, 1, {na + nb}]", 1
+                    )
+                    sync = re.compile(r"[^\n]*aiex\.npu\.sync\([^\n]*\n").search(
+                        text, b.end()
+                    )
+                    return (
+                        text[: a.start()]
+                        + first
+                        + text[a.end() : b.start()]
+                        + text[b.end() : sync.start()]
+                        + text[sync.end() :]
+                    )
+            return text
+
+        with Planted(ser, edit) as p:
+            rc, out = run("deliver.py", p)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MIXED-ID", out)
+
     def test_planted_wrong_prefix_shim_is_red(self):
         def edit(text):
             return text.replace(
