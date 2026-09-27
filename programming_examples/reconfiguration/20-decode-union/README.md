@@ -501,9 +501,10 @@ over tokens 4-31; default power mode, clock not pinned:
 | `ctrlpkt_parallel_column` | 106194 | 105791 | **-357** [-710, -205], 0+/10- | -0.34% |
 | `ctrlpkt_parallel_span` | 107157 | 106999 | -181 [-355, +101], 3+/7-, unresolved at n = 10 | |
 
-M0 reading (a model): 274 merged configurations per token (81 on span), each one enable-epoch drain (at most ~2.4 us)
-plus 2 maskwrites at ~0.12 us (llama's cores sit in columns 0-1), is ~0.6-0.7 ms per token at the upper end; the
-measured 0.36-0.48 ms lies inside the [RT, RT + Te] range.
+M0 reading (a model): 274 merged configurations per token (81 on span), each one enable-epoch drain (at most ~2.4 us,
+the `off`-mode upper end) plus 2 maskwrites at ~0.12 us (llama's cores sit in columns 0-1), is ~0.6-0.7 ms per token
+at the upper end (no lower end computed); the measured 0.36-0.48 ms (`ctrlpkt_parallel`, `ctrlpkt_parallel_column`)
+is below that upper end.
 
 ## Analysis scripts (`tools/`)
 

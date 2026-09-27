@@ -1656,7 +1656,7 @@ every entry, run over the same runlists; the largest set is 1 everywhere).
 ## G1: merge-enable (the enable-epoch drain, opt-in) (2026-09-26, npu2)
 
 Under shim-parallel delivery every configuration drains its config chains, then pushes and drains its enable chains:
-the enable epoch (`AIECtrlPacketToDma.cpp`, "the one load-bearing barrier"). aiecc `--ctrlpkt-merge-enable`
+the enable epoch (`AIECtrlPacketToDma.cpp:795`, "the load-bearing barrier by default"). aiecc `--ctrlpkt-merge-enable`
 (`MERGE_ENABLE=1` in `common/common.mk`, rungs 17-20) removes that epoch, with its drain, pushes and awaits, from a
 configuration whose every enabled core provably waits on host-fed data before any side effect. The enables then ride
 the tail of their own column's config chain. Off by default; serial delivery has no phases and is untouched. Spec:
@@ -1743,7 +1743,9 @@ non-gating produce acquire on C, then it selects the output buffer and calls `ze
 
 No entry changed its epoch count any other way.
 
-**Gates on the 19 changed arms** (128 runs, all rc 0): `sync_sat.py` GREEN on 52 runs (rungs 18-19 one run per arm;
+**Gates on the 19 changed arms** (109 gate runs (sync_sat, deliver, wormhole, reach), all pass; the order check
+19/19 bad=0 (after fixing the first version of the check, which counted the delivery's own shim writes)):
+`sync_sat.py` GREEN on 52 runs (rungs 18-19 one run per arm;
 rung 20 each of the 12 classes on each of the three arms), with empty overlap lists; `deliver.py` PASS,
 `wormhole.py` SAFE and `reach.py` PASS on each; and an order check (a workspace script, `g1_order.py`, not a repo
 tool): in every entry the application's host writes (row > 0) follow the last delivery sync, the premise "host-fed

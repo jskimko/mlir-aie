@@ -480,7 +480,7 @@ Levels (median q10): `off` w1/w2/w4/w8 134.57 / 138.31 / 140.18 / 150.61 us, k4/
 (`d1_r17_c8_off_ps1` - `m0_r17_c8_off_w1`, identical builds): -0.3845 us [-1.57, +0.8], 28+/32-, contains 0.
 
 **Reading.** An enable-epoch drain, with its un-overlapped chain time (RT + Te), costs +2.12 us (`off`) and
-+1.993 us (`column`) here by the OLS slopes, in line with the ~2.0-2.5 us rung 18 reads; as on rung 18, `off`'s W2
++1.993 us (`column`) here by the OLS slopes, in line with the ~1.8-2.5 us rung 18 reads; as on rung 18, `off`'s W2
 figure is the largest (the nonlinearity hypothesis in the rung 18 README). A pre-push `maskwrite32` costs +107.7 ns
 (`off`) and +113.4 ns (`column`) at K16; unlike rung 18, K4 does not read higher than K16 on `off`.
 

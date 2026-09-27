@@ -540,8 +540,8 @@ monotone in K on both modes. A/A (`d1_r18_off_ps1` - `m0_r18_off_w1`, identical 
   measured.
 
 **Readings (hypotheses, labelled).**
-- Per drain, RT + Te is ~2.0-2.5 us. The `off` - `column` difference (~0.6 us on this rung; 4 enable BDs per column
-  against 1) would be the Te share.
+- Per drain, RT + Te is ~1.8-2.5 us (column ~1.8-1.95, off ~2.4-2.5 by OLS/W8). The `off` - `column` difference
+  (~0.6 us on this rung; 4 enable BDs per column against 1) would be the Te share.
 - On `off` the W2 per-drain figure is larger than W4's and W8's: the first split may lose the most enable-chain
   overlap, i.e. the cost is nonlinear in W. Not tested.
 - Per pre-push maskwrite ~110-125 ns at K16. K4 reads higher on this rung (small-K nonlinearity or a fixed cost);
@@ -567,10 +567,13 @@ protocol, q10 per invocation; `xrt-smi validate` 3/3, 0 kernel lines; default po
 | column | 105.28 | 94.69 | **-10.989** [-11.380, -9.830], 1+/59- (~10%) |
 
 **M0 reading (a model, not a measurement).** Per configuration G1 removes one enable-epoch drain, worth between RT
-and RT + Te (M0's per-drain figure is the upper end: ~1.8-1.95 us `column`, ~2.4-2.5 us `off`), plus 8 maskwrites at
-~0.12 us, ~1.0 us: ~2.8-3.5 us in all. The removed pushes' and syncs' own issue cost is not separately measured.
-- `off` matches (-3.5 us).
-- `column`'s -11.0 us exceeds the reading about 3x. **Hypothesis, untested:** under column multicast the columns'
-  config chains are unequal (the shared prefix against a per-column residual), so the saving's
+and RT + Te. Splitting each mode's upper-end drain figure (~1.8-1.95 us `column`, ~2.4-2.5 us `off`) with
+Te ~0.2 us per enable BD (the ~0.6 us `off` - `column` per-drain difference over 3 extra enable BDs per column,
+`off` 4 against `column` 1) gives a per-mode [RT, RT + Te]; plus 8 maskwrites at ~0.12 us (~1.0 us): `off` roughly
+[2.6, 3.5] us, `column` roughly [2.6, 2.9] us in all. The removed pushes' and syncs' own issue cost is not
+separately measured.
+- `off` matches (-3.5 us, its own upper end).
+- `column`'s -11.0 us exceeds the reading about 4x (vs column's ~2.9 us). **Hypothesis, untested:** under column
+  multicast the columns' config chains are unequal (the shared prefix against a per-column residual), so the saving's
   `max Tc + max Te - max(Tc + Te)` term is nonzero: the merged enables of the columns that finish early overlap the
   later columns' configuration.

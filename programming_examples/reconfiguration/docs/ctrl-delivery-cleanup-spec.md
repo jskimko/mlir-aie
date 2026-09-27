@@ -91,7 +91,8 @@ fix (`9a84bf590`) and the records commit. The numbers live in the rung READMEs, 
   over a merged enable's members. `aie-ctrl-packet-to-dma{merge-enable=true}` then appends a configuration's enable
   groups to its config groups, all or nothing, only if every packet from the first enable on is a proved core
   enable, every BD is issued from its own column's shim, and no BD carries a cross-column prefix; otherwise the
-  configuration keeps its enable epoch with a remark. Default off: 76/76 rung arms and llama byte-identical.
+  configuration keeps its enable epoch with a remark. Default off: 76/76 rung arms and llama
+  (`ctrlpkt_parallel_column`, 0 of 683 `.bin`) byte-identical.
 - **Deviations from the G1 section above.**
   - Host-rooted gates (a host `set_lock` of the gating lock, a host write to the core's tile) are unprovable in this
     build; the valid-root-plus-argument path is not built, so llama's `op9_Softmax` keeps its epoch and the RTP
