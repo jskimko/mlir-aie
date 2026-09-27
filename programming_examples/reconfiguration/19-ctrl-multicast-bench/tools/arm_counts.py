@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Advanced Micro Devices, Inc.
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+"""Per-arm counts of a built arm, read from its emitted artifacts (paper tasks T5 and T11).
+
+  python3 arm_counts.py <prj | elf | build dir> [--entries a,b,...] [--json FILE] [--resets] [--vs OTHER]
+
+Input: a .prj dir; an .elf (its sibling <name>.prj, or llama's <name>_fused.mlir.d); or a build dir, all of whose
+.elf files are read (rung 18's whole-context arms are N full ELFs: rows are then labelled <elf stem>:<entry>). A
+.prj is any dir holding ctrl_pkt_overlay_config.json (a --reconfig-method fold) or full_elf_config.json (a plain
+--get-full-elf, as the whole-context arms and llama's shipped expand build). An entry's TXN is the main device's
+npu_insts_full_elf_main_<entry>.bin when the .prj holds it (the plain-full-ELF JSON can name another device's TXN),
+else the file the JSON names. Rows: each ELF's main:init (when it has one), then its runtime entries in JSON order
+(or --entries).
+
+Terms. Every entry, any method, from its TXN (txn_decode):
+  W BW MW SYNC PATCH LOADPDI  host op counts by kind; other = SCRATCH, UPDREG, PREEMPT
+  pushes           host writes to a shim task-queue register: each starts one BD chain (a DMA task)
+  bd_writes        8-word shim BD blockwrites (control and data): one per BD the host programs
+  cp_write_bytes   bytes the command processor writes to the array: 4 per W and MW, 4 per BW data word
+  empty            LOAD_PDIs naming an empty image (a reset of the array); --resets names every LOAD_PDI's device
+  loadpdi_bytes    the summed size of the PDI files the entry's LOAD_PDIs load (the overlay load on main:init: the
+                   one-time setup's size); n/a if a PDI file is not in the .prj
+Every entry with a control-packet payload (a ctrlpkt fold), from the safety gate's own readers (sync_model,
+sync_sat.match_syncs, sbx_model.epochs); n/a for any other entry, never a guess:
+  ctrl_pushes      pushes whose BDs lie on the control argument
+  ctrl_awaits      total awaits: distinct syncs the token layer's FIFO pairing matches to a control push
+  crit_awaits      critical-path awaits: over epochs, the sum of the most control awaits any one lane (shim
+                   column) pays in that epoch; one per epoch when every lane awaits once per epoch
+  enable_awaits    control awaits of the pushes in enable epochs
+  transfers        control BDs executed; one BD is one tile's TLAST-delimited packet run (rung 18 README's "BDs")
+  epochs           sbx_model.epochs: groups of control transfers in flight together, each ended by a drain
+  enable_epochs    epochs whose every payload write is a core enable (Core_Control bit 0 on a core tile)
+  busiest_words_sum  over epochs, the sum of the most control words one lane streams in that epoch
+  max_lane_words   over lanes, the most control words one lane streams in the whole entry
+  ctrl_bytes       the control payload's size
+--json adds per epoch the busiest words, the control awaits and whether it is an enable epoch, and per lane the
+control awaits and words. TOTAL sums the runtime entries (not init); a field no entry defines stays n/a. SUMMARY
+counts ELFs, entries, entries with control and entries with an enable epoch. --resets prints each entry's
+LOAD_PDIs and the devices they name, with each ELF's sha256 (T11). --vs OTHER prints, per entry, this arm minus
+OTHER (the lever's delta: Δpushes, Δbd_writes, Δctrl_awaits, ...); both must have the same entry labels.
+
+A count this tool cannot derive exactly -- an unknown opcode, a schedule problem, a push whose BDs straddle epochs,
+control BDs in the TXN that disagree with the transfers in ctrlpkt_to_dma.mlir -- is an error, never a guess.
+"""
+
+import argparse
+import collections
+import csv
+import glob
+import hashlib
+import json
+import os
+import sys
+
+import regmap
+import sbx_model
+import sync_model
+import sync_sat
+import txn_decode
+
+CORE_CONTROL = 0x32000  # xaie2pgbl_params.h XAIE2PGBL_CORE_MODULE_CORE_CONTROL
+CONFIGS = ("ctrl_pkt_overlay_config.json", "full_elf_config.json")
+KINDS = ("W", "BW", "MW", "SYNC", "PATCH", "LOADPDI")
+TXN_FIELDS = KINDS + (
+    "other",
+    "pushes",
+    "bd_writes",
+    "cp_write_bytes",
+    "empty",
+    "loadpdi_bytes",
+)
+CTRL_FIELDS = (
+    "ctrl_pushes",
+    "ctrl_awaits",
+    "crit_awaits",
+    "enable_awaits",
+    "transfers",
+    "epochs",
+    "enable_epochs",
+    "busiest_words_sum",
+    "max_lane_words",
+    "ctrl_bytes",
+)
+FIELDS = ("entry",) + TXN_FIELDS + CTRL_FIELDS
+NA = "n/a"
+
+
+def config_of(prj):
+    """(json file name, the xrt-kernels[0] dict) of a .prj, or None."""
+    for c in CONFIGS:
+        if os.path.isfile(f"{prj}/{c}"):
+            with open(f"{prj}/{c}") as f:
+                return c, json.load(f)["xrt-kernels"][0]
+    return None
+
+
+def resolve(path):
+    """[(elf or None, prj)] for a .prj dir, an .elf, or a build dir (every .elf in it)."""
+    p = os.path.abspath(path.rstrip("/"))
+    if config_of(p):
+        elf = p[: -len(".prj")] + ".elf" if p.endswith(".prj") else ""
+        return [((elf if os.path.isfile(elf) else None), p)]
+    elfs = sorted(glob.glob(f"{p}/*.elf")) if os.path.isdir(p) else [p]
+    if not elfs or not all(e.endswith(".elf") for e in elfs):
+        raise SystemExit(f"{path}: no .elf and no .prj with a full-ELF config JSON")
+    out = []
+    for e in elfs:
+        base = e[: -len(".elf")]
+        prj = next(
+            (q for q in (base + ".prj", base + "_fused.mlir.d") if config_of(q)), None
+        )
+        if prj is None:
+            raise SystemExit(f"{e}: no .prj with a full-ELF config JSON")
+        out.append((e, prj))
+    return out
+
+
+def is_enable(w):
+    """A payload write that enables a core: Core_Control with bit 0 set, on a core tile."""
+    return (
+        regmap.tile_type(w.row) == "core"
+        and w.offset == CORE_CONTROL
+        and bool(w.value & 1)
+    )
+
+
+def txn_file(prj, inst, name):
+    main = f"{prj}/npu_insts_full_elf_main_{name}.bin"
+    if os.path.isfile(main):
+        return main
+    return f"{prj}/{os.path.basename(inst[name]['TXN_ctrl_code_file'])}"
+
+
+def txn_counts(prj, cfg, inst, name):
+    """Counts from one entry's TXN, any method; the devices its LOAD_PDIs name; the TXN file read."""
+    path = txn_file(prj, inst, name)
+    ops = txn_decode.decode_file(path)
+    kinds = collections.Counter(o.kind for o in ops)
+    row = {k: kinds.get(k, 0) for k in KINDS}
+    row["other"] = sum(n for k, n in kinds.items() if k not in KINDS)
+    row["pushes"] = row["bd_writes"] = row["cp_write_bytes"] = 0
+    for o in ops:
+        if o.kind not in ("W", "MW", "BW"):
+            continue
+        row["cp_write_bytes"] += 4 * (len(o.data) if o.kind == "BW" else 1)
+        _c, r, off = txn_decode.tile_of(o.addr)
+        if r != 0:
+            continue
+        if o.kind == "W" and off in sync_model.QUEUES:
+            row["pushes"] += 1
+        elif (
+            o.kind == "BW"
+            and len(o.data) == 8
+            and sync_model.BD_BASE <= off < sync_model.BD_END
+        ):
+            row["bd_writes"] += 1
+    pdis = {
+        p["id"]: os.path.basename(p["PDI_file"])[: -len(".pdi")] for p in cfg["PDIs"]
+    }
+    devs = []
+    for o in ops:
+        if o.kind == "LOADPDI":
+            if o.pdi not in pdis:
+                raise SystemExit(f"{path}: LOAD_PDI id {o.pdi} is not in the PDIs list")
+            devs.append(pdis[o.pdi])
+    row["empty"] = sum(d.startswith("empty") for d in devs)
+    sizes = [f"{prj}/{d}.pdi" for d in devs]
+    if all(os.path.isfile(f) for f in sizes):
+        row["loadpdi_bytes"] = sum(os.path.getsize(f) for f in sizes)
+    return row, devs, os.path.basename(path)
+
+
+def ctrl_counts(prj, entry, al):
+    """Control counts of one sync_model Entry with a payload; and the per-epoch and per-lane detail."""
+    ev = entry.events
+    eps = sbx_model.epochs(prj, entry.name)
+    epoch_of = {off: k for k, ep in enumerate(eps) for _a, off, _n in ep}
+    pushes = [
+        (i, x) for i, x in enumerate(ev) if isinstance(x, sync_model.Push) and x.control
+    ]
+    match, _pending, _stray = sync_sat.match_syncs(ev)
+    lane_words = collections.Counter()
+    lane_syncs = collections.defaultdict(set)  # shim column -> syncs
+    epoch_syncs = collections.defaultdict(set)  # (epoch, shim column) -> syncs
+    writes = collections.defaultdict(list)
+    push_epoch = {}
+    for i, x in pushes:
+        lane_words[x.col] += sum(b.words for b in x.bds)
+        ks = {epoch_of.get(b.off) for b in x.bds}
+        if len(ks) != 1 or None in ks:
+            raise SystemExit(
+                f"{prj} {entry.name}: shim {x.col} push BDs at {[b.off for b in x.bds]} "
+                "do not lie in one epoch of sbx_model's schedule"
+            )
+        k = ks.pop()
+        push_epoch[i] = k
+        writes[k] += x.writes
+        if i in match:
+            lane_syncs[x.col].add(match[i])
+            epoch_syncs[(k, x.col)].add(match[i])
+    transfers = sum(len(x.bds) for _i, x in pushes)
+    if transfers != sum(len(ep) for ep in eps):
+        raise SystemExit(
+            f"{prj} {entry.name}: {transfers} control BDs in the TXN vs "
+            f"{sum(len(ep) for ep in eps)} transfers in ctrlpkt_to_dma.mlir"
+        )
+    enable = [
+        bool(writes[k]) and all(map(is_enable, writes[k])) for k in range(len(eps))
+    ]
+    busiest, ep_awaits, crit = [], [], 0
+    for k, ep in enumerate(eps):
+        per = collections.Counter()
+        for alloc, _off, n in ep:
+            per[al[alloc][0]] += n
+        busiest.append(max(per.values()))
+        lanes_k = [len(s) for (kk, _c), s in epoch_syncs.items() if kk == k]
+        ep_awaits.append(sum(lanes_k))
+        crit += max(lanes_k, default=0)
+    all_syncs = {match[i] for i, _x in pushes if i in match}
+    en_syncs = {match[i] for i, _x in pushes if i in match and enable[push_epoch[i]]}
+    counts = {
+        "ctrl_pushes": len(pushes),
+        "ctrl_awaits": len(all_syncs),
+        "crit_awaits": crit,
+        "enable_awaits": len(en_syncs),
+        "transfers": transfers,
+        "epochs": len(eps),
+        "enable_epochs": sum(enable),
+        "busiest_words_sum": sum(busiest),
+        "max_lane_words": max(lane_words.values(), default=0),
+        "ctrl_bytes": 4 * entry.payload_words,
+    }
+    detail = {
+        "busiest_words": busiest,
+        "epoch_awaits": ep_awaits,
+        "epoch_enable": enable,
+        "lanes": {
+            c: {"ctrl_awaits": len(lane_syncs[c]), "ctrl_words": lane_words[c]}
+            for c in sorted(lane_words)
+        },
+    }
+    return counts, detail
+
+
+def collect(path, entries=None):
+    """(pairs, rows, extra). rows: dicts with 'entry' (the label), 'kind' (init | entry) and 'elf', in order."""
+    pairs = resolve(path)
+    rows, extra = [], {}
+    for elf, prj in pairs:
+        cname, cfg = config_of(prj)
+        inst = {i["id"]: i for i in cfg["instance"]}
+        order = [i["id"] for i in cfg["instance"]]
+        names = list(entries) if entries else [n for n in order if n != "init"]
+        bad = [n for n in names if n not in inst or n == "init"]
+        if bad:
+            raise SystemExit(f"{prj}: not a runtime entry of {cname}: {bad}")
+        ctrl = sorted(
+            {n for n in names if "ctrl_packet_file" in inst[n]}
+            if cname == CONFIGS[0]
+            else set()
+        )
+        loaded = {e.name: e for e in sync_model.load(prj, ctrl).runlist} if ctrl else {}
+        al = sbx_model.allocs(prj) if ctrl else {}
+        stem = os.path.basename(elf)[: -len(".elf")] if elf else os.path.basename(prj)
+        for n in (["init"] if "init" in inst else []) + names:
+            row, devs, txn = txn_counts(prj, cfg, inst, n)
+            label = f"{stem}:{n}" if len(pairs) > 1 else n
+            row.update(entry=label, kind="init" if n == "init" else "entry", elf=elf)
+            extra[label] = {"loadpdi_devices": devs, "txn": txn, "prj": prj}
+            if n in loaded:
+                c, d = ctrl_counts(prj, loaded[n], al)
+                row.update(c)
+                extra[label].update(d)
+            rows.append(row)
+    return pairs, rows, extra
+
+
+def total(rows):
+    body = [r for r in rows if r["kind"] == "entry"]
+    t = {"entry": "TOTAL"}
+    for f in FIELDS[1:]:
+        vals = [r[f] for r in body if f in r]
+        t[f] = sum(vals) if vals else NA
+    return t
+
+
+def summary(rows, pairs):
+    body = [r for r in rows if r["kind"] == "entry"]
+    return {
+        "elfs": len(pairs),
+        "entries": len(body),
+        "ctrl_entries": sum("epochs" in r for r in body),
+        "enable_entries": sum(r.get("enable_epochs", 0) > 0 for r in body),
+    }
+
+
+def write_csv(rows):
+    w = csv.writer(sys.stdout, lineterminator="\n")
+    w.writerow(FIELDS)
+    for r in rows:
+        w.writerow([r.get(f, NA) for f in FIELDS])
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("path")
+    ap.add_argument("--entries")
+    ap.add_argument("--json")
+    ap.add_argument("--resets", action="store_true")
+    ap.add_argument("--vs")
+    a = ap.parse_args(argv)
+    ents = a.entries.split(",") if a.entries else None
+    pairs, rows, extra = collect(a.path, ents)
+    sha = {e: hashlib.sha256(open(e, "rb").read()).hexdigest() for e, _p in pairs if e}
+    tot, summ = total(rows), summary(rows, pairs)
+    if a.json:
+        with open(a.json, "w") as f:
+            json.dump(
+                {
+                    "pairs": pairs,
+                    "sha256": sha,
+                    "rows": [dict(r, **extra[r["entry"]]) for r in rows],
+                    "total": tot,
+                    "summary": summ,
+                },
+                f,
+                indent=1,
+            )
+    if a.vs:
+        _p2, rows2, _x2 = collect(a.vs, ents)
+        other = {r["entry"]: r for r in rows2}
+        if set(other) != {r["entry"] for r in rows}:
+            raise SystemExit(
+                f"--vs: entry labels differ: {sorted(set(other) ^ {r['entry'] for r in rows})}"
+            )
+        delta = []
+        for r in rows:
+            o = other[r["entry"]]
+            d = {"entry": r["entry"]}
+            for f in FIELDS[1:]:
+                d[f] = r[f] - o[f] if f in r and f in o else NA
+            delta.append(d)
+        write_csv(delta)
+        return 0
+    if a.resets:
+        for e, p in pairs:
+            print(f"ELF {e or '-'} sha256 {sha.get(e, '-')} PRJ {p}")
+        for r in rows:
+            devs = extra[r["entry"]]["loadpdi_devices"]
+            print(
+                f"{r['entry']} loadpdi={r['LOADPDI']} empty={r['empty']} "
+                f"devices={';'.join(devs) or '-'}"
+            )
+        init = [r for r in rows if r["kind"] == "init"]
+        body = [r for r in rows if r["kind"] == "entry"]
+        lp, em = [r["LOADPDI"] for r in body], [r["empty"] for r in body]
+        print(
+            f"RESETS init_loadpdi={sum(r['LOADPDI'] for r in init)} "
+            f"init_empty={sum(r['empty'] for r in init)} "
+            f"entry_loadpdi={min(lp)}-{max(lp)} entry_empty={min(em)}-{max(em)}"
+        )
+        return 0
+    write_csv(rows + [tot])
+    print(
+        f"SUMMARY elfs={summ['elfs']} entries={summ['entries']} "
+        f"ctrl_entries={summ['ctrl_entries']} enable_entries={summ['enable_entries']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

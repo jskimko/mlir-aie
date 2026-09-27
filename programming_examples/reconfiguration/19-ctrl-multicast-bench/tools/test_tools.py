@@ -14,8 +14,11 @@ import subprocess
 import tempfile
 import unittest
 
+import arm_counts
 import deliver
+import regmap
 import sbx_model
+import sync_model
 import wormhole
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,6 +88,17 @@ def r17c(name):
     hits = glob.glob(f"{d}/{name}/*.prj")
     if len(hits) != 1:
         raise AssertionError(f"rung 17 build {name}: {hits}")
+    return hits[0]
+
+
+def built(name):
+    """The single .prj of rung 19 build dir `name` (XCOL_FIXTURES): the ledger's read-only d1_/g1_ arms."""
+    d = os.environ.get("XCOL_FIXTURES")
+    if not d:
+        raise AssertionError("set XCOL_FIXTURES to the rung 19 bench dir")
+    hits = glob.glob(f"{d}/{name}/*.prj")
+    if len(hits) != 1:
+        raise AssertionError(f"build {name}: {hits}")
     return hits[0]
 
 
@@ -767,6 +781,216 @@ class SerialSync(unittest.TestCase):
             self.assertEqual(probs, [], entry)
             # serial: one transfer per epoch
             self.assertTrue(all(len(e) == 1 for e in eps), entry)
+
+
+class ArmCounts(unittest.TestCase):
+    """arm_counts.py (paper T5/T11): counts read from the emitted artifacts, never modelled."""
+
+    def row(self, path, entry="config_1"):
+        _pairs, rows, extra = arm_counts.collect(path)
+        r = next(x for x in rows if x["entry"] == entry)
+        return dict(r, **extra[entry])
+
+    def cli(self, *args):
+        r = subprocess.run(
+            ["python3", f"{HERE}/arm_counts.py", *args], capture_output=True, text=True
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.splitlines()
+
+    def test_core_enable_predicate(self):
+        W = sync_model.PayloadWrite
+        self.assertEqual(
+            arm_counts.CORE_CONTROL, regmap._lookup("core", "CORE_CONTROL")
+        )
+        self.assertTrue(arm_counts.is_enable(W(0, 2, 0x32000, 1, 0, (), 0)))
+        # bit 0 clear: a core held, not enabled
+        self.assertFalse(arm_counts.is_enable(W(0, 2, 0x32000, 0, 0, (), 0)))
+        # the same offset on a memtile is data memory
+        self.assertFalse(arm_counts.is_enable(W(0, 1, 0x32000, 1, 0, (), 0)))
+        self.assertFalse(arm_counts.is_enable(W(0, 2, 0x32004, 1, 0, (), 0)))
+
+    def test_resolve_layouts(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            layout = {  # .prj -> (its config JSON, its .elf)
+                "rung/x.prj": ("ctrl_pkt_overlay_config.json", "rung/x.elf"),
+                "llama/fused_op_fused.mlir.d": (
+                    "full_elf_config.json",
+                    "llama/fused_op.elf",
+                ),
+                "wholectx/full_c1_warm.prj": (
+                    "full_elf_config.json",
+                    "wholectx/full_c1_warm.elf",
+                ),
+                "wholectx/full_c2_warm.prj": (
+                    "full_elf_config.json",
+                    "wholectx/full_c2_warm.elf",
+                ),
+            }
+            for prj, (cfg, elf) in layout.items():
+                os.makedirs(f"{t}/{prj}")
+                with open(f"{t}/{prj}/{cfg}", "w") as f:
+                    f.write('{"xrt-kernels": [{}]}')
+                with open(f"{t}/{elf}", "w"):
+                    pass
+            want = [(f"{t}/rung/x.elf", f"{t}/rung/x.prj")]
+            self.assertEqual(arm_counts.resolve(f"{t}/rung"), want)
+            self.assertEqual(arm_counts.resolve(f"{t}/rung/x.prj/"), want)
+            self.assertEqual(arm_counts.resolve(f"{t}/rung/x.elf"), want)
+            self.assertEqual(
+                arm_counts.resolve(f"{t}/llama"),
+                [(f"{t}/llama/fused_op.elf", f"{t}/llama/fused_op_fused.mlir.d")],
+            )
+            self.assertEqual(
+                [p for _e, p in arm_counts.resolve(f"{t}/wholectx")],
+                [f"{t}/wholectx/full_c1_warm.prj", f"{t}/wholectx/full_c2_warm.prj"],
+            )
+            with open(f"{t}/rung/y.elf", "w"):
+                pass
+            with self.assertRaises(SystemExit):  # an .elf with no .prj
+                arm_counts.resolve(f"{t}/rung")
+
+    def test_column_parallel_counts(self):
+        prj = fixture("off4")
+        r = self.row(prj)
+        want = dict(
+            W=12,
+            BW=25,
+            MW=11,
+            SYNC=11,
+            PATCH=25,
+            LOADPDI=0,
+            pushes=12,
+            bd_writes=25,
+            cp_write_bytes=892,
+            ctrl_pushes=10,
+            ctrl_awaits=10,
+            crit_awaits=3,
+            transfers=23,
+            epochs=3,
+            enable_epochs=1,
+            ctrl_bytes=8632,
+        )
+        self.assertEqual({k: r[k] for k in want}, want)
+        al, busiest = sbx_model.allocs(prj), []
+        for ep in sbx_model.epochs(prj, "config_1"):
+            per = {}
+            for alloc, _off, n in ep:
+                per[al[alloc][0]] = per.get(al[alloc][0], 0) + n
+            busiest.append(max(per.values()))
+        self.assertEqual(r["busiest_words"], busiest)
+        self.assertEqual(r["busiest_words_sum"], sum(busiest))
+        lanes = r["lanes"].values()
+        self.assertEqual(sum(v["ctrl_awaits"] for v in lanes), 10)
+        self.assertEqual(r["max_lane_words"], max(v["ctrl_words"] for v in lanes))
+        self.assertEqual(r["epoch_enable"], [False, True, False])
+        self.assertEqual(r["enable_awaits"], r["epoch_awaits"][1])
+        init = self.row(
+            prj, "init"
+        )  # the one-time setup: the overlay load and its size
+        self.assertEqual(
+            (init["LOADPDI"], init["loadpdi_bytes"]),
+            (1, os.path.getsize(f"{prj}/ctrl_pkt_overlay.pdi")),
+        )
+        self.assertEqual(r["loadpdi_bytes"], 0)
+
+    def test_serial_counts(self):
+        # Serial: every control transfer is its own awaited epoch.
+        r = self.row(fixture("span_ser"))
+        self.assertEqual(
+            (
+                r["transfers"],
+                r["epochs"],
+                r["ctrl_awaits"],
+                r["crit_awaits"],
+                r["ctrl_pushes"],
+            ),
+            (21, 21, 21, 21, 21),
+        )
+        self.assertEqual((r["enable_epochs"], r["enable_awaits"]), (1, 1))
+
+    def test_merge_enable_drops_the_enable_epoch(self):
+        # G1 on rung 19 COLS=2 off: the enables ride the config chains -- one
+        # epoch, one critical-path await and two total awaits fewer, same
+        # transfers and payload, no enable awaits left.
+        d = self.row(built("d1_r19_c2_off_ps1"))
+        g = self.row(built("g1_r19_c2_off_ps1"))
+        self.assertEqual(
+            (d["epochs"], d["crit_awaits"], d["ctrl_awaits"], d["enable_epochs"]),
+            (3, 3, 12, 1),
+        )
+        self.assertEqual(
+            (g["epochs"], g["crit_awaits"], g["ctrl_awaits"], g["enable_epochs"]),
+            (2, 2, 10, 0),
+        )
+        self.assertEqual((d["enable_awaits"], g["enable_awaits"]), (2, 0))
+        self.assertEqual(
+            (g["transfers"], g["ctrl_bytes"]), (d["transfers"], d["ctrl_bytes"])
+        )
+
+    def test_vs_is_the_per_entry_delta(self):
+        lines = self.cli(built("d1_r19_c2_off_ps1"), "--vs", built("g1_r19_c2_off_ps1"))
+        hdr = lines[0].split(",")
+        row = dict(
+            zip(hdr, next(l for l in lines if l.startswith("config_1,")).split(","))
+        )
+        self.assertEqual(
+            (
+                row["ctrl_awaits"],
+                row["crit_awaits"],
+                row["epochs"],
+                row["transfers"],
+                row["bd_writes"],
+            ),
+            ("2", "1", "1", "0", "0"),
+        )
+
+    def test_cli_summary_and_resets(self):
+        prj = fixture("off4")
+        lines = self.cli(prj)
+        self.assertEqual(lines[0].split(",")[:3], ["entry", "W", "BW"])
+        self.assertEqual(
+            lines[-1], "SUMMARY elfs=1 entries=2 ctrl_entries=2 enable_entries=2"
+        )
+        out = "\n".join(self.cli(prj, "--resets"))
+        self.assertIn("init loadpdi=1 empty=0 devices=ctrl_pkt_overlay", out)
+        self.assertIn("config_1 loadpdi=0 empty=0 devices=-", out)
+        self.assertIn(
+            "RESETS init_loadpdi=1 init_empty=0 entry_loadpdi=0-0 entry_empty=0-0", out
+        )
+
+    def test_incumbent_rows(self):
+        # T11 and the incumbents: write32 resets once, in main:init (the empty
+        # image); loadpdi reloads the configuration image in its entry and has
+        # no init. Neither has a control payload, so the control fields are n/a.
+        _p, rows, extra = arm_counts.collect(r17c("rv2_w32_c8"))
+        init, seq = rows
+        self.assertEqual((init["kind"], init["LOADPDI"], init["empty"]), ("init", 1, 1))
+        self.assertEqual(extra["init"]["loadpdi_devices"], ["empty_0"])
+        self.assertEqual((seq["LOADPDI"], seq["cp_write_bytes"]), (0, 113552))
+        self.assertNotIn("epochs", seq)
+        line = next(
+            l for l in self.cli(r17c("rv2_w32_c8")) if l.startswith("sequence,")
+        )
+        self.assertTrue(line.endswith(",n/a"))
+        _p, rows, extra = arm_counts.collect(r17c("rv2_lpdi_c8"))
+        self.assertEqual([r["kind"] for r in rows], ["entry"])
+        self.assertEqual(extra["sequence"]["loadpdi_devices"], ["sequence_config"])
+
+    def test_multi_elf_rows_are_labelled(self):
+        # A whole-context arm is N full ELFs in one dir: every ELF is read and
+        # each row is labelled <elf stem>:<entry>.
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            for stem, name in (("a", "off4"), ("b", "span")):
+                prj = os.path.abspath(fixture(name))
+                shutil.copy(prj[: -len(".prj")] + ".elf", f"{t}/{stem}.elf")
+                os.symlink(prj, f"{t}/{stem}.prj")
+            pairs, rows, _x = arm_counts.collect(t)
+            self.assertEqual(len(pairs), 2)
+            labels = [r["entry"] for r in rows]
+            self.assertEqual(labels[:3], ["a:init", "a:config_1", "a:config_2"])
+            self.assertIn("b:config_1", labels)
+            self.assertEqual(arm_counts.summary(rows, pairs)["elfs"], 2)
 
 
 class NetStats(unittest.TestCase):

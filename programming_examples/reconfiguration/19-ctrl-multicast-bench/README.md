@@ -1826,3 +1826,18 @@ default power mode, clock not pinned):
   would lose its proof and keep the epoch (the safe direction; a core enable is one word).
 - No lit case has an unproved representative with a proved duplicate in a multicast enable (`dedup_one_member_unproved`
   covers the other way round).
+
+## Per-arm counts (`arm_counts.py`, paper T5 and T11)
+
+`tools/arm_counts.py <prj|elf|build dir>` prints one row per entry (and `main:init`) of any built arm -- a
+`--reconfig-method` fold, a whole-context set of N full ELFs, or llama's shipped expand build -- with the TXN op
+counts by kind, pushes, shim BD writes, CP write bytes and empty-image LOAD_PDIs, and, for control-packet entries,
+control pushes, total awaits (token-paired by `sync_sat.match_syncs`), critical-path awaits (per epoch the busiest
+lane's awaits, summed), enable awaits, transfers, epochs (`sbx_model.epochs`), enable epochs, the busiest lane's
+words summed over epochs and the busiest lane's total, and the control bytes; a field an arm does not define is
+`n/a`. `--resets` lists each entry's LOAD_PDIs and the devices they name with the ELF's sha256; `--vs OTHER` prints
+the per-entry delta of two arms (a lever's Δpushes, Δbd_writes, Δawaits). The tool's docstring defines every term.
+It reproduces rung 18's README counts (287 serial transfers; 3 / 128 and [1873, 12, 252] shim-parallel), reads G1
+builds (`g1_r18_off_ps1`: 16 total / 2 critical-path awaits against 24 / 3, no enable epoch), and counts a llama
+token at 290 configurations with an enable epoch of 322 (483 enable awaits; the other 32 are StridedCopy and Repeat)
+and the shipped expand build at 322 empty-image resets and 3,315,128 CP write bytes.
