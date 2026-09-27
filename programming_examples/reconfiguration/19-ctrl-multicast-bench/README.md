@@ -1865,7 +1865,7 @@ and the core tiles each lane's control pushes write:
 | 3 | column-parallel | 35 | 14 | 3 | 3 | 1286 | 12936 | 3 lanes, 2 cores each |
 | 3 | serial, unsorted | 67 | 67 | 67 | 67 | 1286 | 12936 | 3 lanes |
 | 3 | serial, sorted | 35 | 35 | 35 | 35 | 1286 | 12936 | 3 lanes |
-| 4 (`FANOUT=1`) | one-shim | 23 | 11 | 3 | 3 | 1423 | 8440 | lane 0: 4 cores |
+| 4 (`FANOUT=1`) | one-shim | 23 | 11 | 3 | 3 | 1387 | 8440 | lane 0: 4 cores |
 | 4 (`FANOUT=1`) | column-parallel | 23 | 16 | 3 | 3 | 1099 | 8440 | 4 lanes, 1 core each |
 | 4 (`FANOUT=1`) | serial, unsorted | 42 | 42 | 42 | 42 | 1099 | 8440 | 4 lanes |
 | 4 (`FANOUT=1`) | serial, sorted | 23 | 23 | 23 | 23 | 1099 | 8440 | 4 lanes |
