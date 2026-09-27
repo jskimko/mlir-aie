@@ -751,3 +751,72 @@ On device every build passes (rung 19 one-entry first run, the PAD-4000 serial a
 arms). As single six-iteration medians, not a campaign: default 116 us, `s2` 145, `s4` 172, `s8` 207, `s4me` 149;
 PAD 4000 156/180/206/231 us for k=1/2/4/8. For the matched pair, `s8` read 207 us where sorted serial read 455 us in
 its own single run: an indication, to be measured paired, not a result.
+
+## V1: one wait per epoch (merged multi-column sync, 2026-09-27, npu2, 8x4)
+
+`PROBE_MSYNC=1` (aiecc `--ctrlpkt-probe-merge-sync=1`, pass option `merge-sync`) replaces each control phase's
+per-column awaits with one `aiex.npu.sync` per run of consecutive columns on one shim MM2S channel (`column_num` = the
+run's length), then frees the chains' BD ids. `PROBE_MSYNC=2` is a semantics discriminator: the merged sync, then a
+redundant single-column sync for every column of the run but its first. Default off is byte-identical: `ms0_` against
+the `fx_r18_R4_*_d1` builds, 0 of 16 TXN and payloads differ. `sbx_model.schedule` now closes a chain by a sync on its
+queue, single- or multi-column, as well as by its await, so `deliver.py`, `wormhole.py` and `arm_counts.py` read
+merged syncs.
+
+**Semantics (device).** `ms1_r18_off` passes. `ms2_r18_off` times out (48 timeouts, 56 driver TDR reports, validate
+3/3 after). So a sync with `column_num = 8` consumed one completion token from each of the 8 columns; the
+discriminator's redundant syncs found none. This holds for the only case the compiler emits: every covered column has
+exactly one outstanding token on that channel, since a phase pushes one chain per column and the previous phase is
+closed. That is the semantics `sync_sat.py` assumed. `ms2` is RED in `sync_sat.py`, `deliver.py` and `wormhole.py`,
+as designed; it ran on purpose.
+
+**Scope.** Every shim-parallel arm of rungs 17-20 (38 builds, `v1_`): all four gates GREEN (152/152). On device, 71/71
+PASS: rungs 17-19, and all 12 rung 20 classes on each of `off`, `column` and `span`. Per configuration, rung 18 `off`
+goes from 32 to 11 syncs (3 control plus 8 data).
+
+**Paired result** (`v1r18b`, 8 arms, 60 reps, seed 1829, frozen protocol; validate 3/3, 0 kernel lines):
+
+| mode | V1 alone, q10 [95%] | V1 on G1, q10 [95%] | G1 alone, q10 [95%] |
+|---|---|---|---|
+| off | -0.43 [-0.88, +0.35] | +0.74 [+0.21, +1.25] | -7.54 [-8.05, -5.24] |
+| column | -0.75 [-1.16, -0.30] | +0.09 [-0.52, +1.19] | -6.17 [-9.13, -5.24] |
+
+**Reading.** Merging 21 syncs per configuration has no latency effect. The cost of a drain is one round trip to the
+slowest chain's completion, not a per-column wait, which is consistent with M0's per-drain cost. V1 stays a probe.
+(G1 here reads -7.5/-6.2 us against -3.5/-11.0 in `g1r18`: the configuration-dependent step of "G1 saving against
+fan-out and payload" again.)
+
+## S2: span's post-prefix epoch merged (2026-09-27, npu2)
+
+`PROBE_S2=1` (aiecc `--ctrlpkt-probe-merge-post-prefix`, pass option `merge-post-prefix`) pushes span's dependent rest
+chains with the first prefix batch. The compiler merges a phase only if no rest chain writes an address that a prefix
+reaching the same tile writes (the prefix's multicast group members). Otherwise the phase keeps its epoch, with a
+remark. Per configuration, epochs go from 4 to 3. Default off is unchanged.
+
+**Offline gate.**
+- **`deps.py` (new, spec S2 step 1).** An order-aware resource-dependency check: an edge from each (switchbox, arbiter)
+  to the next on the same branch, over the control worms and completion-token legs of one epoch; a cycle must come
+  from two or more worms. Its FS2 plants pass: an opposite-order pair and a three-worm rotation are cyclic, a
+  same-direction climb is acyclic. It is acyclic on every merged epoch. For S2 arms it replaces the order-blind
+  `wormhole.py`, which reports shared arbiters regardless of order (red on 10 of 11). Data worms are not in flight
+  during configuration epochs, since the host starts data only after the enable epoch.
+- **`deliver.py` ORDER is address-aware.** Unordered routes into a tile are a hazard only if their writes overlap, one
+  enables the core (`Core_Control` with bit 0 set; the configuration's opening disable is not an enable), or a DMA
+  task-queue write meets a BD or lock write on the other route. The tool suite's merge plants (FG1b, the undrained
+  prefix, the dropped serial syncs, the wrong-channel sync) stay RED.
+- **`sync_sat.py`** (register layer, both landing orders): GREEN on every S2 arm.
+- **Rung 20 span.** The unguarded probe was RED (`deliver.py`): the member residual rewrites 4 DMA channel control
+  registers and `Core_Control` that the prefix also writes, so the spec's premise ("0 residual addresses appear in the
+  prefix") holds on rungs 17-19 but not on rung 20's llama-derived classes. The guard keeps the drain in exactly those
+  2 of 13 entries, and the guarded build is GREEN.
+
+**Device.** All 11 shim-parallel span arms (rungs 17, 18, 19, and rung 20's 12 classes) PASS. The guarded rungs 17-19
+builds are TXN-identical to the probe builds that passed.
+
+**Paired result** (`s2r`, 60 reps, seed 1830; validate 3/3, 0 kernel lines):
+
+| arm | S2 - default, q10 [95%] | median [95%] |
+|---|---|---|
+| rung 18 span (8x4) | -3.56 [-5.32, -1.98], 10+/50- | -1.40 [-2.08, -0.64] |
+| rung 17 span C=8 | -3.66 [-4.72, -2.65], 10+/50- | -3.36 [-4.09, -2.67] |
+
+About one drain per configuration, which is M0's reading.

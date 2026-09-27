@@ -117,6 +117,29 @@ fix (`9a84bf590`) and the records commit. The numbers live in the rung READMEs, 
   cost of a drain and of an operation" and "G1 on rung 18"; rung 17 README, "M0 at C=8" and "G1 (merge-enable) on
   this design: no change"; rung 20 README, "G1 (merge-enable) per class and on llama".
 
+**V2, V1, S2 and V4 as built (2026-09-26/27).** The numbers live in the rung READMEs.
+- **V2 (the teardown drain): stopped at plan review, not built** (`docs/ctrl-delivery-plan-v2.md`, status note).
+  The teardown reads the run's control-packet BO. XRT refills it for the next run of the kernel, or frees it,
+  once the run is done. Dropping the drain would need a host-runtime contract (a fence, or a buffer that outlives
+  its command), plus cross-shim write-after-write and task-queue-depth rules. The drain is load-bearing.
+- **V1 (one wait per epoch): probe `merge-sync`, device-proven, no latency effect.** One `aiex.npu.sync` with
+  `column_num = n` per run of consecutive columns consumes one token per covered column. That was shown on device
+  with a discriminator that hangs if so, for the emitted case: one outstanding token per covered column. It passes
+  on every shim-parallel arm of rungs 17-20 (71/71). Rung 18: -0.4/-0.75 us, CI at or near 0. A drain costs one
+  round trip, not a per-column wait. `sbx_model.schedule` now closes a chain by a sync on its queue.
+- **S2 (span's post-prefix epoch): option `merge-post-prefix`, guarded, device-proven, about -3.6 us per
+  configuration.**
+  - A phase merges only if no rest chain writes an address that a prefix reaching the same tile writes. Rung 20's
+    llama-derived classes refute this section's "0 residual addresses appear in the prefix": the guard keeps the
+    epoch there (2 of 13 entries).
+  - Step 1 is `deps.py`, the order-aware resource-dependency check. It is acyclic on every merged epoch, and its FS2
+    plants hold. `deliver.py` ORDER became address-aware.
+  - Step 3: all 11 shim-parallel span arms pass on device.
+- **V4 (per-token `main:init`): feasible, no measurable saving.** `sync_sat.py --init-once` is GREEN on llama.
+  amd-iron `IRON_CTRLPKT_INIT_ONCE=1` (opt-in) dispatches init once. 22 llama runs gave output identical to the
+  default, with no hang: the earlier "second token times out" did not reproduce. The paired difference is +72 us per
+  token [-66, +241] at 105.7 ms per token.
+
 **K1 as built (2026-09-26).** `--ctrlpkt-sort-tiles=auto|on` widens `AIESortControlPacketsByTile`'s gate
 (`tools/aiecc/IRTransforms.h:1210`) from "shim-parallel delivery or multicast" to "... or `sortTiles`"; `auto`
 (default) leaves the gate as it was, `on` adds serial delivery. A no-op without `--reconfig-method=ctrlpkt`.
