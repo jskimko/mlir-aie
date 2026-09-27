@@ -125,6 +125,13 @@ endif
 ifneq ($(filter-out 0 1,$(PROBE_SPLIT)),)
 aiecc_flags += --ctrlpkt-probe-split-await=$(PROBE_SPLIT)
 endif
+# V1 probe (not a supported option): PROBE_MSYNC=1 merges each phase's
+# per-column awaits into one multi-column sync per run of consecutive columns;
+# PROBE_MSYNC=2 is the semantics discriminator (merged, then redundant
+# single-column syncs). 0 adds no flag. Fresh BUILDDIR per setting.
+ifneq ($(filter-out 0,$(PROBE_MSYNC)),)
+aiecc_flags += --ctrlpkt-probe-merge-sync=$(PROBE_MSYNC)
+endif
 
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))

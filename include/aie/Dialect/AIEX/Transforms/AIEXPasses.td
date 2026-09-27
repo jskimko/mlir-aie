@@ -401,6 +401,15 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "outer and the split inner; a phase with a cross-column prefix is "
            "not split (on span only its prefix phase: its enable and "
            "teardown phases split).">,
+    Option<"clMergeSync", "merge-sync", "unsigned", /*default=*/"0",
+           "V1 probe, not a supported option: 0 (default) awaits each "
+           "column's chain of a phase with its own sync. 1 replaces a phase's "
+           "per-column awaits with one aiex.npu.sync per run of consecutive "
+           "columns on one shim MM2S channel (column_num = the run's length), "
+           "then frees each chain's BD ids. 2 is the semantics discriminator: "
+           "as 1, then one single-column sync for every column of a run but "
+           "its first, which hangs if the merged sync consumed one token per "
+           "column.">,
   ];
 }
 

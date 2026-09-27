@@ -509,6 +509,18 @@ inline cl::opt<unsigned> ctrlpktProbeSplitAwait(
              "(aie-ctrl-packet-to-dma split-await)"),
     cl::init(0), cl::Hidden);
 
+// V1 probe (not a supported option): hidden, opt-in, ctrlpkt-gated like the
+// M0/T4 probes. 1 merges each phase's per-column awaits into one multi-column
+// sync per run of consecutive columns; 2 adds the semantics discriminator --
+// see aie-ctrl-packet-to-dma's `merge-sync`.
+inline cl::opt<unsigned> ctrlpktProbeMergeSync(
+    "ctrlpkt-probe-merge-sync",
+    cl::desc("V1 probe, not a supported option: one multi-column sync per run "
+             "of consecutive columns instead of one sync per column (1), or "
+             "the semantics discriminator (2) (aie-ctrl-packet-to-dma "
+             "merge-sync)"),
+    cl::init(0), cl::Hidden);
+
 // Data-path-only entries: on the aiex.entry_device-marked host, each expanded
 // reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
 // configuration control packets), `<name>_data` (its data path, no control

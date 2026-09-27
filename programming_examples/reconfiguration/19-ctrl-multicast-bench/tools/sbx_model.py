@@ -385,12 +385,18 @@ def schedule(prj, entry, ordered=frozenset()):
         queues.setdefault(key, []).append(entry)
         appended[key] = appended.get(key, 0) + 1
 
+    chain_key = {}  # chain push SSA -> its (col, MM2S ch) queue key
     for m in PUSH.finditer(seq):
         if m.group("chain") and m.group("carg") == arg:
             for o, n in chain_bds(m.group("chain")):
                 cur.append((m.group("alloc"), o, n))
                 covered += n
             inflight.add(m.group("ssa"))
+            # A chain rides its shim queue like a serial transfer: a later sync on that (column, channel) --
+            # single- or multi-column (merge-sync) -- closes it, as its own dma_await_task does.
+            if m.group("alloc") in al:
+                chain_key[m.group("ssa")] = al[m.group("alloc")]
+                enqueue(al[m.group("alloc")], ("chain", m.group("ssa")))
         elif m.group("meta") and m.group("marg") == arg:
             tr = (m.group("meta"), int(m.group("off")), int(m.group("len")))
             line = seq[m.start() : seq.find("\n", m.start())]
@@ -424,6 +430,10 @@ def schedule(prj, entry, ordered=frozenset()):
                 enqueue(al[meta.group(1)], None)
         elif m.group("await"):
             inflight.discard(m.group("await"))
+            ck = chain_key.pop(m.group("await"), None)
+            if ck is not None and ("chain", m.group("await")) in queues.get(ck, []):
+                queues[ck].remove(("chain", m.group("await")))
+                popped[ck] = popped.get(ck, 0) + 1
         elif m.group("sops") is not None or m.group("sattr") is not None:
             tgt = sync_target(m, consts)
             if tgt is None:
@@ -441,7 +451,11 @@ def schedule(prj, entry, ordered=frozenset()):
                 if q:
                     idx = popped.get(ck, 0)
                     popped[ck] = idx + 1
-                    if q.pop(0) is not None:
+                    head = q.pop(0)
+                    if isinstance(head, tuple) and head and head[0] == "chain":
+                        inflight.discard(head[1])
+                        chain_key.pop(head[1], None)
+                    elif head is not None:
                         nctl -= 1
                     # release only the debt tied to THIS specific entry (its own partner popping), never an
                     # earlier-queued entry's sync closing before the debt's real partner is even reached
@@ -458,7 +472,9 @@ def schedule(prj, entry, ordered=frozenset()):
         out.append(cur)
     for q in queues.values():
         for tr in q:
-            if tr is not None:
+            if isinstance(tr, tuple) and tr and tr[0] == "chain":
+                problems.append(f"UNCLOSED control chain {tr[1]}: no sync or await closes it")
+            elif tr is not None:
                 problems.append(
                     f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "
                     "no npu.sync on its (column, MM2S channel) follows"

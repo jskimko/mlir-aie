@@ -617,8 +617,12 @@ struct AIECtrlPacketToDmaPass
         // per column (issue_token = true -> a single chain-tail TCT). Returns
         // the pushed task values so the caller can defer the awaits (all pushes
         // first, then all awaits) and let independent columns overlap.
+        // (column, shim MM2S channel) of each task the last pushColumnChains
+        // call pushed, in push order (the V1 merge-sync probe's sync keys).
+        std::vector<std::pair<int, int>> pushedKeys;
         auto pushColumnChains =
             [&](std::vector<TileGroup> &groups) -> SmallVector<Value> {
+          pushedKeys.clear();
           std::map<int, std::vector<TileGroup *>> byCol;
           std::vector<int> colOrder;
           for (auto &g : groups) {
@@ -656,6 +660,7 @@ struct AIECtrlPacketToDmaPass
                 ValueRange{newBlockArg}, alloc0,
                 /*issue_token=*/true, /*repeat_count=*/0);
             tasks.push_back(startOp.getResult());
+            pushedKeys.emplace_back(col, chan0);
           }
           return tasks;
         };
@@ -664,8 +669,41 @@ struct AIECtrlPacketToDmaPass
         // awaits, so independent per-column shim MM2S channels overlap.
         auto emitOne = [&](std::vector<TileGroup> &groups) {
           SmallVector<Value> tasks = pushColumnChains(groups);
+          if (clMergeSync == 0) {
+            for (Value t : tasks)
+              AIEX::DMAAwaitTaskOp::create(builder, loc, t);
+            return;
+          }
+          // V1 probe (merge-sync): one sync per run of consecutive columns on
+          // one shim MM2S channel (row 0), column_num = the run's length. The
+          // sync consumes the chains' tokens in hardware, so each chain is
+          // then freed (not awaited) to return its BD ids to the allocator.
+          std::vector<std::pair<int, int>> keys; // (chan, col)
+          for (auto [col, chan] : pushedKeys)
+            keys.emplace_back(chan, col);
+          llvm::sort(keys);
+          auto sync = [&](int col, int chan, int ncol) {
+            AIEX::NpuSyncOp::create(
+                builder, loc, AIEX::createConstantI32(builder, loc, col),
+                AIEX::createConstantI32(builder, loc, 0),
+                AIEX::createConstantI32(builder, loc, 1), // MM2S
+                AIEX::createConstantI32(builder, loc, chan),
+                AIEX::createConstantI32(builder, loc, ncol),
+                AIEX::createConstantI32(builder, loc, 1));
+          };
+          for (size_t i = 0; i < keys.size();) {
+            size_t j = i + 1;
+            while (j < keys.size() && keys[j].first == keys[i].first &&
+                   keys[j].second == keys[j - 1].second + 1)
+              ++j;
+            sync(keys[i].second, keys[i].first, static_cast<int>(j - i));
+            if (clMergeSync == 2)
+              for (size_t k = i + 1; k < j; ++k)
+                sync(keys[k].second, keys[k].first, 1);
+            i = j;
+          }
           for (Value t : tasks)
-            AIEX::DMAAwaitTaskOp::create(builder, loc, t);
+            AIEX::DMAFreeTaskOp::create(builder, loc, t);
         };
         // T4 probe (split-await): one phase's column chains in k awaited
         // sub-chains. A column's BDs are cut into min(k, their count)
