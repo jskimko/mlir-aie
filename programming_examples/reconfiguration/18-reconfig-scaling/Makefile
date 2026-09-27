@@ -32,6 +32,7 @@ BUILDDIR ?= build
 #            reset + direct write32/blockwrite config ops (the reconf-0 03
 #            "blockwrites" delivery) instead of a PDI reload. No-op for
 #            loadpdi/write32/ctrlpkt (union arms).
+#   DATA     0 | 1  -- ctrlpkt only: --data-only-entries (config_<i>_cfg/_data/_clr; _data tag); DATA_ENTRY=1 times _data.
 #
 # Changing ROWS/COLS changes the DESIGN, and the shared per-config
 # build/design_c*.mlir names are geometry-agnostic, so `make clean` between
@@ -113,10 +114,28 @@ par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrl
 # from before this knob existed.
 mcast_on   := $(if $(filter ctrlpkt,$(METHOD)),$(filter-out off,$(CTRL_MCAST)))
 mcast_flag := $(if $(mcast_on),--ctrlpkt-multicast=$(CTRL_MCAST))
+# DATA -- compile knob (ctrlpkt union arms): 1 adds aiecc --data-only-entries,
+# so the ELF also carries main:config_<i>_cfg / _data / _clr, each config entry
+# split into its configuration, its data path and its teardown (the ctrlpkt
+# floor, as rung 17's DATA; per-method floors for the other methods are not
+# built). Tagged _data (rung 18 has no aiecc flag stamp). DATA_ENTRY -- run
+# knob (default $(DATA)): 1 passes --data-entry 1, so the host times
+# main:config_<i>_data between untimed _cfg and _clr dispatches; 0 times
+# main:config_<i> (on the same ELF). Empty counts as 0.
+DATA       ?= 0
+DATA_ENTRY ?= $(DATA)
+data_on    := $(filter-out 0,$(strip $(DATA)))
+ifneq ($(data_on),)
+ifneq ($(METHOD),ctrlpkt)
+$(error DATA=1 needs METHOD=ctrlpkt: the data-only entries split a ctrlpkt union entry)
+endif
+endif
+data_flag  := $(if $(data_on),--data-only-entries)
+data_tag   := $(if $(data_on),_data)
 # strip so an off/unset build's flag text is byte-identical to before this knob
 # existed (a bare $(par_flag) $(mcast_flag) would add a stray space when both
 # are empty).
-overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(strip $(par_flag) $(mcast_flag))
+overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(strip $(par_flag) $(mcast_flag) $(data_flag))
 
 # cold/warm dispatch is whole-context (N separate full ELFs); everything else is
 # the union overlay (main:config_i on a persistent context).
@@ -148,7 +167,7 @@ mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # SORT=on (common.mk) changes only the ctrlpkt serial off arm (every other
 # ctrlpkt arm already sorts), so only that arm is tagged _sort.
 sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
-elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)
+elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)$(data_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -177,7 +196,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 

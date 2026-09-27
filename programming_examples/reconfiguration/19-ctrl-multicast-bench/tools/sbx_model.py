@@ -49,8 +49,18 @@ OVERLAY = "ctrl_pkt_overlay"
 def design_device(prj, entry):
     """The design (config) device runtime entry `entry` loads: the one
     npu.load_pdi target of its sequence in npu_materialized.mlir that is not
-    a control overlay. Zero or several candidates is an error naming them."""
-    seq = seq_text(open(f"{prj}/npu_materialized.mlir").read(), entry)
+    a control overlay. Zero or several candidates is an error naming them. A
+    --data-only-entries part (`<entry>_cfg`, `_data`, `_clr`) is split off
+    after materialization, so it has no sequence there: it loads its parent
+    entry's design device."""
+    text = open(f"{prj}/npu_materialized.mlir").read()
+    base = next((entry[: -len(s)] for s in PARTS if entry.endswith(s)), None)
+    try:
+        seq = seq_text(text, entry)
+    except SystemExit:
+        if base is None:
+            raise
+        seq = seq_text(text, base)
     refs = re.findall(r"npu\.load_pdi \{device_ref = @(\w+)", seq)
     cands = sorted({r for r in refs if not r.startswith(OVERLAY)})
     if len(cands) != 1:

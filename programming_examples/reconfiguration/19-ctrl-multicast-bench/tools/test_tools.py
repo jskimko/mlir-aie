@@ -705,6 +705,18 @@ class DesignDevice(unittest.TestCase):
                     "config_1: AMBIGUOUS design device: baseline_1, bogus_2", out
                 )
 
+    def test_part_entry_loads_its_parent_design_device(self):
+        # A --data-only-entries part (_cfg, _data, _clr) is split off after
+        # materialization, so npu_materialized.mlir has no sequence of its own:
+        # it loads its parent entry's design device (plan p1 Task D).
+        prj = fixture("span")
+        base = sbx_model.entries(prj)[0]
+        want = sbx_model.design_device(prj, base)
+        for part in sbx_model.PARTS:
+            self.assertEqual(sbx_model.design_device(prj, base + part), want)
+        with self.assertRaises(SystemExit):
+            sbx_model.design_device(prj, base + "_bogus")
+
 
 class SerialSync(unittest.TestCase):
     """A serial control transfer is closed only by an npu.sync on its own

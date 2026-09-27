@@ -26,7 +26,7 @@
 // out_c[e] == a_c[e]+b_c[e]+11*i for config i.
 //
 //   ./test [N] --cols COLS --n NELEM [--two-inputs 1] [--tag T] [--warmup W]
-//          [--iters R] [--timeout MS]
+//          [--iters R] [--timeout MS] [--data-entry D]
 //     N          configs cycled (main:config_1..N)
 //     COLS       number of column pipelines (2*COLS or 3*COLS host buffers)
 //     NELEM      elements per column buffer = ROWS * 4
@@ -34,6 +34,9 @@
 //     T          artifact-name tag (finds overlay_<N><T>.elf)
 //     W/R        untimed warmup / timed passes
 //     MS         per-dispatch timeout in ms, 0 = block
+//     D          1 = per config, dispatch main:config_<i>_cfg (untimed), time
+//     main:config_<i>_data, dispatch main:config_<i>_clr (untimed); union
+//     model, a DATA=1 build
 
 #include <algorithm>
 #include <chrono>
@@ -125,6 +128,11 @@ int main(int argc, char **argv) {
   // whole hw_context.
   const bool wholectx = (cfg.model == "wholectx");
 
+  if (wholectx && cfg.data_entry) {
+    fprintf(stderr, "--data-entry needs the union model (a DATA=1 overlay)\n");
+    return 2;
+  }
+
   if (!wholectx) {
     rpt.header = "multi-core (rung 15) -- " + std::to_string(cols) + " col x " +
                  std::to_string(per / 4) + " row" +
@@ -139,14 +147,23 @@ int main(int argc, char **argv) {
     rpt.init_detail = [] {
       return std::string("main:init: create + kernel lookups + 1 dispatch, ");
     };
-    rpt.lat_detail = [Ncfg] {
-      return "main:config_i run total / " + std::to_string(Ncfg);
+    rpt.lat_detail = [Ncfg, &cfg] {
+      return std::string(cfg.data_entry ? "main:config_i_data"
+                                        : "main:config_i") +
+             " run total / " + std::to_string(Ncfg);
     };
 
     std::optional<xrt::elf> overlay;
     std::optional<xrt::hw_context> context;
     std::optional<xrt::ext::kernel> k_init;
     std::vector<xrt::ext::kernel> k_cfg;
+
+    // --data-entry: main:config_<i>_cfg / _clr, dispatched untimed around each
+    // timed main:config_<i>_data (aiecc --data-only-entries, DATA=1).
+    std::vector<xrt::ext::kernel> k_part_cfg, k_part_clr;
+    auto timed_name = [&](int i) {
+      return cfg.data_entry ? cfg_name(i) + "_data" : cfg_name(i);
+    };
 
     const std::string init_name = "main:init";
 
@@ -179,8 +196,16 @@ int main(int argc, char **argv) {
         auto ki = try_init_kernel(*context);
         k_cfg.reserve(Ncfg);
         for (int i = 1; i <= Ncfg; i++)
-          k_cfg.emplace_back(*context, cfg_name(i));
+          k_cfg.emplace_back(*context, timed_name(i));
         double setup_us = us_since(t);
+        if (cfg.data_entry) { // untimed lookups, as rung 17
+          k_part_cfg.clear();
+          k_part_clr.clear();
+          for (int i = 1; i <= Ncfg; i++) {
+            k_part_cfg.emplace_back(*context, cfg_name(i) + "_cfg");
+            k_part_clr.emplace_back(*context, cfg_name(i) + "_clr");
+          }
+        }
         if (!ki)
           return {setup_us, true}; // no overlay init (loadpdi/write32)
         k_init.emplace(*ki);
@@ -226,11 +251,20 @@ int main(int argc, char **argv) {
               b_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
             }
           }
+          auto part = [&](xrt::ext::kernel &kp, const char *what) {
+            xrt::run r(kp);
+            bind(r);
+            b.require(timed_dispatch(r, timeout_ms).completed, what);
+          };
+          if (cfg.data_entry)
+            part(k_part_cfg[i - 1], "main:config_i_cfg did not complete");
           b.measure("run", [&]() -> DispatchResult {
             xrt::run r(k_cfg[i - 1]);
             bind(r);
             return timed_dispatch(r, timeout_ms);
           });
+          if (cfg.data_entry)
+            part(k_part_clr[i - 1], "main:config_i_clr did not complete");
           // WEDGE_DIAG: per-column partial-state readout (R117 sentinel
           // localize). out zeroed pre-dispatch (line ~198); expected =
           // a+b+ADD_K
