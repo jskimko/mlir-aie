@@ -383,10 +383,12 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "a remark.">,
     Option<"clEnableWaves", "enable-waves", "unsigned", /*default=*/"0",
            "M0 measurement probe, not a supported option: deliver the enable "
-           "phase's column chains in this many drained waves of consecutive "
-           "columns (capped at the column count; 0 or 1: one epoch). The same "
-           "pushes and awaits are reordered, so each extra wave adds one drain "
-           "at an unchanged operation count.">,
+           "phase's column chains in up to this many drained waves, each a "
+           "group of ceil(C/W) consecutive columns (C = the column count, "
+           "W = this option); fewer than W waves when W does not divide C, "
+           "and 0 or 1 give one epoch. The same pushes and awaits are "
+           "reordered, so each extra wave adds one drain at an unchanged "
+           "operation count.">,
   ];
 }
 

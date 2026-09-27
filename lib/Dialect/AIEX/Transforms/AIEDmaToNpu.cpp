@@ -150,8 +150,7 @@ public:
   using OpConversionPattern::OpConversionPattern;
 
   // M0 measurement probe (ctrl-id-repeats): emit `repeats` EXTRA copies of the
-  // token-issuing controller-id maskwrite32 (0 -- the default -- is today's
-  // single write).
+  // token-issuing controller-id maskwrite32 (0 is the default single write).
   unsigned repeats;
 
   PushQueuetoWrite32Pattern(MLIRContext *context, unsigned repeats = 0,
@@ -205,15 +204,22 @@ public:
       }
       uint32_t data = (uint32_t)pktId << 8;
       uint32_t mask = 0x00001F00;
-      // M0 probe (ctrl-id-repeats): `repeats` extra identical maskwrite32s
-      // (same register, same value) -- 0 is today's single write.
-      for (unsigned k = 0; k <= repeats; ++k)
+      // M0 probe (ctrl-id-repeats): the default single controller-id
+      // maskwrite32, plus `repeats` extra identical copies (same register,
+      // same value). Emitted once up front and then looped `repeats` times
+      // (rather than `repeats + 1` times) so the loop bound can never
+      // overflow, even at `repeats == UINT_MAX`.
+      auto emitCtrlIdWrite = [&]() {
         NpuMaskWrite32Op::create(
             rewriter, op->getLoc(),
             createConstantI32(rewriter, op->getLoc(), ctrl_offset),
             createConstantI32(rewriter, op->getLoc(), data),
             createConstantI32(rewriter, op->getLoc(), mask), nullptr, nullptr,
             nullptr);
+      };
+      emitCtrlIdWrite();
+      for (unsigned k = 0; k < repeats; ++k)
+        emitCtrlIdWrite();
     }
 
     // the offset of the task queue register in the tile

@@ -49,7 +49,7 @@
 // CHECK-NOT: aiex.dma_await_task
 // CHECK: arith.constant 43
 
-// enable-waves=0 (today's behavior): the enable phase as ONE group, four
+// enable-waves=0 (the default): the enable phase as ONE group, four
 // pushes then four awaits, matched line by line right after the config
 // phase's awaits.
 // ONE-LABEL: aie.device(npu2) @enable_waves

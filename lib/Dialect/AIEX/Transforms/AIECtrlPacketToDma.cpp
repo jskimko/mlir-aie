@@ -523,10 +523,10 @@ struct AIECtrlPacketToDmaPass
         // shim's stream, so still ordered. A column-multicast enable (spare
         // id) then follows the members' residuals (native ids) with no drain
         // between: that relies on the spare-id and native-id control routes
-        // sharing one trail to each member, which the pinned overlay gives
-        // and deliver.py's ORDER check (two routes to a tile in one epoch)
-        // verifies per build. All or
-        // nothing per configuration: a partial merge removes no drain.
+        // sharing one trail to each member, which the pinned overlay gives and
+        // deliver.py's ORDER check (two routes to a tile in one epoch)
+        // verifies per build. All or nothing per configuration: a partial
+        // merge removes no drain.
         if (clMergeEnable && !enableGroups.empty()) {
           std::string why;
           Operation *where = runStart;
@@ -805,8 +805,9 @@ struct AIECtrlPacketToDmaPass
         // channels overlap. Peak live control BDs per column is the physical
         // tile count (<= 6, a shim + a memtile + <= 4 cores) by default; under
         // merge-enable a column's chain holds its config BDs plus its enable
-        // BDs (measured worst case 10: rung 18 `off`, rung 19 `dma_f4_off`,
-        // rung 20 `off` `gemv_rope`, 6 + 4). The allocator
+        // BDs (measured worst case 10: 6 config + 4 enable BDs on a 4-core off
+        // column, e.g. rung 18 `off`, rung 19 `dma_f4_off`, rung 20 `off`
+        // `gemv_rope`). The allocator
         // (AIEAssignRuntimeSequenceBDIDs) remains the authoritative fail-loud
         // on real over-budget, counting ALL co-resident live BDs on the shim.
         emitPhase(configGroups); // config first, fully drained

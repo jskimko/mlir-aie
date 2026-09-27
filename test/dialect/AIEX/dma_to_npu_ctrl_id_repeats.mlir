@@ -31,7 +31,7 @@
 // CHECK-NOT: aiex.npu.maskwrite32
 // CHECK: aiex.npu.write32
 
-// No option: today's single maskwrite32 (ctrl-id-repeats defaults to 0, so
+// No option: the default single maskwrite32 (ctrl-id-repeats defaults to 0, so
 // the default pipeline is byte-identical to before this probe existed).
 // DEFAULT-COUNT-1: aiex.npu.maskwrite32
 // DEFAULT-NOT: aiex.npu.maskwrite32

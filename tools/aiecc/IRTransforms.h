@@ -1312,7 +1312,7 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // --ctrlpkt-merge-enable into `merge-enable`, appended only when set so the
 // default pipeline string is unchanged. `enableWaves` threads
 // --ctrlpkt-probe-enable-waves into `enable-waves` (M0 measurement probe, not
-// a supported option), appended only when > 1 (0 or 1 is today's single
+// a supported option), appended only when > 1 (0 or 1 is the default single
 // epoch) so the default pipeline string is unchanged. Returns nullptr on
 // parse failure (mirrors getExpandLoadPdiPipeline's option-string idiom).
 inline std::unique_ptr<mlir::PassManager>
