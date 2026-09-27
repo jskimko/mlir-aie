@@ -446,6 +446,65 @@ chain pushed last; span with its data routes pinned to off's; the data-only entr
 redundant host ops at fixed traffic. By the same fit, span with all three avoidable costs removed gains under
 0.1 ms per token over column, and the enable epoch's 290 drains are ~0.9 ms.
 
+## G1 (merge-enable) per class and on llama (2026-09-26, npu2)
+
+`MERGE_ENABLE=1` (aiecc `--ctrlpkt-merge-enable`; rung 19 README, "G1: merge-enable (the enable-epoch drain,
+opt-in)", for the checker, the merge rule, the gates and the Softmax argument) on the union and on llama.
+
+**Per class** (the union, shim-parallel; the checker proves 76/76 cores on every arm). Epochs per entry, `c0_` ->
+`g1_`:
+
+| arm | one fewer (3 -> 2) | same |
+|---|---|---|
+| `off_ps1`, `column_ps1` | 11 classes (all but `repeat`) | `repeat` (no cores, 2 -> 2) |
+| `span_ps1` | `rmsnorm`, `transpose` (single-column span groups, no prefix) | the other 9 with cores keep the epoch, "a cross-column multicast prefix (span)" (4 -> 4); `repeat` 2 -> 2 |
+
+The serial arms are byte-identical to their `c0_`. `sync_sat.py` is GREEN on each of the 12 classes of each changed
+arm. **Device:** each changed arm's 12 classes on `ps1` plus a `ps0` control (`rmsnorm`), 39/39 PASS on the first
+run, inside the 71-run G1 batch (rung 19 README).
+
+**`rmsnorm`, paired** (campaign `g1r20`: `d1_` and `g1_` `off`/`column` `ps1`, 60 repetitions, seed 2020, the
+frozen protocol, q10 per invocation; clean brackets; default power mode, clock not pinned). G1 removes per
+configuration epochs 3 -> 2 and one push (a write), one controller-id `maskwrite32` and one sync (one enabling
+column); payload 2397 words unchanged.
+
+| mode | `d1_` level (us) | `g1_` level (us) | `g1_` - `d1_` (us) [95%], sign |
+|---|---|---|---|
+| off | 74.14 | 72.18 | **-1.959** [-2.399, -1.159], 18+/42- |
+| column | 75.38 | 71.46 | **-2.264** [-3.521, -1.550], 13+/47- |
+
+M0 reading (a model): one enable-epoch drain plus one maskwrite, ~1.9-2.6 us (rung 18 README, "M0"): consistent.
+
+**Llama.** Default identity: `ctrlpkt_parallel_column` rebuilt without the flag against `build_elf_c0`, 0 of 683
+`.bin` differ. With `MERGE_ENABLE`, the three shim-parallel arms (102 of 103 cores proved; `op9_Softmax` refused):
+
+| arm | `.bin` changed | configurations merged per token (one epoch fewer) | kept (same) |
+|---|---|---|---|
+| `ctrlpkt_parallel` | 274 | 274 | 48: `op5_StridedCopy` 16 and `op6_Repeat` 16 (no cores), `op9_Softmax` 16 (refused) |
+| `ctrlpkt_parallel_column` | 274 | 274 | 48, the same |
+| `ctrlpkt_parallel_span` | 81 | 81 | 241: the prefix entries, and the 48 above |
+
+Gates on each: `sync_sat.py` GREEN over the 322-entry runlist (token-less data 4706 / 2393 unclosed, as before), the
+order check none out of order, overlap `op9_Softmax`'s locks 0x1F040 / 0x1F050 only (unchanged); `deliver.py` PASS,
+`reach.py` PASS and `wormhole.py` SAFE (`llama_gates.sh`, all six arms). **Correctness on device**, each arm in its
+own `xrt-smi validate` bracket (3/3, 0 kernel lines), stamp checked, nothing recompiled: the fixed decode step's
+logits are **bit-identical** to `expand` on all three.
+
+**A/B** (`g1_llama_ab.py`: 10 repetitions x 3 arms x {`c0`, `g1`}, interleaved by switching `build_elf/<m>`, stamp
+and hash checked per invocation; 60/60 rc 0, 31 tokens, nothing compiled; `xrt-smi validate` 3/3; one kernel line, a
+host "workqueue: vmstat_update hogged CPU" at 18:02, not the NPU). Per-invocation median of the per-token dispatch
+over tokens 4-31; default power mode, clock not pinned:
+
+| arm | `c0` level (us) | `g1` level (us) | `g1` - `c0` (us) [95%], sign | of the token |
+|---|---|---|---|---|
+| `ctrlpkt_parallel` | 106443 | 105900 | **-478** [-788, -188], 1+/9- | -0.45% |
+| `ctrlpkt_parallel_column` | 106194 | 105791 | **-357** [-710, -205], 0+/10- | -0.34% |
+| `ctrlpkt_parallel_span` | 107157 | 106999 | -181 [-355, +101], 3+/7-, unresolved at n = 10 | |
+
+M0 reading (a model): 274 merged configurations per token (81 on span), each one enable-epoch drain (at most ~2.4 us)
+plus 2 maskwrites at ~0.12 us (llama's cores sit in columns 0-1), is ~0.6-0.7 ms per token at the upper end; the
+measured 0.36-0.48 ms lies inside the [RT, RT + Te] range.
+
 ## Analysis scripts (`tools/`)
 
 The figures above come from these scripts over the campaign logs and samples in `$TMPDIR` (campaign tags as named in

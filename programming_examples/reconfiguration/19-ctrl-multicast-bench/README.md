@@ -1652,3 +1652,175 @@ every entry, run over the same runlists; the largest set is 1 everywhere).
 - **Tokens surviving command boundaries.** The TCT sync matches only (column, row, direction, channel), not the
   entry it belongs to; an unconsumed token left at an entry's end is carried into the next entry's FIFO rather than
   dropped, a conservative choice (firmware TCT state across runlist commands is unverified).
+
+## G1: merge-enable (the enable-epoch drain, opt-in) (2026-09-26, npu2)
+
+Under shim-parallel delivery every configuration drains its config chains, then pushes and drains its enable chains:
+the enable epoch (`AIECtrlPacketToDma.cpp`, "the one load-bearing barrier"). aiecc `--ctrlpkt-merge-enable`
+(`MERGE_ENABLE=1` in `common/common.mk`, rungs 17-20) removes that epoch, with its drain, pushes and awaits, from a
+configuration whose every enabled core provably waits on host-fed data before any side effect. The enables then ride
+the tail of their own column's config chain. Off by default; serial delivery has no phases and is untouched. Spec:
+`../docs/ctrl-delivery-cleanup-spec.md`, "G1" and the "G1 and M0 as built" note under "Revision 5"; plan:
+`../docs/ctrl-delivery-plan-g1-m0.md`. Code: `718e2603e..e031c3712`.
+
+**The checker, `aie-ctrlpkt-core-start-check`** (AIEX, `lib/Dialect/AIEX/Transforms/AIECtrlPktCoreStartCheck.cpp`).
+A module pass in aiecc's input-with-addresses pipeline, run only under the flag, after objectFifo lowering and before
+SCF-to-CF, so core bodies still hold `scf.for` and `aie.use_lock` and data movement is still unrouted `aie.flow` /
+`aie.packet_flow` plus `aie.shim_dma_allocation`. Per core:
+- **The gating acquire** is the first blocking acquire in program order that cannot succeed on the lock's initial
+  value (`init < v`; a lock with no `init` on a core tile starts at 0, since `initLocks` zeroes it). An
+  acquire-equal on `init > v` is not a gate. A lock value or initial value that is not a constant refuses the core.
+- **Before it** nothing may run that has a memory effect: no store, load, call, release, stream or cascade op, and no
+  region op other than an `scf.for` with constant bounds `lb < ub` (the unsigned comparison for an unsigned loop),
+  which the walk enters. An effect-free op with a memref operand is refused too (an op declared `Pure` can still read
+  through one, `aievec.upd`), unless it is a view (`collapse_shape`, `subview`, `reinterpret_cast`, `cast`), which
+  only computes an address.
+- **Locks.** Every lock acquired up to the gate is on the core's own tile; a non-blocking acquire is refused. A lock
+  reached through anything but a direct `aie.lock` result (an `arith.select`, an iter_arg, a function argument, a
+  lock passed to a call) refuses every core of the device, since releases are keyed on the `aie.lock`.
+- **Host ops.** No runtime-sequence `write32`, `maskwrite32` or `blockwrite` may target the core's tile (by its
+  column/row, or its buffer symbol resolved in the device). The host ops read are those of every sequence in the
+  same entry: the device's own, and any sequence in the module that configures it (`aiex.configure`) or loads its
+  PDI (`aiex.npu.load_pdi`). A host `set_lock` of one of the device's locks makes that lock not host-fed; one of
+  another device's locks counts as a host write to that lock's tile. The runtime sequence is modelled against an
+  allow-list (`write32`, `maskwrite32`, `blockwrite`, `set_lock`, the `dma_*_task` ops, `npu.dma_memcpy_nd`,
+  `npu.dma_wait`, `npu.sync`, `npu.load_pdi`, and effect-free ops; inside an `aiex.configure` region only
+  `aiex.run` and effect-free ops): any other op, or a host op whose target is unresolved, refuses the device's cores.
+- **Host-fed releasers.** Every releaser of the gating lock is host-fed: a proved core; an S2MM BD with a known,
+  nonzero length (a zero-length BD is refused) on a channel whose every `aie.flow` / `aie.packet_flow` source is a
+  runtime-driven shim MM2S channel (an `aie.shim_dma_allocation`, not a static `aie.shim_dma`) or a host-fed MM2S
+  channel; or an MM2S BD whose acquire is blocking, enabled (`acq_en`), on its own tile (not host-written), gating
+  (`init < v`) and on a host-fed lock. So the walk goes back through memtile relays, packet flows and other proved
+  cores to the shim.
+- A core given as `elf_file` is refused.
+
+A proved core gets the unit attribute `ctrl_pkt_core_gated`; an unproved one gets a remark naming the reason.
+`AIEExpandLoadPdi` copies a core's proof onto that core's enable packet, and `AIECtrlPacketDedupMulticast` keeps it
+on a merged column-multicast enable only if every member's enable had it.
+
+**The merge** (`aie-ctrl-packet-to-dma{merge-enable=true}`), per configuration, all or nothing. The enable groups
+join the config groups only if:
+1. every packet from the first enable on is a core enable carrying the proof;
+2. every config and enable BD is issued from its own column's shim (`srcCol == col`);
+3. no BD carries a cross-column prefix.
+
+Otherwise the configuration keeps its whole enable epoch, with a remark at its first enable packet ("keeps its enable
+epoch: <reason>"). Off and column-multicast configurations can merge. Span configurations with a cross-column prefix
+never do; a span configuration whose groups are all single-column has no prefix and may merge (rung 20 `span`
+`rmsnorm`, `transpose`). Xroute and array keep the epoch while any tile's BDs issue from another column.
+
+**Checker census** (core attributes in `input_with_addresses.mlir`, every `g1_` arm):
+
+| rung | arms | cores proved | kept-epoch remark (shim-parallel arms) |
+|---|---|---|---|
+| 18 | off, column, span x ps0/ps1 | 256/256 on every arm | span ps1: 8 configurations, "a cross-column multicast prefix (span)" |
+| 19 | 40 arms | all, every arm (8-32 per arm) | xroute, array ps1: "tile (1, 2) is issued from column 0"; span22, span41, span51, src1 ps1: "a cross-column multicast prefix (span)" |
+| 20 | off, column, span x ps0/ps1 | 76/76 on every arm | span ps1: 9 classes, "a cross-column multicast prefix (span)" |
+| 17 | 24 arms | 0 on every arm | ps1: "core (0, 2) not proved gated" |
+
+Rung 17's reason is "a side effect before the gating acquire: `scf.index_switch`": its core's first acquire is the
+non-gating produce acquire on C, then it selects the output buffer and calls `zero_i32` before waiting on its input
+(rung 17 README, "G1 (merge-enable) on this design"). Llama: 102 of 103 cores proved; `op9_Softmax` is refused
+(below).
+
+**Identity** (`artifact_diff.py`, each arm against its own `c0_` baseline):
+- default path, `d1_` (no flag) against `c0_`: **76/76 identical**;
+- `g1_` (`MERGE_ENABLE=1`) against `c0_`: **19 changed, 19 predicted**, 57 same as predicted, 0 mismatch. The 19: rung
+  19 `core`, `dma`, `switch`, `full` at f2-f4 `ps1` (12), `dma_f4_off_ps1`, `c2_off_ps1`; rung 18 `off_ps1`,
+  `column_ps1`; rung 20 `off_ps1`, `column_ps1`, `span_ps1`. Every serial arm, every kept-epoch arm and all of rung
+  17 are byte-identical.
+
+**Epochs per entry, `c0_` -> `g1_`** (TXN decode):
+
+| arms | entries | one fewer (3 -> 2) | same |
+|---|---|---|---|
+| rung 19 `core`/`dma`/`switch` f2-f4 ps1, `dma_f4_off_ps1` | 4 each | 4 | 0 |
+| rung 19 `full` f2-f4 ps1 | 8 each | 8 | 0 |
+| rung 19 `c2_off_ps1` | 2 | 2 | 0 |
+| rung 18 `off_ps1`, `column_ps1` | 8 each | 8 | 0 |
+| rung 20 `off_ps1`, `column_ps1` | 12 each | 11 | 1 (`repeat`, no cores, 2 -> 2) |
+| rung 20 `span_ps1` | 12 | 2 (`rmsnorm`, `transpose`) | 10 (4 -> 4, `repeat` 2 -> 2) |
+
+No entry changed its epoch count any other way.
+
+**Gates on the 19 changed arms** (128 runs, all rc 0): `sync_sat.py` GREEN on 52 runs (rungs 18-19 one run per arm;
+rung 20 each of the 12 classes on each of the three arms), with empty overlap lists; `deliver.py` PASS,
+`wormhole.py` SAFE and `reach.py` PASS on each; and an order check (a workspace script, `g1_order.py`, not a repo
+tool): in every entry the application's host writes (row > 0) follow the last delivery sync, the premise "host-fed
+data is issued after every delivery epoch" rests on. It was shown RED on a planted data push before the last config
+sync; 19/19 changed arms, and the `c0_` rung 18 and rung 20 arms, have none out of order.
+
+**Device** (each run a real `make all` with no rebuild, then the `test.exe` line `make -n run` prints; `xrt-smi
+validate` 3/3 before and after each batch, 0 new kernel lines). First runs, one entry each: `g1_r20_off_ps0`,
+`g1_r20_off_ps1` (the first merged configuration on device), `g1_r20_column_ps0`, `g1_r20_column_ps1` (the first
+column merge), `rmsnorm`, all PASS. Then **71/71 PASS on the first run** (0 re-runs, 0 intermittent): the 14 rung 19
+designs `ps0` and `ps1`; rung 18 `off` and `column` `ps0` and `ps1`; rung 20 `off`, `column` and `span`, each a `ps0`
+control (`rmsnorm`) and the 12 classes on `ps1`. Every changed rung arm has a device PASS; the three llama arms'
+correctness is in the rung 20 README. Latencies in that batch are single invocations, not measurements.
+
+**Softmax: the pre-device argument.** The `sync_sat.py` overlap report's one llama instance (above, "`sync_sat.py`
+checkpoint") is `op9_Softmax`'s host writes of core locks 4 and 5, whose race slack is the enable epoch's drain plus
+the host round trip between the config drain and the RTP writes. The checker refuses `op9_Softmax`'s core: its
+runtime sequence carries `aiex.npu.create_scratchpad` (an op outside the allow-list), a host `write32` to its own
+tile's buffer and a host `set_lock` on locks 4/5, each a refusal on its own. So every `op9_Softmax` configuration
+keeps its enable epoch (16 per token, on all three G1 llama arms), and the slack is unchanged: G1 neither shrinks nor
+removes it. Admitting host-rooted gates would need an argument that the payload's lock init lands before the host
+`set_lock`; that is future work, not claimed here.
+
+**Falsifiers.** `test/dialect/AIEX/ctrlpkt_core_start_check.mlir` (FG1), one device per case, each unproved case
+checking its remark: a store before the gate (`unproved_store_first`, FG1-a), a produce acquire then a store
+(`unproved_produce_first_store`, FG1-b), a gating lock in a neighbour column (`unproved_neighbour_column_lock`,
+FG1-c) or on another tile of the same column (`unproved_same_column_other_tile_lock`), a lock released by an ungated
+core (`unproved_ungated_producer_core`, FG1-d), acquire-equal on `init > v` (`unproved_acquire_equal_init_above`),
+acquires that do not wait (`unproved_nonblocking`, `unproved_bd_acq_disabled`), host writes and host `set_lock`s in
+the core's own and in configuring sequences (`unproved_host_write32`, `unproved_host_set_lock`,
+`unproved_host_write_configuring_seq`, `unproved_host_write_in_configure`, `unproved_host_write_load_pdi_seq`,
+`unproved_host_set_lock_configuring_seq`), loops that may not run (`unproved_dynamic_loop_ub`,
+`unproved_dynamic_loop_zero_trip`, `unproved_unsigned_zero_trip`), indirect locks (`unproved_lock_select_acquire`,
+`unproved_lock_select_release`, `unproved_lock_iter_arg_release`, `unproved_lock_func_arg_release`,
+`unproved_lock_passed_to_call`), memref reads before the gate (`unproved_memref_read_before_gate`,
+`unproved_unranked_memref_operand`), `unproved_call_first`, `unproved_static_shim` and `unproved_s2mm_zero_length`;
+and the proved shapes (`proved_memtile_relay`, `proved_packet_flow_relay`, `proved_cross_column_feed`,
+`proved_producer_core`, `proved_view_before_gate`, `proved_configure_run`, `proved_host_write_unrelated_device`). The
+hand-off and the merge: `ctrlpkt_expand_core_gated.mlir`, `ctrlpkt_dedup_core_gated.mlir` (`dedup_all_proved`,
+`dedup_one_member_unproved`) and `ctrl_pkt_to_dma_merge_enable.mlir` (`merge_all_proved`, `merge_column_mcast`,
+`merge_partial`, `merge_span_prefix`, `merge_cross_sourced`, `merge_no_enables`). FG1b, in `tools/test_tools.py`: a
+forced cross-shim enable merge on the span fixture is RED (ORDER) in `deliver.py`
+(`test_fg1b_forced_span_enable_merge_is_order`), and a harmless plant through the same harness is GREEN
+(`test_fg1b_control_harmless_edit_is_green`).
+
+**Latency** (paired, `g1_` - `d1_`, reported, not gated; the frozen protocol, q10 per invocation, 60 repetitions,
+default power mode, clock not pinned):
+- rung 18 8x4: `off` **-3.480 us** [-4.060, -2.715], `column` **-10.989 us** [-11.380, -9.830] (rung 18 README, "G1
+  on rung 18");
+- rung 20 `rmsnorm`: `off` -1.959 us [-2.399, -1.159], `column` -2.264 us [-3.521, -1.550] (rung 20 README);
+- llama, per token: `ctrlpkt_parallel` -478 us [-788, -188], `ctrlpkt_parallel_column` -357 us [-710, -205],
+  `ctrlpkt_parallel_span` -181 us [-355, +101], unresolved (rung 20 README).
+
+**Stated deviations from the spec's G1 text.**
+- **Host-rooted gates are unprovable in this build.** A gating lock released by a host `set_lock`, or a core whose
+  tile a host write targets, is refused; the spec's valid-root-plus-argument path is not built (the Softmax case
+  above).
+- **All or nothing per configuration.** A configuration with one unproved core keeps its whole enable epoch: a
+  partial merge would remove no drain and would let a proved core start while an unproved one's configuration may
+  still be landing.
+- **No strict mode.** Nothing consumes one; every unproved core and every kept configuration gets a remark.
+- **Xroute and array keep the epoch through the own-column condition** (condition 2 above, on the BDs actually
+  emitted) rather than a destination-set rule. An array group with no residual outside its source column passes,
+  which is safe: one shim's stream then carries both the configuration and the enable.
+- **Single-column span groups merge.** The spec keeps every span enable; a span configuration with no cross-column
+  prefix is a set of per-column chains and merges like `column`.
+- **No side effect at all before the gate.** The spec admits own-column side effects inside the analysis; the
+  checker refuses any, own-tile ones included (rung 17).
+
+**Known limits.**
+- Hand-written `aie.switchbox` / `aie.connect` routes and kernel lock intrinsics that name a lock by hardware id are
+  outside the checker's model (it reads `aie.flow`, `aie.packet_flow` and `aie.use_lock`).
+- Nested entries are not modelled: the same-entry host ops are the device's sequences and those that configure it
+  or load its PDI.
+- A host-device buffer symbol in a configuring sequence does not resolve in the configured device: its cores are
+  refused (conservative).
+- `ControlPacketSplitPattern` recreates a packet of more than 4 words without its attributes, so such an enable
+  would lose its proof and keep the epoch (the safe direction; a core enable is one word).
+- No lit case has an unproved representative with a proved duplicate in a multicast enable (`dedup_one_member_unproved`
+  covers the other way round).

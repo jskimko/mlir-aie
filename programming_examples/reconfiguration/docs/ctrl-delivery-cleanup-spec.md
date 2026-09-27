@@ -79,6 +79,43 @@ are removed.
 - **S2.** The hop check does not consider circuit-mode masters that select a slave port the prefix walks. Extend the
   check to them, or make them part of S2's pre-device argument.
 
+**G1 and M0 as built (2026-09-26).** Plan `ctrl-delivery-plan-g1-m0.md`; code `718e2603e..e031c3712`, then a comment
+fix (`9a84bf590`) and the records commit. The numbers live in the rung READMEs, not here.
+- **G1 mechanism.** A new module pass, `aie-ctrlpkt-core-start-check`, runs in aiecc's input-with-addresses pipeline
+  under `--ctrlpkt-merge-enable` (after objectFifo lowering, before SCF-to-CF). It finds each core's gating acquire
+  (the first blocking acquire in program order with `init < v`), refuses any memory effect, release, call or region
+  op before it (a constant-trip `scf.for` is entered), any lock on another tile, any core whose tile a same-entry
+  runtime-sequence host op targets, and any runtime-sequence op outside its allow-list, and walks every releaser of
+  the gating lock back to a runtime-driven shim MM2S channel. A proved core gets `ctrl_pkt_core_gated`, an unproved
+  one a remark. `AIEExpandLoadPdi` copies the proof to the core's enable packet; `AIECtrlPacketDedupMulticast` ANDs it
+  over a merged enable's members. `aie-ctrl-packet-to-dma{merge-enable=true}` then appends a configuration's enable
+  groups to its config groups, all or nothing, only if every packet from the first enable on is a proved core
+  enable, every BD is issued from its own column's shim, and no BD carries a cross-column prefix; otherwise the
+  configuration keeps its enable epoch with a remark. Default off: 76/76 rung arms and llama byte-identical.
+- **Deviations from the G1 section above.**
+  - Host-rooted gates (a host `set_lock` of the gating lock, a host write to the core's tile) are unprovable in this
+    build; the valid-root-plus-argument path is not built, so llama's `op9_Softmax` keeps its epoch and the RTP
+    race's slack is unchanged.
+  - The merge is all or nothing per configuration.
+  - No strict mode: nothing consumes one; every unproved core and every kept configuration gets a remark.
+  - Condition (1) is enforced on the emitted BDs (own column, no cross-column prefix), so xroute and array keep the
+    epoch through the own-column condition, an array group with no residual outside its source column merges (one
+    shim's stream carries both), and a span configuration whose groups are all single-column merges.
+  - The checker admits no side effect before the gate, own-column ones included; rung 17's cores are refused on
+    that (`scf.index_switch` and a `zero_i32` call on its output buffer).
+  - Outside the model: hand-written `aie.switchbox` / `aie.connect` routes, kernel lock intrinsics by hardware id,
+    and nested entries.
+- **M0 mechanism.** Two hidden aiecc measurement probes (not supported options): `--ctrlpkt-probe-enable-waves=W`
+  (the enable phase in W drained waves: drains added at an unchanged op count) and `--ctrlpkt-probe-ctrl-id-repeats=K`
+  (each token push's controller-id `maskwrite32` K extra times: ops added at an unchanged epoch count), via
+  `PROBE_WAVES` / `PROBE_IDREP` in `common/common.mk`. The measured drain is an enable-epoch drain with its
+  un-overlapped chain time (RT + Te), an upper bound on G1's saving per configuration; the measured op is a pre-push
+  `maskwrite32`.
+- **Where the results are.** Rung 19 README, "G1: merge-enable (the enable-epoch drain, opt-in)" (the rule, census,
+  identity, epochs, gates, device table, Softmax argument, falsifiers, deviations, limits); rung 18 README, "M0: the
+  cost of a drain and of an operation" and "G1 on rung 18"; rung 17 README, "M0 at C=8" and "G1 (merge-enable) on
+  this design: no change"; rung 20 README, "G1 (merge-enable) per class and on llama".
+
 ## Inventory and scope
 Per 8-core llama GEMV configuration under shim-parallel `off` unless stated (audit counts, read from the built
 artifacts). Values are not estimated here: the per-drain and per-op unit costs are not measured.

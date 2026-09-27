@@ -446,3 +446,52 @@ dispatch boundary. Campaign: arms `full@fl_col8` (`DATA_ENTRY=0`) and `data@fl_c
 
 Levels (q10): full 115.97 us, data 67.48 us. On this build the configuration and teardown control of one dispatch
 add ~50 us to the ~67 us dispatch of the data path alone.
+
+## M0 at C=8: the cost of a drain and of an operation (2026-09-26, npu2, shim-parallel)
+
+The rung 18 measurement (rung 18 README, "M0: the cost of a drain and of an operation": the probes, what a drain and
+an op are, the readings) repeated on this design at `COLS=8 PARALLEL_SHIMS=1`, `CTRL_MCAST=off` and `column`, each at
+`PROBE_WAVES` = 1, 2, 4, 8 and `PROBE_IDREP` = 4, 16 (`m0_r17_c8_<mode>_{w1,w2,w4,w8,k4,k16}`), plus `d1_r17_c8_off_ps1`
+for an A/A. Unlike the confounded "drain" contrasts above ("Latency: a drain against a byte" and its corrections),
+each probe moves one variable: routes and payload are unchanged.
+
+**Null identity.** `m0_r17_c8_off_w1` and `m0_r17_c8_column_w1` are byte-identical to `c0_r17_c8_off_ps1` and
+`c0_r17_c8_column_ps1`.
+
+**What each probe moves, per entry** (TXN decode of `sequence`; 8 enabling columns, 32 token-issuing pushes). `off`
+at the null setting: 160 blockwrites, 160 patch ops, 32 maskwrites, 56 writes, 32 syncs, 47232 payload words. W = 2,
+4, 8: +1, +3, +7 epochs, op counts of every kind and payload identical. K = 4, 16: epochs and payload identical,
++K x 32 maskwrites. The 10 non-null arms pass `sync_sat.py` (GREEN), `deliver.py`, `wormhole.py` (SAFE) and
+`reach.py`, and passed on device (single invocations) before the campaign.
+
+**Campaign** `m0r17`: 13 arms x 60 repetitions, seed 1717, the frozen protocol (`WARMUP=20 ITERS=30`, q10 per
+invocation, paired per repetition, bootstrap 95%). Every invocation passed; `xrt-smi validate` 3/3 before and after.
+The post-bracket journal had 12 new kernel lines, all a snapd auto-refresh at 17:28 (AppArmor profile reloads, loop
+devices) and none from the driver: host noise during the campaign, which the interleaved, paired design absorbs.
+Default power mode; the clock was not pinned.
+
+| mode | per drain, W2 (1 added) | W4 (3 added) | W8 (7 added) | OLS slope (180 pairs) | per maskwrite, K4 (128 added) | K16 (512 added) |
+|---|---|---|---|---|---|---|
+| off | +3.764 us [+1.921, +4.63], 49+/11- | +1.937 us [+1.67, +2.291], 56+/4- | +2.233 us [+2.037, +2.376], 59+/1- | +2.12 us | +94.61 ns [+88.2, +105.5], 60+/0- | +107.7 ns [+106, +110.3], 60+/0- |
+| column | +1.436 us [+1.11, +2.021], 45+/15- | +2.102 us [+1.543, +2.386], 55+/5- | +2.066 us [+1.886, +2.134], 59+/1- | +1.993 us | +115.7 ns [+111.5, +122.4], 59+/1- | +113.4 ns [+111.8, +114.4], 60+/0- |
+
+Levels (median q10): `off` w1/w2/w4/w8 134.57 / 138.31 / 140.18 / 150.61 us, k4/k16 147.06 / 190.63 us; `column`
+116.77 / 117.28 / 122.25 / 131.50 us, 132.93 / 175.61 us. The op arms are monotone in K on both modes. A/A
+(`d1_r17_c8_off_ps1` - `m0_r17_c8_off_w1`, identical builds): -0.3845 us [-1.57, +0.8], 28+/32-, contains 0.
+
+**Reading.** An enable-epoch drain, with its un-overlapped chain time (RT + Te), costs +2.12 us (`off`) and
++1.993 us (`column`) here by the OLS slopes, in line with the ~2.0-2.5 us rung 18 reads; as on rung 18, `off`'s W2
+figure is the largest (the nonlinearity hypothesis in the rung 18 README). A pre-push `maskwrite32` costs +107.7 ns
+(`off`) and +113.4 ns (`column`) at K16; unlike rung 18, K4 does not read higher than K16 on `off`.
+
+## G1 (merge-enable) on this design: no change (2026-09-26)
+
+`MERGE_ENABLE=1` (aiecc `--ctrlpkt-merge-enable`; rung 19 README, "G1: merge-enable") changes no rung 17 build: all
+24 `g1_r17_*` arms are byte-identical to their `c0_` (serial arms have no enable phase; every shim-parallel
+configuration keeps its enable epoch, remark "core (0, 2) not proved gated").
+
+**Why: the checker proves no core** (0 of 8 / 16 / 32 on every arm). Reason: "a side effect before the gating
+acquire: `scf.index_switch`". The core's first acquire is its produce acquire on the C buffer, which does not gate
+(the lock starts at its depth); it then selects the output buffer (`scf.index_switch`) and calls `zero_i32` on it
+before its first acquire that waits on host-fed input. The checker admits no side effect before the gate, own-tile
+ones included, so no rung 17 configuration can merge.

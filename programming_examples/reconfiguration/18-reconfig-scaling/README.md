@@ -481,3 +481,96 @@ runs `AIESortControlPacketsByTile` only when shim-parallel delivery or multicast
   3.31 us), so this split is arithmetic on counts, not a decomposition of the latency.
 - The arm that separates them, not built: serial `off` with the tile sort forced (an aiecc knob that does not exist
   yet), timed against serial off and serial column.
+
+## M0: the cost of a drain and of an operation (2026-09-26, npu2, 8x4)
+
+The latency of one drained epoch at a fixed operation count, and of one host operation at a fixed number of epochs
+(cleanup spec, "Revision 5", item 7). It explains the measured effect of each kept delivery item and gates nothing.
+Rung 17 C=8 carries the same measurement (rung 17 README, "M0 at C=8").
+
+**Two measurement probes, not supported options.** Hidden aiecc flags, ctrlpkt shim-parallel only, reached through
+`common/common.mk`:
+- `PROBE_WAVES=W` (`--ctrlpkt-probe-enable-waves=W`) delivers the enable phase's column chains in W drained waves of
+  consecutive columns. The same pushes and awaits are reordered, so each extra wave adds one drain at an unchanged
+  operation count. When W does not divide the number of enabling columns the phase gets fewer than W waves (8 columns:
+  W = 5-7 give 4); the arms here use 2, 4 and 8 on 8 columns.
+- `PROBE_IDREP=K` (`--ctrlpkt-probe-ctrl-id-repeats=K`) emits every token-issuing push's controller-id `maskwrite32`
+  K extra times (same register, same value): host operations at an unchanged number of epochs and unchanged payload.
+
+**Arms.** `COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1`, `CTRL_MCAST=off` and `column`, each at
+`PROBE_WAVES` = 1, 2, 4, 8 and `PROBE_IDREP` = 4, 16 (12 arms, `m0_r18_<mode>_{w1,w2,w4,w8,k4,k16}`), plus
+`d1_r18_off_ps1` (no probe) for an A/A against `m0_r18_off_w1`.
+
+**Null identity.** At their null settings the probes change nothing: `m0_r18_off_w1` and `m0_r18_column_w1` are
+byte-identical to `c0_r18_off_ps1` and `c0_r18_column_ps1` (`artifact_diff.py`).
+
+**What each probe moves, per entry** (TXN decode of `config_1`; 8 enabling columns, 32 token-issuing pushes per
+entry). `off` at the null setting: 144 blockwrites, 144 patch ops, 32 maskwrites, 40 writes, 32 syncs, 17096 payload
+words.
+- W = 2, 4, 8: +1, +3, +7 epochs per entry; the op counts of every kind and the payload are identical.
+- K = 4, 16: the epochs and the payload are identical; +K x 32 maskwrites (+128, +512).
+
+The 10 non-null probe arms (20 with rung 17's) pass `sync_sat.py` (GREEN), `deliver.py`, `wormhole.py` (SAFE) and
+`reach.py`, and passed on device (single invocations) before the campaign.
+
+**Campaign** `m0r18`: 13 arms x 60 repetitions, seed 1818, arms interleaved in a seeded shuffle per repetition; the
+frozen protocol (rung 17 README, "Frozen latency protocol (A0)"): `WARMUP=20 ITERS=30`, q10 per invocation over the
+per-reconfiguration samples, paired differences per repetition with a bootstrap 95% interval (`lat_stats.paired`).
+Every invocation passed; `xrt-smi validate` 3/3 before and after, 0 kernel lines. Default power mode; the clock was
+not pinned.
+
+| mode | per drain, W2 (1 added) | W4 (3 added) | W8 (7 added) | OLS slope (180 pairs) | per maskwrite, K4 (128 added) | K16 (512 added) |
+|---|---|---|---|---|---|---|
+| off | +3.915 us [+3.381, +4.679], 51+/9- | +1.72 us [+1.563, +2.002], 52+/8- | +2.509 us [+2.396, +2.615], 60+/0- | +2.393 us | +171.6 ns [+161.9, +179.8], 60+/0- | +123.8 ns [+122.5, +125], 60+/0- |
+| column | +1.755 us [+1.379, +2.151], 48+/12- | +1.843 us [+1.424, +2.1], 49+/11- | +1.947 us [+1.878, +2.014], 60+/0- | +1.788 us | +142.4 ns [+137.4, +144.7], 60+/0- | +121.6 ns [+120.4, +122.6], 60+/0- |
+
+Each per-drain figure is the paired `wW - w1` difference divided by the drains added; each per-maskwrite figure
+the paired `kK - w1` difference divided by the maskwrites added. The OLS slope is fitted through the origin over the
+three W arms' paired differences. Levels (median q10): `off` w1/w2/w4/w8 107.98 / 112.39 / 113.48 / 125.88 us,
+k4/k16 130.02 / 171.29 us; `column` 104.95 / 106.79 / 111.04 / 118.75 us, 123.21 / 167.62 us. The op arms are
+monotone in K on both modes. A/A (`d1_r18_off_ps1` - `m0_r18_off_w1`, identical builds): +0.1855 us [-0.595, +0.98],
+31+/29-, contains 0.
+
+**What "a drain" and "an op" are here.**
+- **A drain** is an enable-epoch drain *including its un-overlapped chain time*: splitting the enable phase adds one
+  host round trip (RT) and exposes the enable chains that no longer overlap the other waves' (Te). So the figure is
+  RT + Te, and an **upper bound on what removing one enable epoch saves** (G1): removing the enable epoch saves
+  between RT and RT + Te per configuration, depending on how much of the enable chains the config chains hide.
+- **An op** is a pre-push controller-id `maskwrite32`. Other host op kinds (pushes, syncs, BD writes) are not
+  measured.
+
+**Readings (hypotheses, labelled).**
+- Per drain, RT + Te is ~2.0-2.5 us. The `off` - `column` difference (~0.6 us on this rung; 4 enable BDs per column
+  against 1) would be the Te share.
+- On `off` the W2 per-drain figure is larger than W4's and W8's: the first split may lose the most enable-chain
+  overlap, i.e. the cost is nonlinear in W. Not tested.
+- Per pre-push maskwrite ~110-125 ns at K16. K4 reads higher on this rung (small-K nonlinearity or a fixed cost);
+  reported, not explained.
+
+## G1 on rung 18 (2026-09-26, npu2, 8x4)
+
+`MERGE_ENABLE=1` (aiecc `--ctrlpkt-merge-enable`; rung 19 README, "G1: merge-enable") on the 8x4 arms. The checker
+proves all 256 cores on every arm. Serial arms are untouched, and `span` keeps its enable epoch (a cross-column
+prefix), so `g1_r18_off_ps1` and `g1_r18_column_ps1` are the two changed builds; every other arm is byte-identical to
+its `c0_`. Both pass every offline gate, and all four `g1_` `off`/`column` arms passed on device (rung 19 README).
+
+**What it removes per configuration** (TXN decode of `config_1`, `c0_` -> `g1_`): epochs 3 -> 2; per enabling column
+one push (a write), its controller-id `maskwrite32` and its sync, i.e. writes -8, maskwrites -8, syncs -8. Payload
+unchanged (17096 words `off`, 9944 `column`). Every one of the 8 configurations drains 3 -> 2 epochs.
+
+**Paired result** (campaign `g1r18`: `d1_` and `g1_` `off`/`column` `ps1`, 60 repetitions, seed 1819, the frozen
+protocol, q10 per invocation; `xrt-smi validate` 3/3, 0 kernel lines; default power mode, clock not pinned):
+
+| mode | `d1_` level (us) | `g1_` level (us) | `g1_` - `d1_` (us) [95%], sign |
+|---|---|---|---|
+| off | 109.09 | 104.99 | **-3.480** [-4.060, -2.715], 11+/49- |
+| column | 105.28 | 94.69 | **-10.989** [-11.380, -9.830], 1+/59- (~10%) |
+
+**M0 reading (a model, not a measurement).** Per configuration G1 removes one enable-epoch drain, worth between RT
+and RT + Te (M0's per-drain figure is the upper end: ~1.8-1.95 us `column`, ~2.4-2.5 us `off`), plus 8 maskwrites at
+~0.12 us, ~1.0 us: ~2.8-3.5 us in all. The removed pushes' and syncs' own issue cost is not separately measured.
+- `off` matches (-3.5 us).
+- `column`'s -11.0 us exceeds the reading about 3x. **Hypothesis, untested:** under column multicast the columns'
+  config chains are unequal (the shared prefix against a per-column residual), so the saving's
+  `max Tc + max Te - max(Tc + Te)` term is nonzero: the merged enables of the columns that finish early overlap the
+  later columns' configuration.
