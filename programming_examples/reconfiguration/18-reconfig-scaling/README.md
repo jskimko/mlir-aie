@@ -841,3 +841,33 @@ Between mechanisms (paired, q10):
 - serial `column` vs sorted serial `off`: -45.41 (-11%);
 - `span`+S2 vs `column`+G1: +0.01 [-1.17, +4.32], equal;
 - `column`+G1 vs blockwrites: -257.99 (-72%).
+
+## Where multicast pays: the regime sweep (2026-09-27, npu2, 8x4)
+
+`off` vs `column`, each d1 and G1, at PAD 0-1600 (`rg_P<pad>_<mode>_<d1|g1>`, 24 arms). Gates 96/96, device 24/24.
+Campaign `rgr18`: 40 reps, seed 1832; validate 3/3, 0 kernel lines. q10 (us); lane = the busiest lane's words (`off`/`column`).
+
+| PAD | lane | off d1 | off G1 | col d1 | col G1 | column - off, d1 [95%] | column - off, G1 [95%] |
+|---|---|---|---|---|---|---|---|
+| 0 | 2137/1243 | 108.4 | 105.2 | 104.9 | 97.4 | -3.1 [-3.8, -2.1] | -10.2 [-10.9, -9.5] |
+| 100 | 2737/1393 | 112.1 | 106.9 | 105.0 | 99.3 | -5.7 [-7.4, -4.2] | -10.3 [-12.2, -6.4] |
+| 200 | 3337/1543 | 112.6 | 108.8 | 105.3 | 102.6 | -7.5 [-7.7, -4.9] | -9.2 [-12.9, -6.5] |
+| 400 | 4537/1843 | 114.7 | 109.0 | 104.7 | 99.8 | -10.2 [-10.6, -9.4] | -9.8 [-11.3, -7.7] |
+| 800 | 6937/2443 | 118.3 | 114.8 | 105.3 | 102.8 | -11.2 [-14.2, -10.0] | -12.4 [-14.5, -11.3] |
+| 1600 | 11737/3643 | 130.1 | 121.9 | 110.1 | 103.8 | -20.4 [-21.0, -19.0] | -18.8 [-20.8, -16.8] |
+
+**Model.** Above a knee, latency grows with the busiest lane at **1.71 us per 1000 words** (`off`+G1 fit,
+102.2 + 1.71 w/1000, over 2137-11737 words). Below it, latency is flat, which is why `column` (lanes 1243-3643) barely
+moves. So multicast pays in proportion to the lane words it removes above the knee.
+- Without G1, it pays nothing at small lanes (-3 us at 2137 words): the enable drain hides the shorter lane.
+- With G1, it pays -10 us even at PAD 0.
+
+**Llama prediction from this model alone.** From each configuration's busiest lane (`arm_counts.py` on the llama
+builds): `off` has 170,719 words per token above a 2400-word knee (the `fpr18` knee), and `column` has 1782. So the
+predicted `column` - `off` is 1.71 x 168,937 / 1000 = **288 us per token**. The measured value, both refined, is **290 us
+per token**. With a 2000-2137-word knee the prediction is 368-409 us.
+
+**Span and group selection, bounded.** Under `column`, only 33 llama configurations exceed the knee, all
+single-column RMSNorm (2454 words, 99% of the payload on one lane), so no cross-column grouping can shorten them. The
+best possible grouping beyond `column`, however chosen, is worth at most 3 us per token (26 us with a 2000-word knee):
+under 0.03%. Actual span removes none of those words (span - column = 0).
