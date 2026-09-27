@@ -577,3 +577,55 @@ separately measured.
   multicast the columns' config chains are unequal (the shared prefix against a per-column residual), so the saving's
   `max Tc + max Te - max(Tc + Te)` term is nonzero: the merged enables of the columns that finish early overlap the
   later columns' configuration.
+
+## Tile sort under serial delivery (K1, 2026-09-26)
+
+`--ctrlpkt-sort-tiles=auto|on` (ctrlpkt only, default `auto`) widens `AIESortControlPacketsByTile`'s gate
+(`tools/aiecc/IRTransforms.h:1210`) to serial delivery: `auto` keeps today's rule (the sort runs under
+shim-parallel delivery or multicast only), `on` runs it under serial delivery too. `make SORT=on` reaches it
+through `common.mk`; on rung 18 only the ctrlpkt serial `off` arm is tagged `_sort` (every other ctrlpkt arm
+already sorts), so `k1_r18_off_ps0_sort` is the one new build, compared against `d1_r18_off_ps0`.
+
+**Identity.** `auto` changes nothing it did not already change: FK1, 76/76 (`p1b_` against `d1_`). `on` on the
+five arms that already sort (`off_ps1`, `column`/`span` `ps0`/`ps1`) is byte-identical to their `d1_`: FK1b, 5/5.
+
+**The sorted serial arm, offline** (`k1_r18_off_ps0_sort`, `config_1`/`config_2`): 128 transfers, 128 epochs, 128
+ctrl_awaits, 128 crit_awaits, 32 enable_epochs, 68384 ctrl bytes. This is "Correction (2026-09-25)"'s inferred
+287 -> 128 (unsorted serial's transfer count against its sorted shim-parallel sibling's BD count), now a same-arm
+pair: `arm_counts.py --vs` against `d1_r18_off_ps0` (sorted minus unsorted, `config_1`) gives writes, blockwrites,
+maskwrites, syncs, patch ops, pushes, bd_writes, ctrl_awaits, crit_awaits, transfers and epochs all -159;
+cp_write_bytes -6360; payload bytes unchanged (0). The sort moves BD writes one for one with awaits; it does not
+touch the bytes it reorders.
+
+**Payload equality with the shim-parallel build.** Every one of the sorted serial arm's 8 configurations'
+`.ctrlpkt.bin` is byte-identical to the corresponding `d1_r18_off_ps1` (shim-parallel) config: 8/8. Sorted serial
+ships the same payload, reordered, that shim-parallel ships; unsorted serial does not (the K1 lit test's `not
+cmp`).
+
+**Rung 19 cross-check.** `k1_r19_c2_off_ps0_n1` (`COLS=2 NUM=1 CTRL_MCAST=off PARALLEL_SHIMS=0 SORT=on`):
+`config_1` transfers = 23, equal to `d1_r19_c2_off_ps1`'s.
+
+**Gates.** `sync_sat.py` GREEN and `deliver.py`/`wormhole.py`/`reach.py` clean on `k1_r18_off_ps0_sort`,
+`p1b_r18_off_ps0` (the unsorted health control, byte-identical to `d1_` and dispatched alongside it) and
+`k1_r19_c2_off_ps0_n1`.
+
+**Device.** The rung 19 one-entry arm (`k1_r19_c2_off_ps0_n1`) ran first and PASSED -- the change's first run,
+since rung 18's host has no single-entry mode. The batch then ran `p1b_r18_off_ps0` (unsorted health control) and
+`k1_r18_off_ps0_sort` (sorted), both PASS: single `WARMUP=1 ITERS=6` invocations, not a campaign, medians 854 us
+and 455 us respectively -- reported as PASS-with-medians, not as a measured speedup. `xrt-smi validate` 3/3
+before and after, no new amdxdna/TDR/timeout kernel line.
+
+**Closes the confound.** "Correction (2026-09-25)" above named the missing arm: serial `off` with the tile sort
+forced, "an aiecc knob that does not exist yet". `k1_r18_off_ps0_sort` is that arm, now built, identity-checked,
+gated and PASS on device, so the sort's share of the serial off - column / off - span gap has a matched-sort arm
+to read against rather than resting on the correction's inferred 287 -> 128 split.
+
+**Matched-sort map.** For the paper's serial/shim-parallel x off/column contrasts, the build that sorts every
+arm in the pair:
+
+| delivery | multicast off | multicast column |
+|---|---|---|
+| serial | `SORT=on PARALLEL=0 CTRL_MCAST=off` | `PARALLEL=0 CTRL_MCAST=column` (multicast arms already sort) |
+| shim-parallel | `PARALLEL=1` | `PARALLEL=1` |
+
+Shim-parallel sorts under either multicast setting without `SORT`; only the serial `off` cell needs it.

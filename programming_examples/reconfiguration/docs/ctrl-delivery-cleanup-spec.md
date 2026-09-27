@@ -117,6 +117,24 @@ fix (`9a84bf590`) and the records commit. The numbers live in the rung READMEs, 
   cost of a drain and of an operation" and "G1 on rung 18"; rung 17 README, "M0 at C=8" and "G1 (merge-enable) on
   this design: no change"; rung 20 README, "G1 (merge-enable) per class and on llama".
 
+**K1 as built (2026-09-26).** `--ctrlpkt-sort-tiles=auto|on` widens `AIESortControlPacketsByTile`'s gate
+(`tools/aiecc/IRTransforms.h:1210`) from "shim-parallel delivery or multicast" to "... or `sortTiles`"; `auto`
+(default) leaves the gate as it was, `on` adds serial delivery. A no-op without `--reconfig-method=ctrlpkt`.
+`make SORT=on` reaches it through `common/common.mk`; rung 18 tags only its ctrlpkt serial `off` arm `_sort`
+(every other ctrlpkt arm already sorts).
+- **Relation to #2604.** Batching contiguous same-tile control packets into one DMA is upstream #2604
+  (`becbe4033`, an ancestor of HEAD) and is unchanged by K1. The tile sort (this branch's
+  `aie-sort-control-packets-by-tile`, also unchanged by K1) is what makes a tile's packets contiguous in the first
+  place; K1 only widens *when* that sort runs, to serial delivery. So `on` lets #2604's batching collapse a
+  serial build's control transfers the way it already collapses a shim-parallel or multicast build's: measured on
+  rung 18, 287 -> 128 transfers on `config_1`/`config_2` (matching the sorted shim-parallel build's BD count), a
+  same-arm pair rather than the inferred split in the rung 18 README's "Correction (2026-09-25)".
+- **Identity and device.** FK1 76/76 (`auto` byte-identical to no flag); FK1b 5/5 (`on` byte-identical to `d1_`
+  on the five arms that already sort). The sorted serial build's payload is byte-identical, per configuration, to
+  the shim-parallel build's (8/8): the sort reorders, not rewrites. All offline gates clean; device PASS (single
+  `WARMUP=1 ITERS=6` invocations, not a campaign). Numbers: rung 18 README, "Tile sort under serial delivery (K1,
+  2026-09-26)"; rung 19 README carries the one-entry cross-check build.
+
 ## Inventory and scope
 Per 8-core llama GEMV configuration under shim-parallel `off` unless stated (audit counts, read from the built
 artifacts). Values are not estimated here: the per-drain and per-op unit costs are not measured.
