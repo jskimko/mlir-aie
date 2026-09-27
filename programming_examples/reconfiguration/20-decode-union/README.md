@@ -525,3 +525,30 @@ each section). The offline parsers import `lat_stats` from `../19-ctrl-multicast
 | `llama_gates.sh` | offline | `deliver.py`, `reach.py` and `wormhole.py` on every llama ctrlpkt build |
 | `llama_timing.py REPS SEED TAG` | device | an interleaved llama campaign (`LT_ARMS` selects arms; L1: 20 131 L1, all 7 arms) |
 | `llama_timing_parse.py TAG` | offline | the llama campaign's per-arm medians and paired contrasts (L1, L2) |
+
+## The multi-entry timeout, attributed to host setup (2026-09-26, npu2)
+
+The reverted multi-entry host (`--entries A,B,...`, mlir-aie `0533d6117`) timed out at `main:gemv_ffn_rms` (list
+position 10) on the 12-class list, on `h9_r20_off_ps0`, a writable copy of `c0_r20_off_ps0`. `sync_sat.py` had been
+GREEN on that list. The host was rebuilt unchanged from `0533d6117` into the build dir as a scratch binary, since
+deleted, and run with its defaults (warmup 1, iters 6, timeout 60 s). Each run was validate-bracketed and ran once;
+no timeout was re-run.
+
+| run | list | result |
+|---|---|---|
+| A | `gemv_ffn_rms` | PASS |
+| B | `residual_add,gemv_ffn_rms` | timeout at `gemv_ffn_rms` (position 2) |
+| B2 | `gemv_rope,gemv_ffn_rms` | PASS |
+| B4 | `gemv_ffn_rms,residual_add` | timeout at `gemv_ffn_rms` (position 1, first warm-up dispatch) |
+
+`xrt-smi validate` passed 3/3 before and after every run; each timeout added the driver's TDR report (14 lines), from
+which the device recovered.
+
+**Reading.** B4 hangs before `residual_add` has run, and up to that dispatch it executes the same device commands as
+A (`main:init` bound to `gemv_ffn_rms`'s buffers, then `gemv_ffn_rms`). The only difference is host setup in the same
+hardware context: `residual_add`'s buffers are allocated and synced, and its `main:residual_add` kernel object is
+created. So the timeout is not device state carried across entries, and not delivery. Offline, `residual_add`
+leaves every register that `gemv_ffn_rms` depends on rewritten by `gemv_ffn_rms` (locks, channels), except inert
+stale BDs whose channels its teardown resets. The mechanism inside host or XRT setup (the union ELF has separate
+per-entry section groups) is not chased. This removes the timeout as a precondition of the teardown-drain (V2) and
+per-token-init (V4) work, which concern device state across entries.
