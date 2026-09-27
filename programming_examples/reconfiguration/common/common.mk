@@ -85,7 +85,8 @@ host_flags := -std=c++17 -lrt -lm -lstdc++ \
 
 # aiecc flags common to every rung and arm. Peano is aiecc's default on main, so no
 # --no-xchesscc / --no-xbridge here. A rung appends its defining flag(s) after the include.
-aiecc_flags := --no-progress
+# AIECC_JOBS=N adds aiecc -j N (bounds build RSS; run_campaign.sh sets it).
+aiecc_flags := --no-progress$(if $(AIECC_JOBS), -j $(AIECC_JOBS))
 
 # G1 (cleanup spec): MERGE_ENABLE=1 removes each proved configuration's enable
 # epoch (aiecc --ctrlpkt-merge-enable). Rungs 18 and 20 do not track aiecc flags:
@@ -215,7 +216,8 @@ sizesweep:
 # then a SIZES line per point, each prefixed with the axis value.
 fullsweep:
 	@echo "==>  fullsweep $(VAR) = $(VALUES)  ($(arm_desc) $(ROWS)x$(COLS))  [device latency + size]"
-	@for v in $(VALUES); do \
-	  $(MAKE) --no-print-directory $(VAR)=$$v run 2>/dev/null | grep METRICS | sed "s/^/$(VAR)=$$v /" ; \
+	@mkdir -p $(BUILDDIR); for v in $(VALUES); do \
+	  $(MAKE) --no-print-directory $(VAR)=$$v run > $(BUILDDIR)/fullsweep_run_$(VAR)_$$v.log 2>&1; \
+	  grep METRICS $(BUILDDIR)/fullsweep_run_$(VAR)_$$v.log | sed "s/^/$(VAR)=$$v /" ; \
 	  $(MAKE) --no-print-directory $(VAR)=$$v sizes 2>/dev/null | grep SIZES | sed "s/^/$(VAR)=$$v /" ; \
 	done

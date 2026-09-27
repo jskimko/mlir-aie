@@ -7,10 +7,14 @@
 # may differ only in PDI header bytes 152-155 and 204-207 of each .pdi.*
 # section and in the .note.xrt.UID descriptor (bytes 16-31 of the note), which
 # also differ between two builds from the same binary. test.exe is not compared.
-#   python3 artifact_diff.py <old build dir> <new build dir>
+#   python3 artifact_diff.py [--map OLD=NEW ...] <old build dir> <new build dir>
 # ELF and .bin names are compared in both directions (a file present on one
 # side only is a difference, as is a new .prj with no .bin at all).
+# `--map` compares an old-side ELF (and its .prj) whose name contains OLD with
+# the new-side ELF named with NEW in its place: an artifact rename is measured
+# by content.
 # Prints "identical" or one line per difference; exit 0 identical, 1 otherwise.
+import argparse
 import glob
 import os
 import struct
@@ -55,18 +59,40 @@ def names(d, pattern):
     return {os.path.basename(p) for p in glob.glob(os.path.join(d, pattern))}
 
 
-def main():
-    old, new = sys.argv[1], sys.argv[2]
-    diffs = []
-    eo, en = names(old, "*.elf"), names(new, "*.elf")
-    diffs += [f"elf only in old: {e}" for e in sorted(eo - en)]
+def renamed(name, maps):
+    """`name` with each OLD=NEW of --map substituted, in order."""
+    for m in maps:
+        old, new = m.split("=", 1)
+        name = name.replace(old, new)
+    return name
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="build identity of two build dirs of one arm"
+    )
+    ap.add_argument("old")
+    ap.add_argument("new")
+    ap.add_argument("--map", action="append", default=[], metavar="OLD=NEW")
+    a = ap.parse_args(argv)
+    bad = [m for m in a.map if "=" not in m]
+    if bad:
+        ap.error(f"--map needs OLD=NEW: {bad}")
+    old, new, diffs, ren = a.old, a.new, [], {}
+    for e in sorted(names(old, "*.elf")):
+        r = renamed(e, a.map)
+        if r in ren:
+            diffs.append(f"--map sends {ren[r]} and {e} to {r}")
+        ren[r] = e
+    eo, en = set(ren), names(new, "*.elf")
+    diffs += [f"elf only in old: {ren[e]}" for e in sorted(eo - en)]
     diffs += [f"elf only in new: {e}" for e in sorted(en - eo)]
     if not en:
         diffs.append("no .elf in new dir")
     for e in sorted(eo & en):
-        diffs += elf_diffs(read(os.path.join(old, e)), read(os.path.join(new, e)))
-        prj = e[:-4] + ".prj"
-        po, pn = os.path.join(old, prj), os.path.join(new, prj)
+        oe = ren[e]
+        diffs += elf_diffs(read(os.path.join(old, oe)), read(os.path.join(new, e)))
+        po, pn = os.path.join(old, oe[:-4] + ".prj"), os.path.join(new, e[:-4] + ".prj")
         bo, bn = names(po, "*.bin"), names(pn, "*.bin")
         if not bn:
             diffs.append(f"no .bin in {pn}")

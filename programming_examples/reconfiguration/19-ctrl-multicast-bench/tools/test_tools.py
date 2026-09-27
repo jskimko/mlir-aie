@@ -993,6 +993,47 @@ class ArmCounts(unittest.TestCase):
             self.assertEqual(arm_counts.summary(rows, pairs)["elfs"], 2)
 
 
+class ArtifactDiff(unittest.TestCase):
+    """artifact_diff.py --map compares a renamed artifact by content (plan p1 Task C)."""
+
+    def arm(self, root, tag, change=False):
+        prj = fixture("off4")
+        d = os.path.join(root, tag.strip("_"))
+        os.makedirs(f"{d}/x{tag}.prj")
+        shutil.copy(prj[: -len(".prj")] + ".elf", f"{d}/x{tag}.elf")
+        b = f"{prj}/npu_insts_full_elf_main_config_1.bin"
+        with open(b, "rb") as f:
+            data = f.read()
+        if change:
+            data = data[:-1] + bytes([data[-1] ^ 1])
+        with open(f"{d}/x{tag}.prj/{os.path.basename(b)}", "wb") as f:
+            f.write(data)
+        return d
+
+    def diff(self, *args):
+        r = subprocess.run(
+            ["python3", f"{HERE}/artifact_diff.py", *args],
+            capture_output=True,
+            text=True,
+        )
+        return r.returncode, r.stdout.strip()
+
+    def test_map_compares_a_renamed_artifact_by_content(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            a, b = self.arm(t, "_par"), self.arm(t, "_ser")
+            rc, out = self.diff(a, b)
+            self.assertEqual(rc, 1)
+            self.assertIn("elf only in old: x_par.elf", out)
+            self.assertEqual(self.diff("--map", "_par=_ser", a, b), (0, "identical"))
+
+    def test_map_still_reports_a_content_change(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            a, b = self.arm(t, "_par"), self.arm(t, "_ser", change=True)
+            rc, out = self.diff("--map", "_par=_ser", a, b)
+            self.assertEqual(rc, 1)
+            self.assertRegex(out, r"^bin ")
+
+
 class NetStats(unittest.TestCase):
     def test_sequence_config_is_seen(self):
         # rung 17 span: the design device holds a 4-rule memtile port the

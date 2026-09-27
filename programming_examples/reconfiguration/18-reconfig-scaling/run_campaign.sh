@@ -19,16 +19,15 @@
 # PRECONDITIONS (do these first, they are NOT automated here):
 #   - Run only AFTER the parallel-teardown work lands (it changes ctrlpkt timing;
 #     loadpdi/write32/warm are teardown-independent and could run earlier).
-#   - `source ../../../tmp/audit_env.sh` from the REPO ROOT, then cd here.
+#   - `source /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/env.sh` (sets TMPDIR), then cd here.
 #   - Device health: `xrt-smi validate --run gemm` must PASS (this script re-checks).
 #   - There is NO `xrt-smi reset` on this box; a hard wedge needs a physical reboot.
 set -u
 
 # ---- knobs (override as VAR=val args) ----
-# JOBS bounds aiecc's -j parallel-compile threads => bounds peak build RSS (~JOBS x
-# per-config compile). Passed as a COMMAND-LINE `aiecc_flags` override (NOT a common.mk
-# edit): rung 18 doesn't append to aiecc_flags, and GNU make propagates command-line
-# overrides to fullsweep's recursive sub-makes, so this bounds every build in the sweep.
+# JOBS bounds aiecc's -j parallel-compile threads => bounds peak build RSS. Passed as
+# AIECC_JOBS (common.mk adds -j to aiecc_flags), so common.mk's own flags (MERGE_ENABLE,
+# SORT, PROBE_*) are kept.
 JOBS=${JOBS:-4}
 # NUM: per-config latency is NUM-INVARIANT (verified: write32 4x8 lat_med 326@NUM8 vs
 # 323@NUM16 -- only init/amortized move with NUM). NUM=16 is the chosen compromise: its
@@ -36,16 +35,17 @@ JOBS=${JOBS:-4}
 NUM=${NUM:-16}
 WC_NUM=${WC_NUM:-8}             # whole-context arms: NUM standalone ELFs/point -> keep small (NUM-invariant latency)
 ARMS=${ARMS:-loadpdi write32 ctrlpkt ctrlpkt_par warm blockwrites cold}
-OUT=${OUT:-/scratch/jkimko/xcoraddevaie204/ctrl-pkt-reconf-1/tmp/r18_campaign}
 for kv in "$@"; do case "$kv" in *=*) export "${kv%%=*}"="${kv#*=}"; eval "${kv%%=*}=\"${kv#*=}\"";; esac; done
+OUT=${OUT:-${TMPDIR:?set TMPDIR (source tmp/env.sh) or pass OUT=<dir>}/r18_campaign}
 
 mkdir -p "$OUT"
 echo "== rung18 latency+size campaign: JOBS=$JOBS NUM=$NUM WC_NUM=$WC_NUM =="
 echo "== arms: $ARMS ; out: $OUT =="
 
-# ---- health gate ----
-if ! xrt-smi validate --run gemm 2>&1 | grep -q "PASSED"; then
-  echo "!! device health gate FAILED (xrt-smi validate --run gemm) -- STOP, do not run." >&2
+# ---- health gate (the device command is never piped: redirect, then read the file) ----
+xrt-smi validate --run gemm > "$OUT/health_validate.log" 2>&1
+if ! grep -q "PASSED" "$OUT/health_validate.log"; then
+  echo "!! device health gate FAILED (xrt-smi validate --run gemm; $OUT/health_validate.log) -- STOP, do not run." >&2
   exit 1
 fi
 echo "== health gate PASSED =="
@@ -80,10 +80,9 @@ for arm in $ARMS; do
     f="$OUT/${arm}__${VAR}__${shim}.txt"
     echo "-- $arm  $VAR=[$VALUES]  ($GEOM)  -> $f"
     make clean >/dev/null 2>&1
-    {
-      echo "# arm=$arm axis=$VAR shim=$shim geom=$GEOM $ma -j$JOBS $(date +%F_%T)"
-      make $ma $GEOM aiecc_flags="--no-progress -j $JOBS" VAR="$VAR" VALUES="$VALUES" fullsweep 2>/dev/null | grep -E "METRICS|SIZES"
-    } | tee "$f"
+    make $ma $GEOM AIECC_JOBS="$JOBS" VAR="$VAR" VALUES="$VALUES" fullsweep > "$f.log" 2>&1
+    { echo "# arm=$arm axis=$VAR shim=$shim geom=$GEOM $ma -j$JOBS $(date +%F_%T)"; grep -E "METRICS|SIZES" "$f.log"; } > "$f"
+    cat "$f"
   done
 done
 

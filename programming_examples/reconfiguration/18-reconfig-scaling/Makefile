@@ -132,12 +132,14 @@ sa_sel := $(if $(filter 1,$(EXPAND)),--expand-load-pdis)
 bw_tag := $(if $(filter 1,$(EXPAND)),_bw)
 endif
 
-# ELF/artifact name carries method (arm_tag) + parallel, so serial vs parallel
-# ctrlpkt build side by side. Geometry is NOT in the name (see clean note above).
-# Built from arm_tag (NOT tag): rung 15 never independently sweeps NELEM/PAD
-# (NELEM=ROWS*4 is deterministic; PAD=0), so tag's _n<NELEM>/_pad suffixes would
-# just be clutter here -- keep artifact names clean (e.g. full_c1_cold.elf).
-par_tag  := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_par))
+# ELF/artifact name carries method (arm_tag) + the serial schedule, so serial vs
+# shim-parallel ctrlpkt build side by side: ctrlpkt PARALLEL=0 (serial) tags
+# _ser, as rung 17 does; shim-parallel carries no schedule tag. (Until
+# 2026-09-2x the serial arm was tagged _par, a copy of rung 15's PARALLEL=1 tag
+# with the condition inverted.) Geometry is NOT in the name (see clean note
+# above). Built from arm_tag (NOT tag): rung 15 never independently sweeps
+# NELEM/PAD, so tag's _n<NELEM>/_pad suffixes would just be clutter there.
+ser_tag  := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_ser))
 # CTRL_MCAST=column tags _mcast (rung 19's convention); span tags _mcast_span
 # so the two multicast modes, and the off baseline, never share an ELF name.
 mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
@@ -146,7 +148,7 @@ mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # SORT=on (common.mk) changes only the ctrlpkt serial off arm (every other
 # ctrlpkt arm already sorts), so only that arm is tagged _sort.
 sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
-elf_tag  := $(tag)$(par_tag)$(bw_tag)$(mcast_tag)$(sort_tag)
+elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
