@@ -651,3 +651,37 @@ invocations, not a campaign, the data-only entry reads 61 us (serial) and 86 us 
 This is the ctrlpkt data-path floor only. Per-method floors (warm, blockwrites, write32: the same dispatch with a null
 reconfiguration) are not built, so floor-subtracted ratios against warm and blockwrites cannot be computed from this
 rung yet.
+
+## Split-await probe (paper T4, 2026-09-26, npu2, 8x4)
+
+`PROBE_SPLIT=k` (aiecc `--ctrlpkt-probe-split-await=k`, a measurement probe, not a supported option; `0` and `1`
+add no flag) cuts every phase's column chains (config, enable, teardown) into `min(k, n)` awaited sub-chains, `n`
+being that column's BDs in the phase, at BD boundaries: the payload is unchanged and every BD is still one tile's
+packet. Sub-chain `j` of every column is pushed together and awaited before `j+1`, so the lanes stay parallel. A
+cross-column prefix phase is not split; with merge-enable the merged enables ride the config phase's last
+sub-chain; with the enable-waves probe the waves are outer and the split inner. Default builds are unchanged (every
+arm identical, 76/76), a merge-only build is identical to its G1 build, and `s2`/`s4`/`s8` differ from the default
+only in the eight configurations' instruction binaries.
+
+On `config_1` (`arm_counts.py`; every entry of every build checked against the formula, total awaits
+`sum_p sum_c min(k, n_{p,c})` and epochs `sum_p max_c min(k, n_{p,c})`, BDs per column 6/4/6 in config/enable/teardown):
+
+| build | awaits | epochs = critical-path awaits |
+|---|---|---|
+| default (`k=1`) | 24 | 3 |
+| `s2` | 48 | 6 |
+| `s4` | 96 | 12 |
+| `s8` (effective k 6/4/6) | 128 | 16 |
+| merged `me1` -> `s4me` | 16 -> 64 | 2 -> 8 |
+
+PAD 4000 gives the same counts over its own `k=1` build. **The matched-await pair:** sorted serial (`SORT=on`,
+"Tile sort under serial delivery") pays 128 awaits on `config_1`, all on the critical path; `s8` pays the same 128
+awaits, 16 on each of the 8 lanes, with 16 on the critical path. The split lever moves pushes and awaits at constant
+BD writes (`s8` minus default: queue pushes, controller-id maskwrites and syncs +104 each, CP write bytes +832, BD
+writes 0, transfers 0); the sort lever moves BD writes one for one with its awaits. `sync_sat.py`, `deliver.py`,
+`wormhole.py` and `reach.py` pass on every dispatched build, and the merged split arm's order check is clean.
+
+On device every build passes (rung 19 one-entry first run, the PAD-4000 serial arm's first run at 8x4, then 11
+arms). As single six-iteration medians, not a campaign: default 116 us, `s2` 145, `s4` 172, `s8` 207, `s4me` 149;
+PAD 4000 156/180/206/231 us for k=1/2/4/8. For the matched pair, `s8` read 207 us where sorted serial read 455 us in
+its own single run: an indication, to be measured paired, not a result.

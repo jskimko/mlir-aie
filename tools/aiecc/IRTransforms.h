@@ -1317,8 +1317,9 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // --ctrlpkt-probe-enable-waves into `enable-waves` (M0 measurement probe, not
 // a supported option), appended only when > 1 (0 or 1 is the default single
 // epoch) so the default pipeline string is unchanged. `splitAwait` threads
-// --ctrlpkt-probe-split-await into `split-await` (T4 measurement probe),
-// appended only when > 1, so the default pipeline string is unchanged. Returns
+// --ctrlpkt-probe-split-await into `split-await` (T4 measurement probe, not a
+// supported option), appended only when > 1, so the default pipeline string is
+// unchanged. Returns
 // nullptr on parse failure (mirrors getExpandLoadPdiPipeline's option-string
 // idiom).
 inline std::unique_ptr<mlir::PassManager>

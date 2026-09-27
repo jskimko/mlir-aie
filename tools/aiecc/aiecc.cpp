@@ -1415,8 +1415,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // (getExpandLoadPdiPipeline); auto leaves it as it was.
   bool sortTilesFlag = ctrlpktSortTiles == CtrlpktSortTiles::On &&
                        method == ReconfigMethod::Ctrlpkt;
-  // M0 measurement probes (not supported options): both gated the same way as
-  // the options above -- a no-op without --reconfig-method=ctrlpkt.
+  // M0 and T4 measurement probes (not supported options): all gated the same
+  // way as the options above -- a no-op without --reconfig-method=ctrlpkt.
   unsigned enableWavesFlag = method == ReconfigMethod::Ctrlpkt
                                  ? ctrlpktProbeEnableWaves.getValue()
                                  : 0;
