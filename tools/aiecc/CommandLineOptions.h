@@ -498,6 +498,17 @@ inline cl::opt<unsigned> ctrlpktProbeCtrlIdRepeats(
              "ctrl-id-repeats)"),
     cl::init(0), cl::Hidden);
 
+// T4 measurement probe (not a supported option): hidden, opt-in, ctrlpkt-gated
+// like the M0 probes. Cuts each column's chain in every phase into N awaited
+// sub-chains over an unchanged payload -- see aie-ctrl-packet-to-dma's
+// `split-await`.
+inline cl::opt<unsigned> ctrlpktProbeSplitAwait(
+    "ctrlpkt-probe-split-await",
+    cl::desc("T4 measurement probe, not a supported option: cut each column's "
+             "chain in every phase into N awaited sub-chains at BD boundaries "
+             "(aie-ctrl-packet-to-dma split-await)"),
+    cl::init(0), cl::Hidden);
+
 // Data-path-only entries: on the aiex.entry_device-marked host, each expanded
 // reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
 // configuration control packets), `<name>_data` (its data path, no control

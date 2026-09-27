@@ -1423,6 +1423,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   unsigned ctrlIdRepeatsFlag = method == ReconfigMethod::Ctrlpkt
                                    ? ctrlpktProbeCtrlIdRepeats.getValue()
                                    : 0;
+  unsigned splitAwaitFlag =
+      method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeSplitAwait.getValue() : 0;
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
@@ -1457,17 +1459,18 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // ctrl-packet sequence is straight-line and only needs the per-device tail,
   // after its control packets are lowered to DMA.
   EdgeWithTypedOutput<ModRef> &npuDmaLowered =
-      ctrlPkt ? npuDataEntries
-                    .map<ModRef>("ctrlpkt_to_dma.mlir",
-                                 PassPipeline{getCtrlPktToDmaPipeline(
-                                     &context, parallelShimsFlag,
-                                     mergeEnableFlag, enableWavesFlag)})
-                    .map<ModRef>("ctrlpkt_npu_lowered.mlir",
-                                 PassPipeline{getPerDeviceDmaLoweringPipeline(
-                                     &context, ctrlIdRepeatsFlag)})
-              : npuDataEntries.map<ModRef>(
-                    "npu_dma_lowered.mlir",
-                    PassPipeline{getNpuDmaLoweringPipeline(&context)});
+      ctrlPkt
+          ? npuDataEntries
+                .map<ModRef>("ctrlpkt_to_dma.mlir",
+                             PassPipeline{getCtrlPktToDmaPipeline(
+                                 &context, parallelShimsFlag, mergeEnableFlag,
+                                 enableWavesFlag, splitAwaitFlag)})
+                .map<ModRef>("ctrlpkt_npu_lowered.mlir",
+                             PassPipeline{getPerDeviceDmaLoweringPipeline(
+                                 &context, ctrlIdRepeatsFlag)})
+          : npuDataEntries.map<ModRef>(
+                "npu_dma_lowered.mlir",
+                PassPipeline{getNpuDmaLoweringPipeline(&context)});
 
   // Assign PDI ids on every flow, then (on the fold only) synthesize the shared
   // reconfig `init` and normalize each per-config load_pdi re-arm. The

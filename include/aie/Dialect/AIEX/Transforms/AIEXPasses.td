@@ -389,6 +389,18 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "and 0 or 1 give one epoch. The same pushes and awaits are "
            "reordered, so each extra wave adds one drain at an unchanged "
            "operation count.">,
+    Option<"clSplitAwait", "split-await", "unsigned", /*default=*/"0",
+           "T4 measurement probe, not a supported option: in every phase "
+           "(config, enable, teardown), cut each column's chain into this "
+           "many awaited sub-chains at BD (tile) boundaries, capped at the "
+           "column's BDs in that phase (0 or 1: one chain). Sub-chain j of "
+           "every column is pushed, then all are awaited, before sub-chain "
+           "j+1: the payload and its BDs are unchanged, and each lane pays one "
+           "await per sub-chain. Merged enables (merge-enable) ride the config "
+           "phase's last sub-chain; with enable-waves the column waves are "
+           "outer and the split inner; a phase with a cross-column prefix is "
+           "not split (on span only its prefix phase: its enable and "
+           "teardown phases split).">,
   ];
 }
 

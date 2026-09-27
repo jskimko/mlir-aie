@@ -446,6 +446,11 @@ struct AIECtrlPacketToDmaPass
           // (kCtrlPktXcolPrefixAttr), delivered in its own phase; see
           // emitPhase.
           bool xcolPrefix;
+          // The BD carries core enables (packets at or after the first core
+          // enable of the leading run). Under merge-enable such BDs follow
+          // their column's config BDs in configGroups; the split-await probe
+          // keeps them on the column's last config sub-chain.
+          bool enable = false;
         };
         std::vector<TileGroup> configGroups, enableGroups;
         int64_t ddrOffset = 0;
@@ -505,7 +510,7 @@ struct AIECtrlPacketToDmaPass
               cur.back().totalSize += sz;
             else
               cur.push_back({col, row, src, ddrOffset, sz, shimChan, allocName,
-                             mcastId, xcolPrefix});
+                             mcastId, xcolPrefix, splitAtEnable && sawEnable});
             ddrOffset += sz;
           }
         };
@@ -662,6 +667,52 @@ struct AIECtrlPacketToDmaPass
           for (Value t : tasks)
             AIEX::DMAAwaitTaskOp::create(builder, loc, t);
         };
+        // T4 probe (split-await): one phase's column chains in k awaited
+        // sub-chains. A column's BDs are cut into min(k, their count)
+        // contiguous runs of near-equal BD count; with tailEnables (the config
+        // phase, under merge-enable) its enable BDs instead join its last run,
+        // so each enable still follows every config BD of its column in stream
+        // order. Wave j pushes the j-th run of every column that has one, in
+        // first-seen column order, then awaits them all: the lanes stay
+        // parallel and each lane pays one await per run. Offsets and lengths
+        // are unchanged, so the payload and one-BD-one-tile hold. k <= 1 is
+        // emitOne, byte for byte.
+        auto emitSplit = [&](std::vector<TileGroup> &groups, bool tailEnables) {
+          if (clSplitAwait <= 1) {
+            emitOne(groups);
+            return;
+          }
+          std::vector<int> cols;
+          std::map<int, std::vector<TileGroup>> bodyOf, tailOf;
+          for (auto &g : groups) {
+            if (!llvm::is_contained(cols, g.srcCol))
+              cols.push_back(g.srcCol);
+            (tailEnables && g.enable ? tailOf : bodyOf)[g.srcCol].push_back(g);
+          }
+          std::map<int, std::vector<std::vector<TileGroup>>> runsOf;
+          size_t waves = 0;
+          for (int c : cols) {
+            std::vector<TileGroup> &body = bodyOf[c];
+            size_t n = body.size();
+            size_t k = std::max<size_t>(
+                1, std::min<size_t>(static_cast<size_t>(clSplitAwait), n));
+            auto &runs = runsOf[c];
+            for (size_t j = 0; j < k; ++j)
+              runs.emplace_back(body.begin() + j * n / k,
+                                body.begin() + (j + 1) * n / k);
+            runs.back().insert(runs.back().end(), tailOf[c].begin(),
+                               tailOf[c].end());
+            waves = std::max(waves, k);
+          }
+          for (size_t j = 0; j < waves; ++j) {
+            std::vector<TileGroup> wave;
+            for (int c : cols)
+              if (j < runsOf[c].size())
+                wave.insert(wave.end(), runsOf[c][j].begin(),
+                            runsOf[c][j].end());
+            emitOne(wave);
+          }
+        };
         // A cross-column multicast prefix (xcolPrefix) comes from its group's
         // source shim while its members' residuals come from their own
         // columns' shims, and order holds only within one shim's stream. So a
@@ -670,11 +721,13 @@ struct AIECtrlPacketToDmaPass
         // batch drained, then the rest that a prefix orders; rest chains no
         // prefix orders ride the first batch. The split keeps
         // each BD's DDR offset; only issue order and chaining change. A phase
-        // without one is emitted as one push-all/await-all phase.
-        auto emitPhase = [&](std::vector<TileGroup> &groups) {
+        // without one is emitted by emitSplit: one push-all/await-all phase,
+        // or split-await's sub-chain waves under the T4 probe. A prefix phase
+        // is never split.
+        auto emitPhase = [&](std::vector<TileGroup> &groups, bool tailEnables) {
           if (llvm::none_of(groups,
                             [](const TileGroup &g) { return g.xcolPrefix; })) {
-            emitOne(groups);
+            emitSplit(groups, tailEnables);
             return;
           }
           std::map<int, std::vector<TileGroup>> prefixBySrc;
@@ -810,10 +863,12 @@ struct AIECtrlPacketToDmaPass
         // `gemv_rope`). The allocator
         // (AIEAssignRuntimeSequenceBDIDs) remains the authoritative fail-loud
         // on real over-budget, counting ALL co-resident live BDs on the shim.
-        emitPhase(configGroups); // config first, fully drained
+        emitPhase(configGroups,
+                  /*tailEnables=*/true); // config first, fully drained
         // M0 probe (enable-waves): the enable phase in W drained waves of
-        // consecutive columns, first-seen order. A span enable (one prefix
-        // chain) is left as it is.
+        // consecutive columns, first-seen order; each wave's chains go through
+        // emitSplit, so split-await (T4 probe) splits within a wave. A span
+        // enable (one prefix chain) is left to emitPhase.
         if (clEnableWaves > 1 && !enableGroups.empty() &&
             llvm::none_of(enableGroups,
                           [](const TileGroup &g) { return g.xcolPrefix; })) {
@@ -831,10 +886,11 @@ struct AIECtrlPacketToDmaPass
             for (auto &g : enableGroups)
               if (in.count(g.srcCol))
                 wave.push_back(g);
-            emitOne(wave);
+            emitSplit(wave, /*tailEnables=*/false);
           }
         } else {
-          emitPhase(enableGroups); // then enable (enable-last barrier)
+          emitPhase(enableGroups,
+                    /*tailEnables=*/false); // then enable (enable-last barrier)
         }
 
         // Trailing region = app-run ops interleaved with the teardown control-
@@ -861,7 +917,7 @@ struct AIECtrlPacketToDmaPass
           // output vector is never written.
           buildGroups(o, end, /*splitAtEnable=*/false, teardownGroups,
                       teardownUnused);
-          emitPhase(teardownGroups);
+          emitPhase(teardownGroups, /*tailEnables=*/false);
           o = end;
         }
       }

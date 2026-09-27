@@ -1316,11 +1316,15 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // default pipeline string is unchanged. `enableWaves` threads
 // --ctrlpkt-probe-enable-waves into `enable-waves` (M0 measurement probe, not
 // a supported option), appended only when > 1 (0 or 1 is the default single
-// epoch) so the default pipeline string is unchanged. Returns nullptr on
-// parse failure (mirrors getExpandLoadPdiPipeline's option-string idiom).
+// epoch) so the default pipeline string is unchanged. `splitAwait` threads
+// --ctrlpkt-probe-split-await into `split-await` (T4 measurement probe),
+// appended only when > 1, so the default pipeline string is unchanged. Returns
+// nullptr on parse failure (mirrors getExpandLoadPdiPipeline's option-string
+// idiom).
 inline std::unique_ptr<mlir::PassManager>
 getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
-                        bool mergeEnable = false, unsigned enableWaves = 0) {
+                        bool mergeEnable = false, unsigned enableWaves = 0,
+                        unsigned splitAwait = 0) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
@@ -1329,6 +1333,8 @@ getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
     pipelineStr += " merge-enable=true";
   if (enableWaves > 1)
     pipelineStr += " enable-waves=" + std::to_string(enableWaves);
+  if (splitAwait > 1)
+    pipelineStr += " split-await=" + std::to_string(splitAwait);
   pipelineStr += "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))

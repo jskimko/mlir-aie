@@ -118,6 +118,14 @@ ifeq ($(SORT),on)
 aiecc_flags += --ctrlpkt-sort-tiles=on
 endif
 
+# T4 measurement probe (paper T4; not a supported option): PROBE_SPLIT=k cuts
+# each column's chain in every phase into k awaited sub-chains (capped at its
+# BDs in the phase) over an unchanged payload. 0 or 1 adds no flag. Fresh
+# BUILDDIR per setting on rungs 18 and 20.
+ifneq ($(filter-out 0 1,$(PROBE_SPLIT)),)
+aiecc_flags += --ctrlpkt-probe-split-await=$(PROBE_SPLIT)
+endif
+
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))
 sweep_desc    ?= NUM $(SWEEP)  ($(arm_desc))

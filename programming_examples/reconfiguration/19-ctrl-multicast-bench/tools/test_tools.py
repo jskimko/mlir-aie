@@ -656,6 +656,30 @@ class Artifacts(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("ENTRY-MISMATCH", out)
 
+    def test_split_waves_are_epochs(self):
+        # T4: a column-parallel phase issued in two drained waves (column 0's
+        # chain pushed and awaited, then the others) is one epoch more over the
+        # same transfers: schedule's rule (an epoch ends when nothing is in
+        # flight) needs no change for the split-await probe.
+        prj = fixture("off4")
+        base = sbx_model.epochs(prj, "config_1")
+
+        def edit(t):
+            i = t.index("aie.runtime_sequence @config_1(")
+            aw = re.compile(r"\n[^\n]*aiex\.dma_await_task\(%0\)[^\n]*").search(t, i)
+            t = t[: aw.start()] + t[aw.end() :]
+            push = re.compile(
+                r"\n[^\n]*%0 = aiex\.dma_start_bd_chain_for[^\n]*"
+            ).search(t, i)
+            return t[: push.end()] + aw.group(0) + t[push.end() :]
+
+        with Planted(prj, edit) as p:
+            got = sbx_model.epochs(p, "config_1")
+        self.assertEqual(len(got), len(base) + 1)
+        self.assertEqual(
+            sorted(x for e in got for x in e), sorted(x for e in base for x in e)
+        )
+
 
 class DesignDevice(unittest.TestCase):
     """deliver.py walks the design device each entry loads as well as the
