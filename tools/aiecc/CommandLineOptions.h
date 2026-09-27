@@ -459,10 +459,12 @@ inline cl::opt<bool> ctrlpktMergeEnable(
     cl::init(false));
 
 // M0 measurement probes (not supported options): hidden, opt-in, ctrlpkt-gated
-// like the options above. enable-waves splits the enable epoch's drain into N
-// waves; ctrl-id-repeats repeats each token push's controller-id maskwrite N
-// extra times. Both add host operations at an unchanged epoch count and
-// unchanged payload -- see aie-ctrl-packet-to-dma's `enable-waves` and
+// like the options above. Each moves one variable and keeps the payload
+// unchanged. enable-waves delivers the enable phase in N drained waves: the
+// same pushes and awaits, reordered, so each extra wave adds one drain at an
+// unchanged operation count. ctrl-id-repeats repeats each token push's
+// controller-id maskwrite N extra times: it adds host operations at an
+// unchanged epoch count. See aie-ctrl-packet-to-dma's `enable-waves` and
 // aie-dma-to-npu's `ctrl-id-repeats`.
 inline cl::opt<unsigned> ctrlpktProbeEnableWaves(
     "ctrlpkt-probe-enable-waves",
