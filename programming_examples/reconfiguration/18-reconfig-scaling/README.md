@@ -632,3 +632,22 @@ arm in the pair:
 | shim-parallel | `PARALLEL=1` | `PARALLEL=1` |
 
 Shim-parallel sorts under either multicast setting without `SORT`; only the serial `off` cell needs it.
+
+## ctrlpkt floor instrument (claim #18, 2026-09-26, npu2, 8x4)
+
+`DATA=1` (ctrlpkt only; any other `METHOD` is refused) passes `--data-only-entries`, which splits every
+configuration entry `main:config_<i>` into `main:config_<i>_cfg` (the config and enable epochs), `_data` (the data
+movement alone) and `_clr` (the teardown), beside the unchanged plain entries; the artifact carries `_data`.
+`DATA_ENTRY=1` makes the host time only `main:config_<i>_data`, dispatching `_cfg` before it and `_clr` after it
+untimed, and checks the output once per configuration as before; `DATA_ENTRY=0` on the same ELF times the plain
+entry. Default builds are unchanged: rebuilt, the six arms are identical to their earlier builds (`artifact_diff.py
+--map _n16_par=_n16_ser`, 6/6) and the host command is unchanged (6/6). A floor build has 32 runtime entries, and its
+plain `config_1..8` TXN and payload are identical to the default build's (8/8, both schedules), so `DATA_ENTRY=0` on
+the floor ELF times the default arm. `sync_sat.py` is GREEN on the 24 part entries and on the 8 plain ones, and
+`deliver.py`, `wormhole.py` and `reach.py` pass, on both schedules. On device every arm passes; as single
+invocations, not a campaign, the data-only entry reads 61 us (serial) and 86 us (shim-parallel) against 866 us and
+120 us for the full entry.
+
+This is the ctrlpkt data-path floor only. Per-method floors (warm, blockwrites, write32: the same dispatch with a null
+reconfiguration) are not built, so floor-subtracted ratios against warm and blockwrites cannot be computed from this
+rung yet.

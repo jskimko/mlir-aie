@@ -1841,3 +1841,8 @@ It reproduces rung 18's README counts (287 serial transfers; 3 / 128 and [1873, 
 builds (`g1_r18_off_ps1`: 16 total / 2 critical-path awaits against 24 / 3, no enable epoch), and counts a llama
 token at 290 configurations with an enable epoch of 322 (483 enable awaits; the other 32 are StridedCopy and Repeat)
 and the shipped expand build at 322 empty-image resets and 3,315,128 CP write bytes.
+
+**Part entries (2026-09-26).** `sbx_model.design_device` resolves a split-off part entry (`<entry>_cfg`, `_data`,
+`_clr`, from `--data-only-entries`) to its parent's design device when the entry has no sequence of its own, so
+`sync_sat.py`, `deliver.py`, `wormhole.py` and `sync_model` read them; rung 17's `fl_col8` is GREEN on its three part
+entries, and rung 18's floor builds on their 24.
