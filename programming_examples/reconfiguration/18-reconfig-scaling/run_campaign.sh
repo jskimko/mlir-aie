@@ -19,7 +19,7 @@
 # PRECONDITIONS (do these first, they are NOT automated here):
 #   - Run only AFTER the parallel-teardown work lands (it changes ctrlpkt timing;
 #     loadpdi/write32/warm are teardown-independent and could run earlier).
-#   - `source /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/env.sh` (sets TMPDIR), then cd here.
+#   - Source the workspace's env setup (it sets TMPDIR), then cd here.
 #   - Device health: `xrt-smi validate --run gemm` must PASS (this script re-checks).
 #   - There is NO `xrt-smi reset` on this box; a hard wedge needs a physical reboot.
 set -u

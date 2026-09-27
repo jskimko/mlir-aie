@@ -1839,7 +1839,7 @@ words summed over epochs and the busiest lane's total, and the control bytes; a 
 the per-entry delta of two arms (a lever's Δpushes, Δbd_writes, Δawaits). The tool's docstring defines every term.
 It reproduces rung 18's README counts (287 serial transfers; 3 / 128 and [1873, 12, 252] shim-parallel), reads G1
 builds (`g1_r18_off_ps1`: 16 total / 2 critical-path awaits against 24 / 3, no enable epoch), and counts a llama
-token at 290 configurations with an enable epoch of 322 (483 enable awaits; the other 32 are StridedCopy and Repeat)
+token at 322 configurations, 290 of them with an enable epoch (483 enable awaits; the other 32 are StridedCopy and Repeat)
 and the shipped expand build at 322 empty-image resets and 3,315,128 CP write bytes.
 
 **Part entries (2026-09-26).** `sbx_model.design_device` resolves a split-off part entry (`<entry>_cfg`, `_data`,
@@ -1865,10 +1865,21 @@ and the core tiles each lane's control pushes write:
 | 3 | column-parallel | 35 | 14 | 3 | 3 | 1286 | 12936 | 3 lanes, 2 cores each |
 | 3 | serial, unsorted | 67 | 67 | 67 | 67 | 1286 | 12936 | 3 lanes |
 | 3 | serial, sorted | 35 | 35 | 35 | 35 | 1286 | 12936 | 3 lanes |
+| 4 (`FANOUT=1`) | one-shim | 23 | 11 | 3 | 3 | 1423 | 8440 | lane 0: 4 cores |
+| 4 (`FANOUT=1`) | column-parallel | 23 | 16 | 3 | 3 | 1099 | 8440 | 4 lanes, 1 core each |
+| 4 (`FANOUT=1`) | serial, unsorted | 42 | 42 | 42 | 42 | 1099 | 8440 | 4 lanes |
+| 4 (`FANOUT=1`) | serial, sorted | 23 | 23 | 23 | 23 | 1099 | 8440 | 4 lanes |
 
 (The serial arms' busiest-lane column is the maximum over lanes of each lane's total; summed over their per-transfer
 epochs it reads 2110 at COLS=2 and 3234 at COLS=3.) `sync_sat.py`, `deliver.py`, `wormhole.py` and `reach.py` pass on
-every new build. COLS=4 and COLS=8 do not build on this design, for any arm: "no MemTile on the device has 1
-input/8 output DMA channel(s) free" (16 at COLS=8), because column 0's memtile feeds two cores per column. That is a
-data-path limit of this rung, not the controller-id budget, so the one-shim id ceiling at the full array is not
-tested here. The device run of these arms is pending the user's decision on G1 and xroute.
+every new build (for COLS=4 `FANOUT=1`: its one-shim busiest lane is 1423 summed over epochs, 1387 as a lane total).
+At the default two cores per column (`FANOUT=2`) COLS=4 does not build for any arm: "no MemTile on the device has 1
+input/8 output DMA channel(s) free", because column 0's memtile feeds every core (a data-path limit of this rung);
+COLS=8 was attempted only for `xroute` and fails the same way (16 outputs), so the other arms there are inferred to.
+At one core per column (`FANOUT=1`) the column-parallel and serial arms build at COLS=4 and COLS=6, but the one-shim
+arm stops at COLS=6: "multicast=xroute: core (4, 2) has no globally-unique controller id free of the column-wise
+ids and packet flows" -- the fifth core sourced from column 0's shim. So one shim sources 4 cores across 4 columns
+and 6 cores across 3 columns, but not 5 across 6: the column-wise ids of the occupied columns and the packet flows
+use up the id space before the core count reaches the paper's 32. This is the one-shim ceiling on this design, well
+below the draft's estimate of about 25 usable ids. The device run of these arms is pending the user's decision on G1
+and xroute.

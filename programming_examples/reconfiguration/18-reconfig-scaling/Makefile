@@ -154,7 +154,7 @@ endif
 # ELF/artifact name carries method (arm_tag) + the serial schedule, so serial vs
 # shim-parallel ctrlpkt build side by side: ctrlpkt PARALLEL=0 (serial) tags
 # _ser, as rung 17 does; shim-parallel carries no schedule tag. (Until
-# 2026-09-2x the serial arm was tagged _par, a copy of rung 15's PARALLEL=1 tag
+# 2026-09-26 the serial arm was tagged _par, a copy of rung 15's PARALLEL=1 tag
 # with the condition inverted.) Geometry is NOT in the name (see clean note
 # above). Built from arm_tag (NOT tag): rung 15 never independently sweeps
 # NELEM/PAD, so tag's _n<NELEM>/_pad suffixes would just be clutter there.
