@@ -1846,3 +1846,29 @@ and the shipped expand build at 322 empty-image resets and 3,315,128 CP write by
 `_clr`, from `--data-only-entries`) to its parent's design device when the entry has no sequence of its own, so
 `sync_sat.py`, `deliver.py`, `wormhole.py` and `sync_model` read them; rung 17's `fl_col8` is GREEN on its three part
 entries, and rung 18's floor builds on their 24.
+
+## T14 offline: one-shim chained, column-parallel, serial (COLS=2, 3; 2026-09-26, builds only)
+
+The paper's one-shim arm is `CTRL_MCAST=xroute` with shim-parallel delivery: every core of the non-lowest columns is
+configured from the lowest column's shim on a globally unique controller id, so one lane carries every core's
+chain. The three arms run on one design (cores only, fed from column 0's memtile), with merge-enable off (G1 never
+merges an xroute configuration, so leaving it on would confound the arms). Counts on `config_1` (`arm_counts.py`),
+and the core tiles each lane's control pushes write:
+
+| COLS | arm | transfers | awaits | critical-path awaits | epochs | busiest lane (words) | control bytes | lanes |
+|---|---|---|---|---|---|---|---|---|
+| 2 | one-shim (`xroute`, shim-parallel) | 23 | 10 | 3 | 3 | 2089 | 8440 | lane 0: 4 cores |
+| 2 | column-parallel (`off`, shim-parallel) | 23 | 12 | 3 | 3 | 1433 | 8440 | 2 lanes, 2 cores each |
+| 2 | serial (`off`), unsorted | 42 | 42 | 42 | 42 | 1433 | 8440 | 2 lanes |
+| 2 | serial (`off`), sorted (`SORT=on`) | 23 | 23 | 23 | 23 | 1433 | 8440 | 2 lanes |
+| 3 | one-shim | 35 | 12 | 3 | 3 | 2622 | 12936 | lane 0: 6 cores |
+| 3 | column-parallel | 35 | 14 | 3 | 3 | 1286 | 12936 | 3 lanes, 2 cores each |
+| 3 | serial, unsorted | 67 | 67 | 67 | 67 | 1286 | 12936 | 3 lanes |
+| 3 | serial, sorted | 35 | 35 | 35 | 35 | 1286 | 12936 | 3 lanes |
+
+(The serial arms' busiest-lane column is the maximum over lanes of each lane's total; summed over their per-transfer
+epochs it reads 2110 at COLS=2 and 3234 at COLS=3.) `sync_sat.py`, `deliver.py`, `wormhole.py` and `reach.py` pass on
+every new build. COLS=4 and COLS=8 do not build on this design, for any arm: "no MemTile on the device has 1
+input/8 output DMA channel(s) free" (16 at COLS=8), because column 0's memtile feeds two cores per column. That is a
+data-path limit of this rung, not the controller-id budget, so the one-shim id ceiling at the full array is not
+tested here. The device run of these arms is pending the user's decision on G1 and xroute.
