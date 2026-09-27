@@ -105,6 +105,18 @@ ifneq ($(filter-out 0,$(PROBE_IDREP)),)
 aiecc_flags += --ctrlpkt-probe-ctrl-id-repeats=$(PROBE_IDREP)
 endif
 
+# K1 (cleanup spec): SORT=on sorts the control packets by tile under serial
+# delivery too (aiecc --ctrlpkt-sort-tiles=on), so a serial arm is compared at
+# matched sort. auto (default) adds no flag. Rung 18 tags its serial off arm
+# _sort; rungs 17, 19 and 20 track it in their flag stamps.
+SORT ?= auto
+ifeq ($(filter auto on,$(SORT)),)
+$(error SORT must be auto or on (got '$(SORT)'))
+endif
+ifeq ($(SORT),on)
+aiecc_flags += --ctrlpkt-sort-tiles=on
+endif
+
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))
 sweep_desc    ?= NUM $(SWEEP)  ($(arm_desc))

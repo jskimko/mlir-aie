@@ -1411,6 +1411,10 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // merge engages only on the shim-parallel path; a no-op otherwise).
   bool mergeEnableFlag =
       ctrlpktMergeEnable.getValue() && method == ReconfigMethod::Ctrlpkt;
+  // K1: --ctrlpkt-sort-tiles=on widens the tile-sort gate to serial delivery
+  // (getExpandLoadPdiPipeline); auto leaves it as it was.
+  bool sortTilesFlag = ctrlpktSortTiles == CtrlpktSortTiles::On &&
+                       method == ReconfigMethod::Ctrlpkt;
   // M0 measurement probes (not supported options): both gated the same way as
   // the options above -- a no-op without --reconfig-method=ctrlpkt.
   unsigned enableWavesFlag = method == ReconfigMethod::Ctrlpkt
@@ -1427,12 +1431,12 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                     PassPipeline{
                         &context,
                         [ctrlPkt, resetFree, selfClear, withReset,
-                         parallelShimsFlag,
+                         parallelShimsFlag, sortTilesFlag,
                          ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
-                              parallelShimsFlag, ctrlMcast);
+                              parallelShimsFlag, ctrlMcast, sortTilesFlag);
                         }}))
           : npuMaterialized;
 

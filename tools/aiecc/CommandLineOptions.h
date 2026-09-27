@@ -445,6 +445,25 @@ inline cl::opt<bool> parallelShims(
              "default; --ctrlpkt-parallel-shims=false for serial delivery."),
     cl::init(true));
 
+// K1 (cleanup spec): the tile sort (aie-sort-control-packets-by-tile). `auto`
+// (the default) runs it under shim-parallel delivery or multicast, as before
+// this option; `on` runs it under serial delivery too, so a serial arm is
+// measured at matched sort (serial `off` is otherwise the one unsorted arm).
+// The sort makes each tile's packets contiguous; batching a contiguous
+// same-tile run into one DMA is upstream #2604 (becbe4033), so a sorted serial
+// stream ships one transfer per tile per phase. A no-op without
+// --reconfig-method=ctrlpkt.
+enum class CtrlpktSortTiles { Auto, On };
+inline cl::opt<CtrlpktSortTiles> ctrlpktSortTiles(
+    "ctrlpkt-sort-tiles",
+    cl::desc("Control-packet tile sort (ctrlpkt method only)"),
+    cl::values(clEnumValN(CtrlpktSortTiles::Auto, "auto",
+                          "Sort under shim-parallel delivery or multicast "
+                          "(default)"),
+               clEnumValN(CtrlpktSortTiles::On, "on",
+                          "Sort under every schedule, serial included")),
+    cl::init(CtrlpktSortTiles::Auto));
+
 // G1 (opt-in): under shim-parallel ctrlpkt delivery, a configuration whose
 // every enabled core aie-ctrlpkt-core-start-check proves waits on host-fed
 // data has no enable epoch: its enables ride its config chains. A no-op

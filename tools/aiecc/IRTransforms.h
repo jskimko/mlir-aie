@@ -1185,11 +1185,14 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // either schedule (serial or shim-parallel). Only meaningful under `ctrlPkt`;
 // the pass is additionally inert unless the overlay stamped
 // `ctrl_pkt_mcast_group`, so `off` is byte-identical.
-inline std::unique_ptr<mlir::PassManager>
-getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
-                         bool resetFree = false, bool selfClear = false,
-                         bool withReset = false, bool parallelShims = false,
-                         llvm::StringRef ctrlpktMulticast = "off") {
+//
+// `sortTiles` (K1, --ctrlpkt-sort-tiles=on) runs the tile sort under serial
+// delivery too, so a serial arm is compared at matched sort; false (auto)
+// leaves the gate as it was, so the default pipeline is unchanged.
+inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
+    mlir::MLIRContext *ctx, bool ctrlPkt = false, bool resetFree = false,
+    bool selfClear = false, bool withReset = false, bool parallelShims = false,
+    llvm::StringRef ctrlpktMulticast = "off", bool sortTiles = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline = std::string("aie-expand-load-pdi{ctrl-pkt=") +
                                (ctrlPkt ? "true" : "false") +
@@ -1207,7 +1210,7 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
   const bool multicast = ctrlpktMulticast == "column" ||
                          ctrlpktMulticast == "array" ||
                          ctrlpktMulticast == "span";
-  if (ctrlPkt && (parallelShims || multicast)) {
+  if (ctrlPkt && (parallelShims || multicast || sortTiles)) {
     pm->nest<xilinx::AIE::DeviceOp>().addPass(
         xilinx::AIEX::createAIESortControlPacketsByTilePass());
     // Collapse each column multicast group's N identical common config

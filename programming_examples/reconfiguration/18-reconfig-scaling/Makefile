@@ -143,7 +143,10 @@ par_tag  := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),_par))
 mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # Rung 18 sweeps PAD, so include the payload tag (_pad_<tile>_<size>) in the
 # artifact name -- different PAD builds must not collide. (Rung 15 used arm_tag.)
-elf_tag  := $(tag)$(par_tag)$(bw_tag)$(mcast_tag)
+# SORT=on (common.mk) changes only the ctrlpkt serial off arm (every other
+# ctrlpkt arm already sorts), so only that arm is tagged _sort.
+sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
+elf_tag  := $(tag)$(par_tag)$(bw_tag)$(mcast_tag)$(sort_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
