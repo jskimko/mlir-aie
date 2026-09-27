@@ -885,14 +885,35 @@ struct AIECtrlPacketToDmaPass
           // a rest packet in flight is the offline gate's question.
           bool mergeRest = false;
           if (clMergePostPrefix) {
-            std::set<uint32_t> prefixAddrs;
-            for (auto &b : batches)
-              for (auto &g : b.groups)
-                if (g.xcolPrefix)
-                  prefixAddrs.insert(g.addrs.begin(), g.addrs.end());
-            mergeRest = llvm::none_of(rest, [&](const TileGroup &g) {
-              return llvm::any_of(g.addrs, [&](uint32_t a) {
-                return prefixAddrs.count(a) != 0;
+            // A prefix reaches the members of its multicast group: the tiles
+            // stamped with its spare id whose prefix leaves from its source
+            // column (as AIECtrlPacketDedupMulticast recovers the groups). A
+            // rest chain conflicts with a prefix only on a tile both write.
+            std::map<std::pair<int, int>, std::set<TileID>> members;
+            for (auto t : device.getOps<AIE::TileOp>())
+              if (auto a = t->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group")) {
+                int src = t.getCol();
+                if (auto sc = t->getAttrOfType<IntegerAttr>(kCtrlPktSrcColAttr))
+                  src = (int)sc.getInt();
+                else if (auto mc =
+                             t->getAttrOfType<IntegerAttr>(kCtrlPktMcastSrcColAttr))
+                  src = (int)mc.getInt();
+                members[{src, (int)a.getInt()}].insert({t.getCol(), t.getRow()});
+              }
+            auto conflicts = [&](const TileGroup &r, const TileGroup &p) {
+              TileID t{r.col, r.row};
+              bool onTile = (p.col == r.col && p.row == r.row) ||
+                            (p.mcastId >= 0 &&
+                             members[{p.srcCol, p.mcastId}].count(t));
+              return onTile && llvm::any_of(r.addrs, [&](uint32_t a) {
+                       return p.addrs.count(a) != 0;
+                     });
+            };
+            mergeRest = llvm::none_of(rest, [&](const TileGroup &r) {
+              return llvm::any_of(batches, [&](const auto &b) {
+                return llvm::any_of(b.groups, [&](const TileGroup &p) {
+                  return p.xcolPrefix && conflicts(r, p);
+                });
               });
             });
             if (!mergeRest)
