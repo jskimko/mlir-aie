@@ -640,6 +640,13 @@ without G1 and -8.4 us with it at `ROWS=4`, and zero within noise at `ROWS=1` an
   and a data-phase interaction. Host-side dispatch timing cannot separate these; device-side timestamps (trace)
   could.
 
+**Trace attempt (stopped).** IRON's `Program.enable_trace` on one configuration (`config_2`, core trace on all 8
+cores, PAD=3200) folds cleanly under `--reconfig-method=ctrlpkt`: 54 extra writes, one trace BD and one push. But the
+fold prepends delivery to the design's runtime sequence, so the trace setup and its start broadcast run after the
+config and enable drains. The trace would see only the data phase, not the window G1 changes. Seeing delivery needs
+trace setup hoisted ahead of the delivery epochs (or made resident in the overlay), a per-entry trace buffer in the
+host, and a `sync_sat.py` model of the unawaited trace push. Not built; nothing was run on device.
+
 ## Tile sort under serial delivery (K1, 2026-09-26)
 
 `--ctrlpkt-sort-tiles=auto|on` (ctrlpkt only, default `auto`) widens `AIESortControlPacketsByTile`'s gate
