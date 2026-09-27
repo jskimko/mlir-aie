@@ -579,7 +579,66 @@ separately measured.
 - `column`'s -11.0 us exceeds the reading about 4x (vs column's ~2.9 us). **Hypothesis, untested:** under column
   multicast the columns' config chains are unequal (the shared prefix against a per-column residual), so the saving's
   `max Tc + max Te - max(Tc + Te)` term is nonzero: the merged enables of the columns that finish early overlap the
-  later columns' configuration.
+  later columns' configuration. **Refuted** by the sweeps below: `off` at `ROWS=2`, which has no multicast and
+  equal chains, saves the most.
+
+## G1 saving against fan-out and payload (2026-09-26, npu2)
+
+Two paired campaigns asked why G1 saves ~11 us on `column` at `ROWS=4` against ~3.5 us on `off`. Builds are
+`fx_r18_R<rows>_<mode>_<d1|g1>` (`COLS=8 NUM=8 PAD=0`) and `fp_r18_P<pad>_<d1|g1>` (`off`, `COLS=8 ROWS=1 NUM=8`).
+`MERGE_ENABLE=1` is the only difference within a pair, and every configuration removes the same ops (writes -8,
+maskwrites -8, syncs -8, one epoch). Every arm passed `sync_sat.py`, `deliver.py`, `wormhole.py`, `reach.py`, the G1
+order check (bad=0), and a device run. The `fx_r18_R4_*` TXNs are byte-identical to the `d1_`/`g1_` campaign builds
+(32/32). Campaigns: `fxr18` (12 arms, 60 reps, seed 1826) and `fpr18` (24 arms, 40 reps, seed 1827), interleaved,
+frozen protocol, q10 per invocation, with the per-invocation median as a secondary reading; `xrt-smi validate` 3/3
+before and after, 0 kernel lines; default power mode.
+
+**Fan-out** (`fxr18`; lane = the longest per-column control lane, words):
+
+| ROWS | lane `off` / `column` | saving `off`, q10 [95%] | saving `column`, q10 [95%] | saving by median, `off` / `column` |
+|---|---|---|---|---|
+| 1 | 559 / 559 | -4.72 [-5.19, -4.04] | -5.26 [-6.34, -4.89] | -4.7 / -6.4 |
+| 2 | 1061 / 763 | -13.79 [-14.27, -12.69] | -9.83 [-13.04, -9.00] | -13.0 / -12.7 |
+| 4 | 2137 / 1243 | -3.76 [-4.78, -2.87] | -10.40 [-11.53, -7.00] | -4.6 / -8.8 |
+
+`ROWS=4` reproduces `g1r18`. `ROWS=1` is the control (`column` and `off` send the same words), and it saves about 5 us
+in both modes. By median, `ROWS=2` saves ~13 us in both modes; the q10 gap there comes from `column` d1's lower mode
+crossing the 10th percentile. Only `ROWS=4` separates the modes. Multicast's own gain (`column` - `off`) is -3.1 us
+without G1 and -8.4 us with it at `ROWS=4`, and zero within noise at `ROWS=1` and 2.
+
+**Payload at a fixed topology** (`fpr18`, one core per column):
+
+| PAD | lane | d1 / g1 q10 (us) | saving q10 [95%] | saving by median [95%] |
+|---|---|---|---|---|
+| 0 | 559 | 87.4 / 82.1 | -5.23 [-6.74, -4.51] | -5.37 [-6.50, -4.87] |
+| 100 | 709 | 88.5 / 82.8 | -5.53 [-7.01, -4.64] | -5.80 [-6.86, -5.03] |
+| 200 | 859 | 88.8 / 83.6 | -5.23 [-5.96, -4.76] | -5.85 [-6.71, -5.47] |
+| 300 | 1009 | 87.6 / 82.6 | -4.77 [-5.99, -3.58] | -5.27 [-6.91, -4.05] |
+| 400 | 1159 | 88.3 / 82.7 | -5.56 [-6.70, -5.24] | -5.78 [-6.45, -4.95] |
+| 600 | 1459 | 89.0 / 83.8 | -4.97 [-5.64, -4.14] | -4.94 [-5.81, -3.19] |
+| 800 | 1759 | 88.4 / 82.9 | -5.40 [-6.04, -4.13] | -5.23 [-6.51, -4.14] |
+| 1200 | 2359 | 88.4 / 82.8 | -5.53 [-6.15, -4.91] | -5.49 [-6.06, -4.21] |
+| 1600 | 2959 | 90.5 / 83.2 | -7.28 [-8.39, -6.52] | -8.47 [-10.15, -6.52] |
+| 2400 | 4159 | 95.2 / 90.1 | -3.47 [-5.01, -1.15] | -2.79 [-4.23, -0.97] |
+| 3200 | 5359 | 108.5 / 93.8 | -13.27 [-16.26, -11.53] | -14.73 [-15.86, -14.39] |
+| 4800 | 7759 | 108.6 / 97.0 | -10.06 [-13.91, -6.22] | -12.05 [-12.79, -11.34] |
+
+**What the sweeps establish.**
+- **G1's own cost is constant: about 5.3 us per configuration.** It holds from 559 to 2359 lane words at a fixed
+  topology, and at `ROWS=1` in both modes. That is about the M0 reading of what G1 removes (one drain, ~2.4 us, plus
+  24 host ops at ~0.12 us each), about 6% of the ~88 us entry.
+- **Up to ~2400 lane words, the latency doesn't track payload.** d1 stays at 87-89 us from 559 to 2359 words, so
+  control transfer is off the host-visible critical path in that range.
+- **The large readings come from a step penalty, not from multicast.** Latency steps by ~10-20 us between ~3000 and
+  ~5400 lane words, then stays flat: P3200 and P4800 read the same although P4800 carries 2400 more words per lane.
+  The step also appears with more cores per column (`ROWS=2`, and `ROWS=4` `column`). Wherever it appears, the G1
+  arm pays less of it, which gives savings of 8-15 us. The op structure (BDs, pushes, awaits) is identical across
+  the step, and each arm's whole sample distribution (about 20 us wide) shifts as a unit rather than splitting into
+  two levels.
+- **Not attributed:** the source of the step, and why removing the enable drain avoids part of it. Candidates
+  include a firmware slow path for long waits, a host-memory or IOMMU effect on the payload or instruction buffer,
+  and a data-phase interaction. Host-side dispatch timing cannot separate these; device-side timestamps (trace)
+  could.
 
 ## Tile sort under serial delivery (K1, 2026-09-26)
 
