@@ -451,6 +451,9 @@ struct AIECtrlPacketToDmaPass
           // their column's config BDs in configGroups; the split-await probe
           // keeps them on the column's last config sub-chain.
           bool enable = false;
+          // Tile-local word addresses this BD's packets write (the S2 probe's
+          // disjointness test between a rest chain and the prefixes).
+          std::set<uint32_t> addrs;
         };
         std::vector<TileGroup> configGroups, enableGroups;
         int64_t ddrOffset = 0;
@@ -511,6 +514,11 @@ struct AIECtrlPacketToDmaPass
             else
               cur.push_back({col, row, src, ddrOffset, sz, shimChan, allocName,
                              mcastId, xcolPrefix, splitAtEnable && sawEnable});
+            if (clMergePostPrefix) {
+              uint32_t base = cp.getAddress() & 0xFFFFF;
+              for (int64_t i = 0; i < sz - 2; ++i)
+                cur.back().addrs.insert(base + 4 * static_cast<uint32_t>(i));
+            }
             ddrOffset += sz;
           }
         };
@@ -870,10 +878,30 @@ struct AIECtrlPacketToDmaPass
               treeCols.insert(t.col);
           }
           std::set<int> dependentCols;
-          // S2 probe (merge-post-prefix): no rest chain waits; every one rides
-          // the first batch, and the gate decides whether that is safe.
+          // S2 probe (merge-post-prefix): a rest chain that would wait rides
+          // the first batch instead when its writes commute with every
+          // prefix's: no shared address (all or nothing per phase, so a partial
+          // merge removes no epoch). Whether a prefix switch write can misroute
+          // a rest packet in flight is the offline gate's question.
+          bool mergeRest = false;
+          if (clMergePostPrefix) {
+            std::set<uint32_t> prefixAddrs;
+            for (auto &b : batches)
+              for (auto &g : b.groups)
+                if (g.xcolPrefix)
+                  prefixAddrs.insert(g.addrs.begin(), g.addrs.end());
+            mergeRest = llvm::none_of(rest, [&](const TileGroup &g) {
+              return llvm::any_of(g.addrs, [&](uint32_t a) {
+                return prefixAddrs.count(a) != 0;
+              });
+            });
+            if (!mergeRest)
+              device.emitRemark()
+                  << "merge-post-prefix: a rest chain writes an address a "
+                     "prefix writes; the phase keeps its post-prefix epoch";
+          }
           for (auto &g : rest)
-            if (!clMergePostPrefix &&
+            if (!mergeRest &&
                 (!treesKnown || treeCols.count(g.srcCol) || g.srcCol != g.col))
               dependentCols.insert(g.srcCol);
           std::vector<TileGroup> after;

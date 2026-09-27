@@ -69,9 +69,15 @@ class Finding:
         return f"RED {self.rule} {self.entry} pass={self.pas} {self.detail}"
 
 
+# V4 question (--init-once): the second pass walks the runlist again WITHOUT main:init, as a host that loads the
+# overlay once and then dispatches token after token would.
+INIT_ONCE = False
+
+
 def sequence(model):
     for pas in (0, 1):
-        yield pas, model.init
+        if pas == 0 or not INIT_ONCE:
+            yield pas, model.init
         for e in model.runlist:
             yield pas, e
 
@@ -682,7 +688,10 @@ def main(argv=None):
     ap.add_argument("--rules", choices=("both", "stream"), default="both")
     ap.add_argument("--overlap")
     ap.add_argument("--trace", action="append", default=[])
+    ap.add_argument("--init-once", action="store_true", help="the second pass skips main:init (the V4 question)")
     a = ap.parse_args(argv)
+    global INIT_ONCE
+    INIT_ONCE = a.init_once
     ents = a.entries.split(",") if a.entries else None
     try:
         m = sync_model.load(a.prj, ents)
