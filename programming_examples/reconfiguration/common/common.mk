@@ -132,6 +132,11 @@ endif
 ifneq ($(filter-out 0,$(PROBE_MSYNC)),)
 aiecc_flags += --ctrlpkt-probe-merge-sync=$(PROBE_MSYNC)
 endif
+# S2 probe (not a supported option): PROBE_S2=1 pushes span's dependent rest
+# chains with the first prefix batch (no post-prefix epoch). Fresh BUILDDIR.
+ifeq ($(PROBE_S2),1)
+aiecc_flags += --ctrlpkt-probe-merge-post-prefix
+endif
 
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))

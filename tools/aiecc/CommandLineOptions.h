@@ -521,6 +521,16 @@ inline cl::opt<unsigned> ctrlpktProbeMergeSync(
              "merge-sync)"),
     cl::init(0), cl::Hidden);
 
+// S2 probe (not a supported option): hidden, opt-in, ctrlpkt-gated. Pushes
+// span's dependent rest chains with the first prefix batch -- see
+// aie-ctrl-packet-to-dma's `merge-post-prefix`.
+inline cl::opt<bool> ctrlpktProbeMergePostPrefix(
+    "ctrlpkt-probe-merge-post-prefix",
+    cl::desc("S2 probe, not a supported option: push span's dependent rest "
+             "chains with the first prefix batch (aie-ctrl-packet-to-dma "
+             "merge-post-prefix)"),
+    cl::init(false), cl::Hidden);
+
 // Data-path-only entries: on the aiex.entry_device-marked host, each expanded
 // reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
 // configuration control packets), `<name>_data` (its data path, no control

@@ -870,8 +870,11 @@ struct AIECtrlPacketToDmaPass
               treeCols.insert(t.col);
           }
           std::set<int> dependentCols;
+          // S2 probe (merge-post-prefix): no rest chain waits; every one rides
+          // the first batch, and the gate decides whether that is safe.
           for (auto &g : rest)
-            if (!treesKnown || treeCols.count(g.srcCol) || g.srcCol != g.col)
+            if (!clMergePostPrefix &&
+                (!treesKnown || treeCols.count(g.srcCol) || g.srcCol != g.col))
               dependentCols.insert(g.srcCol);
           std::vector<TileGroup> after;
           for (auto &g : rest)
@@ -879,7 +882,8 @@ struct AIECtrlPacketToDmaPass
                 .push_back(g);
           for (auto &b : batches)
             emitOne(b.groups);
-          emitOne(after);
+          if (!after.empty())
+            emitOne(after);
         };
 
         // Two-phase per-column chained emission. Config first, fully drained,

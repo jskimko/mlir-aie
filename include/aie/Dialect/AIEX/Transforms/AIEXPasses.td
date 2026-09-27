@@ -410,6 +410,14 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "as 1, then one single-column sync for every column of a run but "
            "its first, which hangs if the merged sync consumed one token per "
            "column.">,
+    Option<"clMergePostPrefix", "merge-post-prefix", "bool",
+           /*default=*/"false",
+           "S2 probe, not a supported option: in a phase with a cross-column "
+           "prefix, push the rest chains that would wait for the prefix "
+           "batches (dependent source columns) with the first prefix batch "
+           "instead, so span's post-prefix epoch disappears. Whether a rest "
+           "packet can be misrouted by a prefix switch write still in flight "
+           "is the offline gate's question, not this pass's.">,
   ];
 }
 
