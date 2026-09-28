@@ -190,7 +190,7 @@ for the rest to be recorded with their commits (M°).
 | obligation removed | recorded failure | status |
 |---|---|---|
 | memtile DMA reset | 24 mismatches, no timeout (rung 11) | **re-run on device**: probe `PROBE_NODMARESET=1`, ctrlpkt and write32 each FAIL 24 mismatches 2/2; default PASS (rung 11 README) |
-| pinning (`--ctrlpkt-pinned-overlay=off`) | command timeout: control never arrives | flag exists; **pending the user's go-ahead** (timeout-inducing, no device reset) |
+| pinning (`--ctrlpkt-pinned-overlay=off`) | command timeout: control never arrives | **re-run on device (2026-09-28)**: `test_whole_array_matmul.py` (whole-array matmul, 2x4). Pinning on: PASS, result correct. Pinning off: the dispatch fails with a firmware TDR (`aie2_tdr_detect`, kernel 13:51:48); validate green after, so the device recovered on its own |
 | circuit-connect teardown (packet-only teardown) | rung 09: FAIL at 8 and 16 reconfigurations. The record says "corrupt" in the README and "wedges" in the Makefile; the generator notes either can happen | M°: teardown in `3679e45e4`, record `8840f556e`; offline check `verify.py selfclear_circuit_disable_delta`. Not re-run: the mode may be a timeout |
 | one tile per control BD (merged tiles) | "all-zero output" (code comment only); merging 2 tiles/BD fails (mode unstated) | M°: `8637bd31f`; offline planted-defect checks `deliver.py`, `check_bd_ids.py`. Not re-run: misrouted control writes can hang |
 | routing id in the BD key (two runs in one BD) | ~4.1 s TDR, every row poisoned (rung 19) | M°: observed `1b4ee0eb5`, fixed `fc30784fd`; offline `check_bd_ids.py` |
@@ -225,3 +225,12 @@ builds).
   measurement is -102 us [-164, -12], which implies about 0.14 us per 1000 lane words against about 0.85 on the rung.
 - **Reading:** in llama's fused per-token dispatch, most lane-delivery time is hidden, overlapped with work the
   per-configuration rung dispatch does not have. A model of llama needs an overlap term, and data that can fit it.
+
+### Scope notes (2026-09-28, the user)
+- **Poison tests are descoped.** Every dispatch is already gated on a sentinel-filled output buffer, so any leftover
+  state that changes behaviour shows up as a mismatch. Poisoning register state directly would only test a claim
+  about the whole address space, which the paper does not make. It stays an integration-test idea.
+- **C6 models reconfiguration time.** The llama comparison above sets the rung model against a per-token delta. A
+  token also contains compute, and in the fused dispatch delivery can overlap that compute, so the comparison does not
+  test a model of reconfiguration time. The consistent check would be llama's own per-configuration reconfiguration
+  time (for example through data-only entries); it is optional.
