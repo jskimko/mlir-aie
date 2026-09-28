@@ -871,3 +871,37 @@ per token**. With a 2000-2137-word knee the prediction is 368-409 us.
 single-column RMSNorm (2454 words, 99% of the payload on one lane), so no cross-column grouping can shorten them. The
 best possible grouping beyond `column`, however chosen, is worth at most 3 us per token (26 us with a 2000-word knee):
 under 0.03%. Actual span removes none of those words (span - column = 0).
+
+## Knee vs per-BD: the discriminating arm (2026-09-27, offline; device run pending)
+
+On `rgr18` (ROWS=4), `column` differs from `off` in two ways at once: fewer busiest-lane words and 16 fewer BD writes
+per configuration (144 -> 128, with transfers and patches moving with them; pushes, syncs, awaits and epochs equal).
+Both a lane-words-above-the-knee term and a per-BD term then fit llama's `column` - `off` (288 vs ~300-460 us per
+token; llama `column` removes 772 BDs per token), so that data cannot choose between them. At ROWS=2, within-column
+multicast removes lane words and **no BDs** (`fx_r18_R2`: 96/96). So a ROWS=2 PAD sweep varies only the words above
+the knee.
+
+Builds `kd_R2_P<pad>_<mode>_g1` (`COLS=8 ROWS=2 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1`, PAD 0/800/1600/3200/4800,
+`off`/`column`; 10 arms). On every one of the 8 configurations of every pair, `arm_counts.py` gives identical W, BW,
+MW, SYNC, PATCH, pushes, BD writes, control pushes, total and critical-path awaits, transfers and epochs. Only the
+lane words and the control bytes differ. Gates 50/50: `sync_sat.py` GREEN, `deliver.py` PASS, `wormhole.py` SAFE,
+`reach.py` PASS, G1 order bad=0. PAD 0 reproduces `fx_r18_R2_{off,column}_g1` (33/33 TXN and payload bins
+identical), which `fxr18` measured at zero multicast gain within noise.
+
+Predictions, registered before any device run (`config_1` lanes; knee 2400 words, 1.71 us per 1000 words):
+
+| PAD | lane `off` / `column` | words above knee removed | knee model: `column` - `off` (us) | per-BD model (us) |
+|---|---|---|---|---|
+| 0 | 1061 / 763 | 0 | 0 | 0 |
+| 800 | 3461 / 1963 | 1061 | -1.8 | 0 |
+| 1600 | 5861 / 3163 | 2698 | -4.6 | 0 |
+| 3200 | 10661 / 5563 | 5098 | -8.7 | 0 |
+| 4800 | 15461 / 7963 | 7498 | -12.8 | 0 |
+
+- **Reading.** A saving that grows to about -13 us at PAD 4800 supports the knee term. A flat zero supports the
+  per-BD term: `column`'s rung 18 and llama gains then come from removed BDs, not from lane words.
+- **Caveat.** The unattributed 10-20 us step (~3000-5400 lane words, "G1 saving against fan-out and payload") lies
+  inside this sweep for `off` at PAD 800-1600 and for `column` at PAD 1600-3200. Read the PAD 3200 and 4800 pairs,
+  where both arms are at or past it, as the primary contrast.
+- **Protocol for the device run.** Same as `rgr18`: interleaved, 40 reps, q10 with median beside, `xrt-smi validate`
+  before and after.
