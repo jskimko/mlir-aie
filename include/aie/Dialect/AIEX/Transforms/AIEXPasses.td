@@ -744,12 +744,13 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "circuit routes accrue on the resident switchboxes).">,
        Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
               /*default=*/"false",
-              "E3 falsifier probe, not a supported option: lower the "
-              "self-clear DMA reset's masked writes (the reset-bit pulse) to "
-              "control packets without the read-modify-write fold, so each "
-              "writes its masked value as the whole word and zeroes the "
-              "channel's other control fields (enable, controller id); to show "
-              "the fold is load-bearing. Applies to ctrl-pkt output only.">,
+              "E3 falsifier probe, not a supported option: lower every masked "
+              "write (the config's and the self-clear DMA reset's) to control "
+              "packets without the read-modify-write fold, so each writes its "
+              "masked value as the whole word and clears the bits an earlier "
+              "write in the same block set (e.g. a second shim-mux field "
+              "clears the first); to show the fold is load-bearing. Applies "
+              "to ctrl-pkt output only.">,
   ];
 }
 

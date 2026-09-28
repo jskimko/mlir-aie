@@ -46,7 +46,7 @@ mlir::LogicalResult generateAndInsertConfigOps(
     AIEToConfigurationOutputType outputType =
         AIEToConfigurationOutputType::Transaction,
     const std::string &blockwrite_prefix = "config_blockwrite_data_",
-    bool skipCtrlPktOverlay = false);
+    bool skipCtrlPktOverlay = false, bool foldMaskWrites = true);
 
 // Emit switch-port DISABLE configuration ops (reset value 0) at the current
 // insertion point for every data-plane (untagged) master/slave packet-switch

@@ -616,9 +616,9 @@ emitControlPacketOps(OpBuilder &builder, Location fallbackLoc,
 
     } else if (op.cmd.Opcode == XAie_TxnOpcode::XAIE_IO_MASKWRITE) {
       // foldMaskWrites=false opts out of read-modify-write reconstruction,
-      // emitting a literal write of the masked value. No production caller uses
-      // it today (config, switch-disable and DMA-reset all fold), but it is
-      // kept for callers that deliberately want raw same-value pulses.
+      // emitting a literal write of the masked value. Only the E3 falsifier
+      // probe (aie-expand-load-pdi probe-unfolded-maskwrite) uses it; config,
+      // switch-disable and DMA-reset all fold.
       int32_t value = op.cmd.Value;
       if (foldMaskWrites) {
         uint32_t mask = op.cmd.Mask;
@@ -841,7 +841,8 @@ finalizeRecordedTransaction(OpBuilder &builder, AIERTControl &ctl,
 LogicalResult xilinx::AIE::generateAndInsertConfigOps(
     OpBuilder &builder, xilinx::AIE::DeviceOp device, llvm::StringRef clElfDir,
     AIE::AIEToConfigurationOutputType outputType,
-    const std::string &blockwrite_prefix, bool skipCtrlPktOverlay) {
+    const std::string &blockwrite_prefix, bool skipCtrlPktOverlay,
+    bool foldMaskWrites) {
   const AIETargetModel &targetModel =
       (const AIETargetModel &)device.getTargetModel();
 
@@ -864,7 +865,7 @@ LogicalResult xilinx::AIE::generateAndInsertConfigOps(
     return failure();
 
   return finalizeRecordedTransaction(builder, ctl, outputType,
-                                     blockwrite_prefix);
+                                     blockwrite_prefix, foldMaskWrites);
 }
 
 LogicalResult xilinx::AIE::generateAndInsertSwitchDisableOps(

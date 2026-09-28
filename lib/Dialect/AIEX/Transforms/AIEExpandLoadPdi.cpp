@@ -212,7 +212,8 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
   Operation *beforeGen = loadPdiOp->getPrevNode();
   if (failed(xilinx::AIE::generateAndInsertConfigOps(
           builder, referencedDevice, /*clElfDir=*/"", outputType, prefix,
-          /*skipCtrlPktOverlay=*/useOverlay))) {
+          /*skipCtrlPktOverlay=*/useOverlay,
+          /*foldMaskWrites=*/!probeUnfoldedMaskWrite))) {
     loadPdiOp.emitError("Failed to generate configuration operations");
     return failure();
   }

@@ -540,9 +540,8 @@ inline cl::opt<bool> ctrlpktProbeNoCircuitTeardown(
     cl::init(false), cl::Hidden);
 inline cl::opt<bool> ctrlpktProbeUnfoldedMaskWrite(
     "ctrlpkt-probe-unfolded-maskwrite",
-    cl::desc("E3 falsifier probe, not a supported option: lower the self-clear "
-             "DMA reset's masked writes to control packets without the "
-             "read-modify-write fold"),
+    cl::desc("E3 falsifier probe, not a supported option: lower every masked "
+             "write to control packets without the read-modify-write fold"),
     cl::init(false), cl::Hidden);
 inline cl::opt<bool> ctrlpktProbeMergeTiles(
     "ctrlpkt-probe-merge-tiles",
