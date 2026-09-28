@@ -147,3 +147,38 @@ buffer sync inside every dispatch's `start()`. The hosts now keep one run per en
 (2026-09-28)"). A paired A/B on T12's own ELFs (20 reps, gap60) moves the ctrlpkt arms by -5 to -14 us
 (`pg1_P0` -10.8 [-14.3, -2.9]); `w32`, `bw` and `warm` move within their intervals. T12's figures stand as measured
 under the old host; the campaign is re-run under the new protocol.
+
+## Results under the RunPool host (campaign `t12e`, mlir-aie `1b7a0ae5b` hosts over the `3a6616cd6` ELFs, 2026-09-28)
+- **Setup.** T12's 60 labels plus `g_lpdi_P0` / `n_lpdi_P0` (`t12e_arms.txt`), 40 reps, seed 2028, through
+  `lv_campaign.py`, with the same protocol as `t12d`. Each build dir kept T12's host as `test.exe.t12host`. Only
+  `test.exe` was rebuilt, and all 48 dirs' ELFs are byte-identical to T12's.
+- **Outcome.** 2480/2480 PASS on the first try; validate 3/3 before and after. The kernel journal has only a USB
+  headset and a Bluetooth mouse connecting at 12:09, with no NPU or driver lines. A/A: gap60 median -0.3 us, natural
+  -0.5.
+- **Output.** `t12e_result.txt`: levels, the paired contrasts and the extra lines.
+- **Reading across campaigns.** Contrasts are paired within one campaign. Absolute levels also moved between `t12d`
+  and `t12e` by more than the paired host A/B explains (write32 375 -> 307 us against an A/B of -15), so part of that
+  shift is session-to-session. The host effect on its own is the A/B in the rung 18 README, "Correction
+  (2026-09-28)".
+
+| claim | `t12d` (old host) | `t12e` (RunPool host), gap60 median [95%] |
+|---|---|---|
+| **Headline** `pg1` - `bw` | 119.2 vs 396.4 us: -69%, 3.3x | 107.3 vs 366.2 us, paired -260.3 [-260.8, -258.0]: **-71%, 3.4x**; vs `warm` 2360 us: **22x** |
+| **C1** write32 - blockwrites | -21.6 us (-5%) | -55.6 [-57.5, -53.1] (-15%). With the packaging offset below removed, about -28 us (-8%) is the reset itself (derived) |
+| **C2** sorted serial - write32 | +37 | +96.5 [+92.8, +99.3] |
+| **C3** parallel - sorted serial | -288 (chaining 83% / concurrency 17%) | -292.5 [-294.2, -289.9]. From levels (not paired): chaining `pcs` - `sser` -245 (84%), concurrency `p` - `pcs` -47 (16%) |
+| **C3** matched awaits `ps8` - `sser` | 192.6 vs 413.2 | -222.2 [-225.2, -220.0] (182.3 vs 406.7) |
+| **C4** width C8 - C1 (P0 / P4000) | ~+35 | +34.1 / +31.2 (about 4.5 us per column); rows R4 - R1 +16.6 / +32.6 |
+| **C5** multicast R4 (P0 / P4000) | -1.2 / -20.9 | -2.6 [-5.9, -1.6] / -15.5 [-17.3, -13.5]; R2 P4000 -10.4; R1 ~0; COLS 1 R4 P4000 -18.2 |
+| **C6 / study 1** `s8` - `k1` at P0 / 4000 / 8000 | a constant +53 | **+63.1 / +55.1 / +47.0**: additive (above the 35 us max-model threshold), but it falls about 16 us from P0 to P8000 |
+| **Merged enable** `pg1` - `p` | -3.4 | -6.7 [-8.4, -5.2] |
+| **Packaging offset** `warm` - loadpdi fold, P0 | not measured (the fold was broken); null floors +0.4 | **+27.8 [+19.5, +34.7]** (natural gap +24.6); null floors -1.5 [-2.9, +0.8] |
+| loadpdi fold `lpdi_P0` | FAIL | **2336.5 us** per switch |
+
+- **What changes for the paper.**
+  1. The headline holds, and grows slightly (-71%, 3.4x).
+  2. The null floors do not show the packaging offset: a real switch between whole contexts costs about 28 us more than
+     the same PDI reload inside one context. That offset is part of C1, and C1 changes from "-5%, little alone" to
+     -15% raw and about -8% once the offset is removed.
+  3. C6's additive term is not constant in payload.
+  4. C2 and the merged enable are larger than `t12d` measured.
