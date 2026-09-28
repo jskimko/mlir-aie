@@ -199,3 +199,29 @@ for the rest to be recorded with their commits (M°).
 
 Record correction found on the way: vault `lab-ctrl-multicast-microbench` attributes the `72c9b54a2` wedge to the
 offset-keyed collapse, but the dedup pass (`497eb0e41`) and offset keying (`fb7d54ab1`) came after it.
+
+## C6 refit (HANDOFF problem 4, 2026-09-28, offline)
+`c6_refit.py` fits the shim-parallel latency model to `t12e`: gap60 medians of the 30 shim-parallel arms. It
+excludes the `DATA=1` floors and the column-sequential probe `pcs_P0`, which is a different delivery schedule. It
+reports leave-one-out error, and the knee of a hinge model is chosen inside each fold. Output: `c6_refit.txt`. The llama
+per-configuration counts are `counts/c6_llama_ctrlpkt_parallel{,_column}.csv` (`arm_counts.py` on T12's llama block
+builds).
+
+| model | knee (words) | LOO median / worst error | llama multicast predicted (us/token) |
+|---|--:|---|--:|
+| registered (pre-T12 parameters, not refit) | 2400 | 9.8% / 31.5% (in-sample) | -1354 |
+| **hinge, refit** | 4100 | **2.0% / 6.4%** | -662 |
+| hinge + per-tile term | 4100 | 2.1% / 6.5% | -603 |
+| linear lane (no knee) | - | 2.2% / 7.1% | -946 |
+| total payload words instead of busiest lane | - | 2.8% / 16.8% | -489 |
+
+- **The refit hinge** is 55.8 us + 5.47 us per critical await + 0.88 us per 1000 busiest-lane words above 4100 +
+  1.23 us per column + 0.22 us per BD write.
+  - A per-tile term adds nothing once BD writes are in the model.
+  - The knee is weakly identified: no knee is within 0.2 points of leave-one-out error.
+  - The busiest lane beats total payload words (worst case 6.4% against 16.8%).
+- **None of the models transfers to llama.** Within-column multicast removes 747,048 busiest-lane words and 1544
+  BD writes per token, at unchanged awaits, so the rung-fitted lane cost predicts -490 to -950 us. The paired
+  measurement is -102 us [-164, -12], which implies about 0.14 us per 1000 lane words against about 0.85 on the rung.
+- **Reading:** in llama's fused per-token dispatch, most lane-delivery time is hidden, overlapped with work the
+  per-configuration rung dispatch does not have. A model of llama needs an overlap term, and data that can fit it.

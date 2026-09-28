@@ -1,0 +1,9 @@
+C6 refit on t12e, 30 shim-parallel arms (gap60 median, us)
+model            K fit med|err| LOO med|err|  LOO worst  llama mcast/token  parameters
+registered    2400         9.8%     (no fit)      31.5%             -1354   F 119.1 c_aw 7.0 s 1.5/kw c_col 7.5 c_bd 0.35
+hinge         4100         1.5%         2.0%       6.4%              -662   beta [55.81 5.474 0.0008776 1.227 0.2161]  (worst LOO: pg1_P8000)
+hinge+tile    4100         1.6%         2.1%       6.5%              -603   beta [56.09 5.491 0.0008823 1.432 0.1766 0.1084]  (worst LOO: pg1_P8000)
+linear-lane      -         1.7%         2.2%       7.1%              -946   beta [53.75 5.506 0.0008223 1.259 0.2146]  (worst LOO: pg1_P8000)
+total-words      -         2.4%         2.8%      16.8%              -489   beta [62.73 5.472 0.000107 0.1354 0.2135]  (worst LOO: wC1_pg1_P4000)
+measured llama within-column multicast, paired (t12d llama block): -102 us/token [-164, -12]
+llama per token, column - off: busiest-lane words -747048, BD writes -1544, critical awaits +0; implied us per 1000 lane words -0.137
