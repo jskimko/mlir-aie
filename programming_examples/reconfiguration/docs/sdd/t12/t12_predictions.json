@@ -1,0 +1,212 @@
+{
+ "p_P0": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 3,
+  "lane": 2137,
+  "pred_us": 126.1
+ },
+ "pcol_P0": {
+  "bd_writes": 128,
+  "cols": 8,
+  "crit": 3,
+  "lane": 1243,
+  "pred_us": 120.5
+ },
+ "pcolg1_P0": {
+  "bd_writes": 128,
+  "cols": 8,
+  "crit": 2,
+  "lane": 1243,
+  "pred_us": 113.5
+ },
+ "pcolg1_P1600": {
+  "bd_writes": 128,
+  "cols": 8,
+  "crit": 2,
+  "lane": 3643,
+  "pred_us": 115.4
+ },
+ "pcolg1_P4000": {
+  "bd_writes": 128,
+  "cols": 8,
+  "crit": 2,
+  "lane": 7243,
+  "pred_us": 120.8
+ },
+ "pg1_P0": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 2,
+  "lane": 2137,
+  "pred_us": 119.1
+ },
+ "pg1_P1600": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 2,
+  "lane": 11737,
+  "pred_us": 133.1
+ },
+ "pg1_P4000": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 2,
+  "lane": 26137,
+  "pred_us": 154.7
+ },
+ "pg1_P8000": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 2,
+  "lane": 50137,
+  "pred_us": 190.7
+ },
+ "pg1s8_P0": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 12,
+  "lane": 2137,
+  "pred_us": 189.1
+ },
+ "pg1s8_P4000": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 12,
+  "lane": 26137,
+  "pred_us": 224.7
+ },
+ "pg1s8_P8000": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 12,
+  "lane": 50137,
+  "pred_us": 260.7
+ },
+ "ps8_P0": {
+  "bd_writes": 144,
+  "cols": 8,
+  "crit": 16,
+  "lane": 2137,
+  "pred_us": 217.1
+ },
+ "wC1_pcolg1_P0": {
+  "bd_writes": 23,
+  "cols": 1,
+  "crit": 2,
+  "lane": 1243,
+  "pred_us": 68.3
+ },
+ "wC1_pcolg1_P4000": {
+  "bd_writes": 23,
+  "cols": 1,
+  "crit": 2,
+  "lane": 7243,
+  "pred_us": 75.6
+ },
+ "wC1_pg1_P0": {
+  "bd_writes": 25,
+  "cols": 1,
+  "crit": 2,
+  "lane": 2137,
+  "pred_us": 69.0
+ },
+ "wC1_pg1_P4000": {
+  "bd_writes": 25,
+  "cols": 1,
+  "crit": 2,
+  "lane": 26137,
+  "pred_us": 104.7
+ },
+ "wC2_pg1_P0": {
+  "bd_writes": 42,
+  "cols": 2,
+  "crit": 2,
+  "lane": 2137,
+  "pred_us": 76.2
+ },
+ "wC2_pg1_P4000": {
+  "bd_writes": 42,
+  "cols": 2,
+  "crit": 2,
+  "lane": 26137,
+  "pred_us": 111.8
+ },
+ "wC4_pg1_P0": {
+  "bd_writes": 76,
+  "cols": 4,
+  "crit": 2,
+  "lane": 2137,
+  "pred_us": 90.5
+ },
+ "wC4_pg1_P4000": {
+  "bd_writes": 76,
+  "cols": 4,
+  "crit": 2,
+  "lane": 26137,
+  "pred_us": 126.1
+ },
+ "wR1_pcolg1_P0": {
+  "bd_writes": 72,
+  "cols": 8,
+  "crit": 2,
+  "lane": 559,
+  "pred_us": 93.9
+ },
+ "wR1_pcolg1_P4000": {
+  "bd_writes": 72,
+  "cols": 8,
+  "crit": 2,
+  "lane": 6559,
+  "pred_us": 100.1
+ },
+ "wR1_pg1_P0": {
+  "bd_writes": 72,
+  "cols": 8,
+  "crit": 2,
+  "lane": 559,
+  "pred_us": 93.9
+ },
+ "wR1_pg1_P4000": {
+  "bd_writes": 72,
+  "cols": 8,
+  "crit": 2,
+  "lane": 6559,
+  "pred_us": 100.1
+ },
+ "wR1m_pg1": {
+  "bd_writes": 72,
+  "cols": 8,
+  "crit": 2,
+  "lane": 2137,
+  "pred_us": 93.9
+ },
+ "wR2_pcolg1_P0": {
+  "bd_writes": 96,
+  "cols": 8,
+  "crit": 2,
+  "lane": 763,
+  "pred_us": 102.3
+ },
+ "wR2_pcolg1_P4000": {
+  "bd_writes": 96,
+  "cols": 8,
+  "crit": 2,
+  "lane": 6763,
+  "pred_us": 108.8
+ },
+ "wR2_pg1_P0": {
+  "bd_writes": 96,
+  "cols": 8,
+  "crit": 2,
+  "lane": 1061,
+  "pred_us": 102.3
+ },
+ "wR2_pg1_P4000": {
+  "bd_writes": 96,
+  "cols": 8,
+  "crit": 2,
+  "lane": 13061,
+  "pred_us": 118.3
+ }
+}

@@ -1,0 +1,11 @@
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+full_c1_warm_pad_core_1600_n16:config_1,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c2_warm_pad_core_1600_n16:config_2,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c3_warm_pad_core_1600_n16:config_3,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c4_warm_pad_core_1600_n16:config_4,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c5_warm_pad_core_1600_n16:config_5,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c6_warm_pad_core_1600_n16:config_6,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c7_warm_pad_core_1600_n16:config_7,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+full_c8_warm_pad_core_1600_n16:config_8,16,16,8,8,16,1,0,16,16,608,0,263328,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+TOTAL,128,128,64,64,128,8,0,128,128,4864,0,2106624,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+SUMMARY elfs=8 entries=8 ctrl_entries=0 enable_entries=0
