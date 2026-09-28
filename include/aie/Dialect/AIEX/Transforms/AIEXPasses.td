@@ -717,6 +717,12 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "disables). Delivered in the same transport as the config "
               "(control packets under ctrl-pkt, direct writes under "
               "reset-free).">,
+       Option<"clProbeNoDmaReset", "probe-no-dma-reset", "bool",
+              /*default=*/"false",
+              "E3 falsifier probe, not a supported option: omit self-clear's "
+              "DMA channel reset and keep the rest of self-clear, to show the "
+              "reset is load-bearing (the next config then runs on a channel "
+              "still holding the previous config's queued work).">,
   ];
 }
 

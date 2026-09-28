@@ -520,6 +520,15 @@ inline cl::opt<bool> ctrlpktProbeColumnSeq(
              "before the next (aie-ctrl-packet-to-dma column-seq)"),
     cl::init(false), cl::Hidden);
 
+// E3 falsifier probe (not a supported option): hidden, opt-in. Drops only
+// self-clear's DMA channel reset -- see aie-expand-load-pdi's
+// `probe-no-dma-reset`.
+inline cl::opt<bool> ctrlpktProbeNoDmaReset(
+    "ctrlpkt-probe-no-dma-reset",
+    cl::desc("E3 falsifier probe, not a supported option: omit the self-clear "
+             "DMA channel reset (aie-expand-load-pdi probe-no-dma-reset)"),
+    cl::init(false), cl::Hidden);
+
 // V1 probe (not a supported option): hidden, opt-in, ctrlpkt-gated like the
 // M0/T4 probes. 1 merges each phase's per-column awaits into one multi-column
 // sync per run of consecutive columns; 2 adds the semantics discriminator --

@@ -1431,6 +1431,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                              ctrlpktProbeMergePostPrefix.getValue();
   bool columnSeqFlag =
       method == ReconfigMethod::Ctrlpkt && ctrlpktProbeColumnSeq.getValue();
+  // E3 falsifier probe: applies wherever self-clear runs (ctrlpkt, write32).
+  bool noDmaResetFlag = ctrlpktProbeNoDmaReset.getValue();
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
@@ -1439,12 +1441,13 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                     PassPipeline{
                         &context,
                         [ctrlPkt, resetFree, selfClear, withReset,
-                         parallelShimsFlag, sortTilesFlag,
+                         parallelShimsFlag, sortTilesFlag, noDmaResetFlag,
                          ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
-                              parallelShimsFlag, ctrlMcast, sortTilesFlag);
+                              parallelShimsFlag, ctrlMcast, sortTilesFlag,
+                              noDmaResetFlag);
                         }}))
           : npuMaterialized;
 

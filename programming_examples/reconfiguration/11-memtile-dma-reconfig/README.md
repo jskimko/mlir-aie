@@ -237,3 +237,18 @@ make clean &&                NUM=16 make aiecc_flags="--no-progress" &&         
 make clean && NUM=4 OVERPRODUCE=8 make aiecc_flags="--no-progress" && NUM=4 OVERPRODUCE=8 make run
 # The above command compiles and runs with self-clear automatically applied for ctrlpkt/write32
 ```
+
+### Re-run as a probe (2026-09-28, E3; npu2, XRT 2.25, RunPool host)
+`PROBE_NODMARESET=1` (`aiecc --ctrlpkt-probe-no-dma-reset`, pass option `aie-expand-load-pdi probe-no-dma-reset`)
+omits only self-clear's DMA channel reset and keeps the rest of self-clear. The lit test
+`test/Passes/expand-load-pdi/self_clear_no_dma_reset_probe.mlir` checks that the reset pulse is gone and the
+switch/circuit teardowns remain; both of its prefixes fail on the other build's output.
+
+| `NUM=4 OVERPRODUCE=8`, clean build | ctrlpkt | write32 |
+|---|---|---|
+| DMA reset omitted (probe) | **FAIL** (24 mismatches, 0 timeouts), 2/2 | **FAIL** (24 mismatches, 0 timeouts), 2/2 |
+| default | PASS | PASS |
+
+The same count as the original record, on both methods. The probe ELF is 192 B (ctrlpkt) / 448 B (write32) smaller
+than the default. Rung 11 has no aiecc-flags stamp, so a probe build needs `make clean` first: a probe run on the
+default's `build/` rebuilt nothing and passed. Validate green before and after, no kernel lines.

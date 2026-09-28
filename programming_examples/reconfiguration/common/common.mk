@@ -131,6 +131,11 @@ endif
 ifeq ($(PROBE_COLSEQ),1)
 aiecc_flags += --ctrlpkt-probe-column-seq
 endif
+# E3 falsifier probe (not a supported option): PROBE_NODMARESET=1 omits
+# self-clear's DMA channel reset (ctrlpkt and write32). Fresh BUILDDIR.
+ifeq ($(PROBE_NODMARESET),1)
+aiecc_flags += --ctrlpkt-probe-no-dma-reset
+endif
 # V1 probe (not a supported option): PROBE_MSYNC=1 merges each phase's
 # per-column awaits into one multi-column sync per run of consecutive columns;
 # PROBE_MSYNC=2 is the semantics discriminator (merged, then redundant

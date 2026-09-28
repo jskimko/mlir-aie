@@ -1189,17 +1189,20 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // `sortTiles` (K1, --ctrlpkt-sort-tiles=on) runs the tile sort under serial
 // delivery too, so a serial arm is compared at matched sort; false (auto)
 // leaves the gate as it was, so the default pipeline is unchanged.
-inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
-    mlir::MLIRContext *ctx, bool ctrlPkt = false, bool resetFree = false,
-    bool selfClear = false, bool withReset = false, bool parallelShims = false,
-    llvm::StringRef ctrlpktMulticast = "off", bool sortTiles = false) {
+inline std::unique_ptr<mlir::PassManager>
+getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
+                         bool resetFree = false, bool selfClear = false,
+                         bool withReset = false, bool parallelShims = false,
+                         llvm::StringRef ctrlpktMulticast = "off",
+                         bool sortTiles = false, bool probeNoDmaReset = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
-  std::string expandPipeline = std::string("aie-expand-load-pdi{ctrl-pkt=") +
-                               (ctrlPkt ? "true" : "false") +
-                               " reset-free=" + (resetFree ? "true" : "false") +
-                               " self-clear=" + (selfClear ? "true" : "false") +
-                               " with-reset=" + (withReset ? "true" : "false") +
-                               "}";
+  std::string expandPipeline =
+      std::string("aie-expand-load-pdi{ctrl-pkt=") +
+      (ctrlPkt ? "true" : "false") +
+      " reset-free=" + (resetFree ? "true" : "false") +
+      " self-clear=" + (selfClear ? "true" : "false") +
+      " with-reset=" + (withReset ? "true" : "false") +
+      (probeNoDmaReset ? " probe-no-dma-reset=true" : "") + "}";
   if (mlir::failed(mlir::parsePassPipeline(expandPipeline, *pm)))
     return nullptr;
   // Only the control-packet transport needs the control-packet legalization;

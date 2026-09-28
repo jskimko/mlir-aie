@@ -107,10 +107,12 @@ static AIE::DeviceOp getOrCreateEmptyDevice(ModuleOp moduleOp,
 }
 
 // Helper to transform a single load_pdi operation
-static LogicalResult
-transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
-                 AIEX::ExpandMode defaultMode, bool resetFree, bool selfClear,
-                 bool withReset, unsigned loadPdisInBlock) {
+static LogicalResult transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp,
+                                      unsigned index,
+                                      AIEX::ExpandMode defaultMode,
+                                      bool resetFree, bool selfClear,
+                                      bool withReset, unsigned loadPdisInBlock,
+                                      bool probeNoDmaReset) {
   OpBuilder builder(loadPdiOp);
   // The three self-clear teardowns (switch, circuit, DMA) are no longer
   // independently selectable: self-clear (now unconditional for
@@ -119,7 +121,8 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
   // the unconditional behavior only widens WHICH teardowns are attempted, not
   // whether an unused one fires.
   bool selfClearCircuit = selfClear;
-  bool selfClearDma = selfClear;
+  // probeNoDmaReset (the E3 falsifier probe) drops only the DMA reset.
+  bool selfClearDma = selfClear && !probeNoDmaReset;
 
   // Only process load_pdi ops that reference a device
   auto deviceRefAttr = loadPdiOp.getDeviceRefAttr();
@@ -421,7 +424,8 @@ struct AIEExpandLoadPdiPass
     for (auto loadPdiOp : loadPdiOps) {
       if (failed(transformLoadPdi(loadPdiOp, module, idx, defaultMode,
                                   clResetFree, clSelfClear, clWithReset,
-                                  loadPdisPerBlock[loadPdiOp->getBlock()]))) {
+                                  loadPdisPerBlock[loadPdiOp->getBlock()],
+                                  clProbeNoDmaReset))) {
         signalPassFailure();
         return;
       }

@@ -182,3 +182,20 @@ under the old host; the campaign is re-run under the new protocol.
      -15% raw and about -8% once the offset is removed.
   3. C6's additive term is not constant in payload.
   4. C2 and the merged enable are larger than `t12d` measured.
+
+## E3 correctness falsifiers (2026-09-28)
+The handoff asked for each one-line reason's falsifier to be re-run where it fails safely (a completed mismatch), and
+for the rest to be recorded with their commits (M°).
+
+| obligation removed | recorded failure | status |
+|---|---|---|
+| memtile DMA reset | 24 mismatches, no timeout (rung 11) | **re-run on device**: probe `PROBE_NODMARESET=1`, ctrlpkt and write32 each FAIL 24 mismatches 2/2; default PASS (rung 11 README) |
+| pinning (`--ctrlpkt-pinned-overlay=off`) | command timeout: control never arrives | flag exists; **pending the user's go-ahead** (timeout-inducing, no device reset) |
+| circuit-connect teardown (packet-only teardown) | rung 09: FAIL at 8 and 16 reconfigurations. The record says "corrupt" in the README and "wedges" in the Makefile; the generator notes either can happen | M°: teardown in `3679e45e4`, record `8840f556e`; offline check `verify.py selfclear_circuit_disable_delta`. Not re-run: the mode may be a timeout |
+| one tile per control BD (merged tiles) | "all-zero output" (code comment only); merging 2 tiles/BD fails (mode unstated) | M°: `8637bd31f`; offline planted-defect checks `deliver.py`, `check_bd_ids.py`. Not re-run: misrouted control writes can hang |
+| routing id in the BD key (two runs in one BD) | ~4.1 s TDR, every row poisoned (rung 19) | M°: observed `1b4ee0eb5`, fixed `fc30784fd`; offline `check_bd_ids.py` |
+| positional-prefix dedup (offset-keyed) | device wedge | M°: introduced `fb7d54ab1`, fixed `b48554a01`; lit `ctrlpkt_dedup_multicast.mlir` |
+| masked-write fold (read-modify-write) | no recorded device mode; a reset pulse zeroing the channel enable points to a hang | M°: `0bc194d07`; lit `convert_maskwrite_rmw.mlir`, `self_clear_full_protocol.mlir` |
+
+Record correction found on the way: vault `lab-ctrl-multicast-microbench` attributes the `72c9b54a2` wedge to the
+offset-keyed collapse, but the dedup pass (`497eb0e41`) and offset keying (`fb7d54ab1`) came after it.
