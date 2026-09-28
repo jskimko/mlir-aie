@@ -401,6 +401,13 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "outer and the split inner; a phase with a cross-column prefix is "
            "not split (on span only its prefix phase: its enable and "
            "teardown phases split).">,
+    Option<"clColumnSeq", "column-seq", "bool", /*default=*/"false",
+           "T12 measurement probe, not a supported option: deliver every "
+           "phase's column chains one column at a time, each pushed and "
+           "awaited before the next column's (column-sequential chained "
+           "delivery). The BDs, payload and awaits are unchanged; only the "
+           "lanes stop overlapping. A phase with a cross-column prefix is "
+           "not affected.">,
     Option<"clMergeSync", "merge-sync", "unsigned", /*default=*/"0",
            "V1 probe, not a supported option: 0 (default) awaits each "
            "column's chain of a phase with its own sync. 1 replaces a phase's "

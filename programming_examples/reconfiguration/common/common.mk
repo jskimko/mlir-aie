@@ -125,6 +125,12 @@ endif
 ifneq ($(filter-out 0 1,$(PROBE_SPLIT)),)
 aiecc_flags += --ctrlpkt-probe-split-await=$(PROBE_SPLIT)
 endif
+# T12 probe (not a supported option): PROBE_COLSEQ=1 delivers every phase's
+# column chains one column at a time (column-sequential chained delivery, the
+# paper's C3 split). Fresh BUILDDIR.
+ifeq ($(PROBE_COLSEQ),1)
+aiecc_flags += --ctrlpkt-probe-column-seq
+endif
 # V1 probe (not a supported option): PROBE_MSYNC=1 merges each phase's
 # per-column awaits into one multi-column sync per run of consecutive columns;
 # PROBE_MSYNC=2 is the semantics discriminator (merged, then redundant

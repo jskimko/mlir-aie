@@ -509,6 +509,17 @@ inline cl::opt<unsigned> ctrlpktProbeSplitAwait(
              "(aie-ctrl-packet-to-dma split-await)"),
     cl::init(0), cl::Hidden);
 
+// T12 measurement probe (not a supported option): hidden, opt-in,
+// ctrlpkt-gated like the M0/T4 probes. Delivers every phase's column chains
+// one column at a time (column-sequential chained delivery) -- see
+// aie-ctrl-packet-to-dma's `column-seq`.
+inline cl::opt<bool> ctrlpktProbeColumnSeq(
+    "ctrlpkt-probe-column-seq",
+    cl::desc("T12 measurement probe, not a supported option: deliver every "
+             "phase's column chains one column at a time, each awaited "
+             "before the next (aie-ctrl-packet-to-dma column-seq)"),
+    cl::init(false), cl::Hidden);
+
 // V1 probe (not a supported option): hidden, opt-in, ctrlpkt-gated like the
 // M0/T4 probes. 1 merges each phase's per-column awaits into one multi-column
 // sync per run of consecutive columns; 2 adds the semantics discriminator --

@@ -1322,14 +1322,15 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // unchanged. `mergeSync` threads --ctrlpkt-probe-merge-sync into `merge-sync`
 // (V1 probe, not a supported option), appended only when nonzero;
 // `mergePostPrefix` threads --ctrlpkt-probe-merge-post-prefix (S2 probe),
-// appended only when set. Returns
+// appended only when set; `columnSeq` threads --ctrlpkt-probe-column-seq
+// (T12 probe), appended only when set. Returns
 // nullptr on parse failure (mirrors getExpandLoadPdiPipeline's option-string
 // idiom).
 inline std::unique_ptr<mlir::PassManager>
 getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
                         bool mergeEnable = false, unsigned enableWaves = 0,
                         unsigned splitAwait = 0, unsigned mergeSync = 0,
-                        bool mergePostPrefix = false) {
+                        bool mergePostPrefix = false, bool columnSeq = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
@@ -1344,6 +1345,8 @@ getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
     pipelineStr += " merge-sync=" + std::to_string(mergeSync);
   if (mergePostPrefix)
     pipelineStr += " merge-post-prefix=true";
+  if (columnSeq)
+    pipelineStr += " column-seq=true";
   pipelineStr += "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))

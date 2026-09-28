@@ -1429,6 +1429,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeMergeSync.getValue() : 0;
   bool mergePostPrefixFlag = method == ReconfigMethod::Ctrlpkt &&
                              ctrlpktProbeMergePostPrefix.getValue();
+  bool columnSeqFlag =
+      method == ReconfigMethod::Ctrlpkt && ctrlpktProbeColumnSeq.getValue();
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
@@ -1469,7 +1471,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                              PassPipeline{getCtrlPktToDmaPipeline(
                                  &context, parallelShimsFlag, mergeEnableFlag,
                                  enableWavesFlag, splitAwaitFlag, mergeSyncFlag,
-                                 mergePostPrefixFlag)})
+                                 mergePostPrefixFlag, columnSeqFlag)})
                 .map<ModRef>("ctrlpkt_npu_lowered.mlir",
                              PassPipeline{getPerDeviceDmaLoweringPipeline(
                                  &context, ctrlIdRepeatsFlag)})

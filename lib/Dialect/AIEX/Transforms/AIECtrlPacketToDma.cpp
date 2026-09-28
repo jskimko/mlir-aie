@@ -724,7 +724,8 @@ struct AIECtrlPacketToDmaPass
         // parallel and each lane pays one await per run. Offsets and lengths
         // are unchanged, so the payload and one-BD-one-tile hold. k <= 1 is
         // emitOne, byte for byte.
-        auto emitSplit = [&](std::vector<TileGroup> &groups, bool tailEnables) {
+        auto emitSplitCols = [&](std::vector<TileGroup> &groups,
+                                 bool tailEnables) {
           if (clSplitAwait <= 1) {
             emitOne(groups);
             return;
@@ -758,6 +759,27 @@ struct AIECtrlPacketToDmaPass
                 wave.insert(wave.end(), runsOf[c][j].begin(),
                             runsOf[c][j].end());
             emitOne(wave);
+          }
+        };
+        // T12 probe (column-seq): the phase's columns one at a time, in
+        // first-seen order, each column's chains (split-await's sub-chains
+        // included) pushed and awaited before the next column's. Off, this is
+        // emitSplitCols byte for byte.
+        auto emitSplit = [&](std::vector<TileGroup> &groups, bool tailEnables) {
+          if (!clColumnSeq) {
+            emitSplitCols(groups, tailEnables);
+            return;
+          }
+          std::vector<int> cols;
+          for (auto &g : groups)
+            if (!llvm::is_contained(cols, g.srcCol))
+              cols.push_back(g.srcCol);
+          for (int c : cols) {
+            std::vector<TileGroup> one;
+            for (auto &g : groups)
+              if (g.srcCol == c)
+                one.push_back(g);
+            emitSplitCols(one, tailEnables);
           }
         };
         // A cross-column multicast prefix (xcolPrefix) comes from its group's
