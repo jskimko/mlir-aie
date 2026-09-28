@@ -905,3 +905,33 @@ Predictions, registered before any device run (`config_1` lanes; knee 2400 words
   where both arms are at or past it, as the primary contrast.
 - **Protocol for the device run.** Same as `rgr18`: interleaved, 40 reps, q10 with median beside, `xrt-smi validate`
   before and after.
+
+### Result: campaign `kdr18` (2026-09-27, npu2)
+
+Device check first (`g1_devbatch.sh`, one run per arm, host timeout): 10/10 PASS. Campaign `kdr18`: 10 arms, 40
+reps, seed 1833, interleaved, `rgr18` protocol. 400/400 invocations PASS. `xrt-smi validate` 3/3 before and after,
+0 kernel lines.
+
+`column` - `off`, paired over the 40 reps (bootstrap 95%). neg/pos is how many reps favour `column`.
+
+| PAD | words above the knee removed | knee prediction | q10 [95%] | neg/pos | median [95%] |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | -0.0 [-2.1, +0.4] | 20/20 | -1.0 [-3.9, +0.1] |
+| 800 | 1061 | -1.8 | -4.2 [-5.0, -2.3] | 31/9 | -2.0 [-5.4, +0.1] |
+| 1600 | 2698 | -4.6 | -8.7 [-11.3, -7.3] | 36/4 | -9.5 [-12.4, -8.4] |
+| 3200 | 5098 | -8.7 | -12.7 [-14.4, -9.5] | 40/0 | -10.7 [-11.5, -9.6] |
+| 4800 | 7498 | -12.8 | -20.3 [-21.8, -17.9] | 40/0 | -13.6 [-15.1, -11.9] |
+
+Fitting the saving against the words removed above the knee:
+- by median, **1.72 us per 1000 words** (intercept -1.7), matching the `rgr18` slope of 1.71;
+- by q10, 2.55 (intercept -0.8). The q10 reading is inflated by the unattributed step: `column` q10 falls from
+  104.9 us at PAD 3200 to 101.4 us at PAD 4800.
+
+- **The per-BD-only model is refuted.** With no BD, op, await or epoch removed, multicast saves up to 14-20 us, and
+  the saving grows with the lane words it removes above the knee.
+- **The knee term is established independently of BD count.** Its slope reproduces on a second topology.
+- **Still open: rung 18 ROWS=4 at PAD 0.** There `column` saves ~10 us with the merged enable while removing no
+  words above the knee, but 16 BDs. The knee does not explain that residual.
+- **A per-BD term, if real, does not transfer.** Adding one of ~0.4 us per BD to the knee term would over-predict
+  llama (~600 us against the measured 290). So that residual is either specific to ROWS=4 (for example, the step
+  or multimodality noted for `ROWS=4 column`) or much smaller per BD than it looks.
