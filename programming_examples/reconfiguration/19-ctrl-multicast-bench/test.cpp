@@ -338,12 +338,6 @@ int main(int argc, char **argv) {
             }
             return d;
           });
-          // A wedged command is still in flight, and destroying the last handle
-          // to an in-flight xrt::run aborts the process -- taking the sentinel
-          // read-back below with it. The wedge path DELIBERATELY leaks a copy
-          // of the handle so the pool's run is never the last one.
-          if (!d.completed)
-            new xrt::run(r);
           // Read the output back regardless of completion -- a host-mapped
           // cache-op read is safe past a wedge and localizes which row cleared
           // its sentinel.

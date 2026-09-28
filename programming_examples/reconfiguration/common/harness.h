@@ -354,6 +354,23 @@ struct DispatchResult {
   double start_us = -1; // time until start() returned (the submit)
 };
 
+// Set once a dispatch has not completed (a wedge). The engine then stops at the
+// next step boundary: nothing more is dispatched onto the wedged context, and
+// the report says why.
+inline bool &dispatch_wedged() {
+  static bool wedged = false;
+  return wedged;
+}
+
+// A dispatch that did not complete leaves its command in flight, and
+// destroying the last handle to an in-flight xrt::run aborts the process
+// before the host can read its outputs back or report. Leak one copy of the
+// handle (xrt::run copies share one command) so no destructor ever reaches it.
+inline void keep_wedged_run(const xrt::run &run_h) {
+  new xrt::run(run_h);
+  dispatch_wedged() = true;
+}
+
 // Time one dispatch: wraps only start()..wait(timeout) (the driver call). The
 // caller does the untimed memcpy/sync around it.
 inline DispatchResult timed_dispatch(xrt::run &run_h, int timeout_ms) {
@@ -371,8 +388,16 @@ inline DispatchResult timed_dispatch(xrt::run &run_h, int timeout_ms) {
   auto t = std::chrono::high_resolution_clock::now();
   run_h.start();
   double start_us = us_since(t);
-  ert_cmd_state st = run_h.wait(std::chrono::milliseconds(timeout_ms));
+  ert_cmd_state st;
+  try {
+    st = run_h.wait(std::chrono::milliseconds(timeout_ms));
+  } catch (...) {
+    keep_wedged_run(run_h);
+    throw;
+  }
   double us = us_since(t);
+  if (st != ERT_CMD_STATE_COMPLETED)
+    keep_wedged_run(run_h);
   return {us, st == ERT_CMD_STATE_COMPLETED,
           std::chrono::duration<double, std::micro>(t - epoch).count(),
           sched_getcpu(), start_us};
@@ -747,10 +772,12 @@ struct Results {
     }
     return d.empty() ? -1 : PerConfigStats::med_of(d);
   }
+  // Dispatches that did not complete, timed and warm-up passes alike (init's
+  // own is reported through one_time_ok).
   int timeouts() const {
     int n = 0;
     for (const auto &s : samples)
-      if (s.pass >= 0 && !s.completed)
+      if (s.pass != -1 && !s.completed)
         n++;
     return n;
   }
@@ -910,7 +937,7 @@ inline Results run_engine(const Config &cfg,
         -1, /*recording=*/true); // stand-up = one-time (pass -1), recorded
     if (stand_up)
       stand_up(b);
-    for (int p = 0; p < cfg.warmup + cfg.iters; p++) {
+    for (int p = 0; p < cfg.warmup + cfg.iters && !dispatch_wedged(); p++) {
       bool timed = p >= cfg.warmup;
       // Warm-up passes are recorded as pass -2 - p (samples only; a warm-up
       // mismatch is not a failure), outside every headline statistic.
@@ -1002,6 +1029,8 @@ inline int reconf_report(const Config &cfg, const Results &res,
     fail_msg += std::to_string(timeouts) + " timeout(s); ";
   if (complete != cfg.iters)
     fail_msg += "incomplete timed iter(s); ";
+  if (dispatch_wedged())
+    fail_msg += "stopped: a dispatch did not complete; ";
   if (!fail_msg.empty())
     fail_msg.resize(fail_msg.size() - 2); // trim trailing "; "
 
@@ -1034,7 +1063,7 @@ inline int reconf_report(const Config &cfg, const Results &res,
 // measure().
 inline void step_pass(Bench &b, int steps,
                       const std::function<void(Bench &, int)> &step) {
-  for (int i = 1; i <= steps; i++) {
+  for (int i = 1; i <= steps && !dispatch_wedged(); i++) {
     b.set_instance_(i);
     if (step)
       step(b, i);
@@ -1102,7 +1131,8 @@ inline int run_single_dispatch(int argc, char **argv, const char *mechanism) {
     r.set_arg(0, bo);
 
     // One dispatch reconfigures through all N configs; verify the whole buffer.
-    for (int run = 0; run < cfg.warmup + cfg.iters; run++) {
+    for (int run = 0; run < cfg.warmup + cfg.iters && !dispatch_wedged();
+         run++) {
       bool timed = run >= cfg.warmup;
       std::memcpy(buf, in.data(), buf_bytes);
       bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);

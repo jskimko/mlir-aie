@@ -1215,3 +1215,14 @@ broke is our host pattern under XRT >= 2.23.
   on all four rungs (12/12), with loadpdi at 144 us on rung 01 (8 configs). Rungs 10, 12 and 13 have one config
   (`NUM=1`): their PDI loads on the first dispatch (`first_start_us` about 290-340 us), and every later dispatch
   re-runs an already-loaded PDI (about 90 us).
+- **Addendum (2026-09-28): leak-on-wedge guard in the shared harness.**
+  - A dispatch that does not complete leaves its command in flight, and destroying the last `xrt::run` handle to it
+    aborts the process ("xrt::run destructed while command is still in progress") before any read-back or report.
+  - `timed_dispatch` now leaks one copy of the handle (copies share one command) when `wait()` times out or throws,
+    and sets `dispatch_wedged()`. The engine then stops at the next step boundary, so nothing more is dispatched onto
+    the wedged context, and the report ends FAIL with "stopped: a dispatch did not complete". Warm-up timeouts count
+    in the summary too.
+  - Rung 19's own leak is folded into the harness.
+  - On device: rung 18's merged-tile E3 probe went from the abort (rc 134) to a clean FAIL report. Rung 19's
+    merged-routing-id probe still prints its per-row poison localization. The full sweep passes 60/60 arms on the
+    guarded hosts, and the formatted hosts are byte-identical to the swept binaries.
