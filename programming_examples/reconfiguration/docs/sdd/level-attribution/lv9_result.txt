@@ -1,0 +1,12 @@
+per dispatch (all dispatches in the invocation incl. warmup; ~ (20+30)*8 + init): host CPU and kworker time, us
+arm                 lane   ctrlKB  child_user child_sys  kw_xdna(us/disp, wakes/disp)  kw_all   latency_med
+base_R2_P0_off_g1        1061     33       69.8     112.8      21.8 (1.88)                43.7     89.7
+base_R2_P0_column_g1      763     24       61.9     136.1      18.7 (1.69)                41.6     88.0
+base_R2_P800_off_g1      3461    108       71.1     143.1      12.4 (1.43)                48.8     96.8
+base_R2_P800_column_g1   1963     61       64.1     114.6      13.9 (1.53)                42.4     97.4
+base_R2_P1600_off_g1     5861    183       72.8     153.5    7154.5 (647.05)                50.6    105.9
+base_R2_P1600_column_g1   3163     99       63.6     125.2   14386.8 (1298.95)                49.2     99.4
+base_R2_P3200_off_g1    10661    333       83.4     119.1       6.8 (1.22)                51.5    119.4
+base_R2_P3200_column_g1   5563    174       80.9     127.9   -7400.2 (-650.43)                47.7    110.4
+base_R2_P4800_off_g1    15461    483       91.1     162.1    -305.9 (-6.61)                52.7    122.4
+base_R2_P4800_column_g1   7963    249       81.0     141.6      11.7 (1.39)                55.1    110.9

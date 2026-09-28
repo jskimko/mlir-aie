@@ -1,0 +1,42 @@
+== lv3 base_R4_P0_off_g1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.86
+  gap before dispatch (us) quintiles -> high share: [34,35):0.76  [35,35):0.79  [35,36):0.88  [36,37):0.93  [37,196):0.91
+  P(high | prev high) 0.91  P(high | prev low) 0.50
+  waiter CPU after wait (share of dispatches, high share): 5:41%/0.85 7:26%/0.78 1:18%/0.94 24:5%/0.97 3:4%/0.95 6:3%/0.86
+  by config: c2:0.87 c3:0.86 c4:0.84 c5:0.85 c6:0.86 c7:0.86 c8:0.84
+  periodogram of the level over wall time: top periods (us, power/median): 1300:4.7 1295:4.7 1305:4.6 1290:4.5 1285:4.3 1310:4.2
+  dispatch spacing median 149 us (q10 142, q90 158); pass period ~1193 us
+== lv3 base_R4_P0_column_g1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.42
+  gap before dispatch (us) quintiles -> high share: [32,33):0.17  [33,33):0.34  [33,34):0.43  [34,35):0.55  [35,158):0.59
+  P(high | prev high) 0.59  P(high | prev low) 0.30
+  waiter CPU after wait (share of dispatches, high share): 7:38%/0.34 5:22%/0.41 6:13%/0.51 8:7%/0.48 15:6%/0.46 18:4%/0.36
+  by config: c2:0.39 c3:0.33 c4:0.38 c5:0.35 c6:0.42 c7:0.55 c8:0.49
+  periodogram of the level over wall time: top periods (us, power/median): 1180:6.1 1185:6.1 1190:5.7 1175:5.6 1195:5.0 1170:4.8
+  dispatch spacing median 141 us (q10 132, q90 156); pass period ~1128 us
+== lv3 base_R1_P0_d1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.28
+  gap before dispatch (us) quintiles -> high share: [27,28):0.33  [28,28):0.27  [28,28):0.21  [28,29):0.22  [29,162):0.36
+  P(high | prev high) 0.67  P(high | prev low) 0.11
+  waiter CPU after wait (share of dispatches, high share): 5:29%/0.15 7:26%/0.30 1:22%/0.35 3:8%/0.17 0:4%/0.27 16:3%/0.18
+  by config: c2:0.26 c3:0.28 c4:0.30 c5:0.28 c6:0.28 c7:0.28 c8:0.29
+  periodogram of the level over wall time: top periods (us, power/median): 1000:4.7 1005:4.6 995:4.0 1010:3.8 500:3.7 250:3.6
+  dispatch spacing median 122 us (q10 115, q90 137); pass period ~980 us
+== lv3 base_R1_P0_g1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.12
+  gap before dispatch (us) quintiles -> high share: [27,28):0.05  [28,28):0.06  [28,28):0.08  [28,29):0.10  [29,143):0.28
+  P(high | prev high) 0.51  P(high | prev low) 0.05
+  waiter CPU after wait (share of dispatches, high share): 5:41%/0.08 7:37%/0.13 1:12%/0.17 16:6%/0.15 6:3%/0.17 17:0%/0.00
+  by config: c2:0.12 c3:0.11 c4:0.12 c5:0.11 c6:0.12 c7:0.13 c8:0.11
+  periodogram of the level over wall time: top periods (us, power/median): 11950:4.3 11900:4.3 12000:4.3 11850:4.3 12050:4.3 11800:4.3
+  dispatch spacing median 114 us (q10 109, q90 127); pass period ~911 us
+== lv3 base_R1_P1600_d1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.62
+  gap before dispatch (us) quintiles -> high share: [30,32):0.22  [32,32):0.55  [32,32):0.84  [32,33):0.78  [33,198):0.71
+  P(high | prev high) 0.84  P(high | prev low) 0.26
+  waiter CPU after wait (share of dispatches, high share): 5:28%/0.42 1:16%/0.63 7:15%/0.84 3:13%/0.70 16:7%/0.66 30:6%/0.98
+  by config: c2:0.64 c3:0.62 c4:0.61 c5:0.61 c6:0.57 c7:0.67 c8:0.64
+  periodogram of the level over wall time: top periods (us, power/median): 16650:5.9 16700:5.9 16600:5.9 16750:5.9 16550:5.9 16800:5.9
+  dispatch spacing median 136 us (q10 123, q90 153); pass period ~1092 us
+== lv3 base_R1_P3200_d1: 16 invocations, 3360 dispatches (configs 2-8), high share 0.58
+  gap before dispatch (us) quintiles -> high share: [35,36):0.47  [36,36):0.54  [36,36):0.66  [36,37):0.69  [37,158):0.53
+  P(high | prev high) 0.77  P(high | prev low) 0.32
+  waiter CPU after wait (share of dispatches, high share): 5:30%/0.80 7:17%/0.65 6:11%/0.38 1:10%/0.57 3:7%/0.49 0:6%/0.32
+  by config: c2:0.57 c3:0.56 c4:0.63 c5:0.57 c6:0.61 c7:0.57 c8:0.54
+  periodogram of the level over wall time: top periods (us, power/median): 11200:4.0 11250:4.0 11150:4.0 11300:4.0 11100:4.0 11350:4.0
+  dispatch spacing median 149 us (q10 145, q90 156); pass period ~1194 us

@@ -1,0 +1,21 @@
+# lv5: histogram 40..135 us, 1 us/char; configs 2-8
+base  data_R1            |             :%*#@*.----.                                                                      | mean   63.8 med   57.8 sd 30.1 peaks 56(63%) 62(28%)
+spin29 data_R1            |               .-*+@@:..-*..-                                                                  | mean   65.5 med   60.3 sd 25.8 peaks 59(61%) 64(27%)
+spin29x13 data_R1            |                #@=*#.:==+..-                                                                  | mean   64.8 med   60.2 sd 25.5 peaks 57(56%) 64(30%)
+      spin29 - base: mean +2.2 [-1.3,+4.7]; median +3.5 [+1.8,+5.8]; q10 +2.1 [+1.4,+3.6]
+      spin29x13 - base: mean +1.0 [+0.0,+2.9]; median +2.4 [+0.5,+5.1]; q10 +2.3 [+1.0,+2.8]
+base  full_R1            |                                            :-+++:-=-==:.     .:.                              | mean   97.2 med   92.0 sd 23.4 peaks 87(42%) 93(37%) 103(12%)
+spin29 full_R1            |                                                         ..: .@@@-:.                           | mean  109.6 med  103.5 sd 25.2 peaks 98(11%) 103(77%)
+spin29x13 full_R1            |                                                          ...=@@#=-.                           | mean  110.3 med  103.5 sd 26.2 peaks 103(78%)
+      spin29 - base: mean +13.0 [+8.8,+15.7]; median +13.4 [+10.0,+15.2]; q10 +14.6 [+9.6,+17.5]
+      spin29x13 - base: mean +14.6 [+9.7,+16.5]; median +13.8 [+10.1,+15.6]; q10 +15.3 [+10.7,+16.6]
+base  full_R1P3200       |                                                                    .#@@=+=-:                  | mean  113.0 med  111.1 sd 11.3 peaks 105(7%) 110(70%)
+spin29 full_R1P3200       |                                                                ... :#@#+#=.                   | mean  112.7 med  110.9 sd 10.7 peaks 105(12%) 110(74%)
+spin29x13 full_R1P3200       |                                                               -:....%@@+=:.                   | mean  111.4 med  110.7 sd  9.1 peaks 104(17%) 110(70%)
+      spin29 - base: mean -0.6 [-2.6,+1.7]; median -0.4 [-1.9,+0.1]; q10 -1.4 [-2.7,-0.0]
+      spin29x13 - base: mean -1.1 [-4.2,+0.3]; median -0.2 [-1.9,-0.0]; q10 -2.0 [-4.7,-0.4]
+base  full_R4            |                                                               .:-:..-+%#%+:.                  | mean  116.7 med  112.2 sd 23.9 peaks 105(20%) 112(64%)
+spin29 full_R4            |                                                                -=:. .-+%@%=:.                 | mean  116.4 med  112.9 sd 21.8 peaks 105(19%) 113(65%)
+spin29x13 full_R4            |                                                             . :=-::.-+@@*:.                   | mean  115.7 med  111.6 sd 23.8 peaks 105(25%) 112(60%)
+      spin29 - base: mean +0.2 [-2.3,+2.3]; median +0.6 [+0.0,+1.8]; q10 -0.9 [-2.8,+2.0]
+      spin29x13 - base: mean -1.1 [-2.4,+1.4]; median +0.1 [-2.1,+0.8]; q10 -1.1 [-5.0,+0.9]

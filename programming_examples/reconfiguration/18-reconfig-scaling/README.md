@@ -1019,3 +1019,86 @@ dispatch timing cannot say more.
   q10.
 - Contrasts should be read as mean latency, with occupancy reported beside them. A saving that moves levels (G1) and
   one that moves occupancy (multicast, payload) are different kinds of claim.
+
+## What the latency levels are: the NPU's idle state between dispatches (2026-09-28, npu2)
+
+**Question.** What produces the discrete latency levels, the 10-20 us payload step, and the ROWS=4 `column` residual
+recorded above? Investigated over ten device campaigns (`lv1`-`lv10`, 2256 invocations, all PASS, `xrt-smi validate`
+3/3 around each, no driver kernel lines). The driver is workspace `tmp/lv_campaign.py`, which wraps the unchanged
+`campaign.run_arm` and adds host-side conditions per invocation. Analyses are `tmp/lv*_analyze.py`,
+`ts_analyze.py`, `split_analyze.py`, `gap_analyze.py` and `step_levels.py`; results are `tmp/lv*_result.txt`. The
+lab note `lab-ctrl-mcast-cost-model` has the step-by-step log. Builds: `lv_R1_P{0,1600,3200}_d1`, `lv_R1_P0_g1` and
+`lv_R4_P0_{off,column}_g1`, byte-identical (33/33 bins) to the device-passed `fp_r18`/`rg` builds, plus the data-only
+builds `lv_R1_P0_d1_data` and `lv_R4_P0_off_g1_data` (`DATA=1`; plain entries TXN-identical, 8/8) and the `kd_R2_*`
+arms.
+
+**Harness instrumentation** (`common/harness.h`, env-gated; default output unchanged):
+- `HARNESS_TSTAMP=1` writes `<samples>.ts` with each dispatch's start time, the time until `start()` returned, and
+  the waiter's CPU after `wait()`.
+- `HARNESS_PREGAP_US=G` busy-waits G us before each timed `start()`. The host CPU stays busy while the NPU idles G us
+  longer.
+
+**The account.**
+1. **A dispatch's latency depends on how long the NPU was idle before it.** Two tiers (`lv7`, paired median against
+   G=0):
+   - **Shallow tier.** Latency rises over ~10-40 us of idle and then plateaus: data-only +22 us, R1 +13, R4 `off`
+     +8, R4 `column` +10-12. The plateau is largest where the dispatch has the least leading work to hide the exit
+     behind, which is why the level gap shrinks with configuration size.
+   - **Deep tier.** At >= 160-320 us of idle, a mode 100-200 us higher appears in part of the dispatches.
+2. **The submit is not involved.** `start()` returns in a flat 4-6 us; the levels live entirely in the wait
+   (`lv4`).
+3. **Reconfiguration is not involved.** Data-only dispatches, with no control packets, show the same levels
+   (`lv4`).
+4. **Rung 18's own gap sits on the shallow threshold.** Rung 18 dispatches once per configuration, and between
+   dispatches the host does untimed work: `xrt::run` construction and bind, destruction, output check, input prep.
+   That takes ~28-58 us, and it grows with control payload (~1.7 us per 1000 busiest-lane words on `off`; `column`,
+   with less payload, has a shorter gap). The probability of the high level rises across a common threshold of
+   ~31-33 us of idle on every arm (`lv3`, natural gaps):
+
+   | arm | median natural gap (us) | P(high) near it |
+   |---|---|---|
+   | R1 PAD 0 | 28.2 | ~0.2-0.3 |
+   | R1 PAD 1600 | 32.3 | ~0.8 |
+   | R4 `column` | 33.4 | ~0.4-0.6 |
+   | R4 `off` | 35.4 | ~0.9 |
+   | R1 PAD 3200 | 36.1 | ~0.9 |
+
+   That explains the levels (a dispatch either finds the NPU in the shallow state or not), the step (payload pushes
+   the gap across the threshold), the ROWS=4 `column` residual (a shorter gap), persistence and run-to-run variation
+   (the host's speed state), and the effect of host CPU load (`lv5` spinner on CPU 29: R1 +13 us; `lv6` memory
+   loads: R1 +18 us by median). A busier host lengthens the gap.
+5. **The idle state is probably NPU clock gating.** The driver's default power mode enables it (`aie2_pm.c`,
+   `POWER_MODE_DEFAULT`: `AIE2_CLK_GATING_ENABLE`; the performance and turbo modes disable it). That is an inference
+   from the driver source and the idle-time dependence. The direct test, a power mode without clock gating, was not
+   run, by the standing rule not to set the power mode.
+6. **Excluded as the cause:**
+   - host C-state exits: all CPUs or CPU 29 kept busy; cpuidle entries per invocation vs occupancy |r| <= 0.3;
+   - the waiter's placement: pinning to the IRQ CPU, its sibling, the same CCD or the other CCD changes means by at
+     most 4 us and leaves the levels;
+   - kernel-worker scheduling: `schedstat` wake-to-run 24-31 ns;
+   - XRT user-space polling: the wait is a blocking `DRM_IOCTL_AMDXDNA_WAIT_CMD`;
+   - NPU clock scaling: the level gap does not grow with work, and extra firmware ops (M0 K16, +63 us) leave the
+     spacing and occupancy unchanged.
+7. **A separate, smaller effect.** A background DRAM-streaming load removes the rare long outliers (sd 6-7 against
+   14-29 us); a cache-resident load does not. It is a DRAM-idle effect, not attributed further.
+
+**Multicast under fixed occupancy** (`lv10`, 15 reps; G1 on both arms; paired `column` - `off`; gap60 holds every
+dispatch in the shallow state):
+
+| point | words removed above 2400 | base, median [95%] | gap60, median [95%] | gap60, mean [95%] | knee model |
+|---|---|---|---|---|---|
+| R2 PAD 0 | 0 | -1.97 [-5.48, +6.01] | +0.16 [-0.67, +0.81] | -2.67 [-5.07, -0.11] | 0 |
+| R2 PAD 3200 | 5098 | -11.23 [-15.39, -8.81] | -7.12 [-8.89, -1.29] | -3.92 [-9.91, +3.13] | -8.7 |
+| R2 PAD 4800 | 7498 | -14.87 [-17.60, -13.53] | -10.65 [-11.54, -9.22] | -8.10 [-13.22, -1.57] | -12.8 |
+| R4 (8x4) PAD 0 | 0 | -4.80 [-7.23, -0.95] | -1.60 [-3.38, +4.48] | -2.54 [-6.33, +3.21] | 0 |
+
+- **The lane term survives fixed occupancy.** Multicast still saves ~7-11 us at large payload, ~1.4 us per 1000
+  words removed above the knee, against 1.7-2.0 at natural gaps. The llama prediction from the fixed-occupancy slope
+  is ~240 us per token, against the measured 290. The knee model is consistent with llama to within ~20%.
+- **At 8x4 PAD 0 (the headline point) multicast's real gain is small.** With occupancy fixed, `column` + G1 saves
+  ~1.6-2.5 us, and the CI includes 0. The `umech` -7.95 us (q10) and the "G1 unmasks multicast" reading (-2.7 -> -8.0)
+  are mostly occupancy: `column`'s shorter host gap. G1's own saving is a level shift (`fpr18`, M0: the modes move
+  together), so it is real.
+- **Where the numbers transfer.** Llama runs 322 configurations inside one fused dispatch per token, so it has no
+  per-configuration idle gaps and pays at most one wake-up per token, equally in every arm. Rung 18 contrasts transfer
+  to it only when measured with occupancy fixed.
