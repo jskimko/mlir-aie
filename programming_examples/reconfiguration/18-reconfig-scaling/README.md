@@ -976,3 +976,46 @@ the same phenomenon as the 10-20 us step (whole distributions moving between lev
   (1.58 -> 266 us per token; 1.71 -> 288; measured 290).
 - For the paper: report the mean or the median, with level occupancy, for any sweep that crosses a level, and never
   q10 alone.
+
+### The step and the levels are one phenomenon: occupancy of discrete latency levels (2026-09-27, offline)
+
+Question: are the ROWS=4 levels (~104/113 us) the same thing as the 10-20 us payload step? Existing per-dispatch
+samples were used, configurations 2-8 only (configuration 1 sits high in every arm): `fpr18` (ROWS=1 `off`, PAD 0-4800,
+d1/G1), `kdr18` (ROWS=2) and `rgr18` (ROWS=4). Scripts: workspace `tmp/step_levels.py` (histograms and peaks, output
+in `step_levels.txt`) and an inline occupancy and persistence check (same folder).
+
+- **Latency is discrete.** Every arm's distribution is a mixture of peaks about 10-14 us apart. On ROWS=1 d1, for
+  example: at PAD 0-1200, 88-89 us (50-60%) plus 94 and a minor 103 (6-15%); at PAD 1600, 91 (47%) and 104 (25%); at
+  PAD 2400, ~100 (53%); at PAD 3200-4800, ~110-115.
+- **The step is occupancy moving up that ladder.** The level the step moves into is already present, as a minor
+  peak, below the step: 103 us on ROWS=1, 101 on ROWS=2 PAD 0. Mass leaves the low level as payload grows. In the
+  step region the distribution is a mixture (PAD 1600 d1: median 95 us, between peaks at 91 and 104). **This
+  corrects "whole distributions shift rather than splitting"** in "G1 saving against fan-out and payload".
+- **Same signature as the ROWS=4 levels.** Measured as the share of dispatches at or above the valley between
+  levels:
+
+  | arm | runs mixing both levels (10-90% high) | high share across runs, min / median / max | P(next dispatch on the same level): measured vs independent |
+  |---|---|---|---|
+  | ROWS=1 d1 PAD 1600 (step) | 34/40 | 8 / 33 / 100% | 0.75 vs 0.51 |
+  | ROWS=2 `off` PAD 1600 (step) | 39/40 | 26 / 54 / 91% | - |
+  | ROWS=4 `off` PAD 0 | 23/40 | 50 / 86 / 99% | 0.84 vs 0.73 |
+  | ROWS=4 `column` PAD 0 | 40/40 | 13 / 40 / 81% | 0.66 vs 0.52 |
+
+  Levels mix within a run, occupancy varies strongly from run to run (a slowly varying state), and consecutive
+  dispatches tend to stay on one level. That holds both in the step region and at ROWS=4.
+- **G1 moves the levels; payload and multicast move occupancy.** On ROWS=1 at PAD 0, G1 turns the 88/94/103 levels
+  into 82/89/97-98, down ~5-6 us each, with occupancy nearly unchanged (57/30% vs 55/33%). That is a removed cost.
+  Payload (the step) and `column` at ROWS=4 instead change which level a dispatch lands on.
+
+**Reading.** The step, the ROWS=4 levels and `column`'s ROWS=4 residual are one phenomenon: latency levels roughly
+10-14 us apart, whose occupancy rises with busiest-lane payload and falls under `column` at ROWS=4, and varies from run
+to run. The cause of the levels is not attributed. Their spacing and their persistence across consecutive dispatches
+point to something that holds a state across dispatches, on the host side or in firmware (inference, untested). Host
+dispatch timing cannot say more.
+
+**Implications.**
+- The knee's 1.7 us/1000 words is an average over occupancy moving up the ladder, not a bandwidth term. That is
+  consistent with it being robust under the mean and median on `kdr18`, and with its level-crossing sensitivity to
+  q10.
+- Contrasts should be read as mean latency, with occupancy reported beside them. A saving that moves levels (G1) and
+  one that moves occupancy (multicast, payload) are different kinds of claim.
