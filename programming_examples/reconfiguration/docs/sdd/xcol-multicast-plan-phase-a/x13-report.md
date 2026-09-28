@@ -79,7 +79,7 @@ index 1a7caa0fd..1026dc1f3 100644
 +  std::vector<std::vector<std::map<int, uint32_t>>> packetIds;
    // flags indicating priority routings
    std::vector<std::vector<bool>> isPriority;
- 
+
 @@ -78,7 +82,7 @@ using SwitchboxConnect = struct SwitchboxConnect {
                             std::vector<int>(dstPorts.size(), 0));
      packetGroupId.resize(srcPorts.size(), std::vector<int>(dstPorts.size(), 0));
@@ -96,7 +96,7 @@ index 1a7caa0fd..1026dc1f3 100644
 -                   int packetGroupId, std::optional<int> packetId);
 +                   int packetGroupId, std::optional<int> packetId,
 +                   uint32_t flowStamp);
- 
+
    // Replay a pinned flow's captured route: walk its intra-tile connections and
    // the implicit inter-tile hops (reconstructed with buildRoutingGraph's
 diff --git a/lib/Dialect/AIE/Transforms/AIEPathFinder.cpp b/lib/Dialect/AIE/Transforms/AIEPathFinder.cpp

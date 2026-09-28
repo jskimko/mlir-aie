@@ -31,7 +31,11 @@ def trails(dev, start, pid, exit_ok=False):
         for trail in ts:
             seq = []
             for c, r, b, ch in trail:
-                match = [ru for ru in dev.rules.get((c, r, b, ch), []) if (pid & ru[0]) == ru[1]]
+                match = [
+                    ru
+                    for ru in dev.rules.get((c, r, b, ch), [])
+                    if (pid & ru[0]) == ru[1]
+                ]
                 if match:
                     seq.append(((c, r), match[0][2][0]))
             out.append(seq)
@@ -104,7 +108,10 @@ def cycles(worm_edges):
 
 def epoch_edges(prj, entry, device, merge):
     text = open(f"{prj}/input_physical.mlir").read()
-    devs = [(OVERLAY, sbx_model.Device(text, OVERLAY)), (device, sbx_model.Device(text, device))]
+    devs = [
+        (OVERLAY, sbx_model.Device(text, OVERLAY)),
+        (device, sbx_model.Device(text, device)),
+    ]
     al = sbx_model.allocs(prj)
     w = sbx_model.words(prj, entry)
     tct, problems = {}, []
@@ -115,9 +122,13 @@ def epoch_edges(prj, entry, device, merge):
                     if is_ctl:
                         for pid in range(32):
                             if (pid & mask) == value:
-                                seqs, probs = trails(dev, (c, r, b, ch), pid, exit_ok=True)
+                                seqs, probs = trails(
+                                    dev, (c, r, b, ch), pid, exit_ok=True
+                                )
                                 problems += [f"[{name}] {p}" for p in probs]
-                                tct.setdefault(f"tct:({c},{r}):{pid}", set()).update(edges_of(seqs))
+                                tct.setdefault(f"tct:({c},{r}):{pid}", set()).update(
+                                    edges_of(seqs)
+                                )
     eps, sched = sbx_model.schedule_ordered(prj, entry)
     problems += sched
     groups = [[e] for e in eps]
@@ -142,7 +153,9 @@ def epoch_edges(prj, entry, device, merge):
                     for name, dev in devs:
                         if (col, ch) not in dev.mux:
                             continue
-                        seqs, probs = trails(dev, (col, 0, "South", dev.mux[(col, ch)]), pid)
+                        seqs, probs = trails(
+                            dev, (col, 0, "South", dev.mux[(col, ch)]), pid
+                        )
                         problems += [f"[{name}] {p}" for p in probs]
                         worms.setdefault(f"ctl:{alloc}", set()).update(edges_of(seqs))
         out.append((len(g), worms))
@@ -181,10 +194,14 @@ def main():
         for k, (size, worms) in enumerate(per):
             merged += size > 1
             for comp, ws in cycles(worms):
-                bad.append(f"{entry} group {k}: ORDER-CYCLE over {len(comp)} resources {comp[:6]} by worms {ws}")
+                bad.append(
+                    f"{entry} group {k}: ORDER-CYCLE over {len(comp)} resources {comp[:6]} by worms {ws}"
+                )
     for b in bad:
         print(b)
-    print(f"{prj}: {'ACYCLIC' if not bad else 'CYCLIC'} ({len(bad)} cycles; merged groups {merged})")
+    print(
+        f"{prj}: {'ACYCLIC' if not bad else 'CYCLIC'} ({len(bad)} cycles; merged groups {merged})"
+    )
     sys.exit(1 if bad else 0)
 
 

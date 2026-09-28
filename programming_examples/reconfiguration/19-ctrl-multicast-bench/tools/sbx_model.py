@@ -473,7 +473,9 @@ def schedule(prj, entry, ordered=frozenset()):
     for q in queues.values():
         for tr in q:
             if isinstance(tr, tuple) and tr and tr[0] == "chain":
-                problems.append(f"UNCLOSED control chain {tr[1]}: no sync or await closes it")
+                problems.append(
+                    f"UNCLOSED control chain {tr[1]}: no sync or await closes it"
+                )
             elif tr is not None:
                 problems.append(
                     f"UNCLOSED control transfer @{tr[1]}+{tr[2]} on {tr[0]}: "

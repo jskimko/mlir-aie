@@ -58,6 +58,15 @@ path = [
 SPDX-FileCopyrightText = "Copyright (C) 2018-2026 Advanced Micro Devices, Inc."
 SPDX-License-Identifier = "Apache-2.0 WITH LLVM-exception"
 
+# --- Archived plan-execution records ------------------------------------------
+# Subagent-driven development ledgers, reports, reviews and test logs copied from
+# the git-ignored .superpowers/sdd/ workspaces (see docs/sdd/README.md): plain
+# records that carry no inline header.
+[[annotations]]
+path = ["programming_examples/reconfiguration/docs/sdd/**"]
+SPDX-FileCopyrightText = "Copyright (C) 2026 Advanced Micro Devices, Inc."
+SPDX-License-Identifier = "Apache-2.0 WITH LLVM-exception"
+
 # --- Third-party / vendored carve-outs (keep upstream licenses) --------------
 
 # petalinux demo apps vendored from Xilinx: MIT-licensed, with the full MIT

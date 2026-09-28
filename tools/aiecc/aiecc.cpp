@@ -1468,8 +1468,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                 .map<ModRef>("ctrlpkt_to_dma.mlir",
                              PassPipeline{getCtrlPktToDmaPipeline(
                                  &context, parallelShimsFlag, mergeEnableFlag,
-                                 enableWavesFlag, splitAwaitFlag,
-                                 mergeSyncFlag, mergePostPrefixFlag)})
+                                 enableWavesFlag, splitAwaitFlag, mergeSyncFlag,
+                                 mergePostPrefixFlag)})
                 .map<ModRef>("ctrlpkt_npu_lowered.mlir",
                              PassPipeline{getPerDeviceDmaLoweringPipeline(
                                  &context, ctrlIdRepeatsFlag)})

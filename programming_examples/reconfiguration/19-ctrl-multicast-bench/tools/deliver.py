@@ -85,13 +85,16 @@ def received(prj, entry, device, eps):
             problems += [f"{entry} [{device}]: {p}" for p in probs]
             # A tile reached k times by one packet receives its writes k times.
             writes = [
-                ((hdr & 0xFFFFF) + 4 * i, v) for _, hdr, data in pk for i, v in enumerate(data)
+                ((hdr & 0xFFFFF) + 4 * i, v)
+                for _, hdr, data in pk
+                for i, v in enumerate(data)
             ]
             for t, trails in tiles.items():
                 # A Core_Control write with bit 0 clear (the configuration's opening disable/reset) starts nothing:
                 # tag it so only a real enable counts as one (as isCoreEnableControlPacket does).
                 addrs = frozenset(
-                    ("disable", o) if _kind(t[1], o) == "enable" and not v & 1 else o for o, v in writes
+                    ("disable", o) if _kind(t[1], o) == "enable" and not v & 1 else o
+                    for o, v in writes
                 )
                 for trail in trails:
                     arrivals.append((e, t, alloc, trail, addrs))
@@ -104,7 +107,8 @@ def received(prj, entry, device, eps):
 
 def _kind(row, off):
     """'enable' (Core_Control: the core then runs on everything its tile holds), 'trigger' (a DMA task queue: its
-    task reads BDs and locks), 'read' (what a DMA task reads: a DMA BD word or a lock value) or None."""
+    task reads BDs and locks), 'read' (what a DMA task reads: a DMA BD word or a lock value) or None.
+    """
     if not isinstance(off, int):  # a tagged write (a core disable) starts nothing
         return None
     name = regmap.registers(regmap.tile_type(row)).get(off, "")
@@ -129,17 +133,22 @@ def _commute(tile, a, b):
     kb = {_kind(tile[1], o) for o in b}
     if "enable" in ka or "enable" in kb:
         return False
-    return not (("trigger" in ka and "read" in kb) or ("trigger" in kb and "read" in ka))
+    return not (
+        ("trigger" in ka and "read" in kb) or ("trigger" in kb and "read" in ka)
+    )
 
 
 def order_hazards(arrivals):
     """arrivals: (epoch, tile, source, trail[, addresses]). Two sources, or two trails from one source, reaching one
     tile within one epoch leave its writes unordered. With addresses (the write set each arrival carries), that is a
-    hazard only if two of the unordered write sets fail to commute (_commute); without them, always."""
+    hazard only if two of the unordered write sets fail to commute (_commute); without them, always.
+    """
     keys = {}
     for a in arrivals:
         e, t, src, trail = a[:4]
-        keys.setdefault((e, t), {}).setdefault((src, trail), set()).update(a[4] if len(a) > 4 else {None})
+        keys.setdefault((e, t), {}).setdefault((src, trail), set()).update(
+            a[4] if len(a) > 4 else {None}
+        )
     out = []
     for (e, t), routes in sorted(keys.items(), key=lambda kv: repr(kv[0])):
         if len(routes) < 2:
@@ -147,7 +156,9 @@ def order_hazards(arrivals):
         sets = list(routes.values())
         known = all(None not in s for s in sets)
         if not known or any(
-            not _commute(t, sets[i], sets[j]) for i in range(len(sets)) for j in range(i + 1, len(sets))
+            not _commute(t, sets[i], sets[j])
+            for i in range(len(sets))
+            for j in range(i + 1, len(sets))
         ):
             out.append(f"ORDER epoch {e} tile {t}: {len(routes)} unordered routes")
     return out

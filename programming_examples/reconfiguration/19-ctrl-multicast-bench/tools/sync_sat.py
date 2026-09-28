@@ -688,7 +688,11 @@ def main(argv=None):
     ap.add_argument("--rules", choices=("both", "stream"), default="both")
     ap.add_argument("--overlap")
     ap.add_argument("--trace", action="append", default=[])
-    ap.add_argument("--init-once", action="store_true", help="the second pass skips main:init (the V4 question)")
+    ap.add_argument(
+        "--init-once",
+        action="store_true",
+        help="the second pass skips main:init (the V4 question)",
+    )
     a = ap.parse_args(argv)
     global INIT_ONCE
     INIT_ONCE = a.init_once

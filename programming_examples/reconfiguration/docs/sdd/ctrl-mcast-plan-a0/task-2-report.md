@@ -74,7 +74,7 @@ one `<<` line wrap) — still GREEN, same output.
 
 Rung 17 (`17-whole-array-matmul`), no `SAMPLES`:
 ```
-cd d3_g4_ps1 && ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 1                               --iters 6                               --timeout 60000                          
+cd d3_g4_ps1 && ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 1                               --iters 6                               --timeout 60000
 ```
 Rung 17, `SAMPLES=/x/s.txt`:
 ```
@@ -83,7 +83,7 @@ cd d3_g4_ps1 && ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 1               
 
 Rung 19 (`19-ctrl-multicast-bench`), no `SAMPLES`:
 ```
-cd d3_g4_ps1 && ./test.exe 1 --cols 16 --ccols 8 --depth 1 --n 4 --class core --tag "_ctrlpkt_c8_mcast" --pad 0 --warmup 1                               --iters 6                               --timeout 60000                          
+cd d3_g4_ps1 && ./test.exe 1 --cols 16 --ccols 8 --depth 1 --n 4 --class core --tag "_ctrlpkt_c8_mcast" --pad 0 --warmup 1                               --iters 6                               --timeout 60000
 ```
 Rung 19, `SAMPLES=/x/s.txt`:
 ```

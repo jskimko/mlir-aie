@@ -687,6 +687,7 @@ struct AIECtrlPacketToDmaPass
           // sync consumes the chains' tokens in hardware, so each chain is
           // then freed (not awaited) to return its BD ids to the allocator.
           std::vector<std::pair<int, int>> keys; // (chan, col)
+          keys.reserve(pushedKeys.size());
           for (auto [col, chan] : pushedKeys)
             keys.emplace_back(chan, col);
           llvm::sort(keys);
@@ -891,20 +892,22 @@ struct AIECtrlPacketToDmaPass
             // rest chain conflicts with a prefix only on a tile both write.
             std::map<std::pair<int, int>, std::set<TileID>> members;
             for (auto t : device.getOps<AIE::TileOp>())
-              if (auto a = t->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group")) {
+              if (auto a =
+                      t->getAttrOfType<IntegerAttr>("ctrl_pkt_mcast_group")) {
                 int src = t.getCol();
                 if (auto sc = t->getAttrOfType<IntegerAttr>(kCtrlPktSrcColAttr))
                   src = (int)sc.getInt();
-                else if (auto mc =
-                             t->getAttrOfType<IntegerAttr>(kCtrlPktMcastSrcColAttr))
+                else if (auto mc = t->getAttrOfType<IntegerAttr>(
+                             kCtrlPktMcastSrcColAttr))
                   src = (int)mc.getInt();
-                members[{src, (int)a.getInt()}].insert({t.getCol(), t.getRow()});
+                members[{src, (int)a.getInt()}].insert(
+                    {t.getCol(), t.getRow()});
               }
             auto conflicts = [&](const TileGroup &r, const TileGroup &p) {
               TileID t{r.col, r.row};
-              bool onTile = (p.col == r.col && p.row == r.row) ||
-                            (p.mcastId >= 0 &&
-                             members[{p.srcCol, p.mcastId}].count(t));
+              bool onTile =
+                  (p.col == r.col && p.row == r.row) ||
+                  (p.mcastId >= 0 && members[{p.srcCol, p.mcastId}].count(t));
               return onTile && llvm::any_of(r.addrs, [&](uint32_t a) {
                        return p.addrs.count(a) != 0;
                      });
