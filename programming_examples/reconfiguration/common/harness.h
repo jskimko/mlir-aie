@@ -20,6 +20,7 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <sched.h>
 #include <sstream>
 #include <stdexcept>
@@ -308,13 +309,14 @@ inline Config parse_args(int argc, char **argv) {
 // (median + CI + min) plus the CI's attained confidence (`lat_conf`) and
 // `lat_need`.
 inline std::string metrics_str(int num, int pad, double init_us,
-                               const Stats &lat, double amortized, bool pass) {
+                               const Stats &lat, double amortized, bool pass,
+                               const std::string &extra = "") {
   std::ostringstream o;
   o << std::fixed << std::setprecision(0) << "METRICS nums=" << num
     << " pad=" << pad << " init_us=" << init_us << " lat_med_us=" << lat.med
     << " lat_lo_us=" << lat.lo << " lat_hi_us=" << lat.hi
     << " lat_min_us=" << lat.min << " lat_conf=" << (long)(lat.conf * 100 + 0.5)
-    << " lat_need=" << lat.need << " amortized_us=" << amortized
+    << " lat_need=" << lat.need << " amortized_us=" << amortized << extra
     << " result=" << (pass ? "PASS" : "FAIL");
   return o.str();
 }
@@ -375,6 +377,45 @@ inline DispatchResult timed_dispatch(xrt::run &run_h, int timeout_ms) {
           std::chrono::duration<double, std::micro>(t - epoch).count(),
           sched_getcpu(), start_us};
 }
+
+// One live xrt::run per entry, created in init (create) and re-started on
+// every dispatch; its args are bound on the entry's first dispatch. Since XRT
+// 2.23 (Xilinx/XRT bb63c3165) each xrt::run owns the buffers of the PDIs its
+// entry loads and frees them with the run, so a fresh run per dispatch gets
+// the previous run's PDI address back. The firmware skips a load_pdi whose PDI
+// address matches the one last loaded, and the entry then runs on the previous
+// configuration. Keeping each entry's run alive keeps each PDI at its own
+// address. A fresh run also syncs all of its buffers inside its first start(),
+// which the per-dispatch timer would count on every dispatch.
+struct RunPool {
+  struct Slot {
+    std::optional<xrt::run> run;
+    bool bound = false;
+  };
+  std::vector<Slot> slots;
+  void reset(size_t n) {
+    slots.clear();
+    slots.resize(n);
+  }
+  void create(size_t i, const xrt::kernel &k) { slots.at(i).run.emplace(k); }
+  template <class K>
+  void create(const std::vector<K> &ks) {
+    reset(ks.size());
+    for (size_t i = 0; i < ks.size(); i++)
+      create(i, ks[i]);
+  }
+  xrt::run &get(size_t i, const xrt::kernel &k,
+                const std::function<void(xrt::run &)> &bind) {
+    auto &s = slots.at(i);
+    if (!s.run)
+      s.run.emplace(k);
+    if (!s.bound) {
+      bind(*s.run);
+      s.bound = true;
+    }
+    return *s.run;
+  }
+};
 
 // Per-config event stats for the host-driven rungs (00/01): raw
 // per-(config,iter) samples so create/destroy/run each report a median (min/max
@@ -591,11 +632,12 @@ inline std::string config_spread_reload_str(const PerConfigStats &s, int n) {
 // returns the samples. Knows nothing about reconfiguration -- reconf_report
 // turns the samples into the suite's output.
 
-// One recorded timing sample. pass == -1 marks a one-time (stand-up) sample.
+// One recorded timing sample. pass == -1 marks a one-time (stand-up) sample;
+// pass == -2 - w marks warm-up pass w (kept out of every headline statistic).
 struct BenchSample {
   std::string stream;
   int instance = 0; // 1-based work-item within a pass (0 for stand-up)
-  int pass = -1;    // 0-based timed-pass index (-1 = stand-up)
+  int pass = -1;    // 0-based timed-pass index (-1 = stand-up, <= -2 warm-up)
   double us = 0;
   bool completed = true; // false = timed out
   double t0_us = -1;     // DispatchResult::t0_us
@@ -670,6 +712,29 @@ struct Results {
       if (s.pass == -1 && s.stream == stream && !s.completed)
         ok = false;
     return ok;
+  }
+  // The one-time cost of each entry's first start(): its warm-up-pass-0 sample
+  // on `stream` minus the median of its timed samples, median over entries;
+  // -1 without a warm-up pass. With runs created in init, warm-up pass 0 is
+  // every run's first start(), where XRT uploads the run's whole instruction,
+  // control-packet and PDI buffers.
+  double first_start_us(std::string_view stream) const {
+    std::vector<double> d;
+    for (int i = 1; i <= steps; i++) {
+      double w = -1;
+      std::vector<double> t;
+      for (const auto &s : samples) {
+        if (s.stream != stream || s.instance != i || !s.completed)
+          continue;
+        if (s.pass == -2)
+          w = s.us;
+        else if (s.pass >= 0)
+          t.push_back(s.us);
+      }
+      if (w >= 0 && !t.empty())
+        d.push_back(w - PerConfigStats::med_of(t));
+    }
+    return d.empty() ? -1 : PerConfigStats::med_of(d);
   }
   int timeouts() const {
     int n = 0;
@@ -748,6 +813,18 @@ public:
     return d.completed;
   }
 
+  // Record a one-time component us that no op produced (an init sub-phase).
+  void note(std::string_view stream, double us) {
+    if (!recording_)
+      return;
+    BenchSample s;
+    s.stream = std::string(stream);
+    s.instance = instance_;
+    s.pass = pass_;
+    s.us = us;
+    res_.samples.push_back(std::move(s));
+  }
+
   // Run op n times, untimed -- a warm-up whose body may differ from the timed
   // op. n<0 => cfg.warmup.
   void warm(const std::function<void()> &op, int n = -1) {
@@ -767,7 +844,7 @@ public:
       resync();
       ok = verify();
     }
-    if (recording_ && !ok)
+    if (recording_ && pass_ >= -1 && !ok)
       res_.fails.push_back({pass_, instance_, std::string(why)});
     return ok;
   }
@@ -791,6 +868,22 @@ private:
   bool recording_ = false;
 };
 
+// Laps the init sub-phases from the init timer's start `t` into one-time
+// Bench::note streams (init_ctx, init_kernel, init_run); the caller's
+// us_since(t) stays the init total.
+struct InitLaps {
+  Bench &b;
+  std::chrono::high_resolution_clock::time_point last;
+  InitLaps(Bench &b, std::chrono::high_resolution_clock::time_point t)
+      : b(b), last(t) {}
+  void lap(const char *stream) {
+    auto now = std::chrono::high_resolution_clock::now();
+    b.note(stream,
+           std::chrono::duration<double, std::micro>(now - last).count());
+    last = now;
+  }
+};
+
 // Drive the run: stand_up once (pass -1), then warmup+iters passes calling
 // `pass`. Owns the loops, warmup discard, live stderr progress, and last-resort
 // exception capture (a rung's own inner try/catch runs first).
@@ -808,7 +901,9 @@ inline Results run_engine(const Config &cfg,
       stand_up(b);
     for (int p = 0; p < cfg.warmup + cfg.iters; p++) {
       bool timed = p >= cfg.warmup;
-      b.enter_pass_(timed ? p - cfg.warmup : -1, timed);
+      // Warm-up passes are recorded as pass -2 - p (samples only; a warm-up
+      // mismatch is not a failure), outside every headline statistic.
+      b.enter_pass_(timed ? p - cfg.warmup : -2 - p, /*recording=*/true);
       if (pass)
         pass(b);
       std::cerr << "\r  " << (timed ? "pass " : "warm ") << (p + 1) << "/"
@@ -843,6 +938,24 @@ struct ReconfReport {
   std::string run_stream = "run"; // the per-pass headline/table stream
   std::string init_stream = "init"; // the one-time stream feeding init_us
 };
+
+// The init sub-phases a host recorded with Bench::note, plus first_start_us,
+// as extra METRICS keys (only those present). init_us stays the host's total.
+inline std::string init_parts_str(const Results &res,
+                                  std::string_view run_stream) {
+  std::ostringstream o;
+  o << std::fixed << std::setprecision(0);
+  for (const char *k :
+       {"init_ctx", "init_kernel", "init_run", "init_dispatch"}) {
+    double v = res.one_time_us(k);
+    if (v >= 0)
+      o << " " << k << "_us=" << v;
+  }
+  double fs = res.first_start_us(run_stream);
+  if (fs >= 0 || res.warmup > 0)
+    o << " first_start_us=" << fs;
+  return o.str();
+}
 
 inline int reconf_report(const Config &cfg, const Results &res,
                          const ReconfReport &rpt) {
@@ -899,7 +1012,8 @@ inline int reconf_report(const Config &cfg, const Results &res,
       kv("amortized per reconf",
          us0(amortized) + " us  (med latency + init/N)"),
       config_spread_str(stats, res.steps),
-      metrics_str(N, cfg.pad, init_us, s, amortized, pass),
+      metrics_str(N, cfg.pad, init_us, s, amortized, pass,
+                  init_parts_str(res, rpt.run_stream)),
   });
   return rep.result(pass, fail_msg);
 }
@@ -972,14 +1086,15 @@ inline int run_single_dispatch(int argc, char **argv, const char *mechanism) {
     xrt::hw_context context(device, ctx_elf);
     init_us = us_since(t);
     auto kernel = xrt::ext::kernel(context, "main:sequence");
+    // One live run, re-started every pass (see RunPool).
+    xrt::run r(kernel);
+    r.set_arg(0, bo);
 
     // One dispatch reconfigures through all N configs; verify the whole buffer.
     for (int run = 0; run < cfg.warmup + cfg.iters; run++) {
       bool timed = run >= cfg.warmup;
       std::memcpy(buf, in.data(), buf_bytes);
       bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
-      xrt::run r(kernel);
-      r.set_arg(0, bo);
       auto d = timed_dispatch(r, timeout_ms);
       if (!timed)
         continue;

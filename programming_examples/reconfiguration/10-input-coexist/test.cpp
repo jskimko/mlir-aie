@@ -106,6 +106,7 @@ int main(int argc, char **argv) {
   std::optional<xrt::ext::kernel>
       k_init; // main:init, dispatched exactly once (engine-owned)
   std::vector<xrt::ext::kernel> k_cfg; // main:config_1..N, one dispatch each
+  RunPool r_cfg;                       // one live run per config (RunPool)
 
   // Timed "init" shared by both modes = the resident create + (N+1) kernel
   // lookups + the one main:init (load_pdi) dispatch; a0/a1/a2 are the mode's
@@ -131,10 +132,15 @@ int main(int argc, char **argv) {
       k_cfg.reserve(N);
       // Timed: create + (N+1) kernel lookups.
       auto t = std::chrono::high_resolution_clock::now();
+      InitLaps laps(b, t);
       context.emplace(*device, *overlay);
+      laps.lap("init_ctx");
       k_init.emplace(*context, "main:init");
       for (int A = 1; A <= N; A++)
         k_cfg.emplace_back(*context, names[A - 1]);
+      laps.lap("init_kernel");
+      r_cfg.create(k_cfg);
+      laps.lap("init_run");
       double setup_us = us_since(t);
       // Dispatch prep untimed; add only the dispatch's start()..wait().
       xrt::run r_init(*k_init);
@@ -142,6 +148,7 @@ int main(int argc, char **argv) {
       r_init.set_arg(1, a1);
       r_init.set_arg(2, a2);
       auto d = timed_dispatch(r_init, timeout_ms);
+      b.note("init_dispatch", d.us);
       return {setup_us + d.us, d.completed};
     });
   };
@@ -173,10 +180,11 @@ int main(int argc, char **argv) {
           in0bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
           in1bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run r(k_cfg[i - 1]);
-            r.set_arg(0, *in0bo);
-            r.set_arg(1, *in1bo);
-            r.set_arg(2, *outbo);
+            xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], [&](xrt::run &r) {
+              r.set_arg(0, *in0bo);
+              r.set_arg(1, *in1bo);
+              r.set_arg(2, *outbo);
+            });
             return timed_dispatch(r, timeout_ms);
           });
           b.require(
@@ -220,10 +228,11 @@ int main(int argc, char **argv) {
         std::memcpy(data_map, in.data(), buf_bytes);
         data->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         b.measure("run", [&]() -> DispatchResult {
-          xrt::run r(k_cfg[i - 1]);
-          r.set_arg(0, *data);
-          r.set_arg(1, *dummy);
-          r.set_arg(2, *dummy);
+          xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], [&](xrt::run &r) {
+            r.set_arg(0, *data);
+            r.set_arg(1, *dummy);
+            r.set_arg(2, *dummy);
+          });
           return timed_dispatch(r, timeout_ms);
         });
         b.require(

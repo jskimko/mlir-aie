@@ -139,3 +139,11 @@ validate 3/3, 0 kernel lines.
 
 **Not built:** the loadpdi fold fails correctness on current firmware (see the device check); the arrival probe
 (optional).
+
+## Correction (2026-09-28): the loadpdi failure and a host-side overhead in every T12 number
+The loadpdi fold failure was the harness, not the firmware: a fresh `xrt::run` per dispatch lets XRT >= 2.23 reuse
+the previous run's PDI buffer address, and the firmware then skips the load. The same pattern also timed a full
+buffer sync inside every dispatch's `start()`. The hosts now keep one run per entry (rung 18 README, "Correction
+(2026-09-28)"). A paired A/B on T12's own ELFs (20 reps, gap60) moves the ctrlpkt arms by -5 to -14 us
+(`pg1_P0` -10.8 [-14.3, -2.9]); `w32`, `bw` and `warm` move within their intervals. T12's figures stand as measured
+under the old host; the campaign is re-run under the new protocol.

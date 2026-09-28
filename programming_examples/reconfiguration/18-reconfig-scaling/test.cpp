@@ -161,6 +161,8 @@ int main(int argc, char **argv) {
     // --data-entry: main:config_<i>_cfg / _clr, dispatched untimed around each
     // timed main:config_<i>_data (aiecc --data-only-entries, DATA=1).
     std::vector<xrt::ext::kernel> k_part_cfg, k_part_clr;
+    // One live run per entry (RunPool), rebuilt with the context.
+    RunPool r_cfg, r_part_cfg, r_part_clr;
     auto timed_name = [&](int i) {
       return cfg.data_entry ? cfg_name(i) + "_data" : cfg_name(i);
     };
@@ -192,12 +194,19 @@ int main(int argc, char **argv) {
       b.measure("init", [&]() -> DispatchResult {
         k_cfg.clear();
         auto t = std::chrono::high_resolution_clock::now();
+        InitLaps laps(b, t);
         context.emplace(*device, *overlay);
+        laps.lap("init_ctx");
         auto ki = try_init_kernel(*context);
         k_cfg.reserve(Ncfg);
         for (int i = 1; i <= Ncfg; i++)
           k_cfg.emplace_back(*context, timed_name(i));
+        laps.lap("init_kernel");
+        r_cfg.create(k_cfg);
+        laps.lap("init_run");
         double setup_us = us_since(t);
+        r_part_cfg.reset(Ncfg);
+        r_part_clr.reset(Ncfg);
         if (cfg.data_entry) { // untimed lookups, as rung 17
           k_part_cfg.clear();
           k_part_clr.clear();
@@ -212,6 +221,7 @@ int main(int argc, char **argv) {
         xrt::run r_init(*k_init);
         bind(r_init);
         auto d = timed_dispatch(r_init, timeout_ms);
+        b.note("init_dispatch", d.us);
         return {setup_us + d.us, d.completed};
       });
     };
@@ -251,20 +261,20 @@ int main(int argc, char **argv) {
               b_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
             }
           }
-          auto part = [&](xrt::ext::kernel &kp, const char *what) {
-            xrt::run r(kp);
-            bind(r);
+          auto part = [&](RunPool &rp, xrt::ext::kernel &kp, const char *what) {
+            xrt::run &r = rp.get(i - 1, kp, bind);
             b.require(timed_dispatch(r, timeout_ms).completed, what);
           };
           if (cfg.data_entry)
-            part(k_part_cfg[i - 1], "main:config_i_cfg did not complete");
+            part(r_part_cfg, k_part_cfg[i - 1],
+                 "main:config_i_cfg did not complete");
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run r(k_cfg[i - 1]);
-            bind(r);
+            xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], bind);
             return timed_dispatch(r, timeout_ms);
           });
           if (cfg.data_entry)
-            part(k_part_clr[i - 1], "main:config_i_clr did not complete");
+            part(r_part_clr, k_part_clr[i - 1],
+                 "main:config_i_clr did not complete");
           // WEDGE_DIAG: per-column partial-state readout (R117 sentinel
           // localize). out zeroed pre-dispatch (line ~198); expected =
           // a+b+ADD_K
@@ -340,10 +350,13 @@ int main(int argc, char **argv) {
   std::vector<xrt::elf> full_elf; // full_c1..cN standalone full ELFs
   std::vector<std::optional<xrt::hw_context>> pool; // warm: resident contexts
   std::vector<std::optional<xrt::ext::kernel>> kpool;
+  RunPool rpool; // one live run per resident context (RunPool)
   std::optional<xrt::hw_context> cur; // cold: the one live context
   std::optional<xrt::ext::kernel> curk;
+  std::optional<xrt::run> curr;       // cold: the live context's run
   std::optional<xrt::hw_context> ovf; // warm: the overflow (cap-hit) slot
   std::optional<xrt::ext::kernel> ovfk;
+  std::optional<xrt::run> ovfr; // warm: the overflow slot's run
 
   return reconf_bench(
       cfg, rpt, /*steps=*/Ncfg,
@@ -368,10 +381,17 @@ int main(int argc, char **argv) {
           kpool.resize(resident);
           b.measure("init", [&]() -> DispatchResult {
             auto t = std::chrono::high_resolution_clock::now();
-            for (int j = 0; j < resident; j++) {
+            InitLaps laps(b, t);
+            for (int j = 0; j < resident; j++)
               pool[j].emplace(*device, full_elf[j]);
+            laps.lap("init_ctx");
+            for (int j = 0; j < resident; j++)
               kpool[j].emplace(*pool[j], cfg_name(j + 1));
-            }
+            laps.lap("init_kernel");
+            rpool.reset(resident);
+            for (int j = 0; j < resident; j++)
+              rpool.create(j, *kpool[j]);
+            laps.lap("init_run");
             return {us_since(t), true};
           });
         }
@@ -402,6 +422,7 @@ int main(int argc, char **argv) {
           if (cur)
             b.measure("destroy", [&]() -> DispatchResult {
               auto t = std::chrono::high_resolution_clock::now();
+              curr.reset();
               curk.reset();
               cur.reset();
               return {us_since(t), true};
@@ -410,18 +431,17 @@ int main(int argc, char **argv) {
             auto t = std::chrono::high_resolution_clock::now();
             cur.emplace(*device, full_elf[i - 1]);
             curk.emplace(*cur, cfg_name(i));
+            curr.emplace(*curk);
+            bind(*curr);
             return {us_since(t), true};
           });
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run r(*curk);
-            bind(r);
-            return timed_dispatch(r, timeout_ms);
+            return timed_dispatch(*curr, timeout_ms);
           });
         } else if (i <= cap) {
           // WARM resident: the context is already up, just run.
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run r(*kpool[i - 1]);
-            bind(r);
+            xrt::run &r = rpool.get(i - 1, *kpool[i - 1], bind);
             return timed_dispatch(r, timeout_ms);
           });
         } else {
@@ -429,6 +449,7 @@ int main(int argc, char **argv) {
           if (ovf)
             b.measure("destroy", [&]() -> DispatchResult {
               auto t = std::chrono::high_resolution_clock::now();
+              ovfr.reset();
               ovfk.reset();
               ovf.reset();
               return {us_since(t), true};
@@ -437,12 +458,12 @@ int main(int argc, char **argv) {
             auto t = std::chrono::high_resolution_clock::now();
             ovf.emplace(*device, full_elf[i - 1]);
             ovfk.emplace(*ovf, cfg_name(i));
+            ovfr.emplace(*ovfk);
+            bind(*ovfr);
             return {us_since(t), true};
           });
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run r(*ovfk);
-            bind(r);
-            return timed_dispatch(r, timeout_ms);
+            return timed_dispatch(*ovfr, timeout_ms);
           });
         }
         b.require(

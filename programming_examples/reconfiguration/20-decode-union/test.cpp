@@ -429,6 +429,7 @@ int main(int argc, char **argv) {
 
   std::optional<xrt::hw_context> context;
   std::optional<xrt::ext::kernel> k_init, k_run;
+  RunPool r_run; // one live run for k_run (RunPool)
 
   // Timed "init" = the resident create + the kernel lookups (+ the one
   // main:init dispatch on the union), then one untimed main:<cls> dispatch.
@@ -444,21 +445,26 @@ int main(int argc, char **argv) {
     });
     b.measure("init", [&]() -> DispatchResult {
       auto t = std::chrono::high_resolution_clock::now();
+      InitLaps laps(b, t);
       context.emplace(*device, *overlay);
+      laps.lap("init_ctx");
       if (!bw)
         k_init.emplace(*context, "main:init");
       k_run.emplace(*context, entry);
+      laps.lap("init_kernel");
+      r_run.reset(1);
+      r_run.create(0, *k_run);
+      laps.lap("init_run");
       double setup_us = us_since(t);
       if (bw)
         return {setup_us, true};
       xrt::run r_init(*k_init);
       bind(r_init);
       auto d = timed_dispatch(r_init, timeout_ms);
+      b.note("init_dispatch", d.us);
       return {setup_us + d.us, d.completed};
     });
-    xrt::run r(*k_run);
-    bind(r);
-    b.require(timed_dispatch(r, timeout_ms).completed,
+    b.require(timed_dispatch(r_run.get(0, *k_run, bind), timeout_ms).completed,
               "untimed " + entry + " after init did not complete");
   };
 
@@ -475,9 +481,7 @@ int main(int argc, char **argv) {
       [&](Bench &b, int) {
         poison();
         b.measure("run", [&]() -> DispatchResult {
-          xrt::run r(*k_run);
-          bind(r);
-          return timed_dispatch(r, timeout_ms);
+          return timed_dispatch(r_run.get(0, *k_run, bind), timeout_ms);
         });
         std::string detail;
         bool ok = b.require(

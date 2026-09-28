@@ -174,6 +174,8 @@ int main(int argc, char **argv) {
   // --data-entry: main:sequence_cfg / main:sequence_clr, dispatched untimed
   // around each main:sequence_data
   std::optional<xrt::ext::kernel> k_part_cfg, k_part_clr;
+  // One live run per entry (RunPool); the part entries use slot 0.
+  RunPool r_cfg, r_part_cfg, r_part_clr;
 
   std::optional<xrt::bo> a_bo, b_bo, c_bo;
   A_T *a_map = nullptr, *b_map = nullptr;
@@ -201,16 +203,24 @@ int main(int argc, char **argv) {
         names.push_back(entry);
       k_cfg.reserve(Ncfg);
       auto t = std::chrono::high_resolution_clock::now();
+      InitLaps laps(b, t);
       context.emplace(*device, *overlay);
+      laps.lap("init_ctx");
       k_init.emplace(*context, "main:init");
       for (int i = 1; i <= Ncfg; i++)
         k_cfg.emplace_back(*context, names[i - 1]);
+      laps.lap("init_kernel");
+      r_cfg.create(k_cfg);
+      laps.lap("init_run");
       double setup_us = us_since(t);
+      r_part_cfg.reset(1);
+      r_part_clr.reset(1);
       xrt::run r_init(*k_init);
       r_init.set_arg(0, *a_bo);
       r_init.set_arg(1, *b_bo);
       r_init.set_arg(2, *c_bo);
       auto d = timed_dispatch(r_init, timeout_ms);
+      b.note("init_dispatch", d.us);
       if (cfg.data_entry) {
         k_part_cfg.emplace(*context, "main:sequence_cfg");
         k_part_clr.emplace(*context, "main:sequence_clr");
@@ -245,24 +255,23 @@ int main(int argc, char **argv) {
         a_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         b_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         c_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
-        auto part = [&](xrt::ext::kernel &k, const char *what) {
-          xrt::run r(k);
+        auto bind = [&](xrt::run &r) {
           r.set_arg(0, *a_bo);
           r.set_arg(1, *b_bo);
           r.set_arg(2, *c_bo);
-          b.require(timed_dispatch(r, timeout_ms).completed, what);
+        };
+        auto part = [&](RunPool &rp, xrt::ext::kernel &k, const char *what) {
+          b.require(timed_dispatch(rp.get(0, k, bind), timeout_ms).completed,
+                    what);
         };
         if (cfg.data_entry)
-          part(*k_part_cfg, "main:sequence_cfg did not complete");
+          part(r_part_cfg, *k_part_cfg, "main:sequence_cfg did not complete");
         b.measure("run", [&]() -> DispatchResult {
-          xrt::run r(k_cfg[i - 1]);
-          r.set_arg(0, *a_bo);
-          r.set_arg(1, *b_bo);
-          r.set_arg(2, *c_bo);
+          xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], bind);
           return timed_dispatch(r, timeout_ms);
         });
         if (cfg.data_entry)
-          part(*k_part_clr, "main:sequence_clr did not complete");
+          part(r_part_clr, *k_part_clr, "main:sequence_clr did not complete");
         b.require(
             [&] {
               c_bo->sync(XCL_BO_SYNC_BO_FROM_DEVICE);

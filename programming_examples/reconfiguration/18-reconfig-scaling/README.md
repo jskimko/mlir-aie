@@ -1157,3 +1157,55 @@ cannot detect a skipped `load_pdi` either.
 T12 takes the packaging offset from the null floors instead (`docs/sdd/t12/README.md`). The loadpdi arm stays out of
 the campaign until the runtime reloads PDIs in sequence again. Artifacts: `tmp/lp1_*` to `tmp/lp4_*` (the device
 logs), `lpdi_imgid/` (the image-id variant).
+
+### Correction (2026-09-28): the cause is a fresh `xrt::run` per dispatch; fixed in the harness
+
+The section above blamed the runtime stack. That is wrong. `--reconfig-method=loadpdi` works on this machine; what
+broke is our host pattern under XRT >= 2.23.
+
+- **Mechanism.** Every host built a new `xrt::run` for each dispatch. Since XRT commit `bb63c3165` (2026-01-23,
+  "Fix patching logic when xrt::module is shared across different kernel instances", first in the 2.23 line), each
+  `xrt::run` owns the buffers of the PDIs its entry loads (`xrt_module.cpp:486-495` at tag `2.25.0`) and frees them
+  with the run. The next run's PDI buffer comes back at the same device address, and the firmware skips a
+  `load_pdi` whose PDI address matches the last one loaded, even when the PDI id differs. XRT 2.21, which the old
+  machine ran, cached the PDI buffers per ELF module (one address per PDI for every run).
+- **Evidence.** A two-entry split of `test/npu-xrt/reconfigure_loadpdi` (no `--reconfig-method`) reproduces it. With
+  a new run per dispatch, `seq_b` returns `seq_a`'s result every time. XRT's post-patch control-code dump
+  (`[Debug] xrt_debug=true, dump_control_codes=true`) shows ids 2, 3, 2, 3 all patched to PDI address `0x4028000`.
+  With one run per entry kept alive, or with the previous run held alive, the addresses are `0x4028000` /
+  `0x4038000` and every dispatch is correct. Every upstream `test/npu-xrt` loadpdi test either loads all its PDIs
+  inside one dispatch or loads `@empty` first, so none covers this case.
+- **Fix.** `common/harness.h` `RunPool`: one `xrt::run` per entry, created in the timed init and re-started on every
+  dispatch, with its args bound on the first dispatch. Every rung host (01-13, 15-20) uses it for every re-dispatched
+  entry, including the warm resident pool and rung 20's timed class. `cold` and warm's cap-overflow slot stand up a
+  fresh context per switch, so their run is created inside the timed `create`.
+- **Protocol additions.**
+  - `init_us` stays the total and now includes run creation. `METRICS` adds `init_ctx_us`, `init_kernel_us`,
+    `init_run_us` and `init_dispatch_us`.
+  - Warm-up passes are recorded as `pass = -2 - w` in the samples file, outside every statistic.
+  - `first_start_us` is each entry's warm-up-pass-0 dispatch minus its timed median, median over entries. It is one
+    sample minus a median, so it is noisy and can come out negative.
+- **Device check (every host, every method it supports).** 57/57 arms PASS: rungs 01-13, 16 and 19 (loadpdi, write32,
+  ctrlpkt as supported), 15 and 18 at 2x4 (loadpdi, write32, ctrlpkt, warm, cold, blockwrites; 18 also `DATA=1`),
+  17 ctrlpkt, and 20 union and blockwrites. The loadpdi fold passes on rung 18 8x4 with T12's own ELF at 2348 us per
+  switch (Phase 2 on XRT 2.21: 2224). Rung 02 loadpdi passes at 149 us. Validate was green before and after every
+  batch, with no kernel lines. Rungs 01, 10, 12 and 13 cannot run loadpdi: their hosts require `main:init`, which a
+  loadpdi fold does not have (pre-existing, unchanged here).
+- **What it changes in the timings.** A fresh run also syncs all its buffers (instruction, control-packet, PDI)
+  inside its first `start()`, so the old hosts timed that sync on every dispatch. Paired A/B at 8x4 on T12's ELFs:
+  T12's host against the new host, 20 reps, seeded shuffle, gap60, `WARMUP=20 ITERS=30`, 240/240 PASS. Values are the
+  median over reps of the per-invocation median, in us:
+
+  | arm | old host | new host | new - old [95% CI] |
+  |---|--:|--:|---|
+  | `pg1_P0` (shim-parallel + merged enable) | 125.9 | 114.7 | -10.8 [-14.3, -2.9] |
+  | `pg1_P4000` | 150.5 | 133.5 | -13.9 [-18.4, -11.3] |
+  | `sser_P0` (sorted serial) | 435.0 | 429.6 | -4.8 [-12.2, -1.3] |
+  | `w32_P0` | 381.1 | 365.4 | -15.4 [-34.1, +4.4] |
+  | `bw_P0` (whole-context blockwrites) | 413.0 | 432.7 | +15.7 [-14.6, +23.9] |
+  | `warm_P0` | 2487.4 | 2483.1 | -1.3 [-10.5, +18.5] |
+
+  The ctrlpkt arms drop by 5-14 us, the most where the control-packet buffers are largest. The other arms move within
+  their intervals. T12's absolute numbers and its ctrlpkt-vs-incumbent contrasts therefore carry this host overhead
+  and are re-measured under the new protocol. Artifacts: `tmp/ab_out/` (samples), `tmp/ab_parse.py`,
+  `tmp/fx2_dev/` and `tmp/fx3_dev/` (the device check), `tmp/nx_split*/` (the reproduction and its dumps).

@@ -208,6 +208,7 @@ int main(int argc, char **argv) {
     std::optional<xrt::hw_context> context;
     std::optional<xrt::ext::kernel> k_init;
     std::vector<xrt::ext::kernel> k_cfg;
+    RunPool r_cfg; // one live run per config (RunPool)
     std::optional<xrt::bo> in_bo, out_bo;
     T *in_map = nullptr, *out_map = nullptr;
 
@@ -294,7 +295,9 @@ int main(int argc, char **argv) {
           rearm();
           bool ok = b.measure("init", [&]() -> DispatchResult {
             auto t = std::chrono::high_resolution_clock::now();
+            InitLaps laps(b, t);
             context.emplace(*device, *overlay);
+            laps.lap("init_ctx");
             try {
               k_init.emplace(*context, "main:init");
             } catch (...) {
@@ -302,12 +305,16 @@ int main(int argc, char **argv) {
             }
             for (int i = 1; i <= cfg.num; i++)
               k_cfg.emplace_back(*context, "main:config_" + std::to_string(i));
+            laps.lap("init_kernel");
+            r_cfg.create(k_cfg);
+            laps.lap("init_run");
             double setup_us = us_since(t);
             if (!k_init)
               return {setup_us, true};
             xrt::run r_init(*k_init);
             bind(r_init);
             DispatchResult d = timed_dispatch(r_init, timeout_ms);
+            b.note("init_dispatch", d.us);
             return {setup_us + d.us, d.completed};
           });
           if (!ok)
@@ -318,26 +325,25 @@ int main(int argc, char **argv) {
           rearm();
           DispatchResult d{0.0, false};
           const char *how = "TIMEOUT (WEDGE)";
-          // Heap-allocated so the wedge path can DELIBERATELY leak it: a wedged
-          // command is still in flight, and ~xrt::run on an in-flight command
-          // aborts the process -- taking the sentinel read-back below with it.
-          // The clean path frees normally.
-          xrt::run *r = new xrt::run(k_cfg[i - 1]);
-          bind(*r);
+          xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], bind);
           b.measure("run", [&]() -> DispatchResult {
             // A wedged reconfigure can also leave the command in a state XRT's
             // wait() reports by THROWING rather than returning a non-completed
             // state; both are dispatch failures, so catch instead of unwinding.
             try {
-              d = timed_dispatch(*r, timeout_ms);
+              d = timed_dispatch(r, timeout_ms);
             } catch (const std::exception &ex) {
               how = "ERROR (WEDGE)";
               printf("\nmain:config_%d: dispatch threw: %s\n", i, ex.what());
             }
             return d;
           });
-          if (d.completed)
-            delete r;
+          // A wedged command is still in flight, and destroying the last handle
+          // to an in-flight xrt::run aborts the process -- taking the sentinel
+          // read-back below with it. The wedge path DELIBERATELY leaks a copy
+          // of the handle so the pool's run is never the last one.
+          if (!d.completed)
+            new xrt::run(r);
           // Read the output back regardless of completion -- a host-mapped
           // cache-op read is safe past a wedge and localizes which row cleared
           // its sentinel.

@@ -98,6 +98,7 @@ static int run_overlay(const Config &cfg) {
   std::optional<xrt::hw_context> context;
   std::optional<xrt::ext::kernel> k_init; // main:init, dispatched exactly once
   std::vector<xrt::ext::kernel> k_cfg;    // main:config_1..N, one dispatch each
+  RunPool r_cfg;                          // one live run per config (RunPool)
 
   auto matches = [&](int A) {
     for (int e = 0; e < n; e++)
@@ -166,11 +167,16 @@ static int run_overlay(const Config &cfg) {
             names.push_back("main:config_" + std::to_string(A));
           k_cfg.reserve(N);
           auto t = std::chrono::high_resolution_clock::now();
+          InitLaps laps(b, t);
           context.emplace(*device, *overlay);
+          laps.lap("init_ctx");
           if (has_init)
             k_init.emplace(*context, "main:init");
           for (int A = 1; A <= N; A++)
             k_cfg.emplace_back(*context, names[A - 1]);
+          laps.lap("init_kernel");
+          r_cfg.create(k_cfg);
+          laps.lap("init_run");
           double setup_us = us_since(t);
           if (!has_init)
             // Reset-free write32 default: no main:init kernel exists in the
@@ -182,6 +188,7 @@ static int run_overlay(const Config &cfg) {
             r_init.set_arg(1, *dummy); // inert: main:init has no
                                        // address-patch for the ctrlpkt slot
           auto d = timed_dispatch(r_init, timeout_ms);
+          b.note("init_dispatch", d.us);
           return {setup_us + d.us, d.completed};
         });
       },
@@ -192,10 +199,11 @@ static int run_overlay(const Config &cfg) {
           out_map[e] = POISON;
         out->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         b.measure("run", [&]() -> DispatchResult {
-          xrt::run r(k_cfg[i - 1]);
-          r.set_arg(0, *out);
-          if (ctrlpkt)
-            r.set_arg(1, *dummy);
+          xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], [&](xrt::run &r) {
+            r.set_arg(0, *out);
+            if (ctrlpkt)
+              r.set_arg(1, *dummy);
+          });
           return timed_dispatch(r, timeout_ms);
         });
         b.require(

@@ -106,6 +106,7 @@ int main(int argc, char **argv) {
   std::optional<xrt::ext::kernel>
       k_init; // main:init, dispatched exactly once (engine-owned)
   std::vector<xrt::ext::kernel> k_cfg; // main:single_core..N, one dispatch each
+  RunPool r_cfg;                       // one live run per config (RunPool)
 
   std::optional<xrt::bo> a_bo, b_bo, c_bo;
   A_T *a_map = nullptr, *b_map = nullptr;
@@ -131,16 +132,22 @@ int main(int argc, char **argv) {
         names.push_back("main:single_core");
       k_cfg.reserve(Ncfg);
       auto t = std::chrono::high_resolution_clock::now();
+      InitLaps laps(b, t);
       context.emplace(*device, *overlay);
+      laps.lap("init_ctx");
       k_init.emplace(*context, "main:init");
       for (int i = 1; i <= Ncfg; i++)
         k_cfg.emplace_back(*context, names[i - 1]);
+      laps.lap("init_kernel");
+      r_cfg.create(k_cfg);
+      laps.lap("init_run");
       double setup_us = us_since(t);
       xrt::run r_init(*k_init);
       r_init.set_arg(0, *a_bo);
       r_init.set_arg(1, *b_bo);
       r_init.set_arg(2, *c_bo);
       auto d = timed_dispatch(r_init, timeout_ms);
+      b.note("init_dispatch", d.us);
       return {setup_us + d.us, d.completed};
     });
   };
@@ -169,10 +176,11 @@ int main(int argc, char **argv) {
         b_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         c_bo->sync(XCL_BO_SYNC_BO_TO_DEVICE);
         b.measure("run", [&]() -> DispatchResult {
-          xrt::run r(k_cfg[i - 1]);
-          r.set_arg(0, *a_bo);
-          r.set_arg(1, *b_bo);
-          r.set_arg(2, *c_bo);
+          xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], [&](xrt::run &r) {
+            r.set_arg(0, *a_bo);
+            r.set_arg(1, *b_bo);
+            r.set_arg(2, *c_bo);
+          });
           return timed_dispatch(r, timeout_ms);
         });
         b.require(
