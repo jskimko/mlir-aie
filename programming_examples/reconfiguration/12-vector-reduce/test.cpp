@@ -102,8 +102,10 @@ int main(int argc, char **argv) {
   auto measure_init = [&](Bench &b) {
     b.warm([&] {
       xrt::hw_context warm(*device, *overlay);
-      auto kw = xrt::ext::kernel(warm, "main:init");
-      xrt::run rw(kw);
+      auto kw = optional_kernel(warm, "main:init");
+      if (!kw)
+        return; // loadpdi: no main:init to warm
+      xrt::run rw(*kw);
       rw.set_arg(0, *in_bo);
       rw.set_arg(1, *out_bo);
       timed_dispatch(rw, timeout_ms); // discarded
@@ -118,13 +120,15 @@ int main(int argc, char **argv) {
       InitLaps laps(b, t);
       context.emplace(*device, *overlay);
       laps.lap("init_ctx");
-      k_init.emplace(*context, "main:init");
+      k_init = optional_kernel(*context, "main:init");
       for (int A = 1; A <= N; A++)
         k_cfg.emplace_back(*context, names[A - 1]);
       laps.lap("init_kernel");
       r_cfg.create(k_cfg);
       laps.lap("init_run");
       double setup_us = us_since(t);
+      if (!k_init)
+        return {setup_us, true}; // loadpdi: no main:init
       xrt::run r_init(*k_init);
       r_init.set_arg(0, *in_bo);
       r_init.set_arg(1, *out_bo);

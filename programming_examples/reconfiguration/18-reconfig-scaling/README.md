@@ -1209,3 +1209,9 @@ broke is our host pattern under XRT >= 2.23.
   their intervals. T12's absolute numbers and its ctrlpkt-vs-incumbent contrasts therefore carry this host overhead
   and are re-measured under the new protocol. Artifacts: `tmp/ab_out/` (samples), `tmp/ab_parse.py`,
   `tmp/fx2_dev/` and `tmp/fx3_dev/` (the device check), `tmp/nx_split*/` (the reproduction and its dumps).
+- **Addendum (2026-09-28): rungs 01, 10, 12 and 13 run loadpdi.** Their hosts now look up `main:init` with
+  `optional_kernel` (`common/harness.h`), as rungs 02-09, 11, 15, 18 and 19 already treated it as optional. A
+  loadpdi fold has no `main:init`, so its warm-up and init dispatch are skipped. On device, all three methods pass
+  on all four rungs (12/12), with loadpdi at 144 us on rung 01 (8 configs). Rungs 10, 12 and 13 have one config
+  (`NUM=1`): their PDI loads on the first dispatch (`first_start_us` about 290-340 us), and every later dispatch
+  re-runs an already-loaded PDI (about 90 us).

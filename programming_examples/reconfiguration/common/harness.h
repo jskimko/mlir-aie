@@ -378,6 +378,17 @@ inline DispatchResult timed_dispatch(xrt::run &run_h, int timeout_ms) {
           sched_getcpu(), start_us};
 }
 
+// The entry `name` in `ctx`, or nullopt when the ELF has none (a loadpdi fold
+// has no main:init: each config entry loads its own PDI).
+inline std::optional<xrt::ext::kernel>
+optional_kernel(const xrt::hw_context &ctx, const std::string &name) {
+  try {
+    return xrt::ext::kernel(ctx, name);
+  } catch (const std::exception &) {
+    return std::nullopt;
+  }
+}
+
 // One live xrt::run per entry, created in init (create) and re-started on
 // every dispatch; its args are bound on the entry's first dispatch. Since XRT
 // 2.23 (Xilinx/XRT bb63c3165) each xrt::run owns the buffers of the PDIs its
