@@ -8,6 +8,7 @@
 #   spinN[,M]  SCHED_IDLE busy loops on only the listed CPUs (e.g. the mailbox IRQ CPU 29 and its SMT sibling 13).
 #   memdram / memcache  a streaming dd writer on CPU 15 with a 256 MB (DRAM) or 4 MB (cache-resident) buffer.
 #   gapG  HARNESS_PREGAP_US=G: the host busy-waits G us before each timed start() (longer device idle gap).
+#   tick / <cond>+tick  a ticker (tmp/ticker.c: 25 us sleeps, 1 ns slack) on every CPU: no C2/C3 entries.
 #   pinN  the test.exe command runs under `taskset -c N` (the host thread pinned; kernel workers unaffected).
 # Every invocation also writes <log>.cpuidle: per-CPU, per-idle-state usage and residency deltas over the command.
 # The device command itself (make all with no build step, then test.exe in the build dir) is campaign.run_arm's,
@@ -95,6 +96,11 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
     cond = "base"
     if f and f[0].startswith("COND="):
         cond = f.pop(0)[5:]
+    parts = cond.split("+")
+    cond = parts[0]
+    tick = "tick" in parts[1:] or cond == "tick"
+    if cond == "tick":
+        cond = "base"
     if cond == "spin":
         ps = start_spin()
     elif cond in ("memdram", "memcache"):
@@ -124,6 +130,21 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
         ps = start_spin([int(c) for c in cond[4:].split(",")])
     else:
         ps = []
+    if (
+        tick
+    ):  # ticker on every CPU: ~25 us sleeps keep the menu governor out of C2/C3 (no CPU contention)
+        ps += [
+            subprocess.Popen(
+                [
+                    "taskset",
+                    "-c",
+                    str(c),
+                    "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/ticker",
+                ]
+            )
+            for c in range(NCPU)
+        ]
+        time.sleep(0.5)
     snap = {}
 
     def run(cmd, **kw):

@@ -1,0 +1,43 @@
+# lv12: histogram 40..135 us, 1 us/char; configs 2-8
+base  R4_P0_column_g1     mean   93.9 med   92.4 sd 15.2 peaks 84(40%) 94(42%)
+tick  R4_P0_column_g1     mean   95.9 med   94.7 sd  4.6 peaks 93(77%) 104(5%) 108(5%)
+gap60 R4_P0_column_g1     mean  103.0 med   99.1 sd 17.5 peaks 87(5%) 99(55%)
+gap60Ttick R4_P0_column_g1     mean  104.1 med  103.0 sd  3.5 peaks 98(13%) 102(81%)
+      tick - base: mean +2.2 [-1.5,+6.0]; median +2.4 [+0.7,+6.8]; q10 +8.0 [+6.7,+8.9]
+      gap60 - base: mean +9.5 [+6.4,+11.6]; median +6.7 [+4.4,+10.8]; q10 +9.0 [+7.1,+10.3]
+      gap60Ttick - base: mean +10.3 [+7.5,+13.8]; median +11.1 [+9.0,+14.7]; q10 +17.7 [+16.4,+18.6]
+base  R4_P0_off_g1        mean   94.6 med   89.4 sd 39.8 peaks 85(48%) 96(31%)
+tick  R4_P0_off_g1        mean   96.1 med   95.2 sd  6.3 peaks 88(21%) 95(62%) 109(6%) 111(6%) 113(5%)
+gap60 R4_P0_off_g1        mean  106.2 med  102.0 sd 17.6 peaks 97(33%) 101(53%)
+gap60Ttick R4_P0_off_g1        mean  106.8 med  105.6 sd  3.5 peaks 105(80%)
+      tick - base: mean +1.0 [-2.6,+5.1]; median +1.9 [-1.0,+9.3]; q10 +5.8 [+5.2,+10.5]
+      gap60 - base: mean +11.5 [+7.2,+17.9]; median +9.8 [+6.4,+17.3]; q10 +10.2 [+9.3,+13.9]
+      gap60Ttick - base: mean +13.3 [+7.9,+18.0]; median +16.5 [+9.4,+20.9]; q10 +19.0 [+15.9,+22.1]
+base  data_R1             mean   55.3 med   53.5 sd  9.8 peaks 53(90%)
+tick  data_R1             mean   56.3 med   54.9 sd  4.3 peaks 54(84%) 62(9%) 69(4%)
+gap60 data_R1             mean   73.9 med   71.4 sd 16.1 peaks 59(5%) 61(9%) 68(44%) 73(47%)
+gap60Ttick data_R1             mean   73.6 med   73.3 sd  3.4 peaks 73(82%)
+      tick - base: mean +1.1 [-0.3,+1.8]; median +1.4 [+1.1,+1.7]; q10 +0.8 [+0.7,+1.3]
+      gap60 - base: mean +18.9 [+17.5,+20.1]; median +18.1 [+17.1,+18.9]; q10 +14.1 [+13.4,+14.4]
+      gap60Ttick - base: mean +18.4 [+16.9,+19.2]; median +20.0 [+17.3,+20.3]; q10 +19.8 [+17.3,+20.3]
+base  full_R1             mean   85.1 med   82.0 sd 14.5 peaks 73(16%) 80(46%) 84(45%)
+tick  full_R1             mean   92.2 med   91.2 sd  4.5 peaks 88(55%) 94(43%) 102(5%)
+gap60 full_R1             mean  101.9 med   95.8 sd 21.6 peaks 87(17%) 95(42%) 99(31%)
+gap60Ttick full_R1             mean  101.4 med  100.8 sd  3.4 peaks 100(82%)
+      tick - base: mean +6.7 [+2.2,+12.1]; median +9.8 [+6.5,+15.9]; q10 +8.2 [+4.1,+15.0]
+      gap60 - base: mean +14.7 [+10.5,+24.2]; median +14.9 [+8.7,+21.6]; q10 +13.0 [+6.3,+18.6]
+      gap60Ttick - base: mean +17.1 [+11.5,+22.1]; median +20.0 [+15.9,+25.4]; q10 +20.6 [+15.7,+27.1]
+base  full_R4             mean   96.6 med   94.6 sd 14.0 peaks 84(17%) 94(52%)
+tick  full_R4             mean   97.9 med   96.0 sd  7.2 peaks 88(12%) 95(61%) 101(18%) 107(6%) 109(7%) 111(7%) 113(7%)
+gap60 full_R4             mean  106.6 med  101.6 sd 21.1 peaks 101(48%)
+gap60Ttick full_R4             mean  107.3 med  105.7 sd  5.3 peaks 105(75%) 111(23%)
+      tick - base: mean +2.1 [-1.2,+5.9]; median +2.4 [+0.8,+7.1]; q10 +5.6 [+1.7,+7.6]
+      gap60 - base: mean +11.5 [+3.1,+14.8]; median +7.2 [+2.4,+10.2]; q10 +6.9 [+4.4,+10.1]
+      gap60Ttick - base: mean +9.8 [+8.1,+14.0]; median +11.6 [+8.6,+16.4]; q10 +15.4 [+13.2,+17.9]
+base  full_R4col          mean   93.4 med   91.9 sd 14.0 peaks 84(40%) 94(37%)
+tick  full_R4col          mean   95.5 med   94.4 sd  4.2 peaks 93(81%) 106(5%)
+gap60 full_R4col          mean  106.1 med  100.3 sd 21.2 peaks 99(54%)
+gap60Ttick full_R4col          mean  103.8 med  102.8 sd  3.5 peaks 102(80%)
+      tick - base: mean +1.6 [+0.4,+3.3]; median +1.4 [+0.6,+8.1]; q10 +8.5 [+7.5,+8.9]
+      gap60 - base: mean +11.2 [+8.3,+16.7]; median +7.5 [+3.1,+13.5]; q10 +11.5 [+7.1,+17.7]
+      gap60Ttick - base: mean +9.8 [+8.6,+11.0]; median +10.4 [+7.4,+16.6]; q10 +18.0 [+15.3,+18.8]

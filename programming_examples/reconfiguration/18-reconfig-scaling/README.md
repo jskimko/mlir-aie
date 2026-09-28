@@ -1102,3 +1102,22 @@ dispatch in the shallow state):
 - **Where the numbers transfer.** Llama runs 322 configurations inside one fused dispatch per token, so it has no
   per-configuration idle gaps and pays at most one wake-up per token, equally in every arm. Rung 18 contrasts transfer
   to it only when measured with occupancy fixed.
+
+### Correction (2026-09-28): the idle state is not NPU clock gating, and not host C-states
+
+The user set the NPU power mode to turbo (`xrt-smi examine`: "turbo"), which per `aie2_pm.c` disables clock gating.
+Two campaigns ran under turbo (diagnostic only; the paper protocol stays in the default mode).
+- **`lv11`: the gap sweep and the multicast pairs.** Everything is faster, by 7-25 us at natural gaps (R4 `off` 112
+  -> 87 us, data-only 58 -> 51). But **the idle penalty persists**: +12 to +18 us at G >= 60 (default mode +8 to
+  +26). The deep tier (>= 160 us) persists too.
+- **`lv12`: a ticker on every CPU.** `tmp/ticker.c` sleeps 25 us with 1 ns timer slack, which drives host C2/C3
+  entries to 0 at negligible load. **The penalty persists** (pre-gap plus ticker against base: data-only +20, R1 +20,
+  R4 +10-17 us). What the ticker removes is the spread: sd 14-40 -> 3.5-7 us, one level per arm. Base plus ticker
+  reads a few us higher, likely the tickers' own timer interrupts.
+
+So the gap-dependent penalty is an NPU/SoC-side idle behaviour that neither the driver's power mode nor host idle
+states control. Candidates are NPU firmware idle handling and the SoC fabric or memory path; the unit is not
+attributed. Host idle states account for the run-to-run spread. The earlier kworker exclusion was incomplete:
+`schedstat` run_delay begins after the woken CPU leaves idle, so it does not see idle-exit latency. The occupancy
+account and every fixed-occupancy number above stand. With occupancy fixed under turbo and the ticker, R4 PAD 0
+`column` - `off` is -0.5 us (tick) and -2.6 us (pre-gap plus ticker), consistent with `lv10`.
