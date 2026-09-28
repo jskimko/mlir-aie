@@ -935,3 +935,44 @@ Fitting the saving against the words removed above the knee:
 - **A per-BD term, if real, does not transfer.** Adding one of ~0.4 us per BD to the knee term would over-predict
   llama (~600 us against the measured 290). So that residual is either specific to ROWS=4 (for example, the step
   or multimodality noted for `ROWS=4 column`) or much smaller per BD than it looks.
+
+### The ROWS=4 PAD-0 residual is mode occupancy, not a shift (2026-09-27, offline, existing samples)
+
+Question: is `column`'s ~10 us (q10) saving at ROWS=4 PAD 0 with G1, which removes 16 BDs and no words above the knee,
+the multimodality noted above? Method: per-dispatch samples of `rgr18` (`rg_P0_*_g1`), `fxr18` (`fx_r18_R4_*_g1`) and
+`umech` (`u_par_{off,col}_g1`), against the ROWS=2 control pairs (`fx_r18_R2_*_g1`, `kd_R2_P0_*_g1`). The scripts are
+workspace `tmp/mm_analyze.py` and `mm_occ.py`, output in `mm_result.txt`.
+
+**Both ROWS=4 arms sit on the same latency levels, about 104 and 113 us.** `column` also has a rare fast level at
+~93 us, absent from `off`. What differs is how often each arm lands on each level. It reproduces in all three
+campaigns:
+
+| campaign | `off`: fast / low / high | `column`: fast / low / high | level medians fast / low / high, `off` vs `column` (us) |
+|---|---|---|---|
+| `rgr18` | 0 / 15 / 85% | 11 / 46 / 43% | - / 104.2 / 113.0 vs 93.2 / 103.6 / 113.9 |
+| `fxr18` | 0 / 17 / 83% | 11 / 47 / 42% | - / 104.1 / 112.1 vs 93.2 / 103.8 / 113.7 |
+| `umech` | 0 / 17 / 82% | 8 / 46 / 45% | - / 104.0 / 113.0 vs 93.0 / 103.3 / 114.0 |
+
+- **Occupancy varies by invocation, not by configuration.** The share of dispatches on the high level ranges
+  63-98% per invocation for `off` and 12-75% for `column` (q10-q90). It is flat across configurations 2-8; the first
+  configuration of each pass is 60-96% high in both arms.
+- **The contrast depends on the statistic, because each statistic picks a level differently.** `column` - `off` on
+  `rgr18` is: min -8.5, q10 -10.2, q25 -7.0, median -6.8, mean **-4.6** [-6.2, -1.7]. `fxr18` and `umech` give
+  -8.4 / -8.0 by q10 and -4.0 / -4.0 by mean. The mean is the expected-latency effect: about 40% of dispatches move
+  down ~9 us, plus the fast level.
+- **The ROWS=2 control is also two-level** (~87 and ~101 us), with equal occupancy in both arms. Its contrast is 0
+  under every statistic.
+
+**Reading.** The ROWS=4 residual is not a per-BD cost. `column` changes the probability that a dispatch lands on the
+faster of two fixed latency levels. It does not move the levels themselves. The expected-latency effect is ~4 us, not
+10. The source of the levels, and why `column` at ROWS=4 lowers the high-level share, are not attributed. It may be
+the same phenomenon as the 10-20 us step (whole distributions moving between levels), but that is untested.
+
+**Consequences.**
+- q10 contrasts on ROWS=4 arms (`rgr18`, `fxr18`, `umech`, `g1r18`) overstate effects that change level occupancy.
+  G1's "-11 us on `column`" is one of them.
+- The `rgr18` fit slope depends on the statistic: 1.26 us/1000 words by mean, 1.80 by median, 1.70 by q10. `kdr18`
+  (ROWS=2) is robust: 1.58 by mean, 1.71 by median. That is the one to cite. The llama prediction scales with the slope
+  (1.58 -> 266 us per token; 1.71 -> 288; measured 290).
+- For the paper: report the mean or the median, with level occupancy, for any sweep that crosses a level, and never
+  q10 alone.
