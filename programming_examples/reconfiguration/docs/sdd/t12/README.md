@@ -33,3 +33,17 @@ Qualitative predictions, all under gap60:
 The packaging offset is `warm` - `lpdi` fold. The floors are ctrlpkt `DATA=1` and `warm_N1`/`lpdi_N1` (NUM=1:
 same-context and same-PDI repeat). write32 and whole-context blockwrites cannot express a null reconfiguration:
 every entry rewrites the full configuration.
+
+## Amendment (2026-09-28): campaign restarted at `3a6616cd6`, with the column-sequential arm
+- **Why the first run stopped.** The first launch (`t12c`, at `c227b873e`) stopped at rep 5 with NOTRUN, before any
+  dispatch. I briefly edited `common/common.mk` while it ran, so one invocation's `make all` saw a stale `test.exe`.
+  The campaign's no-rebuild guard refused it, and validate was 3/3. Its reps 1-4 are discarded.
+- **What changed.** The column-sequential probe landed as `3a6616cd6` (`--ctrlpkt-probe-column-seq`,
+  `PROBE_COLSEQ=1`; default emission byte-identical, lit 71/71). All arms were rebuilt at that commit and compared bin
+  for bin with the gated, device-checked `c227b873e` builds (below). The campaign `t12d` runs at `3a6616cd6`.
+- **New arm `pcs_P0`:** column-parallel's per-column chains, the same BDs, payload and awaits, one column at a time.
+  - Counts: 24 awaits, all on the critical path (3 phases x 8 columns), against `p_P0`'s 3.
+  - **Prediction (registered before its device run):** my model gives ~205-273 us: `p_P0` + 21 extra sequential
+    drains x (per-drain cost 2.5-7 us + exposed chain time ~1.2 us). The paper's advisor estimate is ~185 us.
+  - **Reading:** serial -> column-sequential is the chaining step; column-sequential -> parallel is the concurrency
+    step.
