@@ -1,0 +1,8 @@
+llama decode, 322 configurations per token (unrefined builds; lanes are per-configuration busiest-lane words)
+decision rule 'enable within-column multicast where it moves the busiest lane from above the knee (2400) to below':
+  off<=K/col<=K     112 configurations
+  off>K/col<=K      177 configurations
+  off>K/col>K        33 configurations
+predicted column - off per token: -237 us (1.4 us/1000 w, occupancy-fixed slope) / -289 us (1.71, natural-gap slope); measured -290 (refined A/B)
+busiest-lane words per configuration (off), histogram: [0,1000):64  [1000,2000):32  [2000,2400):16  [2400,3000):81  [3000,4000):96  [4000,6000):33  [6000,10000):0  [10000,inf):0
+median 2697, share above the knee 65%

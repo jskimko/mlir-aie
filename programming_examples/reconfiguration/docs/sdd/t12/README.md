@@ -47,3 +47,95 @@ every entry rewrites the full configuration.
     drains x (per-drain cost 2.5-7 us + exposed chain time ~1.2 us). The paper's advisor estimate is ~185 us.
   - **Reading:** serial -> column-sequential is the chaining step; column-sequential -> parallel is the concurrency
     step.
+
+## Results (campaign `t12d`, mlir-aie `3a6616cd6`, 2026-09-28, npu2, default power mode)
+
+60 labels x 40 reps, seed 2013. **2400/2400 PASS**, with each dispatch's correctness check. `xrt-smi validate` 3/3
+before and after, 0 kernel lines. A/A drift -0.5 us (gap60) and -0.0 us (natural), both CIs including 0. Parsed:
+`t12d_result.txt`, `t12d_result_extra.txt`. Predicted against measured: `t12_pred_vs_meas.txt`.
+
+Unless stated, every figure is gap60, the median of per-invocation medians, paired over reps, bootstrap 95%. q10 and
+the mean are in the parsed files.
+
+**Headline (8x4, PAD 0)**
+- Column-parallel + merged enable: **119.2 us** [118.9, 124.1].
+- Against blockwrites (396.4 us): **-273 us (-69%, 3.3x)**; -277 at the natural gap.
+- Against the warm context switch (2410 us per switch): **-2289 us (20x)**.
+- With within-column multicast: 118.4 us, -278.5 against blockwrites.
+
+**C1-C3**
+
+| claim | contrast | result |
+|---|---|---|
+| C1 | write32 - blockwrites | -21.6 us [-25.6, -10.7] (-5%); -76.8 at the natural gap (-20%) |
+| C1 | packaging offset (null floors `warm_N1` - `lpdi_N1`) | +0.4 us [-0.8, +1.3]: none, so the C1 pair needs no correction |
+| C2 | sorted serial - write32 | +37.1 us [+35.4, +41.2]; +144 at the natural gap |
+| C3 | parallel (k=1) - sorted serial | -288 us (-70%) |
+| C3 split | chaining: column-sequential - sorted serial | **-238.5 us (83%)** [-243.3, -237.6] |
+| C3 split | concurrency: parallel - column-sequential | **-49.8 us (17%)** [-51.0, -47.5] |
+| C3 matched awaits | `ps8` (128 awaits over 8 lanes) - sorted serial (128 on one lane) | -221 us (192.6 against 413.2) |
+| C3 | `ps8` - k=1 | +67 us |
+
+Column-sequential measured 173.1 us. The prediction was 205-273 (my model) and ~185 (advisor).
+
+**Merged enable (ablation):** -3.4 us [-5.0, -2.2] (`off`) and -3.5 (`column`); -4.4 at the natural gap.
+
+**C5, multicast** (merged enable on both):
+
+| point | gap60 | natural gap |
+|---|---|---|
+| 8x4 PAD 0 | -1.2 us [-3.4, -0.5] | -7.1 |
+| PAD 1600 | -8.5 | - |
+| PAD 4000 | -20.9 | - |
+| serial | -23.0 | - |
+
+**Study 1 (await x size):** `s8` - k=1 is +52.7 / +54.4 / +53.4 us at PAD 0 / 4000 / 8000. **Constant, so the
+awaits are additive, not hidden under lane time (max).** The registered additive shape holds; the refutation clause
+(< 35 us at PAD 8000) is not met. The size was predicted at +70.
+
+**Study 2 (width x rows)**
+- **Width:** COLS 1 -> 8 adds +35.1 us at PAD 0 and +39.9 at PAD 4000, about 5 us per column (predicted 7.5). It is
+  not flat in width. The PAD cost is nearly width-independent (C1 +19.7, C8 +25.9).
+- **Rows:** R4 - R1 is +19.7 at PAD 0 and +39.2 at PAD 4000.
+- **Matched words:** R4 PAD 0 against R1 PAD 1052, with the same busiest lane (2137 words): +19.9 us. So tile count
+  costs ~0.28 us per BD beyond the busiest lane.
+- **Knee slope** at 8x4 with the merged enable, gap60: ~1.15 us per 1000 busiest-lane words above 2400 (119 -> 174
+  us over 2137 -> 50137 words).
+- **write32 width:** COLS 1 -> 8 adds +278 us, against ctrlpkt's +35.
+
+**Study 3 (multicast x rows), `column` - `off` saving:**
+
+| geometry | PAD 0 | PAD 4000 |
+|---|---|---|
+| R1 | +0.5 | +0.2 |
+| R2 | +0.5 | -14.8 |
+| R4 | -1.2 | -20.9 |
+| COLS 1, R4 | -1.2 | -19.7 |
+
+**The saving grows with rows and is flat with width, the registered shape.** The model over-predicted its size
+(R4 PAD 4000: 34).
+
+**Model (C6).** The registered model, with parameters from pre-T12 data only, errs 5.7% by median (worst 19.5%) over
+the 30 shim-parallel arms. It over-predicts the lane slope (1.5 against 1.15), the per-column term (7.5 against 5)
+and the multicast saving at large lanes.
+
+**Llama (E4, `l3_llama.py`, 20 interleaved reps, default per-token `main:init`).** 60/60 PASS, no recompiles,
+validate 3/3, 0 kernel lines.
+- Shipped: 124.6 ms/token.
+- **Column-parallel + merged enable against shipped: -18.66 ms/token [-18.80, -18.44] (-14.98%)**, 20/20 negative.
+- With within-column multicast: -18.60 ms (-14.94%).
+- **`column` - `parallel` (both merged enable), paired in one session: -102 us/token [-164, -12].** The earlier 290
+  was the difference of two separate pairs; the knee model's 237-289 over-predicts this by 2-3x.
+- **Correctness:** logits bit-identical to shipped for both arms (`l3_correct.sh`), and the rebuilt shipped path
+  matches the earlier reference.
+
+**E3 (correctness)**
+- **Offline:** the gate suite, including the planted BD-merge defects (red as required), passes 180/180 at the
+  campaign commit. The merged-enable checker's negative controls pass in lit
+  (`ctrlpkt_core_start_check.mlir`, `ctrlpkt_expand_core_gated.mlir`).
+- **Device falsifiers:** not re-run. Only pinning-off has a flag (`--ctrlpkt-pinned-overlay=off`), and it works by
+  forcing a command timeout. The others were historical defects, since fixed, recorded at their commits. With no
+  device reset available, re-running wedge-inducing tests unattended was declined. Poison tests are not built.
+
+**Not built:** the loadpdi fold fails correctness on current firmware (see the device check); the arrival probe
+(optional).

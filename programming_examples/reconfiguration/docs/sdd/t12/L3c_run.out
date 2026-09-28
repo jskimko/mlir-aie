@@ -1,0 +1,10 @@
+validate pre: 3
+expand rc=0 compiled=0
+ctrlpkt_parallel rc=0 compiled=0
+ctrlpkt_parallel bit-identical to shipped: True
+ctrlpkt_parallel_column rc=0 compiled=0
+ctrlpkt_parallel_column bit-identical to shipped: True
+new shipped == previous shipped reference: True
+validate post: 3
+new kernel lines: 0, driver complaints: 0
+post=0

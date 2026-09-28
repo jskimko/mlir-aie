@@ -1,0 +1,67 @@
+rep=1 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=1 expand rc=0 tokens=31 compiled=0
+rep=1 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=2 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=2 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=2 expand rc=0 tokens=31 compiled=0
+rep=3 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=3 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=3 expand rc=0 tokens=31 compiled=0
+rep=4 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=4 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=4 expand rc=0 tokens=31 compiled=0
+rep=5 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=5 expand rc=0 tokens=31 compiled=0
+rep=5 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=6 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=6 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=6 expand rc=0 tokens=31 compiled=0
+rep=7 expand rc=0 tokens=31 compiled=0
+rep=7 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=7 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=8 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=8 expand rc=0 tokens=31 compiled=0
+rep=8 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=9 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=9 expand rc=0 tokens=31 compiled=0
+rep=9 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=10 expand rc=0 tokens=31 compiled=0
+rep=10 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=10 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=11 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=11 expand rc=0 tokens=31 compiled=0
+rep=11 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=12 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=12 expand rc=0 tokens=31 compiled=0
+rep=12 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=13 expand rc=0 tokens=31 compiled=0
+rep=13 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=13 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=14 expand rc=0 tokens=31 compiled=0
+rep=14 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=14 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=15 expand rc=0 tokens=31 compiled=0
+rep=15 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=15 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=16 expand rc=0 tokens=31 compiled=0
+rep=16 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=16 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=17 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=17 expand rc=0 tokens=31 compiled=0
+rep=17 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=18 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=18 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=18 expand rc=0 tokens=31 compiled=0
+rep=19 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=19 expand rc=0 tokens=31 compiled=0
+rep=19 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+rep=20 ctrlpkt_parallel rc=0 tokens=31 compiled=0
+rep=20 expand rc=0 tokens=31 compiled=0
+rep=20 ctrlpkt_parallel_column rc=0 tokens=31 compiled=0
+expand: median of per-invocation token medians 124544.8 us/token
+ctrlpkt_parallel: median of per-invocation token medians 105989.7 us/token
+ctrlpkt_parallel_column: median of per-invocation token medians 105882.8 us/token
+ctrlpkt_parallel - expand: -18656.2 us/token [-18803.5, -18437.4] (-14.98%) +0/-20
+ctrlpkt_parallel_column - expand: -18602.4 us/token [-18862.9, -18440.4] (-14.94%) +0/-20
+column - parallel (both merged enable): -102.2 us/token [-163.7, -11.7] +6/-14
+L3 DONE

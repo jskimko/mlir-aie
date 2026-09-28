@@ -1,0 +1,12 @@
+ctrlpkt_parallel config+enable data words/token 810568 equal to resident value 204272 25.2%
+  pm         words  563892  same-as-resident   79730 (14%)
+  ss         words   54913  same-as-resident    3122 (6%)
+  dma_bd     words   51732  same-as-resident   41812 (81%)
+  mt_bd      words   43488  same-as-resident   37912 (87%)
+  lockval    words   42586  same-as-resident   28136 (66%)
+  dma_ctl    words   23110  same-as-resident    3529 (15%)
+  mt_ss      words   14433  same-as-resident    1561 (11%)
+  corectl    words    6760  same-as-resident       0 (0%)
+  mt_dmactl  words    6436  same-as-resident    5828 (91%)
+  mt_lock    words    3218  same-as-resident    2642 (82%)
+teardown data words 71099 rewritten by next config 44902
