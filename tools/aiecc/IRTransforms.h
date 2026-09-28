@@ -1189,12 +1189,12 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
 // `sortTiles` (K1, --ctrlpkt-sort-tiles=on) runs the tile sort under serial
 // delivery too, so a serial arm is compared at matched sort; false (auto)
 // leaves the gate as it was, so the default pipeline is unchanged.
-inline std::unique_ptr<mlir::PassManager>
-getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
-                         bool resetFree = false, bool selfClear = false,
-                         bool withReset = false, bool parallelShims = false,
-                         llvm::StringRef ctrlpktMulticast = "off",
-                         bool sortTiles = false, bool probeNoDmaReset = false) {
+inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
+    mlir::MLIRContext *ctx, bool ctrlPkt = false, bool resetFree = false,
+    bool selfClear = false, bool withReset = false, bool parallelShims = false,
+    llvm::StringRef ctrlpktMulticast = "off", bool sortTiles = false,
+    bool probeNoDmaReset = false, bool probeNoCircuitTeardown = false,
+    bool probeUnfoldedMaskWrite = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline =
       std::string("aie-expand-load-pdi{ctrl-pkt=") +
@@ -1202,7 +1202,9 @@ getExpandLoadPdiPipeline(mlir::MLIRContext *ctx, bool ctrlPkt = false,
       " reset-free=" + (resetFree ? "true" : "false") +
       " self-clear=" + (selfClear ? "true" : "false") +
       " with-reset=" + (withReset ? "true" : "false") +
-      (probeNoDmaReset ? " probe-no-dma-reset=true" : "") + "}";
+      (probeNoDmaReset ? " probe-no-dma-reset=true" : "") +
+      (probeNoCircuitTeardown ? " probe-no-circuit-teardown=true" : "") +
+      (probeUnfoldedMaskWrite ? " probe-unfolded-maskwrite=true" : "") + "}";
   if (mlir::failed(mlir::parsePassPipeline(expandPipeline, *pm)))
     return nullptr;
   // Only the control-packet transport needs the control-packet legalization;
@@ -1333,7 +1335,9 @@ inline std::unique_ptr<mlir::PassManager>
 getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
                         bool mergeEnable = false, unsigned enableWaves = 0,
                         unsigned splitAwait = 0, unsigned mergeSync = 0,
-                        bool mergePostPrefix = false, bool columnSeq = false) {
+                        bool mergePostPrefix = false, bool columnSeq = false,
+                        bool probeMergeTiles = false,
+                        bool probeMergeRoutingIds = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +
@@ -1350,6 +1354,10 @@ getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
     pipelineStr += " merge-post-prefix=true";
   if (columnSeq)
     pipelineStr += " column-seq=true";
+  if (probeMergeTiles)
+    pipelineStr += " probe-merge-tiles=true";
+  if (probeMergeRoutingIds)
+    pipelineStr += " probe-merge-routing-ids=true";
   pipelineStr += "}";
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
   if (mlir::failed(mlir::parsePassPipeline(pipelineStr, dpm)))

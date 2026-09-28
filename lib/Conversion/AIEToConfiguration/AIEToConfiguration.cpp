@@ -900,7 +900,7 @@ LogicalResult xilinx::AIE::generateAndInsertSwitchDisableOps(
 LogicalResult xilinx::AIE::generateAndInsertDmaChannelResetOps(
     OpBuilder &builder, xilinx::AIE::DeviceOp device,
     AIE::AIEToConfigurationOutputType outputType,
-    const std::string &blockwrite_prefix) {
+    const std::string &blockwrite_prefix, bool foldMaskWrites) {
   const AIETargetModel &targetModel =
       (const AIETargetModel &)device.getTargetModel();
 
@@ -924,10 +924,10 @@ LogicalResult xilinx::AIE::generateAndInsertDmaChannelResetOps(
   // reproducing the direct-write maskwrite32 semantics: the reset bit is pulsed
   // while the channel's other CTRL fields (enable, controller id) are preserved
   // rather than zeroed. RMW folding keeps both the assert and deassert, so
-  // foldMaskWrites stays on.
+  // foldMaskWrites is on everywhere but the E3 falsifier probe
+  // (aie-expand-load-pdi probe-unfolded-maskwrite).
   return finalizeRecordedTransaction(builder, ctl, outputType,
-                                     blockwrite_prefix,
-                                     /*foldMaskWrites=*/true);
+                                     blockwrite_prefix, foldMaskWrites);
 }
 
 static LogicalResult

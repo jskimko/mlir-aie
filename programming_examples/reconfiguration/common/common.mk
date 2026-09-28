@@ -136,6 +136,24 @@ endif
 ifeq ($(PROBE_NODMARESET),1)
 aiecc_flags += --ctrlpkt-probe-no-dma-reset
 endif
+# E3 falsifier probes (not supported options), one obligation each; fresh
+# BUILDDIR (or make clean) per setting. PROBE_NOCIRCUIT=1 omits the circuit
+# teardown; PROBE_UNFOLDMASK=1 skips the masked-write fold of the self-clear
+# DMA reset (ctrlpkt);
+# PROBE_MERGETILES=1 lets a control BD carry several tiles; PROBE_MERGEIDS=1
+# drops the routing id from the control BD key.
+ifeq ($(PROBE_NOCIRCUIT),1)
+aiecc_flags += --ctrlpkt-probe-no-circuit-teardown
+endif
+ifeq ($(PROBE_UNFOLDMASK),1)
+aiecc_flags += --ctrlpkt-probe-unfolded-maskwrite
+endif
+ifeq ($(PROBE_MERGETILES),1)
+aiecc_flags += --ctrlpkt-probe-merge-tiles
+endif
+ifeq ($(PROBE_MERGEIDS),1)
+aiecc_flags += --ctrlpkt-probe-merge-routing-ids
+endif
 # V1 probe (not a supported option): PROBE_MSYNC=1 merges each phase's
 # per-column awaits into one multi-column sync per run of consecutive columns;
 # PROBE_MSYNC=2 is the semantics discriminator (merged, then redundant

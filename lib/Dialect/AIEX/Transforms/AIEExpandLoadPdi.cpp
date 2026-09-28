@@ -107,12 +107,11 @@ static AIE::DeviceOp getOrCreateEmptyDevice(ModuleOp moduleOp,
 }
 
 // Helper to transform a single load_pdi operation
-static LogicalResult transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp,
-                                      unsigned index,
-                                      AIEX::ExpandMode defaultMode,
-                                      bool resetFree, bool selfClear,
-                                      bool withReset, unsigned loadPdisInBlock,
-                                      bool probeNoDmaReset) {
+static LogicalResult
+transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
+                 AIEX::ExpandMode defaultMode, bool resetFree, bool selfClear,
+                 bool withReset, unsigned loadPdisInBlock, bool probeNoDmaReset,
+                 bool probeNoCircuitTeardown, bool probeUnfoldedMaskWrite) {
   OpBuilder builder(loadPdiOp);
   // The three self-clear teardowns (switch, circuit, DMA) are no longer
   // independently selectable: self-clear (now unconditional for
@@ -120,8 +119,8 @@ static LogicalResult transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp,
   // demand-scoped (empty when the config uses none of that resource class), so
   // the unconditional behavior only widens WHICH teardowns are attempted, not
   // whether an unused one fires.
-  bool selfClearCircuit = selfClear;
-  // probeNoDmaReset (the E3 falsifier probe) drops only the DMA reset.
+  // The E3 falsifier probes each drop one teardown (circuit, DMA).
+  bool selfClearCircuit = selfClear && !probeNoCircuitTeardown;
   bool selfClearDma = selfClear && !probeNoDmaReset;
 
   // Only process load_pdi ops that reference a device
@@ -333,7 +332,8 @@ static LogicalResult transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp,
     if (selfClearDma &&
         failed(xilinx::AIE::generateAndInsertDmaChannelResetOps(
             builder, referencedDevice, outputType,
-            "selfclear_dma_reset_" + std::to_string(index) + "_"))) {
+            "selfclear_dma_reset_" + std::to_string(index) + "_",
+            /*foldMaskWrites=*/!probeUnfoldedMaskWrite))) {
       loadPdiOp.emitError("Failed to generate self-clear DMA reset ops");
       return failure();
     }
@@ -425,7 +425,8 @@ struct AIEExpandLoadPdiPass
       if (failed(transformLoadPdi(loadPdiOp, module, idx, defaultMode,
                                   clResetFree, clSelfClear, clWithReset,
                                   loadPdisPerBlock[loadPdiOp->getBlock()],
-                                  clProbeNoDmaReset))) {
+                                  clProbeNoDmaReset, clProbeNoCircuitTeardown,
+                                  clProbeUnfoldedMaskWrite))) {
         signalPassFailure();
         return;
       }

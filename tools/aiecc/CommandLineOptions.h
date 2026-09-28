@@ -529,6 +529,32 @@ inline cl::opt<bool> ctrlpktProbeNoDmaReset(
              "DMA channel reset (aie-expand-load-pdi probe-no-dma-reset)"),
     cl::init(false), cl::Hidden);
 
+// E3 falsifier probes (not supported options): hidden, opt-in. Each removes
+// one obligation -- see aie-expand-load-pdi's `probe-no-circuit-teardown` /
+// `probe-unfolded-maskwrite` and aie-ctrl-packet-to-dma's `probe-merge-tiles`
+// / `probe-merge-routing-ids`.
+inline cl::opt<bool> ctrlpktProbeNoCircuitTeardown(
+    "ctrlpkt-probe-no-circuit-teardown",
+    cl::desc("E3 falsifier probe, not a supported option: omit the self-clear "
+             "circuit-connect teardown (packet-only teardown)"),
+    cl::init(false), cl::Hidden);
+inline cl::opt<bool> ctrlpktProbeUnfoldedMaskWrite(
+    "ctrlpkt-probe-unfolded-maskwrite",
+    cl::desc("E3 falsifier probe, not a supported option: lower the self-clear "
+             "DMA reset's masked writes to control packets without the "
+             "read-modify-write fold"),
+    cl::init(false), cl::Hidden);
+inline cl::opt<bool> ctrlpktProbeMergeTiles(
+    "ctrlpkt-probe-merge-tiles",
+    cl::desc("E3 falsifier probe, not a supported option: let one control BD "
+             "carry several tiles' packets"),
+    cl::init(false), cl::Hidden);
+inline cl::opt<bool> ctrlpktProbeMergeRoutingIds(
+    "ctrlpkt-probe-merge-routing-ids",
+    cl::desc("E3 falsifier probe, not a supported option: drop the routing id "
+             "from the control BD key"),
+    cl::init(false), cl::Hidden);
+
 // V1 probe (not a supported option): hidden, opt-in, ctrlpkt-gated like the
 // M0/T4 probes. 1 merges each phase's per-column awaits into one multi-column
 // sync per run of consecutive columns; 2 adds the semantics discriminator --

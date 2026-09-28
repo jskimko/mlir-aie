@@ -425,6 +425,19 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "instead, so span's post-prefix epoch disappears. Whether a rest "
            "packet can be misrouted by a prefix switch write still in flight "
            "is the offline gate's question, not this pass's.">,
+    Option<"clProbeMergeTiles", "probe-merge-tiles", "bool",
+           /*default=*/"false",
+           "E3 falsifier probe, not a supported option: let one BD (or serial "
+           "batch) carry contiguous packets of different tiles on the same "
+           "channel and routing id, breaking one tile per BD. The switch "
+           "routes a whole BD by its first header, so the other tiles' "
+           "packets reach the first tile.">,
+    Option<"clProbeMergeRoutingIds", "probe-merge-routing-ids", "bool",
+           /*default=*/"false",
+           "E3 falsifier probe, not a supported option: drop the routing id "
+           "from the BD (and serial batch) key, so a representative tile's "
+           "multicast prefix and its native residual share one BD and the "
+           "residual rides behind the multicast header.">,
   ];
 }
 
@@ -723,6 +736,20 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "DMA channel reset and keep the rest of self-clear, to show the "
               "reset is load-bearing (the next config then runs on a channel "
               "still holding the previous config's queued work).">,
+       Option<"clProbeNoCircuitTeardown", "probe-no-circuit-teardown", "bool",
+              /*default=*/"false",
+              "E3 falsifier probe, not a supported option: omit self-clear's "
+              "circuit-connect teardown and keep the rest of self-clear "
+              "(packet-only teardown), to show it is load-bearing (stale "
+              "circuit routes accrue on the resident switchboxes).">,
+       Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
+              /*default=*/"false",
+              "E3 falsifier probe, not a supported option: lower the "
+              "self-clear DMA reset's masked writes (the reset-bit pulse) to "
+              "control packets without the read-modify-write fold, so each "
+              "writes its masked value as the whole word and zeroes the "
+              "channel's other control fields (enable, controller id); to show "
+              "the fold is load-bearing. Applies to ctrl-pkt output only.">,
   ];
 }
 

@@ -288,9 +288,12 @@ struct AIECtrlPacketToDmaPass
             mcastId = (int)mc.getUInt();
 
           // Check if we can batch with the previous packet
+          // The E3 falsifier probes drop the tile (probe-merge-tiles) or the
+          // routing id (probe-merge-routing-ids) from the key.
           if (targetModel.getTargetArch() == AIEArch::AIE2p && !new_batch &&
-              batches.back().tileId == TileID{col, row} &&
-              batches.back().mcastId == mcastId) {
+              (clProbeMergeTiles ||
+               batches.back().tileId == TileID{col, row}) &&
+              (clProbeMergeRoutingIds || batches.back().mcastId == mcastId)) {
             // Add to existing batch
             batches.back().totalSize += ctrlPktSize;
           } else {
@@ -506,9 +509,13 @@ struct AIECtrlPacketToDmaPass
             // restores `BD boundary == pkt_id boundary`, the invariant the
             // per-tile rule above rests on. Without a multicast (every id -1)
             // the condition is unchanged, so the p2p path stays byte-identical.
+            // The E3 falsifier probes drop the tile (probe-merge-tiles) or the
+            // routing id (probe-merge-routing-ids) from the key.
             if (targetModel.getTargetArch() == AIEArch::AIE2p && !cur.empty() &&
-                cur.back().srcCol == src && cur.back().col == col &&
-                cur.back().row == row && cur.back().mcastId == mcastId &&
+                cur.back().srcCol == src &&
+                (clProbeMergeTiles ||
+                 (cur.back().col == col && cur.back().row == row)) &&
+                (clProbeMergeRoutingIds || cur.back().mcastId == mcastId) &&
                 cur.back().xcolPrefix == xcolPrefix)
               cur.back().totalSize += sz;
             else

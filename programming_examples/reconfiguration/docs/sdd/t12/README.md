@@ -191,11 +191,11 @@ for the rest to be recorded with their commits (M°).
 |---|---|---|
 | memtile DMA reset | 24 mismatches, no timeout (rung 11) | **re-run on device**: probe `PROBE_NODMARESET=1`, ctrlpkt and write32 each FAIL 24 mismatches 2/2; default PASS (rung 11 README) |
 | pinning (`--ctrlpkt-pinned-overlay=off`) | command timeout: control never arrives | **re-run on device (2026-09-28)**: `test_whole_array_matmul.py` (whole-array matmul, 2x4). Pinning on: PASS, result correct. Pinning off: the dispatch fails with a firmware TDR (`aie2_tdr_detect`, kernel 13:51:48); validate green after, so the device recovered on its own |
-| circuit-connect teardown (packet-only teardown) | rung 09: FAIL at 8 and 16 reconfigurations. The record says "corrupt" in the README and "wedges" in the Makefile; the generator notes either can happen | M°: teardown in `3679e45e4`, record `8840f556e`; offline check `verify.py selfclear_circuit_disable_delta`. Not re-run: the mode may be a timeout |
-| one tile per control BD (merged tiles) | "all-zero output" (code comment only); merging 2 tiles/BD fails (mode unstated) | M°: `8637bd31f`; offline planted-defect checks `deliver.py`, `check_bd_ids.py`. Not re-run: misrouted control writes can hang |
-| routing id in the BD key (two runs in one BD) | ~4.1 s TDR, every row poisoned (rung 19) | M°: observed `1b4ee0eb5`, fixed `fc30784fd`; offline `check_bd_ids.py` |
+| circuit-connect teardown (packet-only teardown) | rung 09: FAIL at 8 and 16 reconfigurations. The record says "corrupt" in the README and "wedges" in the Makefile | **re-run on device**: probe `PROBE_NOCIRCUIT=1`, ctrlpkt NUM 4 PASS, NUM 8 FAIL 42 mismatches, NUM 16 FAIL 96; write32 NUM 16 FAIL 89; defaults PASS. The mode is a completed mismatch |
+| one tile per control BD (merged tiles) | "all-zero output" (code comment only) | **re-run on device**: probe `PROBE_MERGETILES=1`, rung 18 2x4 NUM=4, shim-parallel and serial: both wedge (TDR); default PASS. The mode is a wedge, not all-zero output |
+| routing id in the BD key (two runs in one BD) | ~4.1 s TDR, every row poisoned (rung 19) | **re-run on device**: probe `PROBE_MERGEIDS=1`, rung 19 column multicast, fanout 3: 0/3 rows, TDR; fanout 4: 0/4, TDR; defaults deliver 3/3 and 4/4. Reproduced |
 | positional-prefix dedup (offset-keyed) | device wedge | M°: introduced `fb7d54ab1`, fixed `b48554a01`; lit `ctrlpkt_dedup_multicast.mlir` |
-| masked-write fold (read-modify-write) | no recorded device mode; a reset pulse zeroing the channel enable points to a hang | M°: `0bc194d07`; lit `convert_maskwrite_rmw.mlir`, `self_clear_full_protocol.mlir` |
+| masked-write fold (read-modify-write) | no recorded device mode | **re-run on device, did NOT fail**: probe `PROBE_UNFOLDMASK=1` (the self-clear DMA reset pulse unfolded: 2, 0 instead of 3, 1), rung 11 `NUM=4 OVERPRODUCE=8` and rung 18 2x4 PASS; the probe ELFs differ from the defaults. The unfolded pulse still asserts the reset bit, and every next configuration rewrites the enable and controller-id fields it zeroes. So on this protocol the fold is not load-bearing; the one-line reason needs revision |
 
 Record correction found on the way: vault `lab-ctrl-multicast-microbench` attributes the `72c9b54a2` wedge to the
 offset-keyed collapse, but the dedup pass (`497eb0e41`) and offset keying (`fb7d54ab1`) came after it.
@@ -234,3 +234,17 @@ builds).
   token also contains compute, and in the fused dispatch delivery can overlap that compute, so the comparison does not
   test a model of reconfiguration time. The consistent check would be llama's own per-configuration reconfiguration
   time (for example through data-only entries); it is optional.
+
+### E3 probes: how to run them (2026-09-28)
+Every probe is a hidden `aiecc --ctrlpkt-probe-*` flag with a `PROBE_*` Makefile knob; build each in a fresh
+`BUILDDIR`, or `make clean` first on rungs that build into `build/`. Lit tests:
+`self_clear_{no_dma_reset,no_circuit_teardown,unfolded_maskwrite}_probe.mlir`,
+`ctrl_pkt_to_dma_probe_{merge_tiles,merge_routing_ids}.mlir`. Every prefix in them fails on the other build's
+output. Default emission is unchanged (T12 `pg1_P0` rebuilds byte-identical). The device logs are in
+`tmp/e3_r11/`, `tmp/e3_pin/` and `tmp/e3b/`. Rung 18's host has no leak-on-wedge guard like rung 19's, so a
+wedged dispatch ends in XRT's "xrt::run destructed while command is still in progress" abort instead of a
+report. The device recovers each time (validate green after, one TDR per wedge).
+Default emission after the probes: every compiler intermediate of `sser_P0` and `pg1_P0` matches T12's once the
+build directory name is normalized. `pg1_P0`'s ELF is byte-identical. `sser_P0`'s differs by 25 bytes, all in the
+embedded overlay PDI's header and checksum. Every PDI in the two builds differs by 4-8 header bytes, trivial ones
+included (bootgen does not produce identical headers across builds), and the bifs are identical.

@@ -76,7 +76,8 @@ mlir::LogicalResult generateAndInsertDmaChannelResetOps(
     mlir::OpBuilder &builder, xilinx::AIE::DeviceOp device,
     AIEToConfigurationOutputType outputType =
         AIEToConfigurationOutputType::ControlPacket,
-    const std::string &blockwrite_prefix = "selfclear_dma_reset_");
+    const std::string &blockwrite_prefix = "selfclear_dma_reset_",
+    bool foldMaskWrites = true);
 
 // --------------------------------------------------------------------------
 // Device reset

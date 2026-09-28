@@ -1433,6 +1433,10 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       method == ReconfigMethod::Ctrlpkt && ctrlpktProbeColumnSeq.getValue();
   // E3 falsifier probe: applies wherever self-clear runs (ctrlpkt, write32).
   bool noDmaResetFlag = ctrlpktProbeNoDmaReset.getValue();
+  bool noCircuitFlag = ctrlpktProbeNoCircuitTeardown.getValue();
+  bool unfoldedMaskFlag = ctrlpktProbeUnfoldedMaskWrite.getValue();
+  bool mergeTilesFlag = ctrlpktProbeMergeTiles.getValue();
+  bool mergeIdsFlag = ctrlpktProbeMergeRoutingIds.getValue();
   EdgeWithTypedOutput<ModRef> &npuExpanded =
       (expandLoadPdis.getValue() || ctrlPkt || resetFree)
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(
@@ -1442,12 +1446,13 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         &context,
                         [ctrlPkt, resetFree, selfClear, withReset,
                          parallelShimsFlag, sortTilesFlag, noDmaResetFlag,
+                         noCircuitFlag, unfoldedMaskFlag,
                          ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
                               parallelShimsFlag, ctrlMcast, sortTilesFlag,
-                              noDmaResetFlag);
+                              noDmaResetFlag, noCircuitFlag, unfoldedMaskFlag);
                         }}))
           : npuMaterialized;
 
@@ -1474,7 +1479,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                              PassPipeline{getCtrlPktToDmaPipeline(
                                  &context, parallelShimsFlag, mergeEnableFlag,
                                  enableWavesFlag, splitAwaitFlag, mergeSyncFlag,
-                                 mergePostPrefixFlag, columnSeqFlag)})
+                                 mergePostPrefixFlag, columnSeqFlag,
+                                 mergeTilesFlag, mergeIdsFlag)})
                 .map<ModRef>("ctrlpkt_npu_lowered.mlir",
                              PassPipeline{getPerDeviceDmaLoweringPipeline(
                                  &context, ctrlIdRepeatsFlag)})

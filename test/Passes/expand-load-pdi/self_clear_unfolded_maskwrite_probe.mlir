@@ -1,0 +1,59 @@
+//===- self_clear_unfolded_maskwrite_probe.mlir ------------------*- MLIR -*-===//
+//
+// Copyright (C) 2026 Advanced Micro Devices, Inc.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+
+// probe-unfolded-maskwrite (an E3 falsifier probe, not a supported option)
+// lowers the self-clear DMA reset pulse without the read-modify-write fold. On
+// self_clear_full_protocol's design the MM2S_0 control word (2219536, enable 1
+// from the config) is pulsed as 2 then 0 -- the enable bit is zeroed -- instead
+// of the folded 3 then 1.
+
+// RUN: aie-opt --aie-expand-load-pdi="ctrl-pkt=true self-clear=true probe-unfolded-maskwrite=true" %s | FileCheck %s --check-prefix=PROBE
+// RUN: aie-opt --aie-expand-load-pdi="ctrl-pkt=true self-clear=true" %s | FileCheck %s --check-prefix=DEFAULT
+
+// PROBE: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 1>
+// PROBE: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 2>
+// PROBE: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 0>
+// PROBE-NOT: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 3>
+
+// DEFAULT: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 1>
+// DEFAULT: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 3>
+// DEFAULT: aiex.control_packet {address = 2219536 : ui32, data = array<i32: 1>
+
+module {
+  aie.device(npu2_1col) @ctrl_pkt_overlay {
+    %o = aie.tile(0, 2)
+  }
+  aie.device(npu2_1col) @cfg {
+    %shim = aie.tile(0, 0)
+    %compute = aie.tile(0, 2)
+    aie.switchbox(%compute) {
+      %amsel = aie.amsel<0> (0)
+      %ms = aie.masterset(Core : 0, %amsel)
+      aie.packet_rules(South : 0) {
+        aie.rule(31, 0, %amsel)
+      }
+      aie.connect<DMA : 0, North : 0>
+    }
+    %buf = aie.buffer(%compute) {address = 1024 : i32, sym_name = "buf"} : memref<16xi32>
+    %lock = aie.lock(%compute, 0) {init = 1 : i32}
+    %mem = aie.mem(%compute) {
+      %0 = aie.dma(MM2S, 0) [{
+        %c1 = arith.constant 1 : i32
+        aie.use_lock(%lock, AcquireGreaterEqual, %c1)
+        aie.dma_bd(%buf : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32}
+        aie.use_lock(%lock, Release, %c1)
+      }]
+      aie.end
+    }
+  }
+  aie.device(npu2_1col) @main {
+    aie.runtime_sequence(%arg0: memref<16xi32>) {
+
+      aiex.npu.load_pdi { device_ref = @cfg }
+    }
+  }
+}
