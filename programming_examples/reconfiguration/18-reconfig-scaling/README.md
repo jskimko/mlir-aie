@@ -1121,3 +1121,39 @@ attributed. Host idle states account for the run-to-run spread. The earlier kwor
 `schedstat` run_delay begins after the woken CPU leaves idle, so it does not see idle-exit latency. The occupancy
 account and every fixed-occupancy number above stand. With occupancy fixed under turbo and the ticker, R4 PAD 0
 `column` - `off` is -0.5 us (tick) and -2.6 us (pre-gap plus ticker), consistent with `lv10`.
+
+## The loadpdi fold on XRT 2.25: an in-sequence `load_pdi` does not reload (2026-09-28, npu2)
+
+`METHOD=loadpdi` at 8x4 (`t12_lpdi_P0`, built at `3a6616cd6`) fails correctness: configuration 1 passes and
+configurations 2-8 mismatch, every dispatch at ~85 us. A real PDI load costs ~2 ms (Phase 2: 2224 us per switch at
+8x4). So no in-sequence `load_pdi` takes effect; configuration 1 passes because its image is the one on the array
+after context creation. `lpdi_N1` passes for the same reason. Every run below completed with mismatches (no
+timeout, validate green before and after, no kernel lines).
+
+The cause is in the runtime stack installed 2026-09-22 (XRT 2.25.0 with its `aiebu-asm`, amdxdna
+`2.25.0_20260922`, the `npu.dev.sbin` firmware of that date), not in the compiler:
+
+| run | built by | result |
+|---|---|---|
+| `t12_lpdi_P0` (8x4, 8 PDIs) | `3a6616cd6` | config 1 ok, 2-8 FAIL, ~85 us |
+| same ELF, each config PDI re-made with its own bif `image id` (`0x1c000001`..`08`) | `3a6616cd6` + bootgen/aiebu-asm | same: config 1 ok, 2-8 FAIL |
+| rung 02 loadpdi (one core, 8 PDIs) | `a74a345db` | config 1 ok, 2-8 FAIL, ~53 us (passed at ~900 us on 2026-09-17) |
+| rung 02 loadpdi | `8840f556e` (the Phase 2 compiler, rebuilt) | same: config 1 ok, 2-8 FAIL, ~60 us |
+
+- The control code is correct: each `main:config_i` opens with `load_pdi` opcode 8 carrying its own id (config 1 id 2,
+  config 2 id 3, ...), and the ELF config JSON maps ids 1-9 to `main.pdi` and the eight config PDIs.
+- Rung 02 from the Phase 2 compiler is byte-identical to today's in its control code, its JSON and six of its eight
+  PDIs (PDIs 3 and 4 differ by 8 bytes each). Configurations 5-8 carry identical bytes in both builds and fail in both.
+- Re-assembling the shipped ELF from its saved `ctrl_pkt_overlay_config.json` reproduces it byte for byte, so the
+  image-id variant differs only in the id and checksum bytes of each PDI.
+- A shared bif image id does not explain it (row 2).
+- Which component of the 2026-09-22 stack skips the load (XRT's ELF handling, `aiebu-asm`, the driver or the
+  firmware) is not split: no pre-update ELF survives, and the old packages are not installed.
+
+`rung 17 rv2_lpdi_c8`, named as a positive control in the handoff, is a `NUM=1` build that was never run on device, so
+it does not discriminate. The upstream `test/npu-xrt/loadpdi` has one PDI, which context creation loads anyway, so it
+cannot detect a skipped `load_pdi` either.
+
+T12 takes the packaging offset from the null floors instead (`docs/sdd/t12/README.md`). The loadpdi arm stays out of
+the campaign until the runtime reloads PDIs in sequence again. Artifacts: `tmp/lp1_*` to `tmp/lp4_*` (the device
+logs), `lpdi_imgid/` (the image-id variant).
