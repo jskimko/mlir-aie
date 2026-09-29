@@ -1094,7 +1094,15 @@ inline unsigned order_seed() {
 // measure().
 inline void step_pass(Bench &b, int steps,
                       const std::function<void(Bench &, int)> &step) {
-  for (int i : harness_order(steps, order_seed(), b.pass_index())) {
+  const std::vector<int> ord = harness_order(steps, order_seed(), b.pass_index());
+  if (order_seed()) { // on-disk record of the visit order (orderings.py checks it)
+    std::cout << "order pass=" << b.pass_index() << " seed=" << order_seed()
+              << " ids=";
+    for (size_t k = 0; k < ord.size(); k++)
+      std::cout << (k ? "," : "") << ord[k];
+    std::cout << std::endl;
+  }
+  for (int i : ord) {
     if (dispatch_wedged())
       break;
     b.set_instance_(i);

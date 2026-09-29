@@ -19,6 +19,7 @@ Build first (same flags, no rebuild here; run_arm's guard reports NOTRUN):
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 
@@ -47,33 +48,70 @@ def seeded_runner(seed, base=subprocess.run):
 
 
 def classify(rc, to, res, log):
+    if res == "NOTRUN":  # missing build / unparsable dry run: nothing ran
+        return "notrun"
     if rc == 0 and to == 0 and res == "PASS":
         return "pass"
     txt = open(log, errors="replace").read() if os.path.exists(log) else ""
-    if to == 0 and "mismatch(es)" in txt:
+    if to == 0 and res == "FAIL" and "mismatch(es)" in txt:
         return "mismatch"
     return "hang"  # a timeout, or a failure without a completed output check
 
 
-def run_orderings(seeds, tag, run_arm=campaign.run_arm, validate=campaign.validate):
+def check_order(log, samples, steps=8):
+    """The on-disk order record of one run: the log's `order pass=0 ...` line must
+    be a permutation of 1..steps that is not 1..steps, and the samples file's
+    run-stream instance sequence for pass 0 must equal it. Returns (ok, why)."""
+    m = re.search(r"^order pass=0 seed=(\d+) ids=([\d,]+)$", open(log, errors="replace").read(), re.M)
+    if not m:
+        return False, "no order line for pass 0"
+    ids = [int(x) for x in m.group(2).split(",")]
+    if sorted(ids) != list(range(1, steps + 1)):
+        return False, f"not a permutation: {ids}"
+    if ids == list(range(1, steps + 1)):
+        return False, "identity order"
+    seq = []
+    for l in open(samples).read().splitlines()[1:]:
+        f = l.split()
+        if f[0] == "0" and f[2] == "run":
+            seq.append(int(f[1]))
+    if seq != ids:
+        return False, f"samples order {seq} != log order {ids}"
+    return True, ids
+
+
+def run_orderings(seeds, tag, run_arm=campaign.run_arm, validate=campaign.validate, transports=None, first=1, iters=1):
     tmp = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1"
     os.makedirs(tmp, exist_ok=True)
     out = f"{tmp}/orderings_{tag}.txt"
     ok = True
     with open(out, "w") as o:
         for t, flags in TRANSPORTS.items():
+            if transports and t not in transports:
+                continue
             p = m = h = 0
-            for s in range(1, seeds + 1):
+            for s in range(first, first + seeds):
                 log = f"{tmp}/orderings_{tag}_{t}_seed{s}.log"
-                rc, to, res = run_arm(
-                    "18", f"e1_sub_{t}", flags, log, "", runner=seeded_runner(s)
-                ) if run_arm is campaign.run_arm else run_arm(
-                    "18", f"e1_sub_{t}", flags, log, ""
+                smp = f"{tmp}/orderings_{tag}_{t}_s{s}.samples"
+                args = ("18", f"e1_sub_{t}", flags.replace("ITERS=1", f"ITERS={iters}"), log, smp)
+                rc, to, res = (
+                    run_arm(*args, runner=seeded_runner(s))
+                    if run_arm is campaign.run_arm
+                    else run_arm(*args)
                 )
                 k = classify(rc, to, res, log)
                 o.write(f"seed={s} {t} rc={rc} timeouts={to} result={res} {k}\n")
                 o.flush()
+                if k == "notrun":
+                    o.write(f"ABORT seed={s} {t}: NOTRUN (build missing or stale; no validate)\n")
+                    return False
                 if k == "pass":
+                    good, why = check_order(log, smp)
+                    o.write(f"seed={s} {t} order {'ok' if good else 'BAD'} {why}\n")
+                    o.flush()
+                    if not good:
+                        o.write(f"ABORT seed={s} {t}: order record failed\n")
+                        return False
                     p += 1
                 elif k == "mismatch":
                     m += 1
@@ -95,5 +133,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, default=50)
     ap.add_argument("--tag", default="e1")
+    ap.add_argument("--first", type=int, default=1, help="first seed")
+    ap.add_argument("--iters", type=int, default=1)
+    ap.add_argument("--transports", nargs="*", help="subset of ctrlpkt write32")
     a = ap.parse_args()
-    sys.exit(0 if run_orderings(a.seeds, a.tag) else 1)
+    sys.exit(0 if run_orderings(a.seeds, a.tag, transports=a.transports, first=a.first, iters=a.iters) else 1)
