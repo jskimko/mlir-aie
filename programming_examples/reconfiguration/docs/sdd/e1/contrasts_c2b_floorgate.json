@@ -1,0 +1,25 @@
+{
+ "notes": "floor gate: paired _fl differences between arms of one geometry (C2b)",
+ "levels": [
+  "w32_fl",
+  "sser_fl",
+  "p_fl"
+ ],
+ "diff": [
+  [
+   "floor w32_fl-p_fl",
+   "w32_fl",
+   "p_fl"
+  ],
+  [
+   "floor sser_fl-p_fl",
+   "sser_fl",
+   "p_fl"
+  ],
+  [
+   "floor w32_fl-sser_fl",
+   "w32_fl",
+   "sser_fl"
+  ]
+ ]
+}
