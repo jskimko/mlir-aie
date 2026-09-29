@@ -45,6 +45,9 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 - **Model form:** the epoch schedule (`epoch_issue`), constants as profiled; reasons, rejected candidates and the overhead check are in the
   vault lab note `lab-ctrl-mcast-cost-model`, entry "2026-09-29 -- E1 Task 12 Step 0" (vault `33c08cb`).
 - **Profiled predictions:** `predictions_profiled.txt`, mlir-aie **`98c8ff591`**, committed before C1's first dispatch.
+- **Stage A review (mlir-aie `d60ced921`, vault `646cc8c`):** the registered predictions are unchanged (still `98c8ff591`); a header registers
+  the column-vs-span pick as conditional on rtt < ~3 us; `predictions_profiled_rtt0.txt` is the rtt-clamped sensitivity (no pick changes);
+  `e1_form_candidates.py` evaluates the per-geometry-K candidates, none meets the criterion, so the form stands.
 
 ## Files
 | file | what |
