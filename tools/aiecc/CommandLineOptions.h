@@ -531,12 +531,19 @@ inline cl::opt<bool> ctrlpktProbeNoDmaReset(
 
 // E3 falsifier probes (not supported options): hidden, opt-in. Each removes
 // one obligation -- see aie-expand-load-pdi's `probe-no-circuit-teardown` /
+// `probe-no-port-teardown` /
 // `probe-unfolded-maskwrite` and aie-ctrl-packet-to-dma's `probe-merge-tiles`
 // / `probe-merge-routing-ids`.
 inline cl::opt<bool> ctrlpktProbeNoCircuitTeardown(
     "ctrlpkt-probe-no-circuit-teardown",
     cl::desc("E3 falsifier probe, not a supported option: omit the self-clear "
              "circuit-connect teardown (packet-only teardown)"),
+    cl::init(false), cl::Hidden);
+inline cl::opt<bool> ctrlpktProbeNoPortTeardown(
+    "ctrlpkt-probe-no-port-teardown",
+    cl::desc("E3 falsifier probe, not a supported option: omit the self-clear "
+             "packet-switch port and rule-slot teardown (circuit disables "
+             "kept)"),
     cl::init(false), cl::Hidden);
 inline cl::opt<bool> ctrlpktProbeUnfoldedMaskWrite(
     "ctrlpkt-probe-unfolded-maskwrite",
@@ -644,6 +651,17 @@ inline cl::opt<bool> ctrlpktAutoPacketize(
              "ingress always has a shim MM2S channel (ctrlpkt overlay). On by "
              "default; --ctrlpkt-auto-packetize=false to disable."),
     cl::init(true));
+
+// E3 falsifier probe (not a supported option): hidden, opt-in. Skips
+// aie-auto-packetize-control-ingress and, where that leaves a column with no
+// shim MM2S free of circuit flows, puts control on channel 0 anyway instead
+// of stopping at the wall -- see aie-generate-column-control-overlay's
+// `probe-no-autopacketize`.
+inline cl::opt<bool> ctrlpktProbeNoAutoPacketize(
+    "ctrlpkt-probe-no-autopacketize",
+    cl::desc("E3 falsifier probe, not a supported option: skip auto-packetize "
+             "and the shim-MM2S wall (control co-tenants a circuit leg)"),
+    cl::init(false), cl::Hidden);
 
 // General-purpose output selector: request one or more graph outputs by their
 // public edge name (repeatable, or comma-separated). Complements the named
@@ -845,7 +863,8 @@ inline bool resolveOptions() {
 
   doUnified = unified && !noUnified;
   doCompileHost = generateHost;
-  doAutoPacketizeControlIngress = ctrlpktAutoPacketize;
+  doAutoPacketizeControlIngress =
+      ctrlpktAutoPacketize && !ctrlpktProbeNoAutoPacketize;
   reconfigPinMode = ctrlpktPinnedOverlay;
   return true;
 }

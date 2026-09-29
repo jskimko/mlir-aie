@@ -64,7 +64,7 @@ mlir::LogicalResult generateAndInsertSwitchDisableOps(
     AIEToConfigurationOutputType outputType =
         AIEToConfigurationOutputType::ControlPacket,
     const std::string &blockwrite_prefix = "selfclear_disable_data_",
-    bool disableCircuit = false);
+    bool disableCircuit = false, bool packetTeardown = true);
 
 // Emit DMA channel RESET configuration ops at the current insertion point for
 // every non-shim tile DMA (MemOp/MemTileDMAOp) of `device` -- assert then

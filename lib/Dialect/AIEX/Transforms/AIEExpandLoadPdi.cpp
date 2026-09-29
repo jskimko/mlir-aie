@@ -111,7 +111,8 @@ static LogicalResult
 transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
                  AIEX::ExpandMode defaultMode, bool resetFree, bool selfClear,
                  bool withReset, unsigned loadPdisInBlock, bool probeNoDmaReset,
-                 bool probeNoCircuitTeardown, bool probeUnfoldedMaskWrite) {
+                 bool probeNoCircuitTeardown, bool probeUnfoldedMaskWrite,
+                 bool probeNoPortTeardown) {
   OpBuilder builder(loadPdiOp);
   // The three self-clear teardowns (switch, circuit, DMA) are no longer
   // independently selectable: self-clear (now unconditional for
@@ -119,7 +120,8 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
   // demand-scoped (empty when the config uses none of that resource class), so
   // the unconditional behavior only widens WHICH teardowns are attempted, not
   // whether an unused one fires.
-  // The E3 falsifier probes each drop one teardown (circuit, DMA).
+  // The E3 falsifier probes each drop one teardown (circuit, packet port and
+  // rule slot, DMA).
   bool selfClearCircuit = selfClear && !probeNoCircuitTeardown;
   bool selfClearDma = selfClear && !probeNoDmaReset;
 
@@ -322,7 +324,7 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
       if (failed(xilinx::AIE::generateAndInsertSwitchDisableOps(
               builder, referencedDevice, excludePorts, outputType,
               "selfclear_disable_" + std::to_string(index) + "_",
-              selfClearCircuit))) {
+              selfClearCircuit, !probeNoPortTeardown))) {
         loadPdiOp.emitError("Failed to generate self-clear switch-disable ops");
         return failure();
       }
@@ -427,7 +429,8 @@ struct AIEExpandLoadPdiPass
                                   clResetFree, clSelfClear, clWithReset,
                                   loadPdisPerBlock[loadPdiOp->getBlock()],
                                   clProbeNoDmaReset, clProbeNoCircuitTeardown,
-                                  clProbeUnfoldedMaskWrite))) {
+                                  clProbeUnfoldedMaskWrite,
+                                  clProbeNoPortTeardown))) {
         signalPassFailure();
         return;
       }

@@ -78,7 +78,7 @@ struct AIERTControl {
   mlir::LogicalResult disableDataSwitches(
       DeviceOp &targetOp,
       const llvm::DenseSet<std::tuple<int, int, int, int, int>> &excludePorts,
-      bool disableCircuit = false);
+      bool disableCircuit = false, bool packetTeardown = true);
   // Record a DMA channel reset (assert then deassert Ctrl.Reset, all channels)
   // for every non-shim tile DMA (MemOp/MemTileDMAOp) in targetOp, so a
   // busy/enqueued channel can be safely reconfigured. Must be called while a

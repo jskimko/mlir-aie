@@ -148,12 +148,21 @@ aiecc_flags += --ctrlpkt-probe-no-dma-reset
 endif
 # E3 falsifier probes (not supported options), one obligation each; fresh
 # BUILDDIR (or make clean) per setting. PROBE_NOCIRCUIT=1 omits the circuit
-# teardown; PROBE_UNFOLDMASK=1 skips the masked-write fold everywhere
-# (ctrlpkt);
+# teardown; PROBE_NOPORT=1 omits the packet-switch port and rule-slot teardown
+# (circuit teardown kept); PROBE_UNFOLDMASK=1 skips the masked-write fold
+# everywhere (ctrlpkt);
 # PROBE_MERGETILES=1 lets a control BD carry several tiles; PROBE_MERGEIDS=1
 # drops the routing id from the control BD key.
 ifeq ($(PROBE_NOCIRCUIT),1)
 aiecc_flags += --ctrlpkt-probe-no-circuit-teardown
+endif
+ifeq ($(PROBE_NOPORT),1)
+aiecc_flags += --ctrlpkt-probe-no-port-teardown
+endif
+# PROBE_NOAUTOPKT=1 skips auto-packetize and the shim-MM2S wall, so control
+# ingress co-tenants a circuit data leg's channel (ctrlpkt; rung 17).
+ifeq ($(PROBE_NOAUTOPKT),1)
+aiecc_flags += --ctrlpkt-probe-no-autopacketize
 endif
 ifeq ($(PROBE_UNFOLDMASK),1)
 aiecc_flags += --ctrlpkt-probe-unfolded-maskwrite

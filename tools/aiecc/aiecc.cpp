@@ -1076,12 +1076,13 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast),
                    spanSrc = ctrlpktSpanSrcCol.getValue(),
                    spanGroups = ctrlpktSpanGroups.getValue(),
-                   mergeEnable = ctrlpktMergeEnableFlag](mlir::MLIRContext *ctx,
-                                                         mlir::ModuleOp mod) {
+                   mergeEnable = ctrlpktMergeEnableFlag,
+                   noAutoPkt = ctrlpktProbeNoAutoPacketize.getValue()](
+                      mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
                         skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc,
-                        spanGroups, mergeEnable);
+                        spanGroups, mergeEnable, noAutoPkt);
                   }});
 
   // Scratchpad run-time parameters sidecar file
@@ -1437,6 +1438,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // E3 falsifier probe: applies wherever self-clear runs (ctrlpkt, write32).
   bool noDmaResetFlag = ctrlpktProbeNoDmaReset.getValue();
   bool noCircuitFlag = ctrlpktProbeNoCircuitTeardown.getValue();
+  bool noPortFlag = ctrlpktProbeNoPortTeardown.getValue();
   bool unfoldedMaskFlag = ctrlpktProbeUnfoldedMaskWrite.getValue();
   bool mergeTilesFlag = ctrlpktProbeMergeTiles.getValue();
   bool mergeIdsFlag = ctrlpktProbeMergeRoutingIds.getValue();
@@ -1449,13 +1451,14 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         &context,
                         [ctrlPkt, resetFree, selfClear, withReset,
                          parallelShimsFlag, sortTilesFlag, noDmaResetFlag,
-                         noCircuitFlag, unfoldedMaskFlag,
+                         noCircuitFlag, unfoldedMaskFlag, noPortFlag,
                          ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
                               parallelShimsFlag, ctrlMcast, sortTilesFlag,
-                              noDmaResetFlag, noCircuitFlag, unfoldedMaskFlag);
+                              noDmaResetFlag, noCircuitFlag, unfoldedMaskFlag,
+                              noPortFlag);
                         }}))
           : npuMaterialized;
 

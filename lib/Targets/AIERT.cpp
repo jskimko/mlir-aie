@@ -916,7 +916,7 @@ xilinx::AIE::AIERTControl::configureSwitches(DeviceOp &targetOp,
 LogicalResult xilinx::AIE::AIERTControl::disableDataSwitches(
     DeviceOp &targetOp,
     const llvm::DenseSet<std::tuple<int, int, int, int, int>> &excludePorts,
-    bool disableCircuit) {
+    bool disableCircuit, bool packetTeardown) {
 
   // Mirror configureSwitches' packet-switch master/slave enumeration, emitting
   // the reset-to-0 disable of every untagged (data-plane) port not shared with
@@ -938,7 +938,12 @@ LogicalResult xilinx::AIE::AIERTControl::disableDataSwitches(
 
     Block &b = switchboxOp.getConnections().front();
 
+    // `packetTeardown` false (the E3 probe `probe-no-port-teardown`) skips
+    // every packet-switch disable below -- master ports, whole slave ports and
+    // per-slot data rules -- and keeps the circuit teardown.
     for (auto masterSetOp : b.getOps<MasterSetOp>()) {
+      if (!packetTeardown)
+        break;
       if (masterSetOp->hasAttr("is_ctrl_pkt_overlay"))
         continue;
       // isSlave = 0: master port key.
@@ -954,6 +959,8 @@ LogicalResult xilinx::AIE::AIERTControl::disableDataSwitches(
     }
 
     for (auto packetRulesOp : b.getOps<PacketRulesOp>()) {
+      if (!packetTeardown)
+        break;
       Block &block = packetRulesOp.getRules().front();
       int total = 0, numOverlay = 0;
       for (auto r : block.getOps<PacketRuleOp>()) {

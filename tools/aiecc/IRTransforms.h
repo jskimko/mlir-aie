@@ -780,7 +780,7 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool skipObjectFifoVerify = false, bool autoPacketizeControlIngress = false,
     bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off",
     int ctrlpktSpanSrcCol = -1, llvm::StringRef ctrlpktSpanGroups = "",
-    bool ctrlpktMergeEnable = false) {
+    bool ctrlpktMergeEnable = false, bool probeNoAutoPacketize = false) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -859,11 +859,12 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
             llvm::formatv(
                 "aie-generate-column-control-overlay{{route-shim-to-tile-ctrl="
                 "true emit-standalone-overlay={0} multicast={1} "
-                "span-src-col={2}{3}}",
+                "span-src-col={2}{3}{4}}",
                 loadPdiToCtrlPkt, ctrlpktMulticast, ctrlpktSpanSrcCol,
                 ctrlpktSpanGroups.empty()
                     ? std::string()
-                    : (" span-groups=" + ctrlpktSpanGroups).str())
+                    : (" span-groups=" + ctrlpktSpanGroups).str(),
+                probeNoAutoPacketize ? " probe-no-autopacketize=true" : "")
                 .str(),
             *pm)))
       return nullptr;
@@ -1194,7 +1195,7 @@ inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
     bool selfClear = false, bool withReset = false, bool parallelShims = false,
     llvm::StringRef ctrlpktMulticast = "off", bool sortTiles = false,
     bool probeNoDmaReset = false, bool probeNoCircuitTeardown = false,
-    bool probeUnfoldedMaskWrite = false) {
+    bool probeUnfoldedMaskWrite = false, bool probeNoPortTeardown = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline =
       std::string("aie-expand-load-pdi{ctrl-pkt=") +
@@ -1204,7 +1205,8 @@ inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
       " with-reset=" + (withReset ? "true" : "false") +
       (probeNoDmaReset ? " probe-no-dma-reset=true" : "") +
       (probeNoCircuitTeardown ? " probe-no-circuit-teardown=true" : "") +
-      (probeUnfoldedMaskWrite ? " probe-unfolded-maskwrite=true" : "") + "}";
+      (probeUnfoldedMaskWrite ? " probe-unfolded-maskwrite=true" : "") +
+      (probeNoPortTeardown ? " probe-no-port-teardown=true" : "") + "}";
   if (mlir::failed(mlir::parsePassPipeline(expandPipeline, *pm)))
     return nullptr;
   // Only the control-packet transport needs the control-packet legalization;

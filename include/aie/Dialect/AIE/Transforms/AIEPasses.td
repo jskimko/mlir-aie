@@ -630,6 +630,15 @@ def AIEGenerateColumnControlOverlay
               "multicast=span: '/'-separated contiguous column ranges a-b (or "
               "a single column a), each one multicast group sourced from its "
               "lowest column's shim. Unset: one group of every core column.">,
+       Option<"clProbeNoAutoPacketize", "probe-no-autopacketize", "bool",
+              /*default=*/"false",
+              "E3 falsifier probe, not a supported option: where every shim "
+              "MM2S channel of a column is reserved by circuit-switched flows "
+              "(no auto-packetize stamp), put control ingress on channel 0 "
+              "anyway instead of stopping at the shim-MM2S wall, so control "
+              "co-tenants a circuit data leg; to show auto-packetize is "
+              "load-bearing. aiecc's --ctrlpkt-probe-no-autopacketize also "
+              "skips aie-auto-packetize-control-ingress.">,
   ];
 }
 

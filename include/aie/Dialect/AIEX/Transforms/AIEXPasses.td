@@ -742,6 +742,13 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "circuit-connect teardown and keep the rest of self-clear "
               "(packet-only teardown), to show it is load-bearing (stale "
               "circuit routes accrue on the resident switchboxes).">,
+       Option<"clProbeNoPortTeardown", "probe-no-port-teardown", "bool",
+              /*default=*/"false",
+              "E3 falsifier probe, not a supported option: omit self-clear's "
+              "packet-switch teardown (master-port, slave-port and data "
+              "rule-slot disables) and keep the rest of self-clear, circuit "
+              "disables included, to show it is load-bearing (stale packet "
+              "ports and rule slots accrue on the resident switchboxes).">,
        Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
               /*default=*/"false",
               "E3 falsifier probe, not a supported option: lower every masked "

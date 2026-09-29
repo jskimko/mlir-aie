@@ -1161,6 +1161,10 @@ struct AIEGenerateColumnControlOverlayPass
         // back to the overlay's own channel choice, exactly as before.
         trunkChan = chooseCtrlShimChan(device.getTargetModel(), shimWireBundle,
                                        shimTile);
+        // E3 probe (probe-no-autopacketize): past the wall, control takes
+        // channel 0 and co-tenants the circuit data leg there.
+        if (trunkChan < 0 && clProbeNoAutoPacketize)
+          trunkChan = 0;
         if (trunkChan < 0) {
           device->emitOpError(
               "failed to generate column control overlay: all shim mm2s dma "

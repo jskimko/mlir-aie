@@ -872,7 +872,8 @@ LogicalResult xilinx::AIE::generateAndInsertSwitchDisableOps(
     OpBuilder &builder, xilinx::AIE::DeviceOp device,
     const llvm::DenseSet<std::tuple<int, int, int, int, int>> &excludePorts,
     AIE::AIEToConfigurationOutputType outputType,
-    const std::string &blockwrite_prefix, bool disableCircuit) {
+    const std::string &blockwrite_prefix, bool disableCircuit,
+    bool packetTeardown) {
   const AIETargetModel &targetModel =
       (const AIETargetModel &)device.getTargetModel();
 
@@ -888,7 +889,8 @@ LogicalResult xilinx::AIE::generateAndInsertSwitchDisableOps(
 
   // Record only the switch-disable transactions (no init/core/elf config).
   ctl.startTransaction();
-  if (failed(ctl.disableDataSwitches(device, excludePorts, disableCircuit)))
+  if (failed(ctl.disableDataSwitches(device, excludePorts, disableCircuit,
+                                     packetTeardown)))
     return failure();
 
   // Export, parse, and re-emit through the shared transaction->op path so the
