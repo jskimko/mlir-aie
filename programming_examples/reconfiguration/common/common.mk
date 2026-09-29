@@ -50,12 +50,14 @@ Q := $(if $(filter 1,$(V)),,@)
 #   METHOD=loadpdi -> arm 1: out-of-band, non-persistent -- each config a full reload; the oracle.
 #   METHOD=write32 -> arm 2: out-of-band, persistent -- direct-write config vs a resident overlay.
 #   METHOD=ctrlpkt -> arm 3: in-band, persistent -- baked control-packet overlay (+ switch self-clear).
+#   METHOD=fused_bw -> arm 6: every config in ONE plain full ELF, --expand-load-pdis (llama's shipped packaging).
+#   METHOD=fused_cp -> arm 7: every config in ONE plain full ELF, --load-pdi-to-ctrl-pkt (#3332 as upstream, L0).
 # cold/warm -> whole-context baselines (N separate full ELFs; not a --reconfig-method).
 # arm_tag lands in every artifact name so the three methods never collide in build/.
 METHOD ?= ctrlpkt
 
-ifeq ($(filter $(METHOD),loadpdi write32 ctrlpkt cold warm),)
-$(error METHOD must be loadpdi, write32, ctrlpkt, cold, or warm)
+ifeq ($(filter $(METHOD),loadpdi write32 ctrlpkt cold warm fused_bw fused_cp),)
+$(error METHOD must be loadpdi, write32, ctrlpkt, cold, warm, fused_bw or fused_cp)
 endif
 
 ifeq ($(METHOD),loadpdi)
@@ -74,6 +76,14 @@ else ifeq ($(METHOD),warm)
 ARM      := 5
 arm_tag  := _warm
 arm_desc := arm5 warm (whole-context baseline)
+else ifeq ($(METHOD),fused_bw)
+ARM      := 6
+arm_tag  := _fbw
+arm_desc := arm6 fused blockwrites (one context, @empty reset + blockwrites per config)
+else ifeq ($(METHOD),fused_cp)
+ARM      := 7
+arm_tag  := _fcp
+arm_desc := arm7 fused #3332 (one context, overlay reload + serial ctrl packets per config)
 else
 ARM      := 3
 arm_tag  := _ctrlpkt

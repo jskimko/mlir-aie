@@ -17,7 +17,9 @@ BUILDDIR ?= build
 # dispatch (loadpdi's same-PDI dedup is defeated by alternating PDI addresses).
 #
 # Arms:
-#   METHOD   loadpdi | write32 | ctrlpkt (default)  -- delivery method.
+#   METHOD   loadpdi | write32 | ctrlpkt (default) | fused_bw | fused_cp  -- delivery method.
+#            fused_bw / fused_cp: every config in ONE plain full ELF / one hw_context
+#            (--expand-load-pdis / --load-pdi-to-ctrl-pkt); NUM must be even.
 #   ROWS x COLS  geometry: ROWS=4 COLS=1 = one full column; ROWS=1 COLS=8 = one
 #            full row; ROWS=2 COLS=2 = grid; ROWS=4 COLS=8 = full array (32 cores).
 #   PARALLEL 0 | 1  -- ctrlpkt only: --ctrlpkt-parallel-shims (overlap the
@@ -206,8 +208,34 @@ else
 all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 endif
 
+# fused_bw / fused_cp: the fold writes its union module (a tile-less host
+# @main with one @config_i sequence = aiex.configure of @config_i_config) to
+# <tmpdir>/config_union.mlir before any pass runs. With the method marker
+# stripped, a PLAIN aiecc builds it into one ELF, one hw_context, per-config
+# entries main:config_i -- no --reconfig-method pass runs. The fold used to
+# write it is loadpdi (the only one that adds nothing to the union module).
+FUSED := $(filter fused_bw fused_cp,$(METHOD))
+ifneq ($(FUSED),)
+ifneq ($(shell echo $$(( $(NUM) % 2 ))),0)
+$(error METHOD=$(METHOD) needs an even NUM: the reset/overlay PDIs alternate parity per entry, and an odd NUM wraps config_1 onto the PDI config_NUM just loaded, which the firmware skips)
+endif
+fused_flag := $(if $(filter fused_bw,$(METHOD)),--expand-load-pdis,--load-pdi-to-ctrl-pkt --get-ctrlpkt)
+$(BUILDDIR)/fused_union.mlir: $(CONFIG_DESIGNS)
+	@echo "==>  aiecc    $@  (union module for $(METHOD))"
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf --reconfig-method=loadpdi \
+	  --full-elf-name=fused_scratch.elf --tmpdir=fused_union.prj --output-dir=fused_scratch \
+	  $(notdir $(CONFIG_DESIGNS))
+	$(Q)sed 's/ {aiex.entry_device = {[^}]*}}//' $(BUILDDIR)/fused_union.prj/config_union.mlir > $@
+	$(Q)! grep -q entry_device $@
+$(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/fused_union.mlir
+	@echo "==>  aiecc    $@  ($(METHOD) ROWS=$(ROWS) COLS=$(COLS), plain $(fused_flag))"
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag)) \
+	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
+	  --output-dir=. fused_union.mlir
+else
 $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@  (ROWS=$(ROWS) COLS=$(COLS) METHOD=$(METHOD) PARALLEL=$(PARALLEL))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
+endif
