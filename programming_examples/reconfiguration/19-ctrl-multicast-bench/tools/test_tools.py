@@ -1852,6 +1852,57 @@ class Gate(unittest.TestCase):
             gate.decide(x)
 
 
+class Model6(unittest.TestCase):
+    R18 = os.path.join(HERE, "..", "..", "18-reconfig-scaling")
+
+    def rows(self, d):
+        p = os.path.join(self.R18, d)
+        if not os.path.isdir(p):
+            self.skipTest(f"{d} not built")
+        return arm_counts.model6(arm_counts.load(p))
+
+    def test_fused_bw_one_effective_reset_per_entry(self):
+        rows = self.rows("e1_fused_bw_P0")
+        self.assertEqual(len(rows), 8)
+        self.assertTrue(all(r["resets"] == 1 for r in rows.values()))
+        self.assertTrue(all(r["awaits_crit"] == 0 for r in rows.values()))
+
+    def test_fused_cp_is_serial_with_ctrl_counts(self):
+        rows = self.rows("e1_fused_cp_P0")
+        self.assertTrue(all(r["resets"] == 1 for r in rows.values()))
+        self.assertTrue(all(r["transfers"] > 0 for r in rows.values()))
+        # serial: one transfer in flight, every await critical; the words spread over the shim columns
+        self.assertTrue(all(r["epochs"] == r["transfers"] for r in rows.values()))
+        self.assertTrue(all(r["awaits_crit"] == r["transfers"] for r in rows.values()))
+        self.assertTrue(all(0 < r["lane_words"] < r["total_words"] for r in rows.values()))
+
+    def test_pg1_matches_t12_counts(self):
+        rows = self.rows("t12_pg1_P0")
+        self.assertEqual(rows["config_1"]["lane_words"], 2137)
+        self.assertEqual(rows["config_1"]["awaits_crit"], 2)
+        self.assertEqual(rows["config_1"]["resets"], 0)
+
+    def test_write32_fold_has_no_reset_and_one_cp_lane(self):
+        rows = self.rows("t12_w32_P0")
+        for r in rows.values():
+            self.assertEqual(r["resets"], 0)
+            self.assertEqual(r["awaits_crit"], 0)
+            self.assertEqual(r["lane_words"], r["total_words"])
+            self.assertGreater(r["total_words"], 0)
+
+    def test_effective_resets_is_cyclic(self):
+        f = arm_counts.effective_resets
+        # each entry loads the device the previous entry ended on, then the other one
+        alt = [["a", "b"], ["b", "a"], ["a", "b"], ["b", "a"]]
+        self.assertEqual(f(alt), [1, 1, 1, 1])
+        # one device throughout: nothing is effective, the wrap included
+        self.assertEqual(f([["a"], ["a"], ["a"]]), [0, 0, 0])
+        # alternating single loads
+        self.assertEqual(f([["a"], ["b"], ["a"], ["b"]]), [1, 1, 1, 1])
+        # an entry with no load keeps the state; the wrap starts from the last load anywhere
+        self.assertEqual(f([["a"], [], ["a"], ["b"]]), [1, 0, 0, 1])
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -41,6 +41,19 @@ counts ELFs, entries, entries with control and entries with an enable epoch. --r
 LOAD_PDIs and the devices they name, with each ELF's sha256 (T11). --vs OTHER prints, per entry, this arm minus
 OTHER (the lever's delta: Δpushes, Δbd_writes, Δctrl_awaits, ...); both must have the same entry labels.
 
+--model6 prints, per runtime entry, the six terms the latency model reads (the definitions table of the paper's
+methods sentence):
+  awaits_crit epochs transfers total_words lane_words resets
+  ctrlpkt fold   crit_awaits, epochs, transfers, ctrl_bytes/4, max_lane_words; resets 0
+  fused_cp       the same from the plain flow's per-entry ctrl payload (a full_elf_config.json whose entries name a
+                 ctrl_packet_file); resets = effective PDI loads
+  write32 fold   awaits/epochs/transfers 0; total_words = lane_words = cp_write_bytes/4 (one CP lane); resets 0
+  fused_bw       the same words; resets = effective @empty loads
+  loadpdi        every term 0; resets = effective PDI loads
+An effective load is a LOAD_PDI whose device differs from the last device loaded before it, walking the entries of
+one ELF in host order 1..N, cyclically (the entry before the first is the last entry's last load). --json adds
+MODEL6 ({label: six terms}).
+
 A count this tool cannot derive exactly -- an unknown opcode, a schedule problem, a push whose BDs straddle epochs,
 control BDs in the TXN that disagree with the transfers in ctrlpkt_to_dma.mlir -- is an error, never a guess.
 """
@@ -53,6 +66,7 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 
 import regmap
 import sbx_model
@@ -256,25 +270,131 @@ def collect(path, entries=None):
         bad = [n for n in names if n not in inst or n == "init"]
         if bad:
             raise SystemExit(f"{prj}: not a runtime entry of {cname}: {bad}")
-        ctrl = sorted(
-            {n for n in names if "ctrl_packet_file" in inst[n]}
-            if cname == CONFIGS[0]
-            else set()
-        )
-        loaded = {e.name: e for e in sync_model.load(prj, ctrl).runlist} if ctrl else {}
+        ctrl = sorted({n for n in names if "ctrl_packet_file" in inst[n]})
+        if not ctrl:
+            loaded = {}
+        elif cname == CONFIGS[0]:
+            loaded = {e.name: e for e in sync_model.load(prj, ctrl).runlist}
+        else:
+            loaded = load_plain(prj, cname, inst, ctrl)
         al = sbx_model.allocs(prj) if ctrl else {}
         stem = os.path.basename(elf)[: -len(".elf")] if elf else os.path.basename(prj)
         for n in (["init"] if "init" in inst else []) + names:
             row, devs, txn = txn_counts(prj, cfg, inst, n)
             label = f"{stem}:{n}" if len(pairs) > 1 else n
             row.update(entry=label, kind="init" if n == "init" else "entry", elf=elf)
-            extra[label] = {"loadpdi_devices": devs, "txn": txn, "prj": prj}
+            extra[label] = {
+                "loadpdi_devices": devs,
+                "txn": txn,
+                "prj": prj,
+                "config": cname,
+            }
             if n in loaded:
                 c, d = ctrl_counts(prj, loaded[n], al)
                 row.update(c)
                 extra[label].update(d)
             rows.append(row)
     return pairs, rows, extra
+
+
+def load_plain(prj, cname, inst, names):
+    """{entry: sync_model Entry} of a plain full-ELF .prj whose entries name a ctrl_packet_file (no init entry: the
+    overlay is loaded by each entry's own LOAD_PDI). The same per-entry reader the fold uses. Its readers (sync_model,
+    cdo_decode) open a fold's ctrl_pkt_overlay_config.json by that name, so they are pointed at a scratch view of
+    the .prj (every file linked, that name linked to this .prj's own config JSON)."""
+    devices = {}
+    with tempfile.TemporaryDirectory(prefix="arm_counts_") as view:
+        for f in os.listdir(prj):
+            os.symlink(os.path.join(prj, f), os.path.join(view, f))
+        os.symlink(os.path.join(prj, cname), os.path.join(view, CONFIGS[0]))
+        return {n: sync_model.load_entry(view, n, inst, devices) for n in names}
+
+
+def effective_resets(devs):
+    """Per entry, its LOAD_PDIs whose device differs from the device loaded just before, over the per-entry device
+    lists `devs` in host order, cyclic: the state entering the first entry is the last load of the last entry that
+    loads anything. An entry with no load leaves the state unchanged."""
+    last = next((d[-1] for d in reversed(devs) if d), None)
+    out = []
+    for ds in devs:
+        n = 0
+        for d in ds:
+            n += d != last
+            last = d
+        out.append(n)
+    return out
+
+
+def load(path, entries=None):
+    """collect(path, entries): (pairs, rows, extra)."""
+    return collect(path, entries)
+
+
+MODEL6 = (
+    "awaits_crit",
+    "epochs",
+    "transfers",
+    "total_words",
+    "lane_words",
+    "resets",
+)
+
+
+def model6(counts):
+    """{entry label: {the six model terms}} of load()'s result, one row per runtime entry. The method is read from the
+    arm: any entry with a control payload is a ctrlpkt fold (ctrl_pkt_overlay_config.json) or fused_cp (plain
+    ELF); else a fold with no entry LOAD_PDI is the write32 fold; else any @empty load is fused_bw; else loadpdi."""
+    _pairs, rows, extra = counts
+    out = {}
+    groups = collections.defaultdict(list)  # (prj, elf) -> entry rows
+    for r in rows:
+        if r["kind"] == "entry":
+            groups[(extra[r["entry"]]["prj"], r["elf"])].append(r)
+    for body in groups.values():
+        x = extra[body[0]["entry"]]
+        fold = x["config"] == CONFIGS[0]
+        devs = [extra[r["entry"]]["loadpdi_devices"] for r in body]
+        if any("epochs" in r for r in body):
+            kind = "ctrlpkt" if fold else "fused_cp"
+        elif fold and not any(devs):
+            kind = "write32"
+        elif any(d.startswith("empty") for ds in devs for d in ds):
+            kind = "fused_bw"
+        else:
+            kind = "loadpdi"
+        eff = effective_resets(devs)
+        for r, e in zip(body, eff):
+            if kind in ("ctrlpkt", "fused_cp"):
+                t = {
+                    "awaits_crit": r["crit_awaits"],
+                    "epochs": r["epochs"],
+                    "transfers": r["transfers"],
+                    "total_words": r["ctrl_bytes"] // 4,
+                    "lane_words": r["max_lane_words"],
+                    "resets": e if kind == "fused_cp" else 0,
+                }
+            elif kind in ("write32", "fused_bw"):
+                w = r["cp_write_bytes"] // 4
+                t = dict(
+                    awaits_crit=0,
+                    epochs=0,
+                    transfers=0,
+                    total_words=w,
+                    lane_words=w,
+                    resets=e if kind == "fused_bw" else 0,
+                )
+            else:
+                t = dict.fromkeys(MODEL6, 0)
+                t["resets"] = e
+            out[r["entry"]] = t
+    return out
+
+
+def write_model6(m):
+    w = csv.writer(sys.stdout, lineterminator="\n")
+    w.writerow(("entry",) + MODEL6)
+    for k, t in m.items():
+        w.writerow([k] + [t[f] for f in MODEL6])
 
 
 def total(rows):
@@ -312,6 +432,7 @@ def main(argv=None):
     ap.add_argument("--json")
     ap.add_argument("--resets", action="store_true")
     ap.add_argument("--vs")
+    ap.add_argument("--model6", action="store_true")
     a = ap.parse_args(argv)
     ents = a.entries.split(",") if a.entries else None
     pairs, rows, extra = collect(a.path, ents)
@@ -326,12 +447,20 @@ def main(argv=None):
                     "rows": [dict(r, **extra[r["entry"]]) for r in rows],
                     "total": tot,
                     "summary": summ,
+                    "MODEL6": model6((pairs, rows, extra)),
                 },
                 f,
                 indent=1,
             )
+    if a.model6:
+        write_model6(model6((pairs, rows, extra)))
+        return 0
     if a.vs:
         _p2, rows2, _x2 = collect(a.vs, ents)
+        if {r["entry"] for r in rows} != {r["entry"] for r in rows2}:
+            # a fold has an init row a plain ELF lacks: compare the runtime entries
+            rows = [r for r in rows if r["kind"] == "entry"]
+            rows2 = [r for r in rows2 if r["kind"] == "entry"]
         other = {r["entry"]: r for r in rows2}
         if set(other) != {r["entry"] for r in rows}:
             raise SystemExit(
