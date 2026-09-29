@@ -1938,6 +1938,42 @@ class Model6(unittest.TestCase):
         self.assertEqual(f([["a"], [], ["a"], ["b"]]), [1, 0, 0, 1])
 
 
+class R18Prim(unittest.TestCase):
+    """Rung 18 gen.py --prim rtt (E1 X5): a core-less one-element loopback."""
+
+    GEN = os.path.join(HERE, "..", "..", "18-reconfig-scaling", "gen.py")
+
+    def gen(self, *args):
+        return subprocess.run(
+            ["python3", self.GEN, "--i", "3", "--n", "1", "--dev", "npu2", *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_rtt_is_a_coreless_one_element_loopback(self):
+        r = self.gen("--cols", "1", "--prim", "rtt")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        m = r.stdout
+        self.assertNotIn("CoreTile", m)
+        self.assertNotIn("aie.core", m)
+        self.assertEqual(m.count("logical_tile<MemTile>"), 1)
+        self.assertEqual(m.count("logical_tile<ShimNOCTile>"), 2)
+        self.assertIn("aie.objectfifo @rtt3_in(", m)
+        self.assertIn("aie.objectfifo.link [@rtt3_in] -> [@rtt3_out]", m)
+        self.assertEqual(m.count("!aie.objectfifo<memref<1xi32>>"), 2)
+        self.assertIn(
+            "aie.runtime_sequence @config_3(%arg0: memref<1xi32>, %arg1: memref<1xi32>)", m
+        )
+        # one fill, one drain with its await: the round trip
+        self.assertEqual(m.count("aiex.dma_await_task"), 1)
+        self.assertEqual(m.count("issue_token = true"), 1)
+
+    def test_rtt_refuses_more_than_one_column(self):
+        r = self.gen("--cols", "2", "--prim", "rtt")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--prim rtt needs --cols 1", r.stderr)
+
+
 class Stats(unittest.TestCase):
     def test_paired_ratio_exact(self):
         import lat_stats

@@ -36,6 +36,12 @@ BUILDDIR ?= build
 #            loadpdi/write32/ctrlpkt (union arms).
 #   DATA     0 | 1  -- ctrlpkt / write32 / fused_bw / fused_cp: --data-only-entries (config_<i>_cfg/_data[/_clr]
 #            + main:nop; _data tag); DATA_ENTRY=1 times _data, EMPTY_ENTRY=1 times main:nop.
+#   PRIM     (unset) | rtt  -- rtt: the round-trip primitive (E1 X5), gen.py --prim rtt,
+#            a one-element shim -> memtile -> shim loopback with no core; needs COLS=1,
+#            PAD=0; NELEM=1, the host checks out == in (--expect-identity 1); tag _rtt.
+#   SPAN_GROUPS (unset) | e.g. 0-1/2-3/4-5/6-7  -- CTRL_MCAST=span only: aiecc
+#            --ctrlpkt-span-groups (as rung 17), uniform groups of w adjacent columns
+#            (w=2: 0-1/2-3/4-5/6-7, w=4: 0-3/4-7, w=8: 0-7); tag _sg<groups, / as _>.
 #
 # Changing ROWS/COLS changes the DESIGN, and the shared per-config
 # build/design_c*.mlir names are geometry-agnostic, so `make clean` between
@@ -69,7 +75,12 @@ TWO_INPUTS ?= 0
 SWEEP ?= 2 4 8
 
 # Per-column buffer = ROWS cores x CHUNK(4) elements (matches gen.py coltot).
-NELEM    := $(shell echo $$(( $(ROWS) * 4 )))
+# PRIM=rtt moves one element.
+PRIM ?=
+ifneq ($(filter-out rtt,$(PRIM)),)
+$(error PRIM must be unset or rtt (got '$(PRIM)'))
+endif
+NELEM    := $(if $(filter rtt,$(PRIM)),1,$(shell echo $$(( $(ROWS) * 4 ))))
 
 # Feed the geometry into the shared build/design_c%.mlir pattern rule (which
 # runs `gen.py --i $* --n $(NELEM) --dev $(DEV) $(GEN_FLAGS)`). Set before the
@@ -77,7 +88,7 @@ NELEM    := $(shell echo $$(( $(ROWS) * 4 )))
 # `:=`): PADTILE is only defined by common.mk's `PADTILE ?= core` below this
 # line, so an immediate (`:=`) expansion here would see it as empty and pass a
 # bare `--pad-tile` with no argument to gen.py.
-GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))
+GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)
 
 # Force per-config designs to rebuild when the design-determining flags (GEN_FLAGS
 # above / NELEM below) change. common.mk's build/design_c%.mlir pattern rule keys
@@ -88,6 +99,12 @@ GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-i
 DESIGN_STAMP := $(BUILDDIR)/.genflags
 
 include ../common/common.mk
+
+ifeq ($(PRIM),rtt)
+ifneq ($(COLS)|$(filter-out 0,$(PAD))|$(TWO_INPUTS)|$(SUBSET),1||0|0)
+$(error PRIM=rtt needs COLS=1 PAD=0 TWO_INPUTS=0 SUBSET=0 (one core-less loopback))
+endif
+endif
 
 # The stamp file itself: rewritten only when its content (GEN_FLAGS + NELEM) differs
 # from what's on disk (cmp guard), so build/design_c%.mlir (via DESIGN_STAMP above)
@@ -108,7 +125,7 @@ sweep_desc   = N (= NUM) $(SWEEP)  multi-core configs (add-K(i)), $(ROWS)x$(COLS
 
 # common.mk's make_args/stats_args carry METHOD + timing but NOT geometry/arm, so
 # the sweep's sub-makes would rebuild at Makefile defaults. Ride them along.
-geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) CTRL_MCAST=$(CTRL_MCAST) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND) SUBSET=$(SUBSET)
+geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) CTRL_MCAST=$(CTRL_MCAST) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND) SUBSET=$(SUBSET)$(if $(PRIM), PRIM=$(PRIM))$(if $(SPAN_GROUPS), SPAN_GROUPS=$(SPAN_GROUPS))
 make_args  += $(geom_args)
 stats_args += $(geom_args)
 
@@ -120,6 +137,16 @@ par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrl
 # from before this knob existed.
 mcast_on   := $(if $(filter ctrlpkt,$(METHOD)),$(filter-out off,$(CTRL_MCAST)))
 mcast_flag := $(if $(mcast_on),--ctrlpkt-multicast=$(CTRL_MCAST))
+# SPAN_GROUPS: span only (any other arm is a make error, not a silent no-op);
+# unset adds no flag, so every existing arm's flag text is unchanged.
+SPAN_GROUPS ?=
+ifneq ($(SPAN_GROUPS),)
+ifneq ($(filter ctrlpkt,$(METHOD))$(filter span,$(CTRL_MCAST)),ctrlpktspan)
+$(error SPAN_GROUPS needs METHOD=ctrlpkt CTRL_MCAST=span)
+endif
+endif
+span_flag  := $(if $(SPAN_GROUPS),--ctrlpkt-span-groups=$(SPAN_GROUPS))
+span_tag   := $(if $(SPAN_GROUPS),_sg$(subst /,_,$(SPAN_GROUPS)))
 # DATA -- compile knob (ctrlpkt / write32 / fused_bw / fused_cp): 1 adds aiecc
 # --data-only-entries, so the ELF also carries main:config_<i>_cfg / _data /
 # _clr (_clr only when the entry has a teardown), each config entry split into
@@ -146,7 +173,7 @@ data_tag   := $(if $(data_on),_data)
 # strip so an off/unset build's flag text is byte-identical to before this knob
 # existed (a bare $(par_flag) $(mcast_flag) would add a stray space when both
 # are empty).
-overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(strip $(par_flag) $(mcast_flag) $(data_flag))
+overlay_sel := --get-full-elf --reconfig-method=$(METHOD) $(strip $(par_flag) $(mcast_flag) $(span_flag) $(data_flag))
 
 # cold/warm dispatch is whole-context (N separate full ELFs); everything else is
 # the union overlay (main:config_i on a persistent context).
@@ -179,7 +206,8 @@ mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # ctrlpkt arm already sorts), so only that arm is tagged _sort.
 sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
 sub_tag  := $(if $(filter-out 0,$(SUBSET)),_sub$(SUBSET))
-elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)$(data_tag)$(sub_tag)
+prim_tag := $(if $(filter rtt,$(PRIM)),_rtt)
+elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(span_tag)$(sort_tag)$(data_tag)$(sub_tag)$(prim_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -208,7 +236,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 

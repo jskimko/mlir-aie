@@ -227,6 +227,8 @@ struct Config {
                       // part (aiecc --data-only-entries) instead of the entry
   int empty_entry = 0; // --empty-entry: time `main:nop` (no args, no ops; aiecc
                        // --data-only-entries): the empty-dispatch floor
+  int expect_identity = 0; // --expect-identity: the oracle is out == in (rung
+                           // 18 PRIM=rtt, a loopback that computes nothing)
 };
 
 // Parse argv into a Config. Unknown options and missing values print to stderr
@@ -289,6 +291,8 @@ inline Config parse_args(int argc, char **argv) {
       c.data_entry = val(); // time `<entry>_data` (see Config)
     else if (arg == "--empty-entry")
       c.empty_entry = val(); // time `main:nop` (see Config)
+    else if (arg == "--expect-identity")
+      c.expect_identity = val(); // oracle out == in (see Config)
     else if (arg.size() > 1 && arg[0] == '-') {
       std::cerr << "error: unknown option " << arg << "\n";
       std::exit(2);

@@ -41,6 +41,27 @@ from aie.iron.device import Tile
 CHUNK = 4  # elements per core
 
 
+def _rtt(cols, cfg):
+    # PRIM=rtt (E1 X5, the round-trip primitive): one near-empty transfer and
+    # its await. A one-element shim -> memtile -> shim loopback (the memtile
+    # hop is ObjectFifo.cons().forward()), no core. The runtime fills the
+    # element and drains it with wait=True, so a dispatch is one transfer
+    # round trip; config i differs only in its fifo names (out == in, the host
+    # checks --expect-identity 1). cols = 1: one loopback.
+    if cols != 1:
+        raise ValueError("prim rtt is one loopback: needs --cols 1")
+    one_ty = np.ndarray[(1,), np.dtype[np.int32]]
+    of_in = ObjectFifo(one_ty, name=f"rtt{cfg}_in")
+    of_out = of_in.cons().forward(name=f"rtt{cfg}_out")
+
+    def seq(t_in, t_out, h_in, h_out):
+        h_in.fill(t_in)
+        h_out.drain(t_out, wait=True)
+
+    rt = Runtime(seq, [one_ty, one_ty, of_in.prod(), of_out.cons()])
+    return Program(iron.get_current_device(), rt).resolve_program()
+
+
 @iron.jit
 def full_array(
     *args,
@@ -53,7 +74,10 @@ def full_array(
     act: CompileTime[int] = 0,
     pad: CompileTime[int] = 0,
     pad_tile: CompileTime[str] = "core",
+    prim: CompileTime[str] = "",
 ):
+    if prim == "rtt":
+        return _rtt(cols, cfg)
     if pad > 0 and pad_tile == "mem":
         raise NotImplementedError(
             "pad_tile='mem' is out of scope; use pad_tile='core' (default)"
@@ -217,6 +241,13 @@ def main():
     )
     p.add_argument("--pad-tile", choices=["core", "mem"], default="core")
     p.add_argument(
+        "--prim",
+        choices=["rtt"],
+        default=None,
+        help="rtt: the round-trip primitive, a one-element shim -> memtile -> "
+        "shim loopback with no core (needs --cols 1, --pad 0)",
+    )
+    p.add_argument(
         "--standalone",
         action="store_true",
         help="whole-context (cold/warm) build: specialize(full_elf=True) so the "
@@ -224,6 +255,8 @@ def main():
         "--reconfig-method fold)",
     )
     a = p.parse_args()
+    if a.prim == "rtt" and (a.cols != 1 or a.pad or a.two_inputs or a.subset_from):
+        p.error("--prim rtt needs --cols 1 and no --pad/--two-inputs/--subset-from")
     # Standalone (whole-context cold/warm) arms specialize to full_elf=True so the
     # emitted runtime sequence carries its OWN aiex.npu.load_pdi and self-
     # configures under a plain --get-full-elf. Union arms (write32/ctrlpkt/loadpdi
@@ -241,6 +274,7 @@ def main():
         act=(max(1, a.cols // 2) if a.subset_from and a.i >= a.subset_from else 0),
         pad=a.pad,
         pad_tile=a.pad_tile,
+        prim=a.prim or "",
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so the N-config fold

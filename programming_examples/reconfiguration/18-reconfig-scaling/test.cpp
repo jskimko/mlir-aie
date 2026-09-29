@@ -39,6 +39,8 @@
 //     when the entry has a teardown); union model, a DATA=1 build
 //     E          1 = time main:nop (no args, no ops: the empty dispatch), no
 //     output check; union model, a DATA=1 build
+//   --expect-identity 1: the oracle is out == in (PRIM=rtt, a core-less
+//     one-element loopback), not in + 11*i
 
 #include <algorithm>
 #include <chrono>
@@ -98,6 +100,12 @@ int main(int argc, char **argv) {
   auto active_cols = [&](int i) {
     return (cfg.subset_from && i >= cfg.subset_from) ? std::max(1, cols / 2)
                                                       : cols;
+  };
+
+  // What config i adds to a_c[e] (k = 11*i): k, plus b_c[e] two-input; 0 under
+  // --expect-identity (PRIM=rtt computes nothing).
+  auto added = [&](int c, int e, T k) -> T {
+    return cfg.expect_identity ? (T)0 : (two ? b_in[c][e] : (T)0) + k;
   };
 
   ReconfReport rpt;
@@ -280,7 +288,7 @@ int main(int argc, char **argv) {
             for (int e = 0; e < per; e++)
               expected[c][e] = c >= active_cols(i)
                                    ? (T)0x5EED5EED // untouched: stays sentinel
-                                   : a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
+                                   : a_in[c][e] + added(c, e, k);
           for (int c = 0; c < cols; c++) {
             std::memcpy(a_map[c], a_in[c].data(), bytes);
             std::fill_n(out_map[c], per, (T)0x5EED5EED);
@@ -438,7 +446,7 @@ int main(int argc, char **argv) {
           for (int e = 0; e < per; e++)
             expected[c][e] = c >= active_cols(i)
                                  ? (T)0x5EED5EED
-                                 : a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
+                                 : a_in[c][e] + added(c, e, k);
         for (int c = 0; c < cols; c++) {
           std::memcpy(a_map[c], a_in[c].data(), bytes);
           std::fill_n(out_map[c], per, (T)0x5EED5EED);
