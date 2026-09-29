@@ -126,13 +126,15 @@ mcast_flag := $(if $(mcast_on),--ctrlpkt-multicast=$(CTRL_MCAST))
 # its configuration, its data path and its teardown, plus main:nop (no args, no
 # ops: the empty dispatch). loadpdi / cold / warm are refused: their floors
 # are T12's N1 arms. Tagged _data (rung 18 has no aiecc flag stamp).
-# DATA_ENTRY -- run knob (default $(DATA)): 1 passes --data-entry 1, so the
-# host times main:config_<i>_data between untimed _cfg and _clr dispatches; 0
-# times main:config_<i> (on the same ELF). EMPTY_ENTRY -- run knob (default 0):
-# 1 passes --empty-entry 1, so the host times main:nop. Empty counts as 0.
+# DATA_ENTRY -- run knob (default $(DATA), but 0 when EMPTY_ENTRY=1): 1 passes
+# --data-entry 1, so the host times main:config_<i>_data between untimed _cfg
+# and _clr dispatches; 0 times main:config_<i> (on the same ELF). EMPTY_ENTRY
+# -- run knob (default 0): 1 passes --empty-entry 1, so the host times
+# main:nop. The host refuses both at once, so `DATA=1 EMPTY_ENTRY=1` times
+# only main:nop. Empty counts as 0.
 DATA        ?= 0
-DATA_ENTRY  ?= $(DATA)
 EMPTY_ENTRY ?= 0
+DATA_ENTRY  ?= $(if $(filter 1,$(EMPTY_ENTRY)),0,$(DATA))
 data_on    := $(filter-out 0,$(strip $(DATA)))
 ifneq ($(data_on),)
 ifeq ($(filter ctrlpkt write32 fused_bw fused_cp,$(METHOD)),)
