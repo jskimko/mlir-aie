@@ -1,18 +1,31 @@
-//===- split_data_entries_no_marker.mlir --------------------*- MLIR -*-===//
+//===- split_data_entries_no_marker_plain.mlir --------------*- MLIR -*-===//
 //
 // Copyright (C) 2026 Advanced Micro Devices, Inc.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
 
-// Without the aiex.entry_device marker the pass is a no-op: no siblings.
+// The pass is opt-in (aiecc --data-only-entries), so a module without the
+// aiex.entry_device marker is the plain flow, not a no-op: every device with a
+// sequence holding a load_pdi is a host, and its reconfiguring entries split.
+// Nothing downstream owns the load_pdi preamble there, so it joins `_cfg`.
 
 // RUN: aie-opt %s -aiex-split-data-entries | FileCheck %s
 
-// CHECK:      aie.runtime_sequence @cfg(
-// CHECK-NOT:  @cfg_cfg
-// CHECK-NOT:  @cfg_data
-// CHECK-NOT:  @cfg_clr
+// CHECK-LABEL: aie.runtime_sequence @cfg_cfg(
+// CHECK-NEXT:    aiex.npu.load_pdi {device_ref = @d}
+// CHECK-NEXT:    aiex.control_packet {address = 1 : ui32
+// CHECK-NEXT:  {{^ *[}]$}}
+// CHECK-LABEL: aie.runtime_sequence @cfg_data(
+// CHECK-NOT:     aiex.control_packet
+// CHECK-NOT:     aiex.npu.load_pdi
+// CHECK:         aiex.dma_start_task
+// CHECK-NEXT:    aiex.dma_await_task
+// CHECK-NEXT:    aiex.dma_free_task
+// CHECK-NEXT:  {{^ *[}]$}}
+// CHECK-LABEL: aie.runtime_sequence @cfg_clr(
+// CHECK-NEXT:    aiex.control_packet {address = 3 : ui32
+// CHECK-NEXT:  {{^ *[}]$}}
 module {
   aie.device(npu2) @d {
   }

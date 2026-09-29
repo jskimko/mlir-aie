@@ -26,7 +26,7 @@
 // out_c[e] == a_c[e]+b_c[e]+11*i for config i.
 //
 //   ./test [N] --cols COLS --n NELEM [--two-inputs 1] [--tag T] [--warmup W]
-//          [--iters R] [--timeout MS] [--data-entry D]
+//          [--iters R] [--timeout MS] [--data-entry D] [--empty-entry E]
 //     N          configs cycled (main:config_1..N)
 //     COLS       number of column pipelines (2*COLS or 3*COLS host buffers)
 //     NELEM      elements per column buffer = ROWS * 4
@@ -35,8 +35,10 @@
 //     W/R        untimed warmup / timed passes
 //     MS         per-dispatch timeout in ms, 0 = block
 //     D          1 = per config, dispatch main:config_<i>_cfg (untimed), time
-//     main:config_<i>_data, dispatch main:config_<i>_clr (untimed); union
-//     model, a DATA=1 build
+//     main:config_<i>_data, dispatch main:config_<i>_clr (untimed, and only
+//     when the entry has a teardown); union model, a DATA=1 build
+//     E          1 = time main:nop (no args, no ops: the empty dispatch), no
+//     output check; union model, a DATA=1 build
 
 #include <algorithm>
 #include <chrono>
@@ -128,8 +130,13 @@ int main(int argc, char **argv) {
   // whole hw_context.
   const bool wholectx = (cfg.model == "wholectx");
 
-  if (wholectx && cfg.data_entry) {
-    fprintf(stderr, "--data-entry needs the union model (a DATA=1 overlay)\n");
+  if (wholectx && (cfg.data_entry || cfg.empty_entry)) {
+    fprintf(stderr, "--data-entry / --empty-entry need the union model (a "
+                    "DATA=1 overlay)\n");
+    return 2;
+  }
+  if (cfg.data_entry && cfg.empty_entry) {
+    fprintf(stderr, "--data-entry and --empty-entry are exclusive\n");
     return 2;
   }
 
@@ -148,8 +155,9 @@ int main(int argc, char **argv) {
       return std::string("main:init: create + kernel lookups + 1 dispatch, ");
     };
     rpt.lat_detail = [Ncfg, &cfg] {
-      return std::string(cfg.data_entry ? "main:config_i_data"
-                                        : "main:config_i") +
+      return std::string(cfg.empty_entry  ? "main:nop"
+                         : cfg.data_entry ? "main:config_i_data"
+                                          : "main:config_i") +
              " run total / " + std::to_string(Ncfg);
     };
 
@@ -159,12 +167,22 @@ int main(int argc, char **argv) {
     std::vector<xrt::ext::kernel> k_cfg;
 
     // --data-entry: main:config_<i>_cfg / _clr, dispatched untimed around each
-    // timed main:config_<i>_data (aiecc --data-only-entries, DATA=1).
-    std::vector<xrt::ext::kernel> k_part_cfg, k_part_clr;
+    // timed main:config_<i>_data (aiecc --data-only-entries, DATA=1). _clr is
+    // absent when the entry has no teardown (fused_cp): no dispatch then.
+    std::vector<xrt::ext::kernel> k_part_cfg;
+    std::vector<std::optional<xrt::ext::kernel>> k_part_clr;
     // One live run per entry (RunPool), rebuilt with the context.
     RunPool r_cfg, r_part_cfg, r_part_clr;
+    // --empty-entry: every step times main:nop (the empty dispatch).
     auto timed_name = [&](int i) {
-      return cfg.data_entry ? cfg_name(i) + "_data" : cfg_name(i);
+      return cfg.empty_entry  ? std::string("main:nop")
+             : cfg.data_entry ? cfg_name(i) + "_data"
+                              : cfg_name(i);
+    };
+    // main:nop takes no arguments: its run is never bound.
+    auto timed_bind = [&](xrt::run &r) {
+      if (!cfg.empty_entry)
+        bind(r);
     };
 
     const std::string init_name = "main:init";
@@ -172,13 +190,16 @@ int main(int argc, char **argv) {
     // main:init exists only for methods with a resident overlay (ctrlpkt); for
     // loadpdi/write32 the config self-inits, so a missing init entry is a
     // no-op, not an error.
-    auto try_init_kernel =
-        [&](xrt::hw_context &c) -> std::optional<xrt::ext::kernel> {
+    auto try_kernel = [](xrt::hw_context &c, const std::string &name)
+        -> std::optional<xrt::ext::kernel> {
       try {
-        return xrt::ext::kernel(c, init_name);
+        return xrt::ext::kernel(c, name);
       } catch (...) {
         return std::nullopt;
       }
+    };
+    auto try_init_kernel = [&](xrt::hw_context &c) {
+      return try_kernel(c, init_name);
     };
 
     auto measure_init = [&](Bench &b) {
@@ -212,7 +233,7 @@ int main(int argc, char **argv) {
           k_part_clr.clear();
           for (int i = 1; i <= Ncfg; i++) {
             k_part_cfg.emplace_back(*context, cfg_name(i) + "_cfg");
-            k_part_clr.emplace_back(*context, cfg_name(i) + "_clr");
+            k_part_clr.push_back(try_kernel(*context, cfg_name(i) + "_clr"));
           }
         }
         if (!ki)
@@ -253,7 +274,7 @@ int main(int argc, char **argv) {
               expected[c][e] = a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
           for (int c = 0; c < cols; c++) {
             std::memcpy(a_map[c], a_in[c].data(), bytes);
-            std::memset(out_map[c], 0, bytes);
+            std::fill_n(out_map[c], per, (T)0x5EED5EED);
             a_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
             out_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
             if (two) {
@@ -269,22 +290,25 @@ int main(int argc, char **argv) {
             part(r_part_cfg, k_part_cfg[i - 1],
                  "main:config_i_cfg did not complete");
           b.measure("run", [&]() -> DispatchResult {
-            xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], bind);
+            xrt::run &r = r_cfg.get(i - 1, k_cfg[i - 1], timed_bind);
             return timed_dispatch(r, timeout_ms);
           });
-          if (cfg.data_entry)
-            part(r_part_clr, k_part_clr[i - 1],
+          if (cfg.data_entry && k_part_clr[i - 1])
+            part(r_part_clr, *k_part_clr[i - 1],
                  "main:config_i_clr did not complete");
+          // main:nop computes nothing: no output to check.
+          if (cfg.empty_entry)
+            return;
           // WEDGE_DIAG: per-column partial-state readout (R117 sentinel
-          // localize). out zeroed pre-dispatch (line ~198); expected =
+          // localize). out sentinel-filled pre-dispatch (above); expected =
           // a+b+ADD_K
-          // (>=20 here), a+ADD_K = b dropped, 0 = never written (frozen).
-          // Env-gated, inert off.
+          // (>=20 here), a+ADD_K = b dropped, 0x5EED5EED = never written
+          // (frozen). Env-gated, inert off.
           if (getenv("WEDGE_DIAG")) {
             for (int c = 0; c < cols; c++)
               out_bo[c].sync(XCL_BO_SYNC_BO_FROM_DEVICE);
             for (int c = 0; c < cols; c++) {
-              int ok = 0, bdrop = 0, zero = 0, other = 0;
+              int ok = 0, bdrop = 0, sentinel = 0, other = 0;
               for (int e = 0; e < per; e++) {
                 T v = out_map[c][e], ex = expected[c][e],
                   apk = a_in[c][e] + (T)ADD_K;
@@ -292,15 +316,15 @@ int main(int argc, char **argv) {
                   ok++;
                 else if (v == apk)
                   bdrop++;
-                else if (v == 0)
-                  zero++;
+                else if (v == (T)0x5EED5EED)
+                  sentinel++;
                 else
                   other++;
               }
               fprintf(stderr,
-                      "[WEDGE_DIAG] col %d: ok=%d b-dropped=%d zero-frozen=%d "
+                      "[WEDGE_DIAG] col %d: ok=%d b-dropped=%d sentinel-frozen=%d "
                       "other=%d | out[0]=%d exp[0]=%d\n",
-                      c, ok, bdrop, zero, other, (int)out_map[c][0],
+                      c, ok, bdrop, sentinel, other, (int)out_map[c][0],
                       (int)expected[c][0]);
             }
           }
@@ -406,7 +430,7 @@ int main(int argc, char **argv) {
             expected[c][e] = a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
         for (int c = 0; c < cols; c++) {
           std::memcpy(a_map[c], a_in[c].data(), bytes);
-          std::memset(out_map[c], 0, bytes);
+          std::fill_n(out_map[c], per, (T)0x5EED5EED);
           a_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
           out_bo[c].sync(XCL_BO_SYNC_BO_TO_DEVICE);
           if (two) {

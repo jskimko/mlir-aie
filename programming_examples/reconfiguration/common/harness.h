@@ -222,6 +222,8 @@ struct Config {
   std::string samples_path; // --samples: per-dispatch sample file (empty = off)
   int data_entry = 0; // --data-entry: time the data-path-only `<entry>_data`
                       // part (aiecc --data-only-entries) instead of the entry
+  int empty_entry = 0; // --empty-entry: time `main:nop` (no args, no ops; aiecc
+                       // --data-only-entries): the empty-dispatch floor
 };
 
 // Parse argv into a Config. Unknown options and missing values print to stderr
@@ -280,6 +282,8 @@ inline Config parse_args(int argc, char **argv) {
       c.samples_path = argv[++a]; // per-dispatch sample file
     } else if (arg == "--data-entry")
       c.data_entry = val(); // time `<entry>_data` (see Config)
+    else if (arg == "--empty-entry")
+      c.empty_entry = val(); // time `main:nop` (see Config)
     else if (arg.size() > 1 && arg[0] == '-') {
       std::cerr << "error: unknown option " << arg << "\n";
       std::exit(2);

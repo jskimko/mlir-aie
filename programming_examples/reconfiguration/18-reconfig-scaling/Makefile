@@ -34,7 +34,8 @@ BUILDDIR ?= build
 #            reset + direct write32/blockwrite config ops (the reconf-0 03
 #            "blockwrites" delivery) instead of a PDI reload. No-op for
 #            loadpdi/write32/ctrlpkt (union arms).
-#   DATA     0 | 1  -- ctrlpkt only: --data-only-entries (config_<i>_cfg/_data/_clr; _data tag); DATA_ENTRY=1 times _data.
+#   DATA     0 | 1  -- ctrlpkt / write32 / fused_bw / fused_cp: --data-only-entries (config_<i>_cfg/_data[/_clr]
+#            + main:nop; _data tag); DATA_ENTRY=1 times _data, EMPTY_ENTRY=1 times main:nop.
 #
 # Changing ROWS/COLS changes the DESIGN, and the shared per-config
 # build/design_c*.mlir names are geometry-agnostic, so `make clean` between
@@ -116,20 +117,23 @@ par_flag := $(if $(filter 0,$(PARALLEL)),$(if $(filter ctrlpkt,$(METHOD)),--ctrl
 # from before this knob existed.
 mcast_on   := $(if $(filter ctrlpkt,$(METHOD)),$(filter-out off,$(CTRL_MCAST)))
 mcast_flag := $(if $(mcast_on),--ctrlpkt-multicast=$(CTRL_MCAST))
-# DATA -- compile knob (ctrlpkt union arms): 1 adds aiecc --data-only-entries,
-# so the ELF also carries main:config_<i>_cfg / _data / _clr, each config entry
-# split into its configuration, its data path and its teardown (the ctrlpkt
-# floor, as rung 17's DATA; per-method floors for the other methods are not
-# built). Tagged _data (rung 18 has no aiecc flag stamp). DATA_ENTRY -- run
-# knob (default $(DATA)): 1 passes --data-entry 1, so the host times
-# main:config_<i>_data between untimed _cfg and _clr dispatches; 0 times
-# main:config_<i> (on the same ELF). Empty counts as 0.
-DATA       ?= 0
-DATA_ENTRY ?= $(DATA)
+# DATA -- compile knob (ctrlpkt / write32 / fused_bw / fused_cp): 1 adds aiecc
+# --data-only-entries, so the ELF also carries main:config_<i>_cfg / _data /
+# _clr (_clr only when the entry has a teardown), each config entry split into
+# its configuration, its data path and its teardown, plus main:nop (no args, no
+# ops: the empty dispatch). loadpdi / cold / warm are refused: their floors
+# are T12's N1 arms. Tagged _data (rung 18 has no aiecc flag stamp).
+# DATA_ENTRY -- run knob (default $(DATA)): 1 passes --data-entry 1, so the
+# host times main:config_<i>_data between untimed _cfg and _clr dispatches; 0
+# times main:config_<i> (on the same ELF). EMPTY_ENTRY -- run knob (default 0):
+# 1 passes --empty-entry 1, so the host times main:nop. Empty counts as 0.
+DATA        ?= 0
+DATA_ENTRY  ?= $(DATA)
+EMPTY_ENTRY ?= 0
 data_on    := $(filter-out 0,$(strip $(DATA)))
 ifneq ($(data_on),)
-ifneq ($(METHOD),ctrlpkt)
-$(error DATA=1 needs METHOD=ctrlpkt: the data-only entries split a ctrlpkt union entry)
+ifeq ($(filter ctrlpkt write32 fused_bw fused_cp,$(METHOD)),)
+$(error DATA=1 needs METHOD=ctrlpkt, write32, fused_bw or fused_cp: loadpdi/cold/warm floors are T12's N1 arms)
 endif
 endif
 data_flag  := $(if $(data_on),--data-only-entries)
@@ -198,7 +202,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
