@@ -1,0 +1,20 @@
+rtt                 -0.2375 [-1.137, 0.54]  n=40  paired rtt_fl - rtt_nop
+rtt_waves             2.169 [1.506, 2.829]  n=40  per-rep slope against PROBE_WAVES over pw1,pw2,pw4
+rtt_x3b                6.66 [6.463, 6.844]  n=40  per-rep slope against critical awaits over mf1_C8_P0,mf2_k2_P0,mf2_k4_P0,mf2_k8_P0
+reset                   200 [181, 205]  n=40  METRICS init_dispatch_us of w32
+bd                   0.1919 [0.1547, 0.2046]  n=40  per-rep slope of (level - floor) against BD writes over bdlo_R1_P1052,bdlo_R2_P359,mf1_C8_P0
+K                      2100 [0, 3100]  n=16  model_fit.knee over 16 points (level - its geometry's floor - bd*bd_writes)
+lane_rate         0.0008231 [0.0007618, 0.000858]  n=16  model_fit.knee over 16 points (level - its geometry's floor - bd*bd_writes)
+issue                0.9052 [0.7399, 1.522]  n=40  per-rep slope of (level - floor - bd*bd_writes), bd=0.1919, against COLS over mf1_C1_P0,mf1_C2_P0,mf1_C4_P0,mf1_C8_P0
+issue_epoch           1.016 [0.9659, 1.099]  n=40  per-rep least squares of the epoch form's issue over mf1_C1_P0,mf1_C1_P175,mf1_C1_P350,mf1_C1_P525,mf1_C1_P700,mf1_C1_P1050,mf1_C1_P1400,mf1_C1_P2800,mf1_C1_P4096,mf1_C1_P16048,mf1_C2_P0,mf1_C2_P175,mf1_C2_P350,mf1_C2_P525,mf1_C2_P700,mf1_C2_P1050,mf1_C2_P1400,mf1_C2_P2800,mf1_C2_P4096,mf1_C2_P16048,mf1_C4_P0,mf1_C4_P175,mf1_C4_P350,mf1_C4_P525,mf1_C4_P700,mf1_C4_P1050,mf1_C4_P1400,mf1_C4_P2800,mf1_C4_P4096,mf1_C4_P16048,mf1_C8_P0,mf1_C8_P175,mf1_C8_P350,mf1_C8_P525,mf1_C8_P700,mf1_C8_P1050,mf1_C8_P1400,mf1_C8_P2800,mf1_C8_P4096,mf1_C8_P16048,mf1_R1_C1_P0,mf1_R1_C1_P200,mf1_R1_C1_P400,mf1_R1_C1_P800,mf1_R1_C1_P1600,mf1_R1_C1_P3200,mf1_R1_C2_P0,mf1_R1_C2_P200,mf1_R1_C2_P400,mf1_R1_C2_P800,mf1_R1_C2_P1600,mf1_R1_C2_P3200,mf1_R1_C4_P0,mf1_R1_C4_P200,mf1_R1_C4_P400,mf1_R1_C4_P800,mf1_R1_C4_P1600,mf1_R1_C4_P3200,mf1_R1_C8_P0,mf1_R1_C8_P200,mf1_R1_C8_P400,mf1_R1_C8_P800,mf1_R1_C8_P1600,mf1_R1_C8_P3200 (rtt=-0.2375, lane_rate=0.0008231, bd=0.1919)
+floor[18:R4C1]        62.34 [62.09, 62.59]  n=40  level mf1_C1_fl
+floor[18:R4C2]        61.45 [60.68, 61.71]  n=40  level mf1_C2_fl
+floor[18:R4C4]        58.52 [57.45, 59.47]  n=40  level mf1_C4_fl
+floor[18:R4C8]        63.86 [62.44, 65.19]  n=40  level mf1_C8_fl
+floor[18:R1C1]        63.06 [62.26, 63.41]  n=40  level mf1_R1_C1_fl
+floor[18:R1C2]        61.63 [61.37, 61.92]  n=40  level mf1_R1_C2_fl
+floor[18:R1C4]        61.48 [61.15, 61.65]  n=40  level mf1_R1_C4_fl
+floor[18:R1C8]        60.34 [59.76, 61.78]  n=40  level mf1_R1_C8_fl
+floor[18:R2C8]        59.65 [58.55, 62.79]  n=40  level bd_R2_fl
+floor[17:R4C8]        71.88 [70.14, 72.6]  n=40  level mm8_fl
+floor[18:default]      63.86 [62.44, 65.19]  n=40  level mf1_C8_fl

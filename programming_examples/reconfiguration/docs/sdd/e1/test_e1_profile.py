@@ -119,6 +119,23 @@ class Profile(unittest.TestCase):
             P.profile(TAG, {"rtt": ["rtt_fl", "nope"]}, self.tmp)
 
 
+class RttFallback(unittest.TestCase):
+    def test_fallback_only_when_x5_ci_includes_zero(self):
+        lv = dict(LEVELS, rtt_fl=60.0)  # rtt_fl - rtt_nop = 0
+        tmp = campaign(lv, reset_label="w32")
+        spec = {"rtt": SPEC["rtt"], "rtt_waves": SPEC["rtt_waves"]}
+        k = P.profile(TAG, spec, tmp, rtt_fallback="rtt_waves")
+        self.assertAlmostEqual(k["rtt"]["value"], 5.5, delta=0.2)
+        self.assertAlmostEqual(k["rtt_x5"]["value"], 0.0, delta=0.3)
+        self.assertIn("X5 paired CI includes 0", k["rtt"]["source"])
+        # an X5 round trip resolved from 0 is kept; no fallback flag keeps X5 as is
+        k2 = P.profile(TAG, spec, campaign(LEVELS, reset_label="w32"), rtt_fallback="rtt_waves")
+        self.assertAlmostEqual(k2["rtt"]["value"], 6.0, delta=0.2)
+        self.assertNotIn("rtt_x5", k2)
+        k3 = P.profile(TAG, spec, tmp)
+        self.assertNotIn("rtt_x5", k3)
+
+
 # MF-1: the epoch form at COLS 1/2/4/8, issue_epoch 1.2, rtt 6, lane rate 0.01, bd 0.2, floor 60
 IE = 1.2
 

@@ -208,7 +208,7 @@ def knee(d, spec, bd=None):
             _const(k["slope"], k["slope_ci"], len(pts), src))
 
 
-def profile(tag, spec, tmp, base="."):
+def profile(tag, spec, tmp, base=".", rtt_fallback=None):
     d = ea.Data(tmp, tag, spec.get("num1", []))
     out = {}
     if "rtt" in spec:
@@ -216,6 +216,11 @@ def profile(tag, spec, tmp, base="."):
     for key, what in (("rtt_waves", "PROBE_WAVES"), ("rtt_x3b", "critical awaits")):
         if key in spec:
             out[key] = slope(d, spec[key][0], spec[key][1], what)
+    if rtt_fallback and "rtt" in out and rtt_fallback in out and out["rtt"]["ci"][0] <= 0 <= out["rtt"]["ci"][1]:
+        # C0's reading rule: the paired X5 round trip is not resolved from 0, so the primitive does not carry the
+        # per-await cost, and the model's rtt is the slope reading named by the caller (X3b or PROBE_WAVES)
+        out["rtt_x5"] = out["rtt"]
+        out["rtt"] = dict(out[rtt_fallback], source=f"rtt := {rtt_fallback} (X5 paired CI includes 0); " + out[rtt_fallback]["source"])
     if "reset" in spec:
         out["reset"] = reset(d, spec["reset"])
     if "bd" in spec:  # before the knee: a knee point net of BD needs it
@@ -259,9 +264,12 @@ if __name__ == "__main__":
     ap.add_argument("tag")
     ap.add_argument("spec")
     ap.add_argument("--out")
+    ap.add_argument("--rtt-fallback", choices=["rtt_x3b", "rtt_waves"],
+                    help="when the paired X5 round trip's CI includes 0, use this slope reading as rtt (the X5 value stays as rtt_x5)")
     a = ap.parse_args()
     tmp = os.environ.get("TMPDIR", "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp")
-    k = profile(a.tag, json.load(open(a.spec)), tmp, os.path.dirname(os.path.abspath(a.spec)))
+    k = profile(a.tag, json.load(open(a.spec)), tmp, os.path.dirname(os.path.abspath(a.spec)),
+                rtt_fallback=a.rtt_fallback)
     print(text(k), end="")
     if a.out:
         json.dump(k, open(a.out, "w"), indent=1)
