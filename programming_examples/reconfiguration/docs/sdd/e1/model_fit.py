@@ -487,7 +487,8 @@ def evaluate(k, arms, forms=None):
                         fv, no_floor[a["label"]] = None, str(e)
                 fl[a["label"]] = fv
                 pred[a["label"]] = None if fv is None else above[a["label"]] + fv
-            m = [a for a in arms if a.get("meas") is not None]
+            # arms with no modeled timed config (warm, bw: pred nan) are listed but never enter the error statistics
+            m = [a for a in arms if a.get("meas") is not None and not (pred[a["label"]] is not None and pred[a["label"]] != pred[a["label"]])]
             for a in m:
                 if pred[a["label"]] is None:
                     raise ValueError(f"{a['label']} is measured but has no floor: {no_floor[a['label']]}")

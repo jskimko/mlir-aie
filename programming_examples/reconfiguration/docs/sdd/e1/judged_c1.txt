@@ -1,0 +1,68 @@
+# predict-profiled: constants c0_constants.json; forms epoch_issue
+# floor: the judged campaign's own run-only floor per arm (judged_floor: own _fl, else the same-geometry floor matching the most delivery-schedule knobs, ties to the CPR floor); every other constant from the constants file
+# held-out arms (no configuration shared with a C0 profiling arm): 8 of 13
+# skipped fbw: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped w32: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped warm_N1: config_1: no control payload (not a ctrlpkt entry): not modeled
+# skipped fcp_fl: floor arm (a constant, not predicted)
+# skipped fcp_nop: floor arm (a constant, not predicted)
+# skipped user_fl: floor arm (a constant, not predicted)
+# skipped user_nop: floor arm (a constant, not predicted)
+# skipped sser_fl: floor arm (a constant, not predicted)
+# skipped sser_nop: floor arm (a constant, not predicted)
+# skipped pcs_fl: floor arm (a constant, not predicted)
+# skipped pcs_nop: floor arm (a constant, not predicted)
+# skipped p_fl: floor arm (a constant, not predicted)
+# skipped p_nop: floor arm (a constant, not predicted)
+# skipped pg1_fl: floor arm (a constant, not predicted)
+# skipped pg1_nop: floor arm (a constant, not predicted)
+# skipped pcolg1_fl: floor arm (a constant, not predicted)
+# skipped pcolg1_nop: floor arm (a constant, not predicted)
+# skipped fbw_fl: floor arm (a constant, not predicted)
+# skipped fbw_nop: floor arm (a constant, not predicted)
+# skipped w32_fl: floor arm (a constant, not predicted)
+# skipped w32_nop: floor arm (a constant, not predicted)
+# skipped ps8_fl: floor arm (a constant, not predicted)
+# skipped ps8_nop: floor arm (a constant, not predicted)
+# skipped r17w32_fl: floor arm (a constant, not predicted)
+# skipped r17cp_fl: floor arm (a constant, not predicted)
+# note warm: no config_<i> with i >= 2: timed on nothing
+# note bw: no config_<i> with i >= 2: timed on nothing
+# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1, not A/A labels): off, column, span w=<w> (+S2 = span with the drain merge probe); other arms are predicted, never chosen
+#   point [18 COLS=8 COND=gap60 EXPAND=1 METHOD=warm NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): bw
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): user
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): sser
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pcs
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_SPLIT=8 ROWS=4] candidates: none; not candidates (not CPR, or A/A): ps8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_WAVES=2 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pw2
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_WAVES=4 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pw4
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=pg1, column=pcolg1; not candidates (not CPR, or A/A): p, aa_pg1
+#   point [18 COLS=8 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): fcp
+#   point [18 COLS=8 COND=gap60 METHOD=warm NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): warm
+## form epoch_issue
+label	above_floor_us	floor_us	predicted_us	held_out	measured_us [lo,hi]	err
+fcp	4.95	77.57 (fcp_fl)	82.52	yes	930.19 [929.95,930.58]	-91.13%
+user	4.05	77.71 (user_fl)	81.76	yes	843.53 [833.50,855.11]	-90.31%
+sser	11.30	77.74 (sser_fl)	89.04	yes	415.19 [413.52,416.32]	-78.55%
+pcs	36.00	77.39 (pcs_fl)	113.39	yes	168.96 [167.62,170.93]	-32.89%
+p	48.26	74.75 (p_fl)	123.01	no	120.67 [118.62,123.11]	+1.94%
+pg1	41.38	74.56 (pg1_fl)	115.94	no	116.90 [113.60,118.81]	-0.82%
+pcolg1	38.31	76.32 (pcolg1_fl)	114.63	yes	113.12 [112.83,114.25]	+1.34%
+ps8	137.65	76.82 (ps8_fl)	214.47	yes	184.94 [182.92,188.31]	+15.97%
+warm	nan	74.56 (pg1_fl)	nan	yes	2412.72 [2410.93,2415.85]	+nan%
+bw	nan	74.56 (pg1_fl)	nan	yes	382.34 [379.94,385.67]	+nan%
+aa_pg1	41.38	74.56 (pg1_fl)	115.94	no	116.56 [113.84,118.84]	-0.53%
+pw2	47.01	74.56 (pg1_fl)	121.57	no	121.82 [121.14,126.53]	-0.21%
+pw4	44.50	74.56 (pg1_fl)	119.06	no	125.54 [123.56,127.53]	-5.16%
+HEADLINE held-out configurations (n=6): median |err| 55.72%  worst 91.13%  (abs median 190.86 us, worst 847.67 us)
+  held_out drop rtt    median |err| 50.37%  worst 85.23%
+  held_out drop lane   median |err| 61.58%  worst 92.46%
+  held_out drop issue  median |err| 61.59%  worst 91.13%
+  held_out drop bd     median |err| 67.22%  worst 97.20%
+all measured arms (n=11): median |err| 5.16%  worst 91.13%  (abs median 6.48 us, worst 847.67 us)
+  all drop rtt    median |err| 4.03%  worst 85.23%
+  all drop lane   median |err| 5.16%  worst 92.46%
+  all drop issue  median |err| 18.31%  worst 91.13%
+  all drop bd     median |err| 24.45%  worst 97.20%
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] pick column (pcolg1)  best column (pcolg1)  regret 0.00 us
+selection: 1/1 points  accuracy 1.000  regret median 0.00 us  max 0.00 us
