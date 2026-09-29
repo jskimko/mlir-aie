@@ -1904,6 +1904,19 @@ class Model6(unittest.TestCase):
         self.assertTrue(all(rows[k]["transfers"] > 0 for k in cfg))
         self.assertTrue(all(all(v == 0 for v in rows[k].values()) for k in rest))
 
+    def test_control_entry_without_crit_awaits_raises(self):
+        p = os.path.join(self.R18, "e1_ctrlpkt_floor")
+        if not os.path.isdir(p):
+            self.skipTest("e1_ctrlpkt_floor not built")
+        pairs, rows, extra = arm_counts.load(p)
+        r = next(r for r in rows if r["kind"] == "entry" and r["entry"] == "config_1")
+        del r["crit_awaits"]
+        with self.assertRaises(ValueError):
+            arm_counts.model6((pairs, rows, extra))
+        self.assertTrue(arm_counts.payload_free_name("full_c1:config_1_data"))
+        self.assertTrue(arm_counts.payload_free_name("nop"))
+        self.assertFalse(arm_counts.payload_free_name("config_1"))
+
     def test_write32_fold_has_no_reset_and_one_cp_lane(self):
         rows = self.rows("t12_w32_P0")
         for r in rows.values():

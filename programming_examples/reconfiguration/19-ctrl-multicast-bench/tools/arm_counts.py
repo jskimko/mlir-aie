@@ -347,6 +347,15 @@ MODEL6 = (
 )
 
 
+DATA_PARTS = ("_cfg", "_data", "_clr")
+
+
+def payload_free_name(label):
+    """A --data-only-entries part or main:nop (the label after any '<elf stem>:' prefix)."""
+    e = label.rsplit(":", 1)[-1]
+    return e == "nop" or e.endswith(DATA_PARTS)
+
+
 def model6(counts):
     """{entry label: {the six model terms}} of load()'s result, one row per runtime entry. The method is read from the
     arm: any entry with a control payload is a ctrlpkt fold (ctrl_pkt_overlay_config.json) or fused_cp (plain
@@ -372,8 +381,10 @@ def model6(counts):
         eff = effective_resets(devs)
         for r, e in zip(body, eff):
             if kind in ("ctrlpkt", "fused_cp") and "crit_awaits" not in r:
-                # a --data-only-entries part (_data, _clr) or main:nop of a control-bearing ELF: no control payload,
-                # so no control await, epoch, transfer or word
+                # a --data-only-entries part (_data, ...) or main:nop of a control-bearing ELF: no control payload,
+                # so no control await, epoch, transfer or word. Any other entry without a control payload is an error.
+                if not payload_free_name(r["entry"]):
+                    raise ValueError(f"{r['entry']}: a control entry of a {kind} ELF has no crit_awaits")
                 t = dict.fromkeys(MODEL6, 0)
                 t["resets"] = e if kind == "fused_cp" else 0
             elif kind in ("ctrlpkt", "fused_cp"):
