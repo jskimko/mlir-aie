@@ -45,5 +45,53 @@ class X6(unittest.TestCase):
         self.assertEqual((r["routes_removed"], r["routes_added"], r["relabels"]), (0, 0, 0))
 
 
+RULED = """  aie.device(npu2) @config_1_config {
+    %switchbox_0_0 = aie.switchbox(%shim_noc_tile_0_0) {
+      aie.packet_rules(South : 3) {
+        aie.rule(24, 24, %0) {is_ctrl_pkt_overlay} loc(#loc2)
+        aie.rule(31, 15, %2) {is_ctrl_pkt_overlay} loc(#loc2)
+        aie.rule(31, 23, %3) {is_ctrl_pkt_overlay} loc(#loc2)
+      } loc(#loc2)
+      aie.packet_rules(TileControl : 0) {
+        aie.rule(31, 15, %1) {is_ctrl_pkt_overlay} loc(#loc2)
+      } loc(#loc2)
+    }
+    %switchbox_1_0 = aie.switchbox(%shim_noc_tile_1_0) {
+      aie.packet_rules(South : 3) {
+        aie.rule(31, 16, %1) {is_ctrl_pkt_overlay} loc(#loc2)
+      } loc(#loc2)
+    }
+    %switchbox_1_1 = aie.switchbox(%mem_tile_1_1) {
+      aie.packet_rules(South : 1) {
+        aie.rule(31, 16, %1) {is_ctrl_pkt_overlay} loc(#loc2)
+        aie.rule(31, 17, %1) {is_ctrl_pkt_overlay} loc(#loc2)
+        aie.rule(31, 2, %1) loc(#loc2)
+        aie.rule(31, 3, %1) loc(#loc2)
+      } loc(#loc2)
+    }
+  }
+"""
+
+
+class Trunk(unittest.TestCase):
+    def test_port_rules_and_shim_trunks(self):
+        dv = X.devices(RULED)["config_1_config"]
+        pr = X.port_rules(dv)
+        self.assertEqual(pr[(0, 0, "South : 3")], (3, 0))
+        self.assertEqual(pr[(0, 0, "TileControl : 0")], (1, 0))
+        self.assertEqual(pr[(1, 1, "South : 1")], (2, 2))
+        # per shim column: the busiest slave port of its row-0 switchbox, overlay and data rules on it
+        self.assertEqual(X.shim_trunks(dv), {0: ("South : 3", 3, 0), 1: ("South : 3", 1, 0)})
+        # the tightest port anywhere (all rules), against the 4-slot budget
+        self.assertEqual(X.tightest(dv), ((1, 1, "South : 1"), 4))
+
+    def test_trunk_report(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "ov.mlir")
+        open(p, "w").write(RULED)
+        out = X.trunk_report(p)
+        self.assertIn("config_1_config trunk col0=3 col1=1 tightest=4/4 at (1,1) South : 1", out)
+
+
 if __name__ == "__main__":
     unittest.main()

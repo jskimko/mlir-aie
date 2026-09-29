@@ -19,7 +19,14 @@ present in both (`aie.device(...) @<name>`, @ctrl_pkt_overlay excluded), from ev
   pkt_ids     distinct data packet ids routed (the value of every data rule): a leg that is circuit standalone and
               packet under the overlay adds one (auto-packetize), so legs packetized = overlay pkt_ids - standalone's
 Prints one line per device and a TOTAL; the numbers are the same for every config of a design that differs only in
-its core program (rung 18's configs), so the TOTAL divides evenly."""
+its core program (rung 18's configs), so the TOTAL divides evenly.
+
+  x6_routing.py --trunk <overlay input_physical.mlir> [--devices a,b]
+
+Rule slots (E1 revision 4 span counts, X.cap): per config device, for every shim column, the overlay rules on the
+busiest slave port of its row-0 switchbox (the source trunk: every control packet the column's shim sources enters
+the array there, and a span group's prefix leaves it for the other columns), and the tightest port of the device
+(most rules, overlay and data, on one slave port) against the target model's SLOTS = 4 per slave port."""
 import argparse
 import collections
 import re
@@ -30,6 +37,8 @@ SBX = re.compile(r"aie\.switchbox\(%(\w+)\)\s*\{")
 CONNECT = re.compile(r"aie\.connect<(\w+) : (\d+), (\w+) : (\d+)>")
 RULES = re.compile(r"aie\.packet_rules\((\w+ : \d+)\)\s*\{(.*?)\n\s*\} loc", re.S)
 RULE = re.compile(r"aie\.rule\((\d+), (\d+), %\w+\)( \{is_ctrl_pkt_overlay\})?")
+TILE = re.compile(r"_(\d+)_(\d+)$")
+SLOTS = 4  # AIETargetModel getNumSlaveSlots (npu1, npu2): packet-rule slots per stream-switch slave port
 
 
 def devices(text):
@@ -62,6 +71,46 @@ def summary(dev):
                     data += 1
                     ids.add(int(val))
     return {"conns": conns, "data_rules": data, "ctrl_rules": ctrl, "max_port": max_port, "pkt_ids": ids}
+
+
+def port_rules(dev):
+    """{(col, row, slave port): (overlay rules, data rules)} over every packet_rules block."""
+    out = {}
+    for t, b in switchboxes(dev).items():
+        col, row = map(int, TILE.search(t).groups())
+        for port, body in RULES.findall(b):
+            rs = RULE.findall(body)
+            ov = sum(1 for r in rs if r[2])
+            out[(col, row, port)] = (ov, len(rs) - ov)
+    return out
+
+
+def shim_trunks(dev):
+    """{shim column: (port, overlay rules, data rules)} of the busiest (most overlay rules) row-0 slave port."""
+    best = {}
+    for (col, row, port), (ov, da) in sorted(port_rules(dev).items()):
+        if row == 0 and (col not in best or ov > best[col][1]):
+            best[col] = (port, ov, da)
+    return best
+
+
+def tightest(dev):
+    """((col, row, port), rules) of the slave port with the most rules (overlay + data); first on ties."""
+    pr = sorted(port_rules(dev).items())
+    k, (ov, da) = max(pr, key=lambda kv: sum(kv[1]))
+    return k, ov + da
+
+
+def trunk_report(path, only=None):
+    D = devices(open(path).read())
+    names = [n for n in D if n != "ctrl_pkt_overlay" and (not only or n in only)]
+    lines = []
+    for n in names:
+        tr = shim_trunks(D[n])
+        (c, r, p), m = tightest(D[n])
+        lines.append(f"{n} trunk " + " ".join(f"col{k}={v[1]}" for k, v in sorted(tr.items()))
+                     + f" tightest={m}/{SLOTS} at ({c},{r}) {p}")
+    return "\n".join(lines) + "\n"
 
 
 def route_diff(a, b):
@@ -117,8 +166,13 @@ def run(sa_path, ov_path, only=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("standalone")
+    ap.add_argument("standalone", nargs="?")
     ap.add_argument("overlay")
     ap.add_argument("--devices")
+    ap.add_argument("--trunk", action="store_true", help="rule slots per shim trunk of the overlay routing")
     a = ap.parse_args()
-    print(run(a.standalone, a.overlay, a.devices.split(",") if a.devices else None), end="")
+    only = a.devices.split(",") if a.devices else None
+    if a.trunk:
+        print(trunk_report(a.overlay, only), end="")
+    else:
+        print(run(a.standalone, a.overlay, only), end="")

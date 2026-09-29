@@ -35,8 +35,9 @@ sync_sat.match_syncs, sbx_model.epochs); n/a for any other entry, never a guess:
   busiest_words_sum  over epochs, the sum of the most control words one lane streams in that epoch
   max_lane_words   over lanes, the most control words one lane streams in the whole entry
   ctrl_bytes       the control payload's size
---json adds per epoch the busiest words, the control awaits and whether it is an enable epoch, and per lane the
-control awaits and words. TOTAL sums the runtime entries (not init); a field no entry defines stays n/a. SUMMARY
+--json adds per epoch the busiest words, the control awaits (epoch_awaits), the most control awaits one lane pays
+(epoch_crit_awaits; their sum is crit_awaits), the lanes streaming in it (epoch_lanes) and whether it is an enable
+epoch, and per lane the control awaits and words. TOTAL sums the runtime entries (not init); a field no entry defines stays n/a. SUMMARY
 counts ELFs, entries, entries with control and entries with an enable epoch. --resets prints each entry's
 LOAD_PDIs and the devices they name, with each ELF's sha256 (T11). --vs OTHER prints, per entry, this arm minus
 OTHER (the lever's delta: Δpushes, Δbd_writes, Δctrl_awaits, ...); both must have the same entry labels.
@@ -230,15 +231,17 @@ def ctrl_counts(prj, entry, al):
     enable = [
         bool(writes[k]) and all(map(is_enable, writes[k])) for k in range(len(eps))
     ]
-    busiest, ep_awaits, crit = [], [], 0
+    busiest, ep_awaits, ep_crit, ep_lanes = [], [], [], []
     for k, ep in enumerate(eps):
         per = collections.Counter()
         for alloc, _off, n in ep:
             per[al[alloc][0]] += n
         busiest.append(max(per.values()))
+        ep_lanes.append(len(per))
         lanes_k = [len(s) for (kk, _c), s in epoch_syncs.items() if kk == k]
         ep_awaits.append(sum(lanes_k))
-        crit += max(lanes_k, default=0)
+        ep_crit.append(max(lanes_k, default=0))
+    crit = sum(ep_crit)
     all_syncs = {match[i] for i, _x in pushes if i in match}
     en_syncs = {match[i] for i, _x in pushes if i in match and enable[push_epoch[i]]}
     counts = {
@@ -256,6 +259,8 @@ def ctrl_counts(prj, entry, al):
     detail = {
         "busiest_words": busiest,
         "epoch_awaits": ep_awaits,
+        "epoch_crit_awaits": ep_crit,
+        "epoch_lanes": ep_lanes,
         "epoch_enable": enable,
         "lanes": {
             c: {"ctrl_awaits": len(lane_syncs[c]), "ctrl_words": lane_words[c]}

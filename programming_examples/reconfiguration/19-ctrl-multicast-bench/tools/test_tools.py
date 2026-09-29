@@ -1006,13 +1006,18 @@ class ArmCounts(unittest.TestCase):
             ctrl_bytes=8632,
         )
         self.assertEqual({k: r[k] for k in want}, want)
-        al, busiest = sbx_model.allocs(prj), []
+        al, busiest, nlanes = sbx_model.allocs(prj), [], []
         for ep in sbx_model.epochs(prj, "config_1"):
             per = {}
             for alloc, _off, n in ep:
                 per[al[alloc][0]] = per.get(al[alloc][0], 0) + n
             busiest.append(max(per.values()))
+            nlanes.append(len(per))
         self.assertEqual(r["busiest_words"], busiest)
+        # per epoch: the lanes streaming in it and the most awaits one lane pays (their sum is crit_awaits)
+        self.assertEqual(r["epoch_lanes"], nlanes)
+        self.assertEqual(sum(r["epoch_crit_awaits"]), r["crit_awaits"])
+        self.assertTrue(all(0 < c <= a for c, a in zip(r["epoch_crit_awaits"], r["epoch_awaits"])))
         self.assertEqual(r["busiest_words_sum"], sum(busiest))
         lanes = r["lanes"].values()
         self.assertEqual(sum(v["ctrl_awaits"] for v in lanes), 10)

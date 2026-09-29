@@ -15,12 +15,24 @@ usage:
   model_fit.py fit  <points.json> [--out F] [--x5-rtt US --x5-reset US]
   model_fit.py knee <points.json> [--out F]
   model_fit.py predict <fit.json> <llama_counts_dir>... --out <pred.txt>
+  model_fit.py predict-profiled <constants.json> <counts dir>... [--arms A.txt]... [--levels R.txt]... [--form F]...
+                                [--out F]
 points.json: [{"label","counts":{...},"R":us,"lo":us,"hi":us}]. A llama counts dir is one arm (name = basename);
 each *.json in it is a list of per-config count dicts (or {"configs": [...]}), predicted per token and summed.
+
+predict-profiled (revision 4; nothing is fitted): the constants come from profile.py (microbenchmarks), each arm's
+counts from arm_counts.py --json (<counts dir>/<builddir>.json; with --arms, label@builddir lines map labels to
+builds and give each arm its point and geometry). Every candidate form in FORMS (additive; epoch_issue, the epoch
+schedule; C0's MF result adds its own) is evaluated on every control arm (the median over its timed entries,
+configs 2..NUM). With --levels (e1_analyze output): the median and worst error against the measured levels, the error
+with each term dropped, and the selection accuracy and regret per point (arms sharing every knob but the delivery
+ones CTRL_MCAST, SPAN_GROUPS, PROBE_S2, MERGE_ENABLE). Without: the predictions and each point's model pick. Floor
+arms (DATA_ENTRY=1 / EMPTY_ENTRY=1) and entries with no control payload are listed as skipped.
 """
 import itertools
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -283,11 +295,304 @@ def report_text(f):
     return "\n".join(L) + "\n"
 
 
+# ---- predict-profiled (revision 4): the model's form from the architecture, its constants from profiling ----
+#
+# Constants (constants.json, as profile.py writes it; a value is a number or {"value": v, "ci": [lo, hi], ...}):
+#   floor      us       dispatch floor (the _fl arm); a number, or {<geom>: v, ..., "default": v} per geometry, geom =
+#                       "<rung>:R<ROWS>C<COLS>" from the arms file
+#   rtt        us       one round trip: a near-empty transfer + its await (PRIM=rtt _data - nop)
+#   lane_rate  us/word  streaming cost of a lane's control word above the knee
+#   K          words    the knee
+#   issue      us       per column (the X4 slope, per entry)
+#   issue_epoch us      optional: per column per epoch, the epoch form's issue (else it reads issue)
+#   bd         us       per shim BD write
+# Counts per arm (arm_counts.py --json rows, profile_x): awaits_crit, lane_words (max_lane_words), cols (lanes that
+# carry control), bd_writes, and per epoch (crit awaits a_e, lanes streaming n_e, busiest-lane words w_e).
+TERMS = {"floor": ["floor"], "rtt": ["rtt"], "lane": ["lane_rate"], "issue": ["issue", "issue_epoch"], "bd": ["bd"]}
+
+
+def form_additive(k, x):
+    """floor + rtt*awaits_crit + lane_rate*max(0, lane_words - K) + issue*cols + bd*bd_writes."""
+    return (k["floor"] + k["rtt"] * x["awaits_crit"] + k["lane_rate"] * max(0.0, x["lane_words"] - k["K"])
+            + k["issue"] * x["cols"] + k["bd"] * x["bd_writes"])
+
+
+def form_epoch_issue(k, x):
+    """The epoch schedule. In each epoch e the CP writes and starts each streaming lane's chain in turn (issue per
+    column), the chains stream concurrently, and the epoch's drain waits for the slowest. rtt, as profiled (one
+    near-empty transfer + its await, PRIM=rtt), already holds one chain's issue, its transfer latency and the await,
+    so a chain of w words issued at t ends at t + rtt + lane_rate*w, and every further await the critical lane pays
+    in the epoch (a split chain) adds one serial rtt. Which lane the CP starts first is not in the counts; the
+    earliest-finish order starts the busiest lane first, and the last lane, started (n_e - 1)*issue later, carries a
+    near-empty chain. So
+        T_e = a_e*rtt + max((n_e - 1)*issue_epoch, lane_rate*w_e)
+        T   = floor + bd*bd_writes + sum_e T_e
+    The lane hides under the issue of the other columns' chains: the knee is (n_e - 1)*issue_epoch/lane_rate words
+    and grows with columns (MF-1's first alternative); K is not read. issue_epoch falls back to issue."""
+    if x["epochs"] is None:
+        raise ValueError("epoch_issue needs per-epoch counts (epoch_crit_awaits, epoch_lanes, busiest_words): "
+                         "regenerate the arm's counts with arm_counts.py --json")
+    iss = k.get("issue_epoch", k["issue"])
+    t = sum(a * k["rtt"] + max((n - 1) * iss, k["lane_rate"] * w) for a, n, w in x["epochs"])
+    return k["floor"] + k["bd"] * x["bd_writes"] + t
+
+
+# The candidate forms (name -> f(constants, counts) -> us). C0's MF result adds its form here; callers iterate it.
+FORMS = {"additive": form_additive, "epoch_issue": form_epoch_issue}
+
+
+def profile_x(r):
+    """The counts the forms read, from one arm_counts --json entry row (a control entry)."""
+    if "crit_awaits" not in r:
+        raise ValueError(f"{r.get('entry')}: no control payload (not a ctrlpkt entry): not modeled")
+    ep = None
+    if all(f in r for f in ("epoch_crit_awaits", "epoch_lanes", "busiest_words")):
+        ep = list(zip(r["epoch_crit_awaits"], r["epoch_lanes"], r["busiest_words"]))
+    return {"awaits_crit": r["crit_awaits"], "lane_words": r["max_lane_words"],
+            "cols": sum(1 for v in r["lanes"].values() if v["ctrl_words"] > 0), "bd_writes": r["bd_writes"],
+            "epochs": ep}
+
+
+def _val(v):
+    return float(v["value"]) if isinstance(v, dict) else float(v)
+
+
+def load_constants(j):
+    """constants.json -> {name: value}; floor stays a {geom: value} dict when given per geometry."""
+    out = {}
+    for n, v in j.items():
+        if n == "floor" and isinstance(v, dict) and "value" not in v:
+            out[n] = {g: _val(f) for g, f in v.items()}
+        elif isinstance(v, (int, float)) or (isinstance(v, dict) and "value" in v):
+            out[n] = _val(v)
+    return out
+
+
+def consts_for(k, geom):
+    """The constants of one arm: the floor of its geometry (else "default")."""
+    c = dict(k)
+    if isinstance(c.get("floor"), dict):
+        f = c["floor"]
+        if geom not in f and "default" not in f:
+            raise ValueError(f"no floor for geometry {geom} and no default")
+        c["floor"] = f.get(geom, f.get("default"))
+    return c
+
+
+def dropped(k, term):
+    """The constants with one term's constant(s) zeroed."""
+    c = dict(k)
+    for n in TERMS[term]:
+        if n in c:
+            c[n] = 0.0
+    return c
+
+
+def _errs(pred, meas):
+    rel = [abs(p - m) / max(abs(m), 1e-9) for p, m in zip(pred, meas)]
+    ab = [abs(p - m) for p, m in zip(pred, meas)]
+    return {"median_err": float(np.median(rel)), "worst_err": float(np.max(rel)),
+            "median_abs_us": float(np.median(ab)), "worst_abs_us": float(np.max(ab))}
+
+
+def selection(arms, pred):
+    """Per point (arms sharing a point, >= 2 with a measurement): the model's pick (least predicted), the measured
+    best, and the regret = measured(pick) - measured(best)."""
+    pts = {}
+    for a in arms:
+        if a.get("point") is not None and a.get("meas") is not None:
+            pts.setdefault(a["point"], []).append(a)
+    per = {}
+    for p, xs in sorted(pts.items()):
+        if len(xs) < 2:
+            continue
+        pick = min(xs, key=lambda a: (pred[a["label"]], a["label"]))
+        best = min(xs, key=lambda a: (a["meas"], a["label"]))
+        per[p] = {"pick": pick["label"], "best": best["label"], "regret_us": pick["meas"] - best["meas"],
+                  "candidates": [a["label"] for a in xs]}
+    reg = [v["regret_us"] for v in per.values()]
+    return {"points": len(per), "correct": sum(v["pick"] == v["best"] for v in per.values()),
+            "accuracy": (sum(v["pick"] == v["best"] for v in per.values()) / len(per)) if per else float("nan"),
+            "regret_median_us": float(np.median(reg)) if reg else float("nan"),
+            "regret_max_us": float(np.max(reg)) if reg else float("nan"), "per_point": per}
+
+
+def evaluate(k, arms, forms=None):
+    """arms: [{label, point, geom, x, meas (or None)}]; x is one entry's counts or a list of them (an arm's timed
+    entries: the median of their predictions, as the statistic is a median over configs). Per form: predictions;
+    with measurements, the median and worst error, the error with each non-floor term dropped, and the selection
+    accuracy and regret."""
+    out = {}
+    for name in forms or list(FORMS):
+        g = FORMS[name]
+
+        def f(c, x, g=g):
+            return float(np.median([g(c, e) for e in x])) if isinstance(x, list) else g(c, x)
+
+        pred = {a["label"]: f(consts_for(k, a["geom"]), a["x"]) for a in arms}
+        r = {"pred": pred}
+        m = [a for a in arms if a.get("meas") is not None]
+        if m:
+            r.update(_errs([pred[a["label"]] for a in m], [a["meas"] for a in m]))
+            r["drop"] = {}
+            for t in TERMS:
+                if t == "floor":
+                    continue
+                pd = [f(dropped(consts_for(k, a["geom"]), t), a["x"]) for a in m]
+                r["drop"][t] = _errs(pd, [a["meas"] for a in m])
+        r["selection"] = selection(arms, pred)
+        out[name] = r
+    return out
+
+
+DELIVERY = {"CTRL_MCAST", "SPAN_GROUPS", "PROBE_S2", "MERGE_ENABLE"}  # what the choice varies at a point
+RUNONLY = {"COND", "WARMUP", "ITERS", "SAMPLES"}
+
+
+def parse_arm_line(line):
+    """(label, builddir, point, geom, vars) of one arms-file line '<rung> label@builddir K=V...'. point = the rung
+    and every design knob but the delivery ones (DELIVERY) and the run-only ones; geom = '<rung>:R<ROWS>C<COLS>'."""
+    f = line.split()
+    rung, lb = f[0], f[1]
+    label, bd = lb.split("@", 1) if "@" in lb else (lb, lb)
+    v = dict(kv.split("=", 1) for kv in f[2:] if "=" in kv)
+    point = rung + " " + " ".join(f"{a}={b}" for a, b in sorted(v.items()) if a not in DELIVERY | RUNONLY)
+    return label, bd, point, f"{rung}:R{v.get('ROWS', '-')}C{v.get('COLS', '-')}", v
+
+
+def is_floor_arm(v):
+    return v.get("DATA_ENTRY", "0") not in ("0", "") or v.get("EMPTY_ENTRY", "0") not in ("0", "")
+
+
+def timed_rows(j):
+    """The entry rows the statistic reads: config_<i> for i >= 2 (configs 2..NUM), or config_1 alone."""
+    rows = [r for r in (j["rows"] if isinstance(j, dict) else j) if r.get("kind", "entry") == "entry"]
+    cfg = {int(r["entry"].split("_")[1]): r for r in rows
+           if r["entry"].startswith("config_") and r["entry"].split("_")[1].isdigit() and r["entry"].count("_") == 1}
+    return [cfg[i] for i in sorted(cfg) if i >= 2] or [cfg[i] for i in sorted(cfg)]
+
+
+LEVEL = re.compile(r"^(\S+)\s+n=\s*(\d+) median\s+([-\d.]+) \[([-\d.na]+),([-\d.na]+)\]")
+
+
+def read_levels(paths):
+    out = {}
+    for p in paths:
+        for l in open(p).read().splitlines():
+            m = LEVEL.match(l)
+            if m:
+                out[m.group(1)] = (float(m.group(3)), float(m.group(4)), float(m.group(5)))
+    return out
+
+
+def load_arms(counts_dirs, arm_files, levels):
+    """(modeled arms, each with the counts of its timed entries; skipped arms [(label, why)])."""
+    def find(name):
+        for d in counts_dirs:
+            p = os.path.join(d, name + ".json")
+            if os.path.exists(p):
+                return p
+        return None
+
+    specs = []
+    if arm_files:
+        for af in arm_files:
+            for l in open(af).read().splitlines():
+                if l.strip() and not l.lstrip().startswith("#"):
+                    specs.append(parse_arm_line(l))
+    else:
+        for d in counts_dirs:
+            for fn in sorted(os.listdir(d)):
+                if fn.endswith(".json"):
+                    specs.append((fn[:-5], fn[:-5], None, "default", {}))
+    arms, skipped, seen = [], [], set()
+    for label, bd, point, geom, v in specs:
+        if label in seen:
+            continue
+        seen.add(label)
+        if is_floor_arm(v):
+            skipped.append((label, "floor arm (a constant, not predicted)"))
+            continue
+        p = find(bd)
+        if p is None:
+            raise SystemExit(f"{label}: no counts file {bd}.json in {counts_dirs} (arm_counts.py <build> --json)")
+        try:
+            xs = [profile_x(r) for r in timed_rows(json.load(open(p)))]
+        except ValueError as e:
+            skipped.append((label, str(e)))
+            continue
+        lv = levels.get(label)
+        arms.append({"label": label, "point": point, "geom": geom, "xs": xs,
+                     "meas": lv[0] if lv else None, "lo": lv[1] if lv else None, "hi": lv[2] if lv else None})
+    return arms, skipped
+
+
+def predict_profiled(k, arms, forms=None):
+    return evaluate(k, [dict(a, x=a["xs"]) for a in arms], forms)
+
+
+def profiled_text(res, arms, skipped, consts_path):
+    L = [f"# predict-profiled: constants {consts_path}; forms {', '.join(res)}"]
+    for lab, why in skipped:
+        L.append(f"# skipped {lab}: {why}")
+    for name, r in res.items():
+        L.append(f"## form {name}")
+        L.append("label\tpredicted_us\tmeasured_us [lo,hi]\terr")
+        for a in arms:
+            p = r["pred"][a["label"]]
+            if a["meas"] is None:
+                L.append(f"{a['label']}\t{p:.2f}")
+            else:
+                L.append(f"{a['label']}\t{p:.2f}\t{a['meas']:.2f} [{a['lo']:.2f},{a['hi']:.2f}]"
+                         f"\t{100 * (p - a['meas']) / a['meas']:+.2f}%")
+        if "median_err" in r:
+            L.append(f"median |err| {100 * r['median_err']:.2f}%  worst {100 * r['worst_err']:.2f}%  "
+                     f"(abs median {r['median_abs_us']:.2f} us, worst {r['worst_abs_us']:.2f} us)")
+            for t, e in r["drop"].items():
+                L.append(f"  drop {t:6s} median |err| {100 * e['median_err']:.2f}%  worst {100 * e['worst_err']:.2f}%")
+        s = r["selection"]
+        for p, v in s["per_point"].items():
+            L.append(f"  point [{p}] pick {v['pick']}  best {v['best']}  regret {v['regret_us']:.2f} us")
+        if s["points"]:
+            L.append(f"selection: {s['correct']}/{s['points']} points  accuracy {s['accuracy']:.3f}  regret median "
+                     f"{s['regret_median_us']:.2f} us  max {s['regret_max_us']:.2f} us")
+        else:
+            picks = {}
+            for a in arms:
+                if a["point"] is not None:
+                    picks.setdefault(a["point"], []).append(a["label"])
+            for p, labs in sorted(picks.items()):
+                if len(labs) > 1:
+                    L.append(f"  point [{p}] pick {min(labs, key=lambda l: (r['pred'][l], l))}")
+    return "\n".join(L) + "\n"
+
+
+def main_profiled(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="model_fit.py predict-profiled")
+    ap.add_argument("constants")
+    ap.add_argument("counts", nargs="+")
+    ap.add_argument("--arms", action="append", default=[])
+    ap.add_argument("--levels", action="append", default=[])
+    ap.add_argument("--form", action="append")
+    ap.add_argument("--out")
+    a = ap.parse_args(argv)
+    k = load_constants(json.load(open(a.constants)))
+    arms, skipped = load_arms(a.counts, a.arms, read_levels(a.levels))
+    res = predict_profiled(k, arms, a.form)
+    text = profiled_text(res, arms, skipped, a.constants)
+    if a.out:
+        open(a.out, "w").write(text)
+    print(text, end="")
+
+
 def _opt(argv, name):
     return argv[argv.index(name) + 1] if name in argv else None
 
 
 def main(argv):
+    if len(argv) >= 1 and argv[0] == "predict-profiled":
+        return main_profiled(argv[1:])
     if len(argv) < 2 or argv[0] not in ("fit", "knee", "predict"):
         sys.exit(__doc__)
     cmd, out = argv[0], _opt(argv, "--out")
