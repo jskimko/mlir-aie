@@ -32,62 +32,66 @@
 #                                                                          TileControl as circuit); compile-time
 #                                                                          cell = AUTOPKT=0 reject (Task 6 Step 6)
 #
-# Order: the 50 orderings first (orderings.py, the two orderings_* builds below, safe), then the safe cells
-# (controls first), then the wedge cells, NOAUTOPKT last. A wedge at 4 fills that probe's 8 and 16 cells as
-# "wedge at 4" without running them. The wedge cells need the user's go-ahead (Task 12 Step 6).
-18 c5_def_cp_N4@e1_c5_def_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
-18 c5_def_w32_N4@e1_c5_def_w32_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
-18 c5_def_cp_N8@e1_pg1 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
-18 c5_def_w32_N8@e1_w32 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
-18 c5_def_cp_N16@e1_c5_def_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
-18 c5_def_w32_N16@e1_c5_def_w32_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
-18 c5_nocirc_cp_N4@e1_c5_nocirc_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_nocirc_w32_N4@e1_c5_nocirc_w32_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_nocirc_cp_N8@e1_c5_nocirc_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_nocirc_w32_N8@e1_c5_nocirc_w32_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_nocirc_cp_N16@e1_c5_nocirc_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_nocirc_w32_N16@e1_c5_nocirc_w32_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
-18 c5_unfold_cp_N4@e1_c5_unfold_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
-18 c5_mtiles_cp_N4@e1_c5_mtiles_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
-18 c5_unfold_cp_N8@e1_c5_unfold_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
-18 c5_mtiles_cp_N8@e1_c5_mtiles_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
-18 c5_unfold_cp_N16@e1_c5_unfold_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
-18 c5_mtiles_cp_N16@e1_c5_mtiles_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
+# Order (the line order below is the run order): the 50 orderings first (orderings.py on the two orderings_*
+# builds, safe); then the safe probes, each preceded by its own controls -- DMA reset (rung 11), circuit teardown
+# (rung 18; its rung 18 defaults also serve the rung 18 wedge probes), port teardown (rung 17; its rung 17 defaults
+# also serve pinning-off and auto-packetize); then the wedge-prone probes: unfold, merged tiles, merged ids (with the
+# rung 19 defaults before them), pinning-off, and PROBE_NOAUTOPKT last. Within a probe, counts run 4, 8, 16; a
+# wedge at 4 fills that probe's 8 and 16 cells as "wedge at 4" without running them. The wedge cells need the
+# user's go-ahead (Task 12 Step 6). A line ending in "# N/A ..." is a vacuous cell: recorded N/A, not run.
+18 orderings_ctrlpkt@e1_sub_ctrlpkt SUBSET=5 NUM=8 METHOD=ctrlpkt PARALLEL=1 WARMUP=0 ITERS=1
+18 orderings_write32@e1_sub_write32 SUBSET=5 NUM=8 METHOD=write32 WARMUP=0 ITERS=1
 11 c5_r11def_cp_N4@e1_c5_r11def_cp_N4 NUM=4 OVERPRODUCE=8 METHOD=ctrlpkt WARMUP=0 ITERS=1
-11 c5_nodma_cp_N4@e1_c5_nodma_cp_N4 NUM=4 OVERPRODUCE=8 METHOD=ctrlpkt PROBE_NODMARESET=1 WARMUP=0 ITERS=1
-11 c5_r11def_w32_N4@e1_c5_r11def_w32_N4 NUM=4 OVERPRODUCE=8 METHOD=write32 WARMUP=0 ITERS=1
-11 c5_nodma_w32_N4@e1_c5_nodma_w32_N4 NUM=4 OVERPRODUCE=8 METHOD=write32 PROBE_NODMARESET=1 WARMUP=0 ITERS=1
 11 c5_r11def_cp_N8@e1_c5_r11def_cp_N8 NUM=8 OVERPRODUCE=8 METHOD=ctrlpkt WARMUP=0 ITERS=1
-11 c5_nodma_cp_N8@e1_c5_nodma_cp_N8 NUM=8 OVERPRODUCE=8 METHOD=ctrlpkt PROBE_NODMARESET=1 WARMUP=0 ITERS=1
-11 c5_r11def_w32_N8@e1_c5_r11def_w32_N8 NUM=8 OVERPRODUCE=8 METHOD=write32 WARMUP=0 ITERS=1
-11 c5_nodma_w32_N8@e1_c5_nodma_w32_N8 NUM=8 OVERPRODUCE=8 METHOD=write32 PROBE_NODMARESET=1 WARMUP=0 ITERS=1
 11 c5_r11def_cp_N16@e1_c5_r11def_cp_N16 NUM=16 OVERPRODUCE=8 METHOD=ctrlpkt WARMUP=0 ITERS=1
+11 c5_nodma_cp_N4@e1_c5_nodma_cp_N4 NUM=4 OVERPRODUCE=8 METHOD=ctrlpkt PROBE_NODMARESET=1 WARMUP=0 ITERS=1
+11 c5_nodma_cp_N8@e1_c5_nodma_cp_N8 NUM=8 OVERPRODUCE=8 METHOD=ctrlpkt PROBE_NODMARESET=1 WARMUP=0 ITERS=1
 11 c5_nodma_cp_N16@e1_c5_nodma_cp_N16 NUM=16 OVERPRODUCE=8 METHOD=ctrlpkt PROBE_NODMARESET=1 WARMUP=0 ITERS=1
+11 c5_r11def_w32_N4@e1_c5_r11def_w32_N4 NUM=4 OVERPRODUCE=8 METHOD=write32 WARMUP=0 ITERS=1
+11 c5_r11def_w32_N8@e1_c5_r11def_w32_N8 NUM=8 OVERPRODUCE=8 METHOD=write32 WARMUP=0 ITERS=1
 11 c5_r11def_w32_N16@e1_c5_r11def_w32_N16 NUM=16 OVERPRODUCE=8 METHOD=write32 WARMUP=0 ITERS=1
+11 c5_nodma_w32_N4@e1_c5_nodma_w32_N4 NUM=4 OVERPRODUCE=8 METHOD=write32 PROBE_NODMARESET=1 WARMUP=0 ITERS=1
+11 c5_nodma_w32_N8@e1_c5_nodma_w32_N8 NUM=8 OVERPRODUCE=8 METHOD=write32 PROBE_NODMARESET=1 WARMUP=0 ITERS=1
 11 c5_nodma_w32_N16@e1_c5_nodma_w32_N16 NUM=16 OVERPRODUCE=8 METHOD=write32 PROBE_NODMARESET=1 WARMUP=0 ITERS=1
+18 c5_def_cp_N4@e1_c5_def_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
+18 c5_def_cp_N8@e1_pg1 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
+18 c5_def_cp_N16@e1_c5_def_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1
+18 c5_nocirc_cp_N4@e1_c5_nocirc_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
+18 c5_nocirc_cp_N8@e1_c5_nocirc_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
+18 c5_nocirc_cp_N16@e1_c5_nocirc_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
+18 c5_def_w32_N4@e1_c5_def_w32_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
+18 c5_def_w32_N8@e1_w32 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
+18 c5_def_w32_N16@e1_c5_def_w32_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=write32 WARMUP=0 ITERS=1
+18 c5_nocirc_w32_N4@e1_c5_nocirc_w32_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
+18 c5_nocirc_w32_N8@e1_c5_nocirc_w32_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
+18 c5_nocirc_w32_N16@e1_c5_nocirc_w32_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=write32 PROBE_NOCIRCUIT=1 WARMUP=0 ITERS=1
 17 c5_r17def_cp_I4@e1_c5_r17def_cp COLS=2 NUM=1 METHOD=ctrlpkt WARMUP=0 ITERS=4
 17 c5_r17def_cp_I8@e1_c5_r17def_cp COLS=2 NUM=1 METHOD=ctrlpkt WARMUP=0 ITERS=8
 17 c5_r17def_cp_I16@e1_c5_r17def_cp COLS=2 NUM=1 METHOD=ctrlpkt WARMUP=0 ITERS=16
-17 c5_r17def_w32_I4@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=4
-17 c5_r17def_w32_I8@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=8
-17 c5_r17def_w32_I16@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=16
 17 c5_noport_cp_I4@e1_c5_noport_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=4
 17 c5_noport_cp_I8@e1_c5_noport_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=8
 17 c5_noport_cp_I16@e1_c5_noport_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=16
-17 c5_noport_w32_I4@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=4
-17 c5_noport_w32_I8@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=8
-17 c5_noport_w32_I16@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=16
+17 c5_r17def_w32_I4@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=4
+17 c5_r17def_w32_I8@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=8
+17 c5_r17def_w32_I16@e1_c5_r17def_w32 COLS=2 NUM=1 METHOD=write32 WARMUP=0 ITERS=16
+17 c5_noport_w32_I4@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=4  # N/A: build byte-identical to c5_r17def_w32 (counts/c5_probe_diff.txt), vacuous -- do not run
+17 c5_noport_w32_I8@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=8  # N/A: build byte-identical to c5_r17def_w32 (counts/c5_probe_diff.txt), vacuous -- do not run
+17 c5_noport_w32_I16@e1_c5_noport_w32 COLS=2 NUM=1 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=16  # N/A: build byte-identical to c5_r17def_w32 (counts/c5_probe_diff.txt), vacuous -- do not run
+18 c5_unfold_cp_N4@e1_c5_unfold_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
+18 c5_unfold_cp_N8@e1_c5_unfold_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
+18 c5_unfold_cp_N16@e1_c5_unfold_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_UNFOLDMASK=1 WARMUP=0 ITERS=1
+18 c5_mtiles_cp_N4@e1_c5_mtiles_cp_N4 COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
+18 c5_mtiles_cp_N8@e1_c5_mtiles_cp_N8 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
+18 c5_mtiles_cp_N16@e1_c5_mtiles_cp_N16 COLS=8 ROWS=4 NUM=16 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_MERGETILES=1 WARMUP=0 ITERS=1
+19 c5_r19def_N4@e1_c5_r19def_N4 NUM=4 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
+19 c5_r19def_N8@e1_c5_r19def_N8 NUM=8 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
+19 c5_r19def_N16@e1_c5_r19def_N16 NUM=16 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
+19 c5_mergeids_N4@e1_c5_mergeids_N4 NUM=4 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
+19 c5_mergeids_N8@e1_c5_mergeids_N8 NUM=8 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
+19 c5_mergeids_N16@e1_c5_mergeids_N16 NUM=16 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
 17 c5_pinoff_cp_I4@e1_c5_pinoff_cp COLS=2 NUM=1 METHOD=ctrlpkt PIN=off WARMUP=0 ITERS=4
 17 c5_pinoff_cp_I8@e1_c5_pinoff_cp COLS=2 NUM=1 METHOD=ctrlpkt PIN=off WARMUP=0 ITERS=8
 17 c5_pinoff_cp_I16@e1_c5_pinoff_cp COLS=2 NUM=1 METHOD=ctrlpkt PIN=off WARMUP=0 ITERS=16
 17 c5_noautopkt_cp_I4@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=4
 17 c5_noautopkt_cp_I8@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=8
 17 c5_noautopkt_cp_I16@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=16
-19 c5_r19def_N4@e1_c5_r19def_N4 NUM=4 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
-19 c5_mergeids_N4@e1_c5_mergeids_N4 NUM=4 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
-19 c5_r19def_N8@e1_c5_r19def_N8 NUM=8 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
-19 c5_mergeids_N8@e1_c5_mergeids_N8 NUM=8 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
-19 c5_r19def_N16@e1_c5_r19def_N16 NUM=16 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1
-19 c5_mergeids_N16@e1_c5_mergeids_N16 NUM=16 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt PROBE_MERGEIDS=1 WARMUP=0 ITERS=1
-18 orderings_ctrlpkt@e1_sub_ctrlpkt SUBSET=5 NUM=8 METHOD=ctrlpkt PARALLEL=1 WARMUP=0 ITERS=1
-18 orderings_write32@e1_sub_write32 SUBSET=5 NUM=8 METHOD=write32 WARMUP=0 ITERS=1

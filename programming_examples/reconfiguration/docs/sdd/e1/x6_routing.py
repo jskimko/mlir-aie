@@ -8,8 +8,12 @@
 The standalone routing is the write32 fold's (no @ctrl_pkt_overlay device: each config device is routed alone); the
 overlay routing is the ctrlpkt fold's (each config device routed around the resident overlay). Per config device
 present in both (`aie.device(...) @<name>`, @ctrl_pkt_overlay excluded), from every aie.switchbox:
-  hops        circuit connects (aie.connect<A : a, B : b>) per tile; changed = in one routing and not the other
-  tiles       switchboxes whose circuit connect set differs
+  hops        circuit connects (aie.connect<A : a, B : b>) per tile
+  routes      channel-agnostic: per tile, the multiset of (source bundle, dest bundle) pairs of its connects;
+              routes_removed / routes_added = pairs only standalone / only under the overlay (a real reroute)
+  relabels    connects whose bundle pair matches across the two routings but whose channel indices differ (a
+              channel renumbering, same route)
+  tiles       switchboxes whose (channel-agnostic) route multiset differs
   rules       aie.rule entries: data (no is_ctrl_pkt_overlay) and overlay (is_ctrl_pkt_overlay); max_port = the most
               rules on one slave port (packet_rules block), i.e. the rule slots a port uses
   pkt_ids     distinct data packet ids routed (the value of every data rule): a leg that is circuit standalone and
@@ -17,6 +21,7 @@ present in both (`aie.device(...) @<name>`, @ctrl_pkt_overlay excluded), from ev
 Prints one line per device and a TOTAL; the numbers are the same for every config of a design that differs only in
 its core program (rung 18's configs), so the TOTAL divides evenly."""
 import argparse
+import collections
 import re
 import sys
 
@@ -59,15 +64,29 @@ def summary(dev):
     return {"conns": conns, "data_rules": data, "ctrl_rules": ctrl, "max_port": max_port, "pkt_ids": ids}
 
 
+def route_diff(a, b):
+    """(removed, added, relabels) between two tiles' connect sets: removed/added at the bundle level (channel
+    indices ignored), relabels = bundle-level matches that are not the identical connect."""
+    ca = collections.Counter((x[0], x[2]) for x in a)
+    cb = collections.Counter((x[0], x[2]) for x in b)
+    removed, added = sum((ca - cb).values()), sum((cb - ca).values())
+    matched = sum((ca & cb).values())
+    return removed, added, matched - len(a & b)
+
+
 def compare(sa, ov):
     tiles = set(sa["conns"]) | set(ov["conns"])
-    changed = sum(len(sa["conns"].get(t, set()) ^ ov["conns"].get(t, set())) for t in tiles)
-    ntiles = sum(sa["conns"].get(t, set()) != ov["conns"].get(t, set()) for t in tiles)
+    rem = add = rel = nt = 0
+    for t in tiles:
+        r, a, l = route_diff(sa["conns"].get(t, set()), ov["conns"].get(t, set()))
+        rem, add, rel, nt = rem + r, add + a, rel + l, nt + (r + a > 0)
     return {
         "hops_sa": sum(len(v) for v in sa["conns"].values()),
         "hops_ov": sum(len(v) for v in ov["conns"].values()),
-        "hops_changed": changed,
-        "tiles_changed": ntiles,
+        "routes_removed": rem,
+        "routes_added": add,
+        "relabels": rel,
+        "tiles_rerouted": nt,
         "data_rules_sa": sa["data_rules"],
         "data_rules_ov": ov["data_rules"],
         "ctrl_rules_ov": ov["ctrl_rules"],
@@ -76,8 +95,8 @@ def compare(sa, ov):
     }
 
 
-KEYS = ["hops_sa", "hops_ov", "hops_changed", "tiles_changed", "data_rules_sa", "data_rules_ov", "ctrl_rules_ov",
-        "max_port_rules_ov", "legs_packetized"]
+KEYS = ["hops_sa", "hops_ov", "routes_removed", "routes_added", "relabels", "tiles_rerouted", "data_rules_sa",
+        "data_rules_ov", "ctrl_rules_ov", "max_port_rules_ov", "legs_packetized"]
 
 
 def run(sa_path, ov_path, only=None):

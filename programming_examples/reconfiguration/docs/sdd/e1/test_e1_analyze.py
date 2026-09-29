@@ -28,8 +28,10 @@ class E1Analyze(unittest.TestCase):
 
     def test_num1_uses_config_1(self):
         write(self.tmp, "t", {"n1": {1: 10.0, 2: 10.0}}, num=1)
-        out = A.run("t", {"levels": ["n1"]}, self.tmp)
+        out = A.run("t", {"levels": ["n1"], "num1": ["n1"]}, self.tmp)
         self.assertIn("median     10.00", out)
+        # not declared NUM=1: no silent fallback to config 1
+        self.assertIn("n1                           no data", A.run("t", {"levels": ["n1"]}, self.tmp))
 
     def test_config_1_excluded_when_num_gt_1(self):
         write(self.tmp, "t", {"a": {1: 20.0, 2: 20.0}})

@@ -1,12 +1,14 @@
 # E1 registered predictions (C1-C5)
 
 Registered with the arm maps, counts and contrasts before any E1 campaign dispatch (the commit is in `README.md`).
-Quoted blocks are copied verbatim from the handoff (vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md`,
-2026-09-28). Each is followed by:
+Quoted blocks are copied verbatim from the handoff (vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md`
+at vault commit `7c33062`, 2026-09-28). Each is followed by:
 - the counts it uses, from `counts/` (`arm_counts.py --model6` plus the main table's `bd_writes`, `ctrl_bytes` and
   `ctrl_awaits`; config_1's row unless stated; rung 18's eight configurations have equal counts);
 - the numbers to compare against;
 - the contrast names in `contrasts_<campaign>.json`.
+
+Superseded for the model report by the profiled predictions of plan revision 4 (Task 12 Step 0c); this registration's qualitative predictions stand.
 
 **Not here:** the P0-5 Llama prediction. It is fitted after C1-C3 (plan Task 12 Step 4).
 
@@ -227,24 +229,29 @@ The data picks the knee through `model_fit.py knee` on level − geometry floor.
 ### MC-2 (P0-8): the whole-array matmul, rung 17
 > - **Prediction (commit before the run),** from MC-1's committed model and the matmul's counts.
 
-MC-1 and MC-2 share C2a, so this prediction comes **from the pre-C2 model**: the `t12e` refit (`model_fit.py fit` on
-`counts/t12e_points.json`, output `counts/t12e_refit.txt`). It is labelled as such. It is not MC-1's fit.
+MC-1 and MC-2 share C2a, so this prediction comes **from a pre-C2 model**. The headline model is the **C6 refit**,
+the same one the MC-1 table's K=4100 column uses:
+- 55.8 us + 5.47 us per critical await + 0.88 us per 1000 busiest-lane words above 4100 + 1.23 us per column +
+  0.22 us per BD write (`docs/sdd/t12/c6_refit.txt`);
+- awaits and columns are equal within each off/column pair, so the predicted saving is
+  −[0.00088 x (max(0, lane_off − 4100) − max(0, lane_col − 4100)) + 0.22 x (BD_off − BD_col)].
 
-Model: `5.321*awaits_crit + 0.2321*bd_writes + 0.0009557*lane_hinge`, K=9300 (t12e refit, `model_fit.py fit` on T12e's 30 shim-parallel arms, floor-subtracted; `counts/t12e_refit.txt`).
+| width | lane off → col | BD off → col | awaits_crit off, col | **predicted saving col − off, C6 refit (us)** | context: MC-1 formula at K=2000 / 2400 (1.15 us/1000) | context: 3-term t12e fit (K=9300) |
+|---|---|---|---|---:|---|---:|
+| C2 | 4401 → 1863 | 48 → 44 | 3, 3 | **−1.1** | −3.6, −3.2 | −0.9 |
+| C4 | 5940 → 2268 | 88 → 80 | 3, 3 | **−3.4** | −6.0, −5.8 | −1.9 |
+| C8 | 6108 → 2436 | 160 → 144 | 3, 3 | **−5.3** | −7.7, −7.7 | −3.7 |
 
-| width | lane off → col | BD off → col | awaits_crit off, col | R off (us) | R col (us) | predicted saving col − off (us) | context: MC-1 formula at K=2000, 1.15 us/1000, K=2400, 1.15 us/1000, K=4100, 0.88 us/1000 |
-|---|---|---|---|---:|---:|---:|---|
-| C2 | 4401 → 1863 | 48 → 44 | 3, 3 | 27.1 | 26.2 | -0.9 | -3.6, -3.2, -1.1 |
-| C4 | 5940 → 2268 | 88 → 80 | 3, 3 | 36.4 | 34.5 | -1.9 | -6.0, -5.8, -3.4 |
-| C8 | 6108 → 2436 | 160 → 144 | 3, 3 | 53.1 | 49.4 | -3.7 | -7.7, -7.7, -5.3 |
+- **Acceptance is judged against the C6-refit column.** The paired saving per width (`MC-2 save C2/C4/C8`) is set
+  beside −1.1 / −3.4 / −5.3 us.
+- Two other columns are labelled context only:
+  - the MC-1 formula at the handoff's other knee, 2000-2400;
+  - a new 3-term fit on `t12e`: `model_fit.py fit` on `counts/t12e_points.json`, output
+    `counts/t12e_refit.txt`: 5.32 us per await + 0.232 per BD + 0.00096 per word above K=9300, LOO worst 96%.
+    Its knee lies above every matmul lane, so it reduces to the BD term.
+- A refit from MC-1 is not used, because MC-1 and MC-2 share C2a.
 
-- The refit's knee (K=9300, CI [3600, 12000]) lies above every matmul lane (at most 6108 words), so its prediction
-  is the BD term alone: −0.9 / −1.9 / −3.7 us.
-- The context column applies the MC-1 formula at the handoff's knees: −3.2 to −7.7 us.
-- A refit from MC-1 is not used here, because MC-1 and MC-2 share C2a.
-
-The acceptance compares the paired saving per width (`MC-2 save C2/C4/C8`) with the "predicted saving" column. Correctness is
-gated by rung 17's own check.
+Correctness is gated by rung 17's own check.
 
 ## C2b: P0-6 knee (write32, `sser`, `p`) and X3b (`c2b_arms.txt`, `contrasts_c2b.json`)
 

@@ -1,7 +1,7 @@
 # E1: the reproducer campaigns (registration)
 
 Plan: `docs/paper-eval-plan-e1.md`. Spec: vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md`
-(2026-09-28). This directory registers C1-C5 before any E1 campaign dispatch: arm maps, counts, contrasts and
+at vault commit `7c33062` (2026-09-28). This directory registers C1-C5 before any E1 campaign dispatch: arm maps, counts, contrasts and
 predictions (plan Task 11). The device campaigns are plan Task 12.
 
 ## Campaign commit
@@ -28,10 +28,10 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 | `c5_falsifiers.txt` | C5: 56 falsifier cells (probe x transport x count) with the expected modes and run order (P0-7) |
 | `contrasts_c1/c2a/c2b/c3.json` | `e1_analyze.py` contrast specs; every label they name is in the map |
 | `predictions.md` | the handoff's predictions verbatim per campaign, with the counts each uses and the numbers to compare |
-| `counts/` | `arm_counts.py --model6 --json` per build dir (`<dir>.json`, `<dir>.model6.csv`), the main table (`<dir>.csv`), `summary.txt`, `mc_pairs.txt`, `x6_routing.txt`, `c5_probe_diff.txt`, `e1_<arm>.resets.txt`, the pre-C2 model (`t12e_points.json`, `t12e_refit.{txt,json}`) |
-| `x6_routing.py` | X6 offline routing counts (hops changed, rule slots, legs packetized) |
+| `counts/` | `arm_counts.py --model6 --json` per build dir (`<dir>.json`, `<dir>.model6.csv`), the main table (`<dir>.csv`), `summary.txt`, `mc_pairs.txt`, `x6_routing.txt`, `c5_probe_diff.txt`, `e1_<arm>.resets.txt`, the 3-term `t12e` fit shown as MC-2 context (`t12e_points.json`, `t12e_refit.{txt,json}`) |
+| `x6_routing.py` | X6 offline routing counts: channel-agnostic reroutes (bundle to bundle) apart from channel relabellings, rule slots, legs packetized. Unit test `test_x6_routing.py` |
 | `mc3_place.py` | MC-3 placement (run after C2a's knee fit); unit test `test_mc3_place.py` |
-| `e1_analyze.py` | analysis; this task added `slope`, `slope_diff` and `first_excl0` contrasts, and NUM=1 arms (`warm_N1`, rung 17) read config 1. Unit test `test_e1_analyze.py` |
+| `e1_analyze.py` | analysis; this task added `slope`, `slope_diff` and `first_excl0` contrasts, and the labels a contrasts file lists under `num1` (NUM=1: `warm_N1`, rung 17) read config 1. Any other file with no config ≥ 2 is warned about, never silently read. Unit test `test_e1_analyze.py` |
 
 ## Arm-map format and running
 - Each line is T12's format: `<rung> <label>@<builddir> COND=gap60 COLS=.. [ROWS=.. NUM=.. PAD=..] <knobs>
@@ -55,7 +55,7 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 
 ## Ledgered decisions
 - **C2 split** into C2a (MC-1 + MC-2) and C2b (P0-6 + X3b): 110 labels x 40 reps in one session was judged too
-  large. MC-1 and MC-2 share C2a, so MC-2's prediction is from the pre-C2 model (the `t12e` refit), labelled so.
+  large. MC-1 and MC-2 share C2a, so MC-2's prediction is from a pre-C2 model: the C6 refit (K=4100), the same one MC-1 uses. The 3-term `t12e` fit is labelled context only.
 - **Merged PADs:**
   - MC-1's PAD grid adds 4000 at ROWS=4, so that the 2x2 B cells and the width control have a COLS=8 merged
     partner.
@@ -65,7 +65,7 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
   - `ps6` is byte-identical to `ps8`: the split is capped at 16 critical awaits.
 - **C5:**
   - The rung 18 port cell is N/A (Task 6: all-circuit data); the port cell runs on rung 17.
-  - Rung 17's write32 port probe is byte-identical to its default (`counts/c5_probe_diff.txt`), so that cell is N/A.
+  - Rung 17's write32 port probe is byte-identical to its default (`counts/c5_probe_diff.txt`), so its three cells are marked `# N/A` in-line and not run.
   - Pinning-off is on rung 17: the `PIN` knob exists only there (as E3).
   - Rung 17 is a NUM=1 fixture, so its count axis is ITERS dispatches.
   - Rung 11 is not in `campaign.RUNG`, so C5 runs by `make ... run` per cell, never through lv_campaign.
@@ -79,11 +79,11 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
   - `deliver` and `wormhole` stopped at `main:nop` (no design device). Fixed in `d47b658ce` (nop is not a delivery
     entry); unit test added.
 - **Counts:** `arm_counts --json` computed MODEL6 unconditionally and raised a KeyError on a partly control-bearing
-  ELF (every DATA=1 ctrlpkt build). Guarded in `a52f26b00`: payload-free entries get zero control terms. It now runs
+  ELF (every DATA=1 ctrlpkt build). Guarded in `a52f26b00`: payload-free entries get zero control terms. Since fix round 1 the guard keys on the entry name (a part or `nop`), and a control entry without `crit_awaits` raises. It now runs
   on all 165 C1-C3 build dirs.
 
 ## Tallies
-- **Builds (`counts/builds.txt`): 207/207 rc=0, none refused.** All are fresh `e1_*` dirs.
+- **Builds (`counts/build_tally.txt`, force-added past the `build*` ignore): 207/207 rc=0, none refused.** All are fresh `e1_*` dirs.
   - The total covers the 165 C1-C3 dirs and the 42 C5 dirs, the latter including the two orderings builds
     (`e1_sub_{ctrlpkt,write32}`, rebuilt; Task 7's are kept as `*.t7`).
   - `e1_pmax_R4_16048` is kept from the bisection; `e1_x1sweep` is the 1x sizesweep.

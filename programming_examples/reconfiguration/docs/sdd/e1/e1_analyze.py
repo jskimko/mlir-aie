@@ -10,12 +10,13 @@ interactions, driven by a contrasts JSON:
    "interaction": [[name, y00, y10, y01, y11]...],  I = (y11-y01)-(y10-y00)
    "slope": [[name, [x...], [label...]]...],        per-rep least-squares slope of level against x
    "slope_diff": [[name, [x...], [a...], [b...]]...],  per-rep slope(a) - slope(b)
-   "first_excl0": [[name, [[x, a, b]...]]...]}      the smallest x whose paired a - b CI excludes 0
+   "first_excl0": [[name, [[x, a, b]...]]...],     the smallest x whose paired a - b CI excludes 0
+   "num1": [label...]}                              NUM=1 arms: their statistic reads config 1
 Other keys (notes, registered claims) are ignored.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
 is discarded); files are cp_<tag>_<label>_rep<k>_r<try>.samples. Statistic: median of per-invocation medians over
-configs 2..NUM (as T12); a NUM=1 arm (every dispatch is config 1: warm_N1, rung 17) uses config 1."""
+configs 2..NUM (as T12); a label listed in num1 (NUM=1: warm_N1, rung 17) uses config 1."""
 
 import argparse
 import json
@@ -46,16 +47,21 @@ def passing(tmp, tag):
     return out
 
 
-def read_cfg(path):
-    """run-stream sample times of configs >= 2 (config 1 is the cold one); every config-1 time when the file has no
-    other config (NUM=1)."""
+def read_cfg(path, num1=False):
+    """run-stream sample times of configs >= 2 (config 1 is the cold one). A NUM=1 arm (num1: every dispatch is
+    config 1) uses every config-1 time instead; any other file with no config >= 2 is warned about and gives no
+    data."""
     runs = []
     for l in open(path).read().splitlines()[1:]:
         p = l.split()
         if p[2] == "run" and int(p[0]) >= 0:
             runs.append((int(p[1]), float(p[3])))
+    if num1:
+        return [t for c, t in runs if c == 1]
     xs = [t for c, t in runs if c >= 2]
-    return xs if xs else [t for c, t in runs if c == 1]
+    if not xs:
+        print(f"warning: {path}: no config >= 2 sample and the label is not in 'num1'", file=sys.stderr)
+    return xs
 
 
 def slope(xs, ys):
@@ -78,15 +84,16 @@ def ci_line(name, d):
 
 
 class Data:
-    def __init__(self, tmp, tag):
+    def __init__(self, tmp, tag, num1=()):
         self.files = passing(tmp, tag)
+        self.num1 = set(num1)
         self.cache = {}
 
     def inv(self, label):
         if label not in self.cache:
             out = {}
             for k, f in self.files.get(label, {}).items():
-                xs = read_cfg(f)
+                xs = read_cfg(f, label in self.num1)
                 if xs:
                     out[k] = ls.invocation_stats(xs)["median"]
             self.cache[label] = out
@@ -94,7 +101,7 @@ class Data:
 
 
 def run(tag, spec, tmp):
-    d = Data(tmp, tag)
+    d = Data(tmp, tag, spec.get("num1", []))
     lines = [f"# {tag}: per-level median of per-invocation medians (configs 2..NUM), us"]
     for l in spec.get("levels", []):
         v = d.inv(l)
