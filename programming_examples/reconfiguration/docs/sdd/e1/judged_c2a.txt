@@ -1,0 +1,192 @@
+# predict-profiled: constants c0_constants.json; forms epoch_issue
+# floor: the judged campaign's own run-only floor per arm (judged_floor: own _fl, else the same-geometry floor matching the most delivery-schedule knobs, ties to the CPR floor); every other constant from the constants file
+# held-out arms (no configuration shared with a C0 profiling arm): 60 of 73
+# skipped pg1_fl: floor arm (a constant, not predicted)
+# skipped mcfl_R1: floor arm (a constant, not predicted)
+# skipped mcfl_R2: floor arm (a constant, not predicted)
+# skipped mcfl_C1: floor arm (a constant, not predicted)
+# skipped mm_c2_fl: floor arm (a constant, not predicted)
+# skipped mm_c4_fl: floor arm (a constant, not predicted)
+# skipped mm_c8_fl: floor arm (a constant, not predicted)
+# note mm_c2_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c2_col: no config_<i> with i >= 2: timed on sequence
+# note mm_c4_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c4_col: no config_<i> with i >= 2: timed on sequence
+# note mm_c8_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c8_col: no config_<i> with i >= 2: timed on sequence
+# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1, not A/A labels): off, column, span w=<w> (+S2 = span with the drain merge probe); other arms are predicted, never chosen
+#   point [17 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c2_off, column=mm_c2_col
+#   point [17 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c4_off, column=mm_c4_col
+#   point [17 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c8_off, column=mm_c8_col
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=mc_C1_off_P0, column=mc_C1_col_P0
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] candidates: off=mc_C1_off_P4000, column=mc_C1_col_P4000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P0, column=mc_R1_col_P0
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P0, column=mc_R2_col_P0
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P0, column=mc_R4_col_P0; not candidates (not CPR, or A/A): mcB_off_P0, mcB_col_P0, aa_mc
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P100, column=mc_R1_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P100, column=mc_R2_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P100, column=mc_R4_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P1600, column=mc_R1_col_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P1600, column=mc_R2_col_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P1600, column=mc_R4_col_P1600; not candidates (not CPR, or A/A): mcB_off_P1600, mcB_col_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P16048, column=mc_R1_col_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P16048, column=mc_R2_col_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P16048, column=mc_R4_col_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P200, column=mc_R1_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P200, column=mc_R2_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P200, column=mc_R4_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P400, column=mc_R1_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P400, column=mc_R2_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P400, column=mc_R4_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P4000, column=mc_R4_col_P4000; not candidates (not CPR, or A/A): mcB_off_P4000, mcB_col_P4000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P4096, column=mc_R1_col_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P4096, column=mc_R2_col_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P4096, column=mc_R4_col_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P800, column=mc_R1_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P800, column=mc_R2_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P800, column=mc_R4_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P8000, column=mc_R1_col_P8000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P8000, column=mc_R2_col_P8000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P8000, column=mc_R4_col_P8000
+## form epoch_issue
+label	above_floor_us	floor_us	predicted_us	held_out	measured_us [lo,hi]	err
+mc_R1_off_P0	27.57	74.76 (mcfl_R1)	102.33	no	96.79 [95.44,98.11]	+5.72%
+mc_R1_col_P0	27.57	74.76 (mcfl_R1)	102.33	yes	98.15 [96.02,98.63]	+4.26%
+mc_R1_off_P100	27.57	74.76 (mcfl_R1)	102.33	yes	97.92 [95.70,98.76]	+4.50%
+mc_R1_col_P100	27.57	74.76 (mcfl_R1)	102.33	yes	97.87 [95.77,98.71]	+4.56%
+mc_R1_off_P200	27.57	74.76 (mcfl_R1)	102.33	no	98.51 [96.18,99.16]	+3.88%
+mc_R1_col_P200	27.57	74.76 (mcfl_R1)	102.33	yes	98.95 [96.68,99.52]	+3.41%
+mc_R1_off_P400	27.57	74.76 (mcfl_R1)	102.33	no	96.10 [94.83,96.84]	+6.48%
+mc_R1_col_P400	27.57	74.76 (mcfl_R1)	102.33	yes	97.05 [95.01,98.27]	+5.44%
+mc_R1_off_P800	27.57	74.76 (mcfl_R1)	102.33	no	98.28 [95.73,98.99]	+4.12%
+mc_R1_col_P800	27.57	74.76 (mcfl_R1)	102.33	yes	97.66 [95.46,98.65]	+4.78%
+mc_R1_off_P1600	27.57	74.76 (mcfl_R1)	102.33	no	98.20 [95.85,99.80]	+4.20%
+mc_R1_col_P1600	27.57	74.76 (mcfl_R1)	102.33	yes	98.47 [96.91,99.18]	+3.92%
+mc_R1_off_P4096	27.57	74.76 (mcfl_R1)	102.33	yes	100.67 [100.16,101.00]	+1.65%
+mc_R1_col_P4096	27.57	74.76 (mcfl_R1)	102.33	yes	100.05 [99.29,100.61]	+2.28%
+mc_R1_off_P8000	30.73	74.76 (mcfl_R1)	105.49	yes	114.94 [113.59,116.59]	-8.22%
+mc_R1_col_P8000	30.73	74.76 (mcfl_R1)	105.49	yes	116.54 [113.40,118.00]	-9.48%
+mc_R1_off_P16048	40.67	74.76 (mcfl_R1)	115.43	yes	124.29 [122.25,125.45]	-7.13%
+mc_R1_col_P16048	40.67	74.76 (mcfl_R1)	115.43	yes	122.62 [122.09,125.62]	-5.86%
+mc_R2_off_P0	32.17	76.59 (mcfl_R2)	108.76	yes	101.45 [98.95,102.88]	+7.21%
+mc_R2_col_P0	32.17	76.59 (mcfl_R2)	108.76	yes	101.64 [100.50,102.95]	+7.01%
+mc_R2_off_P100	32.17	76.59 (mcfl_R2)	108.76	yes	101.40 [99.99,103.97]	+7.26%
+mc_R2_col_P100	32.17	76.59 (mcfl_R2)	108.76	yes	100.38 [99.28,102.34]	+8.35%
+mc_R2_off_P200	32.17	76.59 (mcfl_R2)	108.76	yes	102.25 [100.90,103.79]	+6.37%
+mc_R2_col_P200	32.17	76.59 (mcfl_R2)	108.76	yes	102.23 [99.28,103.05]	+6.39%
+mc_R2_off_P400	32.17	76.59 (mcfl_R2)	108.76	yes	102.31 [99.42,103.52]	+6.31%
+mc_R2_col_P400	32.17	76.59 (mcfl_R2)	108.76	yes	103.13 [101.99,103.73]	+5.46%
+mc_R2_off_P800	32.17	76.59 (mcfl_R2)	108.76	yes	102.71 [101.43,104.42]	+5.89%
+mc_R2_col_P800	32.17	76.59 (mcfl_R2)	108.76	yes	102.77 [101.15,103.88]	+5.83%
+mc_R2_off_P1600	32.17	76.59 (mcfl_R2)	108.76	yes	111.97 [110.56,112.64]	-2.86%
+mc_R2_col_P1600	32.17	76.59 (mcfl_R2)	108.76	yes	103.36 [101.91,104.87]	+5.23%
+mc_R2_off_P4096	35.95	76.59 (mcfl_R2)	112.54	yes	116.65 [115.31,118.15]	-3.52%
+mc_R2_col_P4096	32.17	76.59 (mcfl_R2)	108.76	yes	106.68 [105.35,107.60]	+1.95%
+mc_R2_off_P8000	45.59	76.59 (mcfl_R2)	122.18	yes	126.75 [125.69,128.76]	-3.61%
+mc_R2_col_P8000	35.47	76.59 (mcfl_R2)	112.06	yes	115.96 [114.12,117.56]	-3.37%
+mc_R2_off_P16048	65.46	76.59 (mcfl_R2)	142.05	yes	150.88 [148.13,151.49]	-5.85%
+mc_R2_col_P16048	45.40	76.59 (mcfl_R2)	121.99	yes	125.82 [125.45,128.49]	-3.04%
+mc_R4_off_P0	41.38	75.05 (pg1_fl)	116.43	no	117.08 [116.06,117.89]	-0.55%
+mc_R4_col_P0	38.31	75.05 (pg1_fl)	113.36	yes	114.56 [112.94,116.27]	-1.04%
+mc_R4_off_P100	41.38	75.05 (pg1_fl)	116.43	yes	116.63 [115.17,117.83]	-0.17%
+mc_R4_col_P100	38.31	75.05 (pg1_fl)	113.36	yes	114.24 [112.93,115.63]	-0.77%
+mc_R4_off_P200	41.38	75.05 (pg1_fl)	116.43	yes	116.41 [115.67,118.59]	+0.02%
+mc_R4_col_P200	38.31	75.05 (pg1_fl)	113.36	yes	112.78 [112.63,114.14]	+0.52%
+mc_R4_off_P400	41.38	75.05 (pg1_fl)	116.43	yes	116.91 [115.41,118.76]	-0.41%
+mc_R4_col_P400	38.31	75.05 (pg1_fl)	113.36	yes	113.31 [112.72,115.35]	+0.05%
+mc_R4_off_P800	41.38	75.05 (pg1_fl)	116.43	yes	122.40 [120.56,123.76]	-4.87%
+mc_R4_col_P800	38.31	75.05 (pg1_fl)	113.36	yes	115.63 [113.29,116.87]	-1.96%
+mc_R4_off_P1600	43.72	75.05 (pg1_fl)	118.77	no	122.29 [121.66,122.96]	-2.87%
+mc_R4_col_P1600	38.31	75.05 (pg1_fl)	113.36	yes	116.30 [113.64,117.24]	-2.52%
+mc_R4_off_P4000	55.58	75.05 (pg1_fl)	130.63	yes	135.85 [134.17,137.95]	-3.84%
+mc_R4_col_P4000	38.31	75.05 (pg1_fl)	113.36	yes	120.08 [118.57,120.67]	-5.59%
+mc_R4_off_P4096	56.05	75.05 (pg1_fl)	131.10	no	135.98 [134.96,136.57]	-3.59%
+mc_R4_col_P4096	38.31	75.05 (pg1_fl)	113.36	yes	120.39 [117.48,122.42]	-5.84%
+mc_R4_off_P8000	75.33	75.05 (pg1_fl)	150.38	no	155.97 [154.96,157.75]	-3.58%
+mc_R4_col_P8000	41.89	75.05 (pg1_fl)	116.94	yes	121.25 [120.52,122.23]	-3.55%
+mc_R4_off_P16048	115.08	75.05 (pg1_fl)	190.13	no	199.53 [198.96,201.28]	-4.71%
+mc_R4_col_P16048	51.83	75.05 (pg1_fl)	126.88	yes	130.98 [129.93,132.61]	-3.13%
+mcB_off_P0	48.26	75.05 (pg1_fl)	123.31	no	121.16 [119.93,124.48]	+1.78%
+mcB_col_P0	45.19	75.05 (pg1_fl)	120.24	yes	119.90 [118.16,121.75]	+0.28%
+mcB_off_P1600	50.59	75.05 (pg1_fl)	125.64	yes	130.36 [129.62,131.06]	-3.62%
+mcB_col_P1600	45.19	75.05 (pg1_fl)	120.24	yes	119.11 [117.59,120.75]	+0.95%
+mcB_off_P4000	62.44	75.05 (pg1_fl)	137.49	yes	143.98 [142.90,144.73]	-4.50%
+mcB_col_P4000	45.19	75.05 (pg1_fl)	120.24	yes	122.05 [121.02,123.31]	-1.48%
+mc_C1_off_P0	11.64	68.57 (mcfl_C1)	80.21	no	82.73 [82.43,86.10]	-3.04%
+mc_C1_col_P0	11.26	68.57 (mcfl_C1)	79.83	yes	82.11 [81.88,82.42]	-2.78%
+mc_C1_off_P4000	25.84	68.57 (mcfl_C1)	94.41	yes	100.45 [100.09,101.65]	-6.02%
+mc_C1_col_P4000	11.26	68.57 (mcfl_C1)	79.83	yes	82.63 [82.26,85.36]	-3.39%
+aa_mc	41.38	75.05 (pg1_fl)	116.43	no	115.89 [113.40,118.45]	+0.47%
+mm_c2_off	17.64	83.12 (mm_c2_fl)	100.76	yes	103.77 [102.24,106.03]	-2.90%
+mm_c2_col	16.88	83.12 (mm_c2_fl)	100.00	yes	102.07 [100.95,104.73]	-2.03%
+mm_c4_off	29.39	79.62 (mm_c4_fl)	109.01	yes	106.39 [105.44,108.39]	+2.46%
+mm_c4_col	27.85	79.62 (mm_c4_fl)	107.47	yes	104.26 [102.76,106.77]	+3.08%
+mm_c8_off	51.33	83.38 (mm_c8_fl)	134.71	yes	133.06 [132.56,134.68]	+1.24%
+mm_c8_col	48.26	83.38 (mm_c8_fl)	131.64	yes	125.92 [125.03,128.05]	+4.54%
+HEADLINE held-out configurations (n=60): median |err| 3.61%  worst 9.48%  (abs median 4.24 us, worst 11.05 us)
+  held_out drop rtt    median |err| 3.63%  worst 9.07%
+  held_out drop lane   median |err| 4.83%  worst 27.91%
+  held_out drop issue  median |err| 9.42%  worst 16.66%
+  held_out drop bd     median |err| 17.54%  worst 27.45%
+all measured arms (n=73): median |err| 3.61%  worst 9.48%  (abs median 4.13 us, worst 11.05 us)
+  all drop rtt    median |err| 3.49%  worst 9.07%
+  all drop lane   median |err| 4.78%  worst 41.65%
+  all drop issue  median |err| 9.39%  worst 16.66%
+  all drop bd     median |err| 17.68%  worst 27.45%
+  selection point [17 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c2_col)  best column (mm_c2_col)  regret 0.00 us
+  selection point [17 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c4_col)  best column (mm_c4_col)  regret 0.00 us
+  selection point [17 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c8_col)  best column (mm_c8_col)  regret 0.00 us
+  selection point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] pick column (mc_C1_col_P0)  best column (mc_C1_col_P0)  regret 0.00 us
+  selection point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_C1_col_P4000)  best column (mc_C1_col_P4000)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P0)  best off (mc_R1_off_P0)  regret 1.36 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P0)  best off (mc_R2_off_P0)  regret 0.19 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P0)  best column (mc_R4_col_P0)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P100)  best column (mc_R1_col_P100)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P100)  best column (mc_R2_col_P100)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P100)  best column (mc_R4_col_P100)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P1600)  best off (mc_R1_off_P1600)  regret 0.27 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P1600)  best column (mc_R2_col_P1600)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P1600)  best column (mc_R4_col_P1600)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P16048)  best column (mc_R1_col_P16048)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P16048)  best column (mc_R2_col_P16048)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P16048)  best column (mc_R4_col_P16048)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P200)  best off (mc_R1_off_P200)  regret 0.44 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P200)  best column (mc_R2_col_P200)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P200)  best column (mc_R4_col_P200)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P400)  best off (mc_R1_off_P400)  regret 0.95 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P400)  best off (mc_R2_off_P400)  regret 0.82 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P400)  best column (mc_R4_col_P400)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P4000)  best column (mc_R4_col_P4000)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P4096)  best column (mc_R1_col_P4096)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P4096)  best column (mc_R2_col_P4096)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P4096)  best column (mc_R4_col_P4096)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P800)  best column (mc_R1_col_P800)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P800)  best off (mc_R2_off_P800)  regret 0.06 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P800)  best column (mc_R4_col_P800)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P8000)  best off (mc_R1_off_P8000)  regret 1.60 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P8000)  best column (mc_R2_col_P8000)  regret 0.00 us
+  selection point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P8000)  best column (mc_R4_col_P8000)  regret 0.00 us
+selection: 25/33 points  accuracy 0.758  regret median 0.00 us  max 1.60 us
+  selection held-out point [17 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c2_col)  best column (mm_c2_col)  regret 0.00 us
+  selection held-out point [17 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c4_col)  best column (mm_c4_col)  regret 0.00 us
+  selection held-out point [17 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c8_col)  best column (mm_c8_col)  regret 0.00 us
+  selection held-out point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_C1_col_P4000)  best column (mc_C1_col_P4000)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P0)  best off (mc_R2_off_P0)  regret 0.19 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P100)  best column (mc_R1_col_P100)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P100)  best column (mc_R2_col_P100)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P100)  best column (mc_R4_col_P100)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P1600)  best column (mc_R2_col_P1600)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P16048)  best column (mc_R1_col_P16048)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P16048)  best column (mc_R2_col_P16048)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P200)  best column (mc_R2_col_P200)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P200)  best column (mc_R4_col_P200)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P400)  best off (mc_R2_off_P400)  regret 0.82 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P400)  best column (mc_R4_col_P400)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P4000)  best column (mc_R4_col_P4000)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P4096)  best column (mc_R1_col_P4096)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P4096)  best column (mc_R2_col_P4096)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P800)  best off (mc_R2_off_P800)  regret 0.06 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P800)  best column (mc_R4_col_P800)  regret 0.00 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P8000)  best off (mc_R1_off_P8000)  regret 1.60 us
+  selection held-out point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P8000)  best column (mc_R2_col_P8000)  regret 0.00 us
+selection held-out: 18/22 points  accuracy 0.818  regret median 0.00 us  max 1.60 us

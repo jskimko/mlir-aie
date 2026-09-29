@@ -1,0 +1,33 @@
+## llama_g1: 322 configurations; knee K=3200 CI [1697.5, 5205.0] words; priced by knee (K=3200, 0.860 us per 1000 words, 0.192 us per BD write)
+off     histogram: below K_lo 80 | CI band 242 | above K_hi 0;  above K: 113 configurations, 49801 words above K (sum), busiest lane max 4145
+column  histogram: below K_lo 273 | CI band 49 | above K_hi 0;  above K: 0 configurations, 0 words above K (sum), busiest lane max 2454
+BD writes removed by column: 772;  hinge words removed: 49801
+predicted saving (column - off): -191.1 us
+case: below the knee: no configuration lies above K_hi under off
+## llama_c0: 322 configurations; knee K=3200 CI [1697.5, 5205.0] words; priced by knee (K=3200, 0.860 us per 1000 words, 0.192 us per BD write)
+off     histogram: below K_lo 80 | CI band 242 | above K_hi 0;  above K: 113 configurations, 49801 words above K (sum), busiest lane max 4145
+column  histogram: below K_lo 273 | CI band 49 | above K_hi 0;  above K: 0 configurations, 0 words above K (sum), busiest lane max 2454
+BD writes removed by column: 772;  hinge words removed: 49801
+predicted saving (column - off): -191.1 us
+case: below the knee: no configuration lies above K_hi under off
+## mm_c8: 1 configurations; knee K=3200 CI [1697.5, 5205.0] words; priced by knee (K=3200, 0.860 us per 1000 words, 0.192 us per BD write)
+off     histogram: below K_lo 0 | CI band 0 | above K_hi 1;  above K: 1 configurations, 2908 words above K (sum), busiest lane max 6108
+column  histogram: below K_lo 0 | CI band 1 | above K_hi 0;  above K: 0 configurations, 0 words above K (sum), busiest lane max 2436
+BD writes removed by column: 16;  hinge words removed: 2908
+predicted saving (column - off): -5.6 us
+measured saving: -7.7 us [-8.4, -6.2]
+case: above the knee, saving as predicted
+## mm_c4: 1 configurations; knee K=3200 CI [1697.5, 5205.0] words; priced by knee (K=3200, 0.860 us per 1000 words, 0.192 us per BD write)
+off     histogram: below K_lo 0 | CI band 0 | above K_hi 1;  above K: 1 configurations, 2740 words above K (sum), busiest lane max 5940
+column  histogram: below K_lo 0 | CI band 1 | above K_hi 0;  above K: 0 configurations, 0 words above K (sum), busiest lane max 2268
+BD writes removed by column: 8;  hinge words removed: 2740
+predicted saving (column - off): -3.9 us
+measured saving: -1.8 us [-4.5, -0.5]
+case: above the knee, saving as predicted
+## mm_c2: 1 configurations; knee K=3200 CI [1697.5, 5205.0] words; priced by knee (K=3200, 0.860 us per 1000 words, 0.192 us per BD write)
+off     histogram: below K_lo 0 | CI band 1 | above K_hi 0;  above K: 1 configurations, 1201 words above K (sum), busiest lane max 4401
+column  histogram: below K_lo 0 | CI band 1 | above K_hi 0;  above K: 0 configurations, 0 words above K (sum), busiest lane max 1863
+BD writes removed by column: 4;  hinge words removed: 1201
+predicted saving (column - off): -1.8 us
+measured saving: -0.9 us [-2.7, +1.1]
+case: below the knee: no configuration lies above K_hi under off
