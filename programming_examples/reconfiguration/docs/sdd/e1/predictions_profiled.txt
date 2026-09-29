@@ -1,0 +1,444 @@
+# E1 profiled predictions (plan Task 12 Step 0c), committed before C1's first dispatch
+# generated 2026-09-29 13:24:29 PDT; campaign commit 1a850fa98; constants c0_constants.json at 1fe5d3e31; model form epoch_issue (lab note lab-ctrl-mcast-cost-model, 2026-09-29 entry, vault 33c08cb)
+# command: model_fit.py predict-profiled c0_constants.json counts --arms c1_arms.txt --arms c2a_arms.txt --arms c2b_arms.txt --arms c3_arms.txt --arms c6_arms.txt --arms c7a_arms.txt --overlap profile_judge_overlap.txt --form epoch_issue
+# above_floor_us is the registered prediction; predicted_us adds the constants' floor (provisional: the judged campaign's own _fl is added at judgement). C7b/C7p per-level predictions follow C7p. warm/bw (whole-context arms) have no timed config entry and read nan by construction.
+# known error bands (C0, in-sample; lab note): median 2.3%, worst 13.4%; under-predicts split epochs at PAD >= 1600 by up to 22 us, P_max at COLS <= 4 by ~12%, COLS=8 PAD 2800-4096 by 4-5%; the lumped residual differs by 7-13 us between schedule options in one geometry (flagged, not lumped).
+# predict-profiled: constants c0_constants.json; forms epoch_issue
+# floor: the constants file's floor per geometry (provisional: the judged level adds the judged campaign's own _fl floor; above_floor_us is the registered prediction)
+# held-out arms (no configuration shared with a C0 profiling arm): 180 of 213
+# skipped fbw: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped w32: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped warm_N1: config_1: no control payload (not a ctrlpkt entry): not modeled
+# skipped fcp_fl: floor arm (a constant, not predicted)
+# skipped fcp_nop: floor arm (a constant, not predicted)
+# skipped user_fl: floor arm (a constant, not predicted)
+# skipped user_nop: floor arm (a constant, not predicted)
+# skipped sser_fl: floor arm (a constant, not predicted)
+# skipped sser_nop: floor arm (a constant, not predicted)
+# skipped pcs_fl: floor arm (a constant, not predicted)
+# skipped pcs_nop: floor arm (a constant, not predicted)
+# skipped p_fl: floor arm (a constant, not predicted)
+# skipped p_nop: floor arm (a constant, not predicted)
+# skipped pg1_fl: floor arm (a constant, not predicted)
+# skipped pg1_nop: floor arm (a constant, not predicted)
+# skipped pcolg1_fl: floor arm (a constant, not predicted)
+# skipped pcolg1_nop: floor arm (a constant, not predicted)
+# skipped fbw_fl: floor arm (a constant, not predicted)
+# skipped fbw_nop: floor arm (a constant, not predicted)
+# skipped w32_fl: floor arm (a constant, not predicted)
+# skipped w32_nop: floor arm (a constant, not predicted)
+# skipped ps8_fl: floor arm (a constant, not predicted)
+# skipped ps8_nop: floor arm (a constant, not predicted)
+# skipped r17w32_fl: floor arm (a constant, not predicted)
+# skipped r17cp_fl: floor arm (a constant, not predicted)
+# skipped mcfl_R1: floor arm (a constant, not predicted)
+# skipped mcfl_R2: floor arm (a constant, not predicted)
+# skipped mcfl_C1: floor arm (a constant, not predicted)
+# skipped mm_c2_fl: floor arm (a constant, not predicted)
+# skipped mm_c4_fl: floor arm (a constant, not predicted)
+# skipped mm_c8_fl: floor arm (a constant, not predicted)
+# skipped kn_w32_P0: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P350: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P700: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P1400: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P2800: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P4096: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P5600: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped kn_w32_P16048: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C1: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C2: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C4: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C8: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C1: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C2: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C4: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C8: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C8_fl: floor arm (a constant, not predicted)
+# skipped c6_R2_fl: floor arm (a constant, not predicted)
+# skipped c6_R2_nop: floor arm (a constant, not predicted)
+# skipped c6_R4_fl: floor arm (a constant, not predicted)
+# skipped c6_R4_nop: floor arm (a constant, not predicted)
+# skipped c6_C1_fl: floor arm (a constant, not predicted)
+# skipped c6_mm_fl: floor arm (a constant, not predicted)
+# skipped hb0_C1_fl: floor arm (a constant, not predicted)
+# skipped hb0_C8_fl: floor arm (a constant, not predicted)
+# skipped hb1_C1_fl: floor arm (a constant, not predicted)
+# skipped hb1_C8_fl: floor arm (a constant, not predicted)
+# skipped hb2_C1_fl: floor arm (a constant, not predicted)
+# skipped hb2_C8_fl: floor arm (a constant, not predicted)
+# skipped hb3_C1_fl: floor arm (a constant, not predicted)
+# skipped hb3_C8_fl: floor arm (a constant, not predicted)
+# note warm: no config_<i> with i >= 2: timed on nothing
+# note bw: no config_<i> with i >= 2: timed on nothing
+# note mm_c2_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c2_col: no config_<i> with i >= 2: timed on sequence
+# note mm_c4_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c4_col: no config_<i> with i >= 2: timed on sequence
+# note mm_c8_off: no config_<i> with i >= 2: timed on sequence
+# note mm_c8_col: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_off: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_col: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w2: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w2s2: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w4: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w4s2: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w8: no config_<i> with i >= 2: timed on sequence
+# note c6_mm_w8s2: no config_<i> with i >= 2: timed on sequence
+# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1, not A/A labels): off, column, span w=<w> (+S2 = span with the drain merge probe); other arms are predicted, never chosen
+#   point [17 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c2_off, column=mm_c2_col
+#   point [17 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c4_off, column=mm_c4_col
+#   point [17 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] candidates: off=mm_c8_off, column=mm_c8_col, off=c6_mm_off, column=c6_mm_col, span w=2=c6_mm_w2, span w=2 +S2=c6_mm_w2s2, span w=4=c6_mm_w4, span w=4 +S2=c6_mm_w4s2, span w=8=c6_mm_w8, span w=8 +S2=c6_mm_w8s2
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C1
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C1
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=mc_C1_off_P0, column=mc_C1_col_P0, off=x4_pg1_C1; not candidates (not CPR, or A/A): x4_p_C1
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: off=c6_C1_off_P16048, column=c6_C1_col_P16048
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] candidates: off=mc_C1_off_P4000, column=mc_C1_col_P4000
+#   point [18 COLS=1 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C1
+#   point [18 COLS=1 COND=gap60+hb0+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb0_C1
+#   point [18 COLS=1 COND=gap60+hb1+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb1_C1
+#   point [18 COLS=1 COND=gap60+hb2+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb2_C1
+#   point [18 COLS=1 COND=gap60+hb3+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb3_C1
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C2
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C2
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C2; not candidates (not CPR, or A/A): x4_p_C2
+#   point [18 COLS=2 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C2
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C4
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C4
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C4; not candidates (not CPR, or A/A): x4_p_C4
+#   point [18 COLS=4 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C4
+#   point [18 COLS=8 COND=gap60 EXPAND=1 METHOD=warm NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): bw
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): user
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): sser, kn_sser_P0, x4_sser_C8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pcs, x4_pcs_C8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_SPLIT=2 ROWS=4] candidates: none; not candidates (not CPR, or A/A): ps2
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_SPLIT=4 ROWS=4] candidates: none; not candidates (not CPR, or A/A): ps4
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_SPLIT=6 ROWS=4] candidates: none; not candidates (not CPR, or A/A): ps6
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_SPLIT=8 ROWS=4] candidates: none; not candidates (not CPR, or A/A): ps8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_WAVES=2 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pw2
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_WAVES=4 ROWS=4] candidates: none; not candidates (not CPR, or A/A): pw4
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P0, column=mc_R1_col_P0
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P0, column=mc_R2_col_P0, off=c6_R2_off_P0, column=c6_R2_col_P0, span w=2=c6_R2_w2_P0, span w=2 +S2=c6_R2_w2s2_P0, span w=4=c6_R2_w4_P0, span w=4 +S2=c6_R2_w4s2_P0, span w=8=c6_R2_w8_P0, span w=8 +S2=c6_R2_w8s2_P0
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=pg1, column=pcolg1, off=mc_R4_off_P0, column=mc_R4_col_P0, off=anc_off, column=anc_col, off=x4_pg1_C8, off=c6_R4_off_P0, column=c6_R4_col_P0, span w=2=c6_R4_w2_P0, span w=2 +S2=c6_R4_w2s2_P0, span w=4=c6_R4_w4_P0, span w=4 +S2=c6_R4_w4s2_P0, span w=8=c6_R4_w8_P0, span w=8 +S2=c6_R4_w8s2_P0; not candidates (not CPR, or A/A): p, aa_pg1, mcB_off_P0, mcB_col_P0, aa_mc, kn_p_P0, aa_anc, x4_p_C8, aa_x4, aa_c6
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P100, column=mc_R1_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P100, column=mc_R2_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P100, column=mc_R4_col_P100
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1400 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P1400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1400 PARALLEL=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): kn_p_P1400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P1600, column=mc_R1_col_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P1600, column=mc_R2_col_P1600, off=c6_R2_off_P1600, column=c6_R2_col_P1600, span w=2=c6_R2_w2_P1600, span w=2 +S2=c6_R2_w2s2_P1600, span w=4=c6_R2_w4_P1600, span w=4 +S2=c6_R2_w4s2_P1600, span w=8=c6_R2_w8_P1600, span w=8 +S2=c6_R2_w8s2_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P1600, column=mc_R4_col_P1600, off=c6_R4_off_P1600, column=c6_R4_col_P1600, span w=2=c6_R4_w2_P1600, span w=2 +S2=c6_R4_w2s2_P1600, span w=4=c6_R4_w4_P1600, span w=4 +S2=c6_R4_w4s2_P1600, span w=8=c6_R4_w8_P1600, span w=8 +S2=c6_R4_w8s2_P1600; not candidates (not CPR, or A/A): mcB_off_P1600, mcB_col_P1600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P16048, column=mc_R1_col_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P16048, column=mc_R2_col_P16048, off=c6_R2_off_P16048, column=c6_R2_col_P16048, span w=2=c6_R2_w2_P16048, span w=2 +S2=c6_R2_w2s2_P16048, span w=4=c6_R2_w4_P16048, span w=4 +S2=c6_R2_w4s2_P16048, span w=8=c6_R2_w8_P16048, span w=8 +S2=c6_R2_w8s2_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P16048, column=mc_R4_col_P16048, off=c6_R4_off_P16048, column=c6_R4_col_P16048, span w=2=c6_R4_w2_P16048, span w=2 +S2=c6_R4_w2s2_P16048, span w=4=c6_R4_w4_P16048, span w=4 +S2=c6_R4_w4s2_P16048, span w=8=c6_R4_w8_P16048, span w=8 +S2=c6_R4_w8s2_P16048; not candidates (not CPR, or A/A): kn_p_P16048
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P200, column=mc_R1_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P200, column=mc_R2_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P200, column=mc_R4_col_P200
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=2800 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P2800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=2800 PARALLEL=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): kn_p_P2800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=350 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P350
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=350 PARALLEL=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): kn_p_P350
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P400, column=mc_R1_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P400, column=mc_R2_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P400, column=mc_R4_col_P400
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P4000, column=mc_R4_col_P4000; not candidates (not CPR, or A/A): mcB_off_P4000, mcB_col_P4000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P4096, column=mc_R1_col_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P4096, column=mc_R2_col_P4096, off=c6_R2_off_P4096, column=c6_R2_col_P4096, span w=2=c6_R2_w2_P4096, span w=2 +S2=c6_R2_w2s2_P4096, span w=4=c6_R2_w4_P4096, span w=4 +S2=c6_R2_w4s2_P4096, span w=8=c6_R2_w8_P4096, span w=8 +S2=c6_R2_w8s2_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P4096, column=mc_R4_col_P4096, off=c6_R4_off_P4096, column=c6_R4_col_P4096, span w=2=c6_R4_w2_P4096, span w=2 +S2=c6_R4_w2s2_P4096, span w=4=c6_R4_w4_P4096, span w=4 +S2=c6_R4_w4s2_P4096, span w=8=c6_R4_w8_P4096, span w=8 +S2=c6_R4_w8s2_P4096; not candidates (not CPR, or A/A): kn_p_P4096
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=5600 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P5600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=5600 PARALLEL=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): kn_p_P5600
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=700 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): kn_sser_P700
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=700 PARALLEL=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): kn_p_P700
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P800, column=mc_R1_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P800, column=mc_R2_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P800, column=mc_R4_col_P800
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=1] candidates: off=mc_R1_off_P8000, column=mc_R1_col_P8000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=2] candidates: off=mc_R2_off_P8000, column=mc_R2_col_P8000
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=4] candidates: off=mc_R4_off_P8000, column=mc_R4_col_P8000
+#   point [18 COLS=8 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): fcp, x4_fcp_C8
+#   point [18 COLS=8 COND=gap60 METHOD=warm NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): warm
+#   point [18 COLS=8 COND=gap60+hb0+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb0_C8; not candidates (not CPR, or A/A): aa_hb0_C8
+#   point [18 COLS=8 COND=gap60+hb1+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb1_C8
+#   point [18 COLS=8 COND=gap60+hb2+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb2_C8
+#   point [18 COLS=8 COND=gap60+hb3+pin0,16 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] candidates: column=hb3_C8
+## form epoch_issue
+# no floor mm_c2_off: no floor for geometry 17:R4C2 (keys: 17:R4C8, 18:R1C1, 18:R1C2, 18:R1C4, 18:R1C8, 18:R2C8, 18:R4C1, 18:R4C2, 18:R4C4, 18:R4C8, 18:default); another rung's default is never used
+# no floor mm_c2_col: no floor for geometry 17:R4C2 (keys: 17:R4C8, 18:R1C1, 18:R1C2, 18:R1C4, 18:R1C8, 18:R2C8, 18:R4C1, 18:R4C2, 18:R4C4, 18:R4C8, 18:default); another rung's default is never used
+# no floor mm_c4_off: no floor for geometry 17:R4C4 (keys: 17:R4C8, 18:R1C1, 18:R1C2, 18:R1C4, 18:R1C8, 18:R2C8, 18:R4C1, 18:R4C2, 18:R4C4, 18:R4C8, 18:default); another rung's default is never used
+# no floor mm_c4_col: no floor for geometry 17:R4C4 (keys: 17:R4C8, 18:R1C1, 18:R1C2, 18:R1C4, 18:R1C8, 18:R2C8, 18:R4C1, 18:R4C2, 18:R4C4, 18:R4C8, 18:default); another rung's default is never used
+label	above_floor_us	floor_us	predicted_us	held_out	measured_us [lo,hi]	err
+fcp	4.95	63.86	68.81	yes
+user	4.05	63.86	67.91	yes
+sser	11.30	63.86	75.16	yes
+pcs	36.00	63.86	99.86	yes
+p	48.26	63.86	112.12	no
+pg1	41.38	63.86	105.24	no
+pcolg1	38.31	63.86	102.17	yes
+ps8	137.65	63.86	201.52	yes
+warm	nan	63.86	nan	yes
+bw	nan	63.86	nan	yes
+aa_pg1	41.38	63.86	105.24	no
+pw2	47.01	63.86	110.87	no
+pw4	44.50	63.86	108.36	no
+mc_R1_off_P0	27.57	60.34	87.90	no
+mc_R1_col_P0	27.57	60.34	87.90	yes
+mc_R1_off_P100	27.57	60.34	87.90	yes
+mc_R1_col_P100	27.57	60.34	87.90	yes
+mc_R1_off_P200	27.57	60.34	87.90	no
+mc_R1_col_P200	27.57	60.34	87.90	yes
+mc_R1_off_P400	27.57	60.34	87.90	no
+mc_R1_col_P400	27.57	60.34	87.90	yes
+mc_R1_off_P800	27.57	60.34	87.90	no
+mc_R1_col_P800	27.57	60.34	87.90	yes
+mc_R1_off_P1600	27.57	60.34	87.90	no
+mc_R1_col_P1600	27.57	60.34	87.90	yes
+mc_R1_off_P4096	27.57	60.34	87.90	yes
+mc_R1_col_P4096	27.57	60.34	87.90	yes
+mc_R1_off_P8000	30.73	60.34	91.07	yes
+mc_R1_col_P8000	30.73	60.34	91.07	yes
+mc_R1_off_P16048	40.67	60.34	101.01	yes
+mc_R1_col_P16048	40.67	60.34	101.01	yes
+mc_R2_off_P0	32.17	59.65	91.83	yes
+mc_R2_col_P0	32.17	59.65	91.83	yes
+mc_R2_off_P100	32.17	59.65	91.83	yes
+mc_R2_col_P100	32.17	59.65	91.83	yes
+mc_R2_off_P200	32.17	59.65	91.83	yes
+mc_R2_col_P200	32.17	59.65	91.83	yes
+mc_R2_off_P400	32.17	59.65	91.83	yes
+mc_R2_col_P400	32.17	59.65	91.83	yes
+mc_R2_off_P800	32.17	59.65	91.83	yes
+mc_R2_col_P800	32.17	59.65	91.83	yes
+mc_R2_off_P1600	32.17	59.65	91.83	yes
+mc_R2_col_P1600	32.17	59.65	91.83	yes
+mc_R2_off_P4096	35.95	59.65	95.60	yes
+mc_R2_col_P4096	32.17	59.65	91.83	yes
+mc_R2_off_P8000	45.59	59.65	105.24	yes
+mc_R2_col_P8000	35.47	59.65	95.12	yes
+mc_R2_off_P16048	65.46	59.65	125.12	yes
+mc_R2_col_P16048	45.40	59.65	105.06	yes
+mc_R4_off_P0	41.38	63.86	105.24	no
+mc_R4_col_P0	38.31	63.86	102.17	yes
+mc_R4_off_P100	41.38	63.86	105.24	yes
+mc_R4_col_P100	38.31	63.86	102.17	yes
+mc_R4_off_P200	41.38	63.86	105.24	yes
+mc_R4_col_P200	38.31	63.86	102.17	yes
+mc_R4_off_P400	41.38	63.86	105.24	yes
+mc_R4_col_P400	38.31	63.86	102.17	yes
+mc_R4_off_P800	41.38	63.86	105.24	yes
+mc_R4_col_P800	38.31	63.86	102.17	yes
+mc_R4_off_P1600	43.72	63.86	107.58	no
+mc_R4_col_P1600	38.31	63.86	102.17	yes
+mc_R4_off_P4000	55.58	63.86	119.44	yes
+mc_R4_col_P4000	38.31	63.86	102.17	yes
+mc_R4_off_P4096	56.05	63.86	119.91	no
+mc_R4_col_P4096	38.31	63.86	102.17	yes
+mc_R4_off_P8000	75.33	63.86	139.19	no
+mc_R4_col_P8000	41.89	63.86	105.75	yes
+mc_R4_off_P16048	115.08	63.86	178.94	no
+mc_R4_col_P16048	51.83	63.86	115.69	yes
+mcB_off_P0	48.26	63.86	112.12	no
+mcB_col_P0	45.19	63.86	109.05	yes
+mcB_off_P1600	50.59	63.86	114.45	yes
+mcB_col_P1600	45.19	63.86	109.05	yes
+mcB_off_P4000	62.44	63.86	126.30	yes
+mcB_col_P4000	45.19	63.86	109.05	yes
+mc_C1_off_P0	11.64	62.34	73.99	no
+mc_C1_col_P0	11.26	62.34	73.60	yes
+mc_C1_off_P4000	25.84	62.34	88.18	yes
+mc_C1_col_P4000	11.26	62.34	73.60	yes
+aa_mc	41.38	63.86	105.24	no
+mm_c2_off	17.64	n/a	n/a	yes
+mm_c2_col	16.88	n/a	n/a	yes
+mm_c4_off	29.39	n/a	n/a	yes
+mm_c4_col	27.85	n/a	n/a	yes
+mm_c8_off	51.33	71.88	123.22	yes
+mm_c8_col	48.26	71.88	120.15	yes
+kn_sser_P0	11.30	63.86	75.16	yes
+kn_sser_P350	25.16	63.86	89.02	yes
+kn_sser_P700	38.96	63.86	102.82	yes
+kn_sser_P1400	66.62	63.86	130.48	yes
+kn_sser_P2800	121.93	63.86	185.80	yes
+kn_sser_P4096	173.14	63.86	237.00	yes
+kn_sser_P5600	232.57	63.86	296.43	yes
+kn_sser_P16048	645.38	63.86	709.24	yes
+kn_p_P0	48.26	63.86	112.12	no
+kn_p_P350	48.26	63.86	112.12	yes
+kn_p_P700	48.26	63.86	112.12	yes
+kn_p_P1400	49.60	63.86	113.46	yes
+kn_p_P2800	56.52	63.86	120.38	yes
+kn_p_P4096	62.92	63.86	126.78	yes
+kn_p_P5600	70.35	63.86	134.21	yes
+kn_p_P16048	121.95	63.86	185.81	yes
+ps2	68.89	63.86	132.75	yes
+ps4	110.15	63.86	174.01	yes
+ps6	137.65	63.86	201.52	yes
+anc_off	41.38	63.86	105.24	no
+anc_col	38.31	63.86	102.17	yes
+aa_anc	41.38	63.86	105.24	no
+x4_fcp_C1	0.36	62.34	62.70	yes
+x4_fcp_C2	1.01	61.45	62.46	yes
+x4_fcp_C4	2.32	58.52	60.84	yes
+x4_fcp_C8	4.95	63.86	68.81	yes
+x4_sser_C1	1.11	62.34	63.45	yes
+x4_sser_C2	2.57	61.45	64.02	yes
+x4_sser_C4	5.48	58.52	63.99	yes
+x4_sser_C8	11.30	63.86	75.16	yes
+x4_pcs_C1	4.20	62.34	66.54	yes
+x4_pcs_C2	8.74	61.45	70.19	yes
+x4_pcs_C4	17.83	58.52	76.34	yes
+x4_pcs_C8	36.00	63.86	99.86	yes
+x4_p_C1	11.42	62.34	73.76	yes
+x4_p_C2	16.49	61.45	77.94	yes
+x4_p_C4	27.08	58.52	85.60	yes
+x4_p_C8	48.26	63.86	112.12	no
+x4_pg1_C1	11.64	62.34	73.99	no
+x4_pg1_C2	15.71	61.45	77.16	no
+x4_pg1_C4	24.27	58.52	82.79	no
+x4_pg1_C8	41.38	63.86	105.24	no
+aa_x4	41.38	63.86	105.24	no
+c6_R2_off_P0	32.17	59.65	91.83	yes
+c6_R2_col_P0	32.17	59.65	91.83	yes
+c6_R2_w2_P0	36.26	59.65	95.91	yes
+c6_R2_w2s2_P0	33.45	59.65	93.10	yes
+c6_R2_w4_P0	31.43	59.65	91.08	yes
+c6_R2_w4s2_P0	30.65	59.65	90.30	yes
+c6_R2_w8_P0	29.26	59.65	88.91	yes
+c6_R2_w8s2_P0	29.25	59.65	88.91	yes
+c6_R2_off_P1600	32.17	59.65	91.83	yes
+c6_R2_col_P1600	32.17	59.65	91.83	yes
+c6_R2_w2_P1600	36.26	59.65	95.91	yes
+c6_R2_w2s2_P1600	33.45	59.65	93.10	yes
+c6_R2_w4_P1600	32.63	59.65	92.28	yes
+c6_R2_w4s2_P1600	30.65	59.65	90.30	yes
+c6_R2_w8_P1600	31.23	59.65	90.89	yes
+c6_R2_w8s2_P1600	29.25	59.65	88.91	yes
+c6_R2_off_P4096	35.95	59.65	95.60	yes
+c6_R2_col_P4096	32.17	59.65	91.83	yes
+c6_R2_w2_P4096	38.51	59.65	98.17	yes
+c6_R2_w2s2_P4096	33.45	59.65	93.10	yes
+c6_R2_w4_P4096	35.71	59.65	95.37	yes
+c6_R2_w4s2_P4096	30.65	59.65	90.30	yes
+c6_R2_w8_P4096	34.32	59.65	93.97	yes
+c6_R2_w8s2_P4096	29.25	59.65	88.91	yes
+c6_R2_off_P16048	65.46	59.65	125.12	yes
+c6_R2_col_P16048	45.40	59.65	105.06	yes
+c6_R2_w2_P16048	53.27	59.65	112.92	yes
+c6_R2_w2s2_P16048	46.68	59.65	106.33	yes
+c6_R2_w4_P16048	50.47	59.65	110.12	yes
+c6_R2_w4s2_P16048	43.88	59.65	103.53	yes
+c6_R2_w8_P16048	49.07	59.65	108.73	yes
+c6_R2_w8s2_P16048	42.48	59.65	102.13	yes
+c6_R4_off_P0	41.38	63.86	105.24	no
+c6_R4_col_P0	38.31	63.86	102.17	yes
+c6_R4_w2_P0	42.40	63.86	106.26	yes
+c6_R4_w2s2_P0	39.59	63.86	103.45	yes
+c6_R4_w4_P0	37.57	63.86	101.43	yes
+c6_R4_w4s2_P0	36.79	63.86	100.65	yes
+c6_R4_w8_P0	35.40	63.86	99.26	yes
+c6_R4_w8s2_P0	35.39	63.86	99.25	yes
+c6_R4_off_P1600	43.72	63.86	107.58	no
+c6_R4_col_P1600	38.31	63.86	102.17	yes
+c6_R4_w2_P1600	42.40	63.86	106.26	yes
+c6_R4_w2s2_P1600	39.59	63.86	103.45	yes
+c6_R4_w4_P1600	38.77	63.86	102.63	yes
+c6_R4_w4s2_P1600	36.79	63.86	100.65	yes
+c6_R4_w8_P1600	37.37	63.86	101.23	yes
+c6_R4_w8s2_P1600	35.39	63.86	99.25	yes
+c6_R4_off_P4096	56.05	63.86	119.91	no
+c6_R4_col_P4096	38.31	63.86	102.17	yes
+c6_R4_w2_P4096	44.65	63.86	108.51	yes
+c6_R4_w2s2_P4096	39.59	63.86	103.45	yes
+c6_R4_w4_P4096	41.85	63.86	105.71	yes
+c6_R4_w4s2_P4096	36.79	63.86	100.65	yes
+c6_R4_w8_P4096	40.46	63.86	104.32	yes
+c6_R4_w8s2_P4096	35.39	63.86	99.25	yes
+c6_R4_off_P16048	115.08	63.86	178.94	no
+c6_R4_col_P16048	51.83	63.86	115.69	yes
+c6_R4_w2_P16048	59.41	63.86	123.27	yes
+c6_R4_w2s2_P16048	53.10	63.86	116.97	yes
+c6_R4_w4_P16048	56.61	63.86	120.47	yes
+c6_R4_w4s2_P16048	50.30	63.86	114.17	yes
+c6_R4_w8_P16048	55.21	63.86	119.07	yes
+c6_R4_w8s2_P16048	48.91	63.86	112.77	yes
+c6_C1_off_P16048	85.34	62.34	147.68	no
+c6_C1_col_P16048	24.78	62.34	87.12	yes
+c6_mm_off	51.33	71.88	123.22	yes
+c6_mm_col	48.26	71.88	120.15	yes
+c6_mm_w2	45.47	71.88	117.36	yes
+c6_mm_w2s2	42.66	71.88	114.55	yes
+c6_mm_w4	40.64	71.88	112.52	yes
+c6_mm_w4s2	39.86	71.88	111.75	yes
+c6_mm_w8	39.23	71.88	111.12	yes
+c6_mm_w8s2	38.46	71.88	110.35	yes
+aa_c6	41.38	63.86	105.24	no
+hb0_C1	24.78	62.34	87.12	yes
+hb0_C8	51.83	63.86	115.69	yes
+hb1_C1	24.78	62.34	87.12	yes
+hb1_C8	51.83	63.86	115.69	yes
+hb2_C1	24.78	62.34	87.12	yes
+hb2_C8	51.83	63.86	115.69	yes
+hb3_C1	24.78	62.34	87.12	yes
+hb3_C8	51.83	63.86	115.69	yes
+aa_hb0_C8	51.83	63.86	115.69	yes
+  point [17 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c2_col)
+  point [17 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick column (mm_c4_col)
+  point [17 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=1 PARALLEL_SHIMS=1] pick span w=8 +S2 (c6_mm_w8s2)
+  point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] pick column (mc_C1_col_P0)
+  point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] pick column (c6_C1_col_P16048)
+  point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_C1_col_P4000)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P0)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=2] pick span w=8 +S2 (c6_R2_w8s2_P0)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] pick span w=8 +S2 (c6_R4_w8s2_P0)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P100)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P100)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=100 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P100)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P1600)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=2] pick span w=8 +S2 (c6_R2_w8s2_P1600)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=1600 PARALLEL=1 ROWS=4] pick span w=8 +S2 (c6_R4_w8s2_P1600)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P16048)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=2] pick span w=8 +S2 (c6_R2_w8s2_P16048)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=16048 PARALLEL=1 ROWS=4] pick span w=8 +S2 (c6_R4_w8s2_P16048)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P200)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P200)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=200 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P200)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P400)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P400)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=400 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P400)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4000 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P4000)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P4096)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=2] pick span w=8 +S2 (c6_R2_w8s2_P4096)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=4096 PARALLEL=1 ROWS=4] pick span w=8 +S2 (c6_R4_w8s2_P4096)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P800)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P800)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=800 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P800)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=1] pick column (mc_R1_col_P8000)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=2] pick column (mc_R2_col_P8000)
+  point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=8000 PARALLEL=1 ROWS=4] pick column (mc_R4_col_P8000)
