@@ -1199,9 +1199,10 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
 
 - [ ] **Step 3: C3 (X4, P1-2).** Arms: `fbw`, `w32`, `fcp`, `sser`, `pcs`, `p` and `pg1`, at `COLS` ∈ {1, 2, 4, 8},
   `ROWS=4`, PAD 0, each with `_fl`. The device stays full npu2 at every COLS (gen.py uses the current device;
-  verified: `t12_wC1_w32_P0/design_c1.mlir:2`). Also write in `predictions.md` the "nearly flat" threshold the paper
-  gives before this runs. If the paper workspace has not given one, stop and ask the user for it: a threshold chosen
-  after the data is not a prediction.
+  verified: `t12_wC1_w32_P0/design_c1.mlir:2`). The registered X4 criterion (fixed here, before C3): CPR is "nearly flat" if its per-column slope
+  (least-squares over COLS 1-8, per rep, paired) is below 1/5 of sorted serial's slope in the same campaign, with the
+  CI of the slope ratio below 0.2. The absolute rise from 1 to 8 columns is reported next to it (`t12e`: 73.4 → 107.3 us).
+  A slope ratio CI reaching 0.2 is a refutation and is flagged first. The paper workspace may reword it before C3 runs.
 
 - [ ] **Step 4: C5 (falsifiers, P0-7).** One cell per probe × transport × NUM ∈ {4, 8, 16}, on rung 18 at 8x4 (rung
   11 for NODMARESET, rung 17 for auto-packetize, rung 19 for merge-routing-ids, as E3). The probes are:
@@ -1218,6 +1219,7 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
   each one uses (from `counts/`) and the numbers to be compared:
   - the P0-1 step predictions, each with its `--model6` delta;
   - the knee shape;
+  - the X4 slope-ratio criterion above;
   - the X3b slope ≈ RTT (M0's recorded ~1.8-2.5 us per drain);
   - the X4 shapes and threshold;
   - X6 within noise;
@@ -1312,6 +1314,5 @@ note).
 - The fabric arrival probe (optional in the handoff).
 - The warm switch on Llama, and designs-count sweeps past 32 contexts.
 - **Open for the user:**
-  - the X4 "nearly flat" threshold, if the paper workspace does not give it (Task 11 Step 3);
   - the go-ahead for the TDR-inducing probes (Task 12 Step 6);
   - the Llama split method, if the Task 10 spike's gate trips.
