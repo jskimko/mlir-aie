@@ -39,6 +39,13 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
   no `==>`).
 - **From here: no edit to common.mk, Makefiles, harness, test.cpp or gen.py, and no heavy CPU work while a campaign runs.**
 
+## Task 12 Step 0a-0c: C0 run, model form, profiled predictions
+- **C0 on device** (2026-09-29 11:06-11:38, seed 2100, `e1c0`): 107/107 labels 40/40 PASS, validate PASSED before and after, kernel
+  journal clean. Results `e1c0_result.txt`; constants `c0_constants.json`/`.txt` (mlir-aie `1fe5d3e31`).
+- **Model form:** the epoch schedule (`epoch_issue`), constants as profiled; reasons, rejected candidates and the overhead check are in the
+  vault lab note `lab-ctrl-mcast-cost-model`, entry "2026-09-29 -- E1 Task 12 Step 0" (vault `33c08cb`).
+- **Profiled predictions:** `predictions_profiled.txt`, mlir-aie **`98c8ff591`**, committed before C1's first dispatch.
+
 ## Files
 | file | what |
 |---|---|
