@@ -1,0 +1,37 @@
+# per MC off/column pair (same geometry and PAD): the counts that differ, per runtime entry (all entries agree unless listed), from the main table. 'same' = no count differs.
+mc_R1_off_P0 / mc_R1_col_P0: same
+mc_R1_off_P100 / mc_R1_col_P100: same
+mc_R1_off_P200 / mc_R1_col_P200: same
+mc_R1_off_P400 / mc_R1_col_P400: same
+mc_R1_off_P800 / mc_R1_col_P800: same
+mc_R1_off_P1600 / mc_R1_col_P1600: same
+mc_R1_off_P4096 / mc_R1_col_P4096: same
+mc_R1_off_P8000 / mc_R1_col_P8000: same
+mc_R1_off_P16048 / mc_R1_col_P16048: same
+mc_R2_off_P0 / mc_R2_col_P0: ctrl_bytes 33952->24416 (8 entries), max_lane_words 1061->763 (8 entries)
+mc_R2_off_P100 / mc_R2_col_P100: ctrl_bytes 43552->29216 (8 entries), max_lane_words 1361->913 (8 entries)
+mc_R2_off_P200 / mc_R2_col_P200: ctrl_bytes 53152->34016 (8 entries), max_lane_words 1661->1063 (8 entries)
+mc_R2_off_P400 / mc_R2_col_P400: ctrl_bytes 72352->43616 (8 entries), max_lane_words 2261->1363 (8 entries)
+mc_R2_off_P800 / mc_R2_col_P800: ctrl_bytes 110752->62816 (8 entries), max_lane_words 3461->1963 (8 entries)
+mc_R2_off_P1600 / mc_R2_col_P1600: ctrl_bytes 187552->101216 (8 entries), max_lane_words 5861->3163 (8 entries)
+mc_R2_off_P4096 / mc_R2_col_P4096: ctrl_bytes 427168->221024 (8 entries), max_lane_words 13349->6907 (8 entries)
+mc_R2_off_P8000 / mc_R2_col_P8000: ctrl_bytes 801952->408416 (8 entries), max_lane_words 25061->12763 (8 entries)
+mc_R2_off_P16048 / mc_R2_col_P16048: ctrl_bytes 1574560->794720 (8 entries), max_lane_words 49205->24835 (8 entries)
+mc_R4_off_P0 / mc_R4_col_P0: bd_writes 144->128 (8 entries), ctrl_bytes 68384->39776 (8 entries), transfers 128->112 (8 entries), max_lane_words 2137->1243 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P100 / mc_R4_col_P100: bd_writes 144->128 (8 entries), ctrl_bytes 87584->44576 (8 entries), transfers 128->112 (8 entries), max_lane_words 2737->1393 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P200 / mc_R4_col_P200: bd_writes 144->128 (8 entries), ctrl_bytes 106784->49376 (8 entries), transfers 128->112 (8 entries), max_lane_words 3337->1543 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P400 / mc_R4_col_P400: bd_writes 144->128 (8 entries), ctrl_bytes 145184->58976 (8 entries), transfers 128->112 (8 entries), max_lane_words 4537->1843 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P800 / mc_R4_col_P800: bd_writes 144->128 (8 entries), ctrl_bytes 221984->78176 (8 entries), transfers 128->112 (8 entries), max_lane_words 6937->2443 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P1600 / mc_R4_col_P1600: bd_writes 144->128 (8 entries), ctrl_bytes 375584->116576 (8 entries), transfers 128->112 (8 entries), max_lane_words 11737->3643 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P4000 / mc_R4_col_P4000: bd_writes 144->128 (8 entries), ctrl_bytes 836384->231776 (8 entries), transfers 128->112 (8 entries), max_lane_words 26137->7243 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P4096 / mc_R4_col_P4096: bd_writes 144->128 (8 entries), ctrl_bytes 854816->236384 (8 entries), transfers 128->112 (8 entries), max_lane_words 26713->7387 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P8000 / mc_R4_col_P8000: bd_writes 144->128 (8 entries), ctrl_bytes 1604384->423776 (8 entries), transfers 128->112 (8 entries), max_lane_words 50137->13243 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mc_R4_off_P16048 / mc_R4_col_P16048: bd_writes 144->128 (8 entries), ctrl_bytes 3149600->810080 (8 entries), transfers 128->112 (8 entries), max_lane_words 98425->25315 (8 entries), cp_write_bytes 4832->4320 (8 entries), BW 144->128 (8 entries)
+mcB_off_P0 / mcB_col_P0: bd_writes 144->128 (8 entries), ctrl_bytes 68384->39776 (8 entries), transfers 128->112 (8 entries), max_lane_words 2137->1243 (8 entries), cp_write_bytes 4896->4384 (8 entries), BW 144->128 (8 entries)
+mcB_off_P1600 / mcB_col_P1600: bd_writes 144->128 (8 entries), ctrl_bytes 375584->116576 (8 entries), transfers 128->112 (8 entries), max_lane_words 11737->3643 (8 entries), cp_write_bytes 4896->4384 (8 entries), BW 144->128 (8 entries)
+mcB_off_P4000 / mcB_col_P4000: bd_writes 144->128 (8 entries), ctrl_bytes 836384->231776 (8 entries), transfers 128->112 (8 entries), max_lane_words 26137->7243 (8 entries), cp_write_bytes 4896->4384 (8 entries), BW 144->128 (8 entries)
+mc_C1_off_P0 / mc_C1_col_P0: bd_writes 25->23 (8 entries), ctrl_bytes 8632->5056 (8 entries), transfers 23->21 (8 entries), max_lane_words 2137->1243 (8 entries), cp_write_bytes 884->820 (8 entries), BW 25->23 (8 entries)
+mc_C1_off_P4000 / mc_C1_col_P4000: bd_writes 25->23 (8 entries), ctrl_bytes 104632->29056 (8 entries), transfers 23->21 (8 entries), max_lane_words 26137->7243 (8 entries), cp_write_bytes 884->820 (8 entries), BW 25->23 (8 entries)
+mm_c2_off / mm_c2_col: bd_writes 48->44 (1 entries), ctrl_bytes 35268->14964 (1 entries), transfers 38->34 (1 entries), max_lane_words 4401->1863 (1 entries), cp_write_bytes 1680->1552 (1 entries), BW 48->44 (1 entries)
+mm_c4_off / mm_c4_col: bd_writes 88->80 (1 entries), ctrl_bytes 93840->35088 (1 entries), transfers 68->60 (1 entries), max_lane_words 5940->2268 (1 entries), cp_write_bytes 3040->2784 (1 entries), BW 88->80 (1 entries)
+mm_c8_off / mm_c8_col: bd_writes 160->144 (1 entries), ctrl_bytes 188928->71424 (1 entries), transfers 128->112 (1 entries), max_lane_words 6108->2436 (1 entries), cp_write_bytes 5472->4960 (1 entries), BW 160->144 (1 entries)

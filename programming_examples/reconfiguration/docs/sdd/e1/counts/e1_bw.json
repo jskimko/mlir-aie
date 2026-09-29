@@ -1,0 +1,337 @@
+{
+ "pairs": [
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.prj"
+  ],
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.prj"
+  ]
+ ],
+ "sha256": {
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.elf": "09e6faff0920e6c98126eb68c3cf4dc7e3acc5921da1255f0b89b4cf89f6fa0f",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.elf": "286adde1847b90f01064fdb3534aad877eb45850a63d9729617319c056da60a7",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.elf": "8a6ca2c7108e7e0f6584d57b774677b315cfea50c9e26db3313fa06426ef2d6e",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.elf": "b08edab8ce2f1f7f85ad5be6775970c009d4785966ad2fec90964df80d4f15e5",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.elf": "254f8525569893cab526dddd7fb2e920b20b33c8a4bee9b794272d1c84b4548d",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.elf": "d284ec6c0d1a209ad9f062121c6963d3352187aeab9f8596b8c9b97163294d0e",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.elf": "a746d105c3f1adfb8e56a948eb6774e47fca66c0ea678bd39a4f5c893cf725da",
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.elf": "ce5e05c56ab42da53b2ff154347435998079fd96768e0df0beb08d8e6a123e86"
+ },
+ "rows": [
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c1_warm_n16_bw:config_1",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_1.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c2_warm_n16_bw:config_2",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_2.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c3_warm_n16_bw:config_3",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_3.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c4_warm_n16_bw:config_4",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_4.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c5_warm_n16_bw:config_5",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_5.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c6_warm_n16_bw:config_6",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_6.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c7_warm_n16_bw:config_7",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_7.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  },
+  {
+   "W": 1608,
+   "BW": 328,
+   "MW": 408,
+   "SYNC": 8,
+   "PATCH": 16,
+   "LOADPDI": 2,
+   "other": 0,
+   "pushes": 16,
+   "bd_writes": 16,
+   "cp_write_bytes": 32640,
+   "empty": 2,
+   "loadpdi_bytes": 736,
+   "entry": "full_c8_warm_n16_bw:config_8",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.elf",
+   "loadpdi_devices": [
+    "empty_0",
+    "empty_1"
+   ],
+   "txn": "npu_insts_full_elf_main_config_8.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.prj",
+   "config": "full_elf_config.json"
+  }
+ ],
+ "total": {
+  "entry": "TOTAL",
+  "W": 12864,
+  "BW": 2624,
+  "MW": 3264,
+  "SYNC": 64,
+  "PATCH": 128,
+  "LOADPDI": 16,
+  "other": 0,
+  "pushes": 128,
+  "bd_writes": 128,
+  "cp_write_bytes": 261120,
+  "empty": 16,
+  "loadpdi_bytes": 5888,
+  "ctrl_pushes": "n/a",
+  "ctrl_awaits": "n/a",
+  "crit_awaits": "n/a",
+  "enable_awaits": "n/a",
+  "transfers": "n/a",
+  "epochs": "n/a",
+  "enable_epochs": "n/a",
+  "busiest_words_sum": "n/a",
+  "max_lane_words": "n/a",
+  "ctrl_bytes": "n/a"
+ },
+ "summary": {
+  "elfs": 8,
+  "entries": 8,
+  "ctrl_entries": 0,
+  "enable_entries": 0
+ },
+ "MODEL6": {
+  "full_c1_warm_n16_bw:config_1": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c2_warm_n16_bw:config_2": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c3_warm_n16_bw:config_3": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c4_warm_n16_bw:config_4": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c5_warm_n16_bw:config_5": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c6_warm_n16_bw:config_6": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c7_warm_n16_bw:config_7": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  },
+  "full_c8_warm_n16_bw:config_8": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 8160,
+   "lane_words": 8160,
+   "resets": 2
+  }
+ }
+}

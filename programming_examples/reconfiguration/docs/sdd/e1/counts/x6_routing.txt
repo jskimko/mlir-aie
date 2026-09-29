@@ -1,0 +1,27 @@
+# X6 (P1-5) offline routing counts: standalone (write32 fold) vs under the pinned overlay (ctrlpkt fold), x6_routing.py
+## rung 18 Micro-8x4 PAD 0: e1_w32 vs e1_pg1
+device hops_sa hops_ov hops_changed tiles_changed data_rules_sa data_rules_ov ctrl_rules_ov max_port_rules_ov legs_packetized
+config_1_config 272 280 322 48 0 0 104 3 0
+config_2_config 272 280 322 48 0 0 104 3 0
+config_3_config 272 280 322 48 0 0 104 3 0
+config_4_config 272 280 322 48 0 0 104 3 0
+config_5_config 272 280 322 48 0 0 104 3 0
+config_6_config 272 280 322 48 0 0 104 3 0
+config_7_config 272 280 322 48 0 0 104 3 0
+config_8_config 272 280 322 48 0 0 104 3 0
+TOTAL 2176 2240 2576 384 0 0 832 3 0  (devices=8; max_port is a max)
+## rung 18 floors: e1_w32_fl vs e1_pg1_fl (the X6 timed pair)
+device hops_sa hops_ov hops_changed tiles_changed data_rules_sa data_rules_ov ctrl_rules_ov max_port_rules_ov legs_packetized
+config_1_config 272 280 322 48 0 0 104 3 0
+config_2_config 272 280 322 48 0 0 104 3 0
+config_3_config 272 280 322 48 0 0 104 3 0
+config_4_config 272 280 322 48 0 0 104 3 0
+config_5_config 272 280 322 48 0 0 104 3 0
+config_6_config 272 280 322 48 0 0 104 3 0
+config_7_config 272 280 322 48 0 0 104 3 0
+config_8_config 272 280 322 48 0 0 104 3 0
+TOTAL 2176 2240 2576 384 0 0 832 3 0  (devices=8; max_port is a max)
+## rung 17 whole-array matmul COLS=2: e1_r17w32_fl vs e1_r17cp_fl
+device hops_sa hops_ov hops_changed tiles_changed data_rules_sa data_rules_ov ctrl_rules_ov max_port_rules_ov legs_packetized
+sequence_config 89 93 118 18 0 4 104 4 2
+TOTAL 89 93 118 18 0 4 104 4 2  (devices=1; max_port is a max)

@@ -1,0 +1,40 @@
+terms: awaits_crit, bd_writes, lane_hinge   K=9300 CI [3600.0, 12000.0]   n=30
+  beta[awaits_crit] = 5.3205  CI [4.031, 5.9045]  necessary=True
+  beta[bd_writes] = 0.23206  CI [0.20867, 0.25448]  necessary=True
+  beta[lane_hinge] = 0.00095575  CI [0.00066416, 0.0011514]  necessary=True
+at_grid_edge: False
+LOO relative error: median 5.32%  worst 96.37%
+LOO absolute error: median 2.67 us  worst 12.55 us
+kendall_tau (LOO predictions) 0.837   (in-sample) 0.880
+per point |LOO err| vs CI half-width (us):
+  pg1_P0	1.99	2.00	ok
+  pcolg1_P0	2.13	2.60	ok
+  p_P0	0.59	1.65	ok
+  pcol_P0	0.93	2.45	ok
+  ps8_P0	2.27	0.75	EXCEEDS
+  pg1_P1600	1.90	3.05	ok
+  pcolg1_P1600	3.57	2.70	EXCEEDS
+  pg1s8_P0	10.52	1.70	EXCEEDS
+  pg1_P4000	1.49	3.65	ok
+  pg1s8_P4000	3.83	0.25	EXCEEDS
+  pg1_P8000	12.55	1.50	EXCEEDS
+  pg1s8_P8000	6.03	3.30	EXCEEDS
+  wC1_pg1_P0	8.09	2.80	EXCEEDS
+  wC1_pg1_P4000	2.62	1.85	EXCEEDS
+  wC2_pg1_P0	9.37	2.95	EXCEEDS
+  wC2_pg1_P4000	4.48	2.90	EXCEEDS
+  wC4_pg1_P0	8.61	2.20	EXCEEDS
+  wC4_pg1_P4000	5.98	2.60	EXCEEDS
+  wR1_pg1_P0	0.05	2.55	ok
+  wR1_pcolg1_P0	0.87	2.95	ok
+  wR1_pg1_P4000	0.15	3.10	ok
+  wR1_pcolg1_P4000	2.72	2.35	EXCEEDS
+  wR2_pg1_P0	1.60	2.50	ok
+  wR2_pcolg1_P0	1.06	2.95	ok
+  wR2_pg1_P4000	8.59	2.10	EXCEEDS
+  wR2_pcolg1_P4000	0.33	1.95	ok
+  wC1_pcolg1_P0	6.92	2.85	EXCEEDS
+  wC1_pcolg1_P4000	3.40	1.45	EXCEEDS
+  pcolg1_P4000	6.23	2.25	EXCEEDS
+  wR1m_pg1	0.15	2.20	ok
+every term changes a prediction: True

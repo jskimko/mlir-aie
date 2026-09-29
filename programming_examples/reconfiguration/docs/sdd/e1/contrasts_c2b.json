@@ -1,0 +1,413 @@
+{
+ "notes": "C2b (P0-6 knee: w32, sser, p at PAD [0, 350, 700, 1400, 2800, 4096, 5600, 16048] with 1x = 350; X3b awaits at fixed bytes). Anchors anc_off/anc_col = C1's pg1/pcolg1 builds; A/A aa_anc. Knee fit per arm: model_fit.py knee on level - a_fl against lane words (counts/).",
+ "levels": [
+  "kn_w32_P0",
+  "kn_w32_P350",
+  "kn_w32_P700",
+  "kn_w32_P1400",
+  "kn_w32_P2800",
+  "kn_w32_P4096",
+  "kn_w32_P5600",
+  "kn_w32_P16048",
+  "w32_fl",
+  "kn_sser_P0",
+  "kn_sser_P350",
+  "kn_sser_P700",
+  "kn_sser_P1400",
+  "kn_sser_P2800",
+  "kn_sser_P4096",
+  "kn_sser_P5600",
+  "kn_sser_P16048",
+  "sser_fl",
+  "kn_p_P0",
+  "kn_p_P350",
+  "kn_p_P700",
+  "kn_p_P1400",
+  "kn_p_P2800",
+  "kn_p_P4096",
+  "kn_p_P5600",
+  "kn_p_P16048",
+  "p_fl",
+  "ps2",
+  "ps4",
+  "ps6",
+  "anc_off",
+  "anc_col",
+  "aa_anc"
+ ],
+ "diff": [
+  [
+   "P0-6 w32 P350-P0",
+   "kn_w32_P350",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P700-P0",
+   "kn_w32_P700",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P1400-P0",
+   "kn_w32_P1400",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P2800-P0",
+   "kn_w32_P2800",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P4096-P0",
+   "kn_w32_P4096",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P5600-P0",
+   "kn_w32_P5600",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 w32 P16048-P0",
+   "kn_w32_P16048",
+   "kn_w32_P0"
+  ],
+  [
+   "P0-6 sser P350-P0",
+   "kn_sser_P350",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P700-P0",
+   "kn_sser_P700",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P1400-P0",
+   "kn_sser_P1400",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P2800-P0",
+   "kn_sser_P2800",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P4096-P0",
+   "kn_sser_P4096",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P5600-P0",
+   "kn_sser_P5600",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 sser P16048-P0",
+   "kn_sser_P16048",
+   "kn_sser_P0"
+  ],
+  [
+   "P0-6 p P350-P0",
+   "kn_p_P350",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P700-P0",
+   "kn_p_P700",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P1400-P0",
+   "kn_p_P1400",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P2800-P0",
+   "kn_p_P2800",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P4096-P0",
+   "kn_p_P4096",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P5600-P0",
+   "kn_p_P5600",
+   "kn_p_P0"
+  ],
+  [
+   "P0-6 p P16048-P0",
+   "kn_p_P16048",
+   "kn_p_P0"
+  ],
+  [
+   "X3b ps2-kn_p_P0",
+   "ps2",
+   "kn_p_P0"
+  ],
+  [
+   "X3b ps4-kn_p_P0",
+   "ps4",
+   "kn_p_P0"
+  ],
+  [
+   "X3b ps6-kn_p_P0",
+   "ps6",
+   "kn_p_P0"
+  ],
+  [
+   "anchor anc_col-anc_off",
+   "anc_col",
+   "anc_off"
+  ],
+  [
+   "A/A aa_anc-anc_off",
+   "aa_anc",
+   "anc_off"
+  ]
+ ],
+ "ratio": [
+  [
+   "P0-6 w32 P16048/P0",
+   "kn_w32_P16048",
+   "kn_w32_P0",
+   "w32_fl",
+   "w32_fl"
+  ],
+  [
+   "P0-6 sser P16048/P0",
+   "kn_sser_P16048",
+   "kn_sser_P0",
+   "sser_fl",
+   "sser_fl"
+  ],
+  [
+   "P0-6 p P16048/P0",
+   "kn_p_P16048",
+   "kn_p_P0",
+   "p_fl",
+   "p_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "P0-6 w32 us per PAD word (all)",
+   [
+    0,
+    350,
+    700,
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_w32_P0",
+    "kn_w32_P350",
+    "kn_w32_P700",
+    "kn_w32_P1400",
+    "kn_w32_P2800",
+    "kn_w32_P4096",
+    "kn_w32_P5600",
+    "kn_w32_P16048"
+   ]
+  ],
+  [
+   "P0-6 w32 us per PAD word (PAD>=1400)",
+   [
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_w32_P1400",
+    "kn_w32_P2800",
+    "kn_w32_P4096",
+    "kn_w32_P5600",
+    "kn_w32_P16048"
+   ]
+  ],
+  [
+   "P0-6 sser us per PAD word (all)",
+   [
+    0,
+    350,
+    700,
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_sser_P0",
+    "kn_sser_P350",
+    "kn_sser_P700",
+    "kn_sser_P1400",
+    "kn_sser_P2800",
+    "kn_sser_P4096",
+    "kn_sser_P5600",
+    "kn_sser_P16048"
+   ]
+  ],
+  [
+   "P0-6 sser us per PAD word (PAD>=1400)",
+   [
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_sser_P1400",
+    "kn_sser_P2800",
+    "kn_sser_P4096",
+    "kn_sser_P5600",
+    "kn_sser_P16048"
+   ]
+  ],
+  [
+   "P0-6 p us per PAD word (all)",
+   [
+    0,
+    350,
+    700,
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_p_P0",
+    "kn_p_P350",
+    "kn_p_P700",
+    "kn_p_P1400",
+    "kn_p_P2800",
+    "kn_p_P4096",
+    "kn_p_P5600",
+    "kn_p_P16048"
+   ]
+  ],
+  [
+   "P0-6 p us per PAD word (PAD>=1400)",
+   [
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_p_P1400",
+    "kn_p_P2800",
+    "kn_p_P4096",
+    "kn_p_P5600",
+    "kn_p_P16048"
+   ]
+  ],
+  [
+   "X3b us per k (k=1,2,4,6)",
+   [
+    1,
+    2,
+    4,
+    6
+   ],
+   [
+    "kn_p_P0",
+    "ps2",
+    "ps4",
+    "ps6"
+   ]
+  ],
+  [
+   "X3b us per critical await",
+   [
+    3,
+    6,
+    12,
+    16
+   ],
+   [
+    "kn_p_P0",
+    "ps2",
+    "ps4",
+    "ps6"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "sser - p slope per PAD word",
+   [
+    0,
+    350,
+    700,
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_sser_P0",
+    "kn_sser_P350",
+    "kn_sser_P700",
+    "kn_sser_P1400",
+    "kn_sser_P2800",
+    "kn_sser_P4096",
+    "kn_sser_P5600",
+    "kn_sser_P16048"
+   ],
+   [
+    "kn_p_P0",
+    "kn_p_P350",
+    "kn_p_P700",
+    "kn_p_P1400",
+    "kn_p_P2800",
+    "kn_p_P4096",
+    "kn_p_P5600",
+    "kn_p_P16048"
+   ]
+  ],
+  [
+   "w32 - p slope per PAD word",
+   [
+    0,
+    350,
+    700,
+    1400,
+    2800,
+    4096,
+    5600,
+    16048
+   ],
+   [
+    "kn_w32_P0",
+    "kn_w32_P350",
+    "kn_w32_P700",
+    "kn_w32_P1400",
+    "kn_w32_P2800",
+    "kn_w32_P4096",
+    "kn_w32_P5600",
+    "kn_w32_P16048"
+   ],
+   [
+    "kn_p_P0",
+    "kn_p_P350",
+    "kn_p_P700",
+    "kn_p_P1400",
+    "kn_p_P2800",
+    "kn_p_P4096",
+    "kn_p_P5600",
+    "kn_p_P16048"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,358 @@
+{
+ "pairs": [
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj"
+  ]
+ ],
+ "sha256": {
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf": "15bb29451d68a43a3a9830fa41cf7a2ef9f57283ca4857c356b5ebbca9262b5d"
+ },
+ "rows": [
+  {
+   "W": 0,
+   "BW": 0,
+   "MW": 0,
+   "SYNC": 0,
+   "PATCH": 0,
+   "LOADPDI": 1,
+   "other": 0,
+   "pushes": 0,
+   "bd_writes": 0,
+   "cp_write_bytes": 0,
+   "empty": 0,
+   "loadpdi_bytes": 4144,
+   "entry": "init",
+   "kind": "init",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "loadpdi_devices": [
+    "ctrl_pkt_overlay"
+   ],
+   "txn": "npu_insts_full_elf_main_init.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json"
+  },
+  {
+   "W": 22,
+   "BW": 48,
+   "MW": 14,
+   "SYNC": 14,
+   "PATCH": 48,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 22,
+   "bd_writes": 48,
+   "cp_write_bytes": 1680,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "sequence",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "ctrl_pushes": 12,
+   "ctrl_awaits": 12,
+   "crit_awaits": 3,
+   "enable_awaits": 2,
+   "transfers": 38,
+   "epochs": 3,
+   "enable_epochs": 1,
+   "busiest_words_sum": 4401,
+   "max_lane_words": 4401,
+   "ctrl_bytes": 35268,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_sequence.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    4080,
+    12,
+    309
+   ],
+   "epoch_awaits": [
+    8,
+    2,
+    2
+   ],
+   "epoch_enable": [
+    false,
+    true,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 3,
+     "ctrl_words": 4398
+    },
+    "1": {
+     "ctrl_awaits": 3,
+     "ctrl_words": 4401
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 10,
+   "BW": 26,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 26,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 10,
+   "bd_writes": 26,
+   "cp_write_bytes": 912,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "sequence_cfg",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "ctrl_pushes": 10,
+   "ctrl_awaits": 10,
+   "crit_awaits": 2,
+   "enable_awaits": 2,
+   "transfers": 26,
+   "epochs": 2,
+   "enable_epochs": 1,
+   "busiest_words_sum": 4092,
+   "max_lane_words": 4092,
+   "ctrl_bytes": 32796,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_sequence_cfg.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    4080,
+    12
+   ],
+   "epoch_awaits": [
+    8,
+    2
+   ],
+   "epoch_enable": [
+    false,
+    true
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 4089
+    },
+    "1": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 4092
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 10,
+   "BW": 10,
+   "MW": 2,
+   "SYNC": 2,
+   "PATCH": 10,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 10,
+   "bd_writes": 10,
+   "cp_write_bytes": 368,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "sequence_data",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_sequence_data.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json"
+  },
+  {
+   "W": 2,
+   "BW": 12,
+   "MW": 2,
+   "SYNC": 2,
+   "PATCH": 12,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 2,
+   "bd_writes": 12,
+   "cp_write_bytes": 400,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "sequence_clr",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "ctrl_pushes": 2,
+   "ctrl_awaits": 2,
+   "crit_awaits": 1,
+   "enable_awaits": 0,
+   "transfers": 12,
+   "epochs": 1,
+   "enable_epochs": 0,
+   "busiest_words_sum": 309,
+   "max_lane_words": 309,
+   "ctrl_bytes": 2472,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_sequence_clr.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    309
+   ],
+   "epoch_awaits": [
+    2
+   ],
+   "epoch_enable": [
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 309
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 309
+    }
+   }
+  },
+  {
+   "W": 0,
+   "BW": 0,
+   "MW": 0,
+   "SYNC": 0,
+   "PATCH": 0,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 0,
+   "bd_writes": 0,
+   "cp_write_bytes": 0,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "nop",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.elf",
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_nop.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj",
+   "config": "ctrl_pkt_overlay_config.json"
+  }
+ ],
+ "total": {
+  "entry": "TOTAL",
+  "W": 44,
+  "BW": 96,
+  "MW": 28,
+  "SYNC": 28,
+  "PATCH": 96,
+  "LOADPDI": 0,
+  "other": 0,
+  "pushes": 44,
+  "bd_writes": 96,
+  "cp_write_bytes": 3360,
+  "empty": 0,
+  "loadpdi_bytes": 0,
+  "ctrl_pushes": 24,
+  "ctrl_awaits": 24,
+  "crit_awaits": 6,
+  "enable_awaits": 4,
+  "transfers": 76,
+  "epochs": 6,
+  "enable_epochs": 2,
+  "busiest_words_sum": 8802,
+  "max_lane_words": 8802,
+  "ctrl_bytes": 70536
+ },
+ "summary": {
+  "elfs": 1,
+  "entries": 5,
+  "ctrl_entries": 3,
+  "enable_entries": 2
+ },
+ "MODEL6": {
+  "sequence": {
+   "awaits_crit": 3,
+   "epochs": 3,
+   "transfers": 38,
+   "total_words": 8817,
+   "lane_words": 4401,
+   "resets": 0
+  },
+  "sequence_cfg": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 26,
+   "total_words": 8199,
+   "lane_words": 4092,
+   "resets": 0
+  },
+  "sequence_data": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 0,
+   "lane_words": 0,
+   "resets": 0
+  },
+  "sequence_clr": {
+   "awaits_crit": 1,
+   "epochs": 1,
+   "transfers": 12,
+   "total_words": 618,
+   "lane_words": 309,
+   "resets": 0
+  },
+  "nop": {
+   "awaits_crit": 0,
+   "epochs": 0,
+   "transfers": 0,
+   "total_words": 0,
+   "lane_words": 0,
+   "resets": 0
+  }
+ }
+}

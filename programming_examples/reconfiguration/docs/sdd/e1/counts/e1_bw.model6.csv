@@ -1,0 +1,9 @@
+entry,awaits_crit,epochs,transfers,total_words,lane_words,resets
+full_c1_warm_n16_bw:config_1,0,0,0,8160,8160,2
+full_c2_warm_n16_bw:config_2,0,0,0,8160,8160,2
+full_c3_warm_n16_bw:config_3,0,0,0,8160,8160,2
+full_c4_warm_n16_bw:config_4,0,0,0,8160,8160,2
+full_c5_warm_n16_bw:config_5,0,0,0,8160,8160,2
+full_c6_warm_n16_bw:config_6,0,0,0,8160,8160,2
+full_c7_warm_n16_bw:config_7,0,0,0,8160,8160,2
+full_c8_warm_n16_bw:config_8,0,0,0,8160,8160,2

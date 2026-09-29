@@ -1,0 +1,10 @@
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_fbw/overlay_8_fbw_n16.elf sha256 0891603ec37d2d9dc746b3a2adc967e78036a663021a0deb20ed0a045ab4d097 PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_fbw/overlay_8_fbw_n16.prj
+config_1 loadpdi=2 empty=2 devices=empty_0;empty_1
+config_2 loadpdi=2 empty=2 devices=empty_1;empty_0
+config_3 loadpdi=2 empty=2 devices=empty_0;empty_1
+config_4 loadpdi=2 empty=2 devices=empty_1;empty_0
+config_5 loadpdi=2 empty=2 devices=empty_0;empty_1
+config_6 loadpdi=2 empty=2 devices=empty_1;empty_0
+config_7 loadpdi=2 empty=2 devices=empty_0;empty_1
+config_8 loadpdi=2 empty=2 devices=empty_1;empty_0
+RESETS init_loadpdi=0 init_empty=0 entry_loadpdi=2-2 entry_empty=2-2

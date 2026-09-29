@@ -1,0 +1,523 @@
+{
+ "notes": "C1 (ladder P0-1..3, X5, X6). Floor fa of arm a is a_fl (DATA_ENTRY=1, run-only floor); a_nop (EMPTY_ENTRY=1) is the empty-dispatch floor; warm's floor is warm_N1. Floor-subtracted differences are 'interaction' entries named *_fldiff: (a - a_fl) - (b - b_fl).",
+ "levels": [
+  "fcp",
+  "user",
+  "sser",
+  "pcs",
+  "p",
+  "pg1",
+  "pcolg1",
+  "fbw",
+  "w32",
+  "ps8",
+  "warm",
+  "warm_N1",
+  "bw",
+  "aa_pg1",
+  "pw2",
+  "pw4",
+  "fcp_fl",
+  "fcp_nop",
+  "user_fl",
+  "user_nop",
+  "sser_fl",
+  "sser_nop",
+  "pcs_fl",
+  "pcs_nop",
+  "p_fl",
+  "p_nop",
+  "pg1_fl",
+  "pg1_nop",
+  "pcolg1_fl",
+  "pcolg1_nop",
+  "fbw_fl",
+  "fbw_nop",
+  "w32_fl",
+  "w32_nop",
+  "ps8_fl",
+  "ps8_nop",
+  "r17w32_fl",
+  "r17cp_fl"
+ ],
+ "diff": [
+  [
+   "L0-L1 fcp-user",
+   "fcp",
+   "user"
+  ],
+  [
+   "L1-L2 user-sser",
+   "user",
+   "sser"
+  ],
+  [
+   "L2-L3 sser-pcs",
+   "sser",
+   "pcs"
+  ],
+  [
+   "L3-L4 pcs-p",
+   "pcs",
+   "p"
+  ],
+  [
+   "L4-L5 p-pg1",
+   "p",
+   "pg1"
+  ],
+  [
+   "L5-L6 pg1-pcolg1",
+   "pg1",
+   "pcolg1"
+  ],
+  [
+   "S1 fbw-w32",
+   "fbw",
+   "w32"
+  ],
+  [
+   "S2 w32-sser",
+   "w32",
+   "sser"
+  ],
+  [
+   "S3 fcp-fbw",
+   "fcp",
+   "fbw"
+  ],
+  [
+   "P4 pg1-fbw",
+   "pg1",
+   "fbw"
+  ],
+  [
+   "P4 pg1-fcp",
+   "pg1",
+   "fcp"
+  ],
+  [
+   "P4 pg1-warm",
+   "pg1",
+   "warm"
+  ],
+  [
+   "A/A aa_pg1-pg1",
+   "aa_pg1",
+   "pg1"
+  ],
+  [
+   "packaging bw-fbw",
+   "bw",
+   "fbw"
+  ],
+  [
+   "bw-warm",
+   "bw",
+   "warm"
+  ],
+  [
+   "X5 pw2-p",
+   "pw2",
+   "p"
+  ],
+  [
+   "X5 pw4-p",
+   "pw4",
+   "p"
+  ],
+  [
+   "X6 pg1_fl-w32_fl",
+   "pg1_fl",
+   "w32_fl"
+  ],
+  [
+   "X6 r17cp_fl-r17w32_fl",
+   "r17cp_fl",
+   "r17w32_fl"
+  ],
+  [
+   "floor fcp_fl-fcp_nop",
+   "fcp_fl",
+   "fcp_nop"
+  ],
+  [
+   "floor user_fl-user_nop",
+   "user_fl",
+   "user_nop"
+  ],
+  [
+   "floor sser_fl-sser_nop",
+   "sser_fl",
+   "sser_nop"
+  ],
+  [
+   "floor pcs_fl-pcs_nop",
+   "pcs_fl",
+   "pcs_nop"
+  ],
+  [
+   "floor p_fl-p_nop",
+   "p_fl",
+   "p_nop"
+  ],
+  [
+   "floor pg1_fl-pg1_nop",
+   "pg1_fl",
+   "pg1_nop"
+  ],
+  [
+   "floor pcolg1_fl-pcolg1_nop",
+   "pcolg1_fl",
+   "pcolg1_nop"
+  ],
+  [
+   "floor fbw_fl-fbw_nop",
+   "fbw_fl",
+   "fbw_nop"
+  ],
+  [
+   "floor w32_fl-w32_nop",
+   "w32_fl",
+   "w32_nop"
+  ],
+  [
+   "floor ps8_fl-ps8_nop",
+   "ps8_fl",
+   "ps8_nop"
+  ],
+  [
+   "floor fcp_fl-pg1_fl",
+   "fcp_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor user_fl-pg1_fl",
+   "user_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor sser_fl-pg1_fl",
+   "sser_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor pcs_fl-pg1_fl",
+   "pcs_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor p_fl-pg1_fl",
+   "p_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor pcolg1_fl-pg1_fl",
+   "pcolg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor fbw_fl-pg1_fl",
+   "fbw_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor w32_fl-pg1_fl",
+   "w32_fl",
+   "pg1_fl"
+  ],
+  [
+   "floor ps8_fl-pg1_fl",
+   "ps8_fl",
+   "pg1_fl"
+  ],
+  [
+   "nop fcp_nop-pg1_nop",
+   "fcp_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop user_nop-pg1_nop",
+   "user_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop sser_nop-pg1_nop",
+   "sser_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop pcs_nop-pg1_nop",
+   "pcs_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop p_nop-pg1_nop",
+   "p_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop pcolg1_nop-pg1_nop",
+   "pcolg1_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop fbw_nop-pg1_nop",
+   "fbw_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop w32_nop-pg1_nop",
+   "w32_nop",
+   "pg1_nop"
+  ],
+  [
+   "nop ps8_nop-pg1_nop",
+   "ps8_nop",
+   "pg1_nop"
+  ]
+ ],
+ "ratio": [
+  [
+   "L0-L1 fcp/user",
+   "fcp",
+   "user",
+   "fcp_fl",
+   "user_fl"
+  ],
+  [
+   "L1-L2 user/sser",
+   "user",
+   "sser",
+   "user_fl",
+   "sser_fl"
+  ],
+  [
+   "L2-L3 sser/pcs",
+   "sser",
+   "pcs",
+   "sser_fl",
+   "pcs_fl"
+  ],
+  [
+   "L3-L4 pcs/p",
+   "pcs",
+   "p",
+   "pcs_fl",
+   "p_fl"
+  ],
+  [
+   "L4-L5 p/pg1",
+   "p",
+   "pg1",
+   "p_fl",
+   "pg1_fl"
+  ],
+  [
+   "L5-L6 pg1/pcolg1",
+   "pg1",
+   "pcolg1",
+   "pg1_fl",
+   "pcolg1_fl"
+  ],
+  [
+   "S1 fbw/w32",
+   "fbw",
+   "w32",
+   "fbw_fl",
+   "w32_fl"
+  ],
+  [
+   "S2 w32/sser",
+   "w32",
+   "sser",
+   "w32_fl",
+   "sser_fl"
+  ],
+  [
+   "S3 fcp/fbw",
+   "fcp",
+   "fbw",
+   "fcp_fl",
+   "fbw_fl"
+  ],
+  [
+   "P4 pg1/fbw",
+   "pg1",
+   "fbw",
+   "pg1_fl",
+   "fbw_fl"
+  ],
+  [
+   "P4 pg1/fcp",
+   "pg1",
+   "fcp",
+   "pg1_fl",
+   "fcp_fl"
+  ],
+  [
+   "P4 pg1/warm",
+   "pg1",
+   "warm",
+   "pg1_fl",
+   "warm_N1"
+  ],
+  [
+   "X6 pg1_fl/w32_fl (floors: _nop)",
+   "pg1_fl",
+   "w32_fl",
+   "pg1_nop",
+   "w32_nop"
+  ],
+  [
+   "2x2A pcs/sser",
+   "pcs",
+   "sser",
+   "pcs_fl",
+   "sser_fl"
+  ],
+  [
+   "2x2A ps8/sser",
+   "ps8",
+   "sser",
+   "ps8_fl",
+   "sser_fl"
+  ],
+  [
+   "2x2A p/sser",
+   "p",
+   "sser",
+   "p_fl",
+   "sser_fl"
+  ],
+  [
+   "2x2A p/pcs",
+   "p",
+   "pcs",
+   "p_fl",
+   "pcs_fl"
+  ],
+  [
+   "2x2A p/ps8",
+   "p",
+   "ps8",
+   "p_fl",
+   "ps8_fl"
+  ]
+ ],
+ "interaction": [
+  [
+   "L0-L1 fcp-user _fldiff",
+   "user_fl",
+   "user",
+   "fcp_fl",
+   "fcp"
+  ],
+  [
+   "L1-L2 user-sser _fldiff",
+   "sser_fl",
+   "sser",
+   "user_fl",
+   "user"
+  ],
+  [
+   "L2-L3 sser-pcs _fldiff",
+   "pcs_fl",
+   "pcs",
+   "sser_fl",
+   "sser"
+  ],
+  [
+   "L3-L4 pcs-p _fldiff",
+   "p_fl",
+   "p",
+   "pcs_fl",
+   "pcs"
+  ],
+  [
+   "L4-L5 p-pg1 _fldiff",
+   "pg1_fl",
+   "pg1",
+   "p_fl",
+   "p"
+  ],
+  [
+   "L5-L6 pg1-pcolg1 _fldiff",
+   "pcolg1_fl",
+   "pcolg1",
+   "pg1_fl",
+   "pg1"
+  ],
+  [
+   "S1 fbw-w32 _fldiff",
+   "w32_fl",
+   "w32",
+   "fbw_fl",
+   "fbw"
+  ],
+  [
+   "S2 w32-sser _fldiff",
+   "sser_fl",
+   "sser",
+   "w32_fl",
+   "w32"
+  ],
+  [
+   "S3 fcp-fbw _fldiff",
+   "fbw_fl",
+   "fbw",
+   "fcp_fl",
+   "fcp"
+  ],
+  [
+   "P4 pg1-fbw _fldiff",
+   "fbw_fl",
+   "fbw",
+   "pg1_fl",
+   "pg1"
+  ],
+  [
+   "P4 pg1-fcp _fldiff",
+   "fcp_fl",
+   "fcp",
+   "pg1_fl",
+   "pg1"
+  ],
+  [
+   "P4 pg1-warm _fldiff",
+   "warm_N1",
+   "warm",
+   "pg1_fl",
+   "pg1"
+  ],
+  [
+   "2x2A I (sser,pcs,ps8,p)",
+   "sser",
+   "pcs",
+   "ps8",
+   "p"
+  ],
+  [
+   "overlay reinstall (fcp-user)-(fbw-w32)",
+   "w32",
+   "fbw",
+   "user",
+   "fcp"
+  ]
+ ],
+ "slope": [
+  [
+   "X5 RTT per wave (p, pw2, pw4)",
+   [
+    1,
+    2,
+    4
+   ],
+   [
+    "p",
+    "pw2",
+    "pw4"
+   ]
+  ]
+ ]
+}

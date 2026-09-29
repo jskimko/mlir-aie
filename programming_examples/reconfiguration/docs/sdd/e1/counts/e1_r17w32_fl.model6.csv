@@ -1,0 +1,6 @@
+entry,awaits_crit,epochs,transfers,total_words,lane_words,resets
+sequence,0,0,0,5152,5152,0
+sequence_cfg,0,0,0,4854,4854,0
+sequence_data,0,0,0,92,92,0
+sequence_clr,0,0,0,206,206,0
+nop,0,0,0,0,0,0

@@ -7,11 +7,15 @@ interactions, driven by a contrasts JSON:
   {"levels": [label...],
    "diff": [[name, a, b]...],                      a - b
    "ratio": [[name, a, b, fa, fb]...],             a/b and (a-fa)/(b-fb)
-   "interaction": [[name, y00, y10, y01, y11]...]}
+   "interaction": [[name, y00, y10, y01, y11]...],  I = (y11-y01)-(y10-y00)
+   "slope": [[name, [x...], [label...]]...],        per-rep least-squares slope of level against x
+   "slope_diff": [[name, [x...], [a...], [b...]]...],  per-rep slope(a) - slope(b)
+   "first_excl0": [[name, [[x, a, b]...]]...]}      the smallest x whose paired a - b CI excludes 0
+Other keys (notes, registered claims) are ignored.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
 is discarded); files are cp_<tag>_<label>_rep<k>_r<try>.samples. Statistic: median of per-invocation medians over
-configs 2..NUM (as T12)."""
+configs 2..NUM (as T12); a NUM=1 arm (every dispatch is config 1: warm_N1, rung 17) uses config 1."""
 
 import argparse
 import json
@@ -43,13 +47,34 @@ def passing(tmp, tag):
 
 
 def read_cfg(path):
-    """run-stream sample times of configs >= 2 (config 1 is the cold one)."""
-    xs = []
+    """run-stream sample times of configs >= 2 (config 1 is the cold one); every config-1 time when the file has no
+    other config (NUM=1)."""
+    runs = []
     for l in open(path).read().splitlines()[1:]:
         p = l.split()
-        if p[2] == "run" and int(p[0]) >= 0 and int(p[1]) >= 2:
-            xs.append(float(p[3]))
-    return xs
+        if p[2] == "run" and int(p[0]) >= 0:
+            runs.append((int(p[1]), float(p[3])))
+    xs = [t for c, t in runs if c >= 2]
+    return xs if xs else [t for c, t in runs if c == 1]
+
+
+def slope(xs, ys):
+    """least-squares slope of ys against xs."""
+    mx, my = st.mean(xs), st.mean(ys)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+
+
+def per_rep_slopes(xs, levels):
+    """{rep: slope} over the reps every label in levels (one {rep: level} per x) has."""
+    reps = sorted(set.intersection(*(set(v) for v in levels)))
+    return {k: slope(xs, [v[k] for v in levels]) for k in reps}
+
+
+def ci_line(name, d):
+    vals = list(d.values())
+    lo, hi = ls.boot_ci(vals) if len(vals) > 1 else (float("nan"),) * 2
+    med = st.median(vals) if vals else float("nan")
+    return f"{name:28s} n={len(vals):3d} {med:+9.3f} [{lo:+.3f}, {hi:+.3f}]"
 
 
 class Data:
@@ -106,6 +131,26 @@ def run(tag, spec, tmp):
         lines.append(
             f"{name:28s} n={r['n']:3d} {r['median_I']:+8.1f} [{r['lo']:+.1f}, {r['hi']:+.1f}]"
         )
+    lines.append("# slopes: per-rep least-squares slope of level against x, us per x unit")
+    for name, xs, labels in spec.get("slope", []):
+        warn(*labels)
+        lines.append(ci_line(name, per_rep_slopes(xs, [d.inv(l) for l in labels])))
+    lines.append("# slope differences: per-rep slope(a) - slope(b)")
+    for name, xs, la, lb in spec.get("slope_diff", []):
+        warn(*la, *lb)
+        sa = per_rep_slopes(xs, [d.inv(l) for l in la])
+        sb = per_rep_slopes(xs, [d.inv(l) for l in lb])
+        lines.append(ci_line(name, {k: sa[k] - sb[k] for k in sorted(set(sa) & set(sb))}))
+    lines.append("# first x whose paired a - b CI excludes 0")
+    for name, pts in spec.get("first_excl0", []):
+        hit = "none"
+        for x, a, b in sorted(pts, key=lambda p: p[0]):
+            warn(a, b)
+            r = ls.paired(d.inv(a), d.inv(b))
+            if r["n"] > 1 and (r["lo"] > 0 or r["hi"] < 0):
+                hit = f"{x} ({r['median_diff']:+.1f} [{r['lo']:+.1f}, {r['hi']:+.1f}])"
+                break
+        lines.append(f"{name:28s} {hit}")
     return "\n".join(lines) + "\n"
 
 

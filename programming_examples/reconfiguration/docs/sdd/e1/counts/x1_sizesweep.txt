@@ -1,0 +1,5 @@
+==>  sizesweep PAD = 0 300 350 400  (arm3 ctrlpkt (IB persistent) 4x8)
+SIZES arm=ctrlpkt num=8 pad=0 rows=4 cols=8 overlay_bytes=703056 payload_bytes=84048 ctrlpkt=4216 bds=3072
+SIZES arm=ctrlpkt num=8 pad=300 rows=4 cols=8 overlay_bytes=1163856 payload_bytes=141648 ctrlpkt=6616 bds=3072
+SIZES arm=ctrlpkt num=8 pad=350 rows=4 cols=8 overlay_bytes=1241680 payload_bytes=151376 ctrlpkt=7032 bds=3072
+SIZES arm=ctrlpkt num=8 pad=400 rows=4 cols=8 overlay_bytes=1317456 payload_bytes=160848 ctrlpkt=7416 bds=3072

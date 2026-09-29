@@ -1,0 +1,797 @@
+{
+ "notes": "C2a (MC-1 regime map, 2x2 B, width control, MC-2). Saving = col - off (negative = column faster), paired. Geometry floors: (4,8) pg1_fl, (1,8) mcfl_R1, (2,8) mcfl_R2, (4,1) mcfl_C1; the knee fit (model_fit.py knee) takes level - that geometry's floor. Anchors mc_R4_off_P0/mc_R4_col_P0 are C1's pg1/pcolg1 builds; A/A aa_mc.",
+ "levels": [
+  "mc_R1_off_P0",
+  "mc_R1_col_P0",
+  "mc_R1_off_P100",
+  "mc_R1_col_P100",
+  "mc_R1_off_P200",
+  "mc_R1_col_P200",
+  "mc_R1_off_P400",
+  "mc_R1_col_P400",
+  "mc_R1_off_P800",
+  "mc_R1_col_P800",
+  "mc_R1_off_P1600",
+  "mc_R1_col_P1600",
+  "mc_R1_off_P4096",
+  "mc_R1_col_P4096",
+  "mc_R1_off_P8000",
+  "mc_R1_col_P8000",
+  "mc_R1_off_P16048",
+  "mc_R1_col_P16048",
+  "mc_R2_off_P0",
+  "mc_R2_col_P0",
+  "mc_R2_off_P100",
+  "mc_R2_col_P100",
+  "mc_R2_off_P200",
+  "mc_R2_col_P200",
+  "mc_R2_off_P400",
+  "mc_R2_col_P400",
+  "mc_R2_off_P800",
+  "mc_R2_col_P800",
+  "mc_R2_off_P1600",
+  "mc_R2_col_P1600",
+  "mc_R2_off_P4096",
+  "mc_R2_col_P4096",
+  "mc_R2_off_P8000",
+  "mc_R2_col_P8000",
+  "mc_R2_off_P16048",
+  "mc_R2_col_P16048",
+  "mc_R4_off_P0",
+  "mc_R4_col_P0",
+  "mc_R4_off_P100",
+  "mc_R4_col_P100",
+  "mc_R4_off_P200",
+  "mc_R4_col_P200",
+  "mc_R4_off_P400",
+  "mc_R4_col_P400",
+  "mc_R4_off_P800",
+  "mc_R4_col_P800",
+  "mc_R4_off_P1600",
+  "mc_R4_col_P1600",
+  "mc_R4_off_P4000",
+  "mc_R4_col_P4000",
+  "mc_R4_off_P4096",
+  "mc_R4_col_P4096",
+  "mc_R4_off_P8000",
+  "mc_R4_col_P8000",
+  "mc_R4_off_P16048",
+  "mc_R4_col_P16048",
+  "mcB_off_P0",
+  "mcB_col_P0",
+  "mcB_off_P1600",
+  "mcB_col_P1600",
+  "mcB_off_P4000",
+  "mcB_col_P4000",
+  "mc_C1_off_P0",
+  "mc_C1_col_P0",
+  "mc_C1_off_P4000",
+  "mc_C1_col_P4000",
+  "pg1_fl",
+  "mcfl_R1",
+  "mcfl_R2",
+  "mcfl_C1",
+  "aa_mc",
+  "mm_c2_off",
+  "mm_c2_col",
+  "mm_c4_off",
+  "mm_c4_col",
+  "mm_c8_off",
+  "mm_c8_col"
+ ],
+ "diff": [
+  [
+   "MC-1 save R1 P0",
+   "mc_R1_col_P0",
+   "mc_R1_off_P0"
+  ],
+  [
+   "MC-1 save R1 P100",
+   "mc_R1_col_P100",
+   "mc_R1_off_P100"
+  ],
+  [
+   "MC-1 save R1 P200",
+   "mc_R1_col_P200",
+   "mc_R1_off_P200"
+  ],
+  [
+   "MC-1 save R1 P400",
+   "mc_R1_col_P400",
+   "mc_R1_off_P400"
+  ],
+  [
+   "MC-1 save R1 P800",
+   "mc_R1_col_P800",
+   "mc_R1_off_P800"
+  ],
+  [
+   "MC-1 save R1 P1600",
+   "mc_R1_col_P1600",
+   "mc_R1_off_P1600"
+  ],
+  [
+   "MC-1 save R1 P4096",
+   "mc_R1_col_P4096",
+   "mc_R1_off_P4096"
+  ],
+  [
+   "MC-1 save R1 P8000",
+   "mc_R1_col_P8000",
+   "mc_R1_off_P8000"
+  ],
+  [
+   "MC-1 save R1 P16048",
+   "mc_R1_col_P16048",
+   "mc_R1_off_P16048"
+  ],
+  [
+   "MC-1 save R2 P0",
+   "mc_R2_col_P0",
+   "mc_R2_off_P0"
+  ],
+  [
+   "MC-1 save R2 P100",
+   "mc_R2_col_P100",
+   "mc_R2_off_P100"
+  ],
+  [
+   "MC-1 save R2 P200",
+   "mc_R2_col_P200",
+   "mc_R2_off_P200"
+  ],
+  [
+   "MC-1 save R2 P400",
+   "mc_R2_col_P400",
+   "mc_R2_off_P400"
+  ],
+  [
+   "MC-1 save R2 P800",
+   "mc_R2_col_P800",
+   "mc_R2_off_P800"
+  ],
+  [
+   "MC-1 save R2 P1600",
+   "mc_R2_col_P1600",
+   "mc_R2_off_P1600"
+  ],
+  [
+   "MC-1 save R2 P4096",
+   "mc_R2_col_P4096",
+   "mc_R2_off_P4096"
+  ],
+  [
+   "MC-1 save R2 P8000",
+   "mc_R2_col_P8000",
+   "mc_R2_off_P8000"
+  ],
+  [
+   "MC-1 save R2 P16048",
+   "mc_R2_col_P16048",
+   "mc_R2_off_P16048"
+  ],
+  [
+   "MC-1 save R4 P0",
+   "mc_R4_col_P0",
+   "mc_R4_off_P0"
+  ],
+  [
+   "MC-1 save R4 P100",
+   "mc_R4_col_P100",
+   "mc_R4_off_P100"
+  ],
+  [
+   "MC-1 save R4 P200",
+   "mc_R4_col_P200",
+   "mc_R4_off_P200"
+  ],
+  [
+   "MC-1 save R4 P400",
+   "mc_R4_col_P400",
+   "mc_R4_off_P400"
+  ],
+  [
+   "MC-1 save R4 P800",
+   "mc_R4_col_P800",
+   "mc_R4_off_P800"
+  ],
+  [
+   "MC-1 save R4 P1600",
+   "mc_R4_col_P1600",
+   "mc_R4_off_P1600"
+  ],
+  [
+   "MC-1 save R4 P4000",
+   "mc_R4_col_P4000",
+   "mc_R4_off_P4000"
+  ],
+  [
+   "MC-1 save R4 P4096",
+   "mc_R4_col_P4096",
+   "mc_R4_off_P4096"
+  ],
+  [
+   "MC-1 save R4 P8000",
+   "mc_R4_col_P8000",
+   "mc_R4_off_P8000"
+  ],
+  [
+   "MC-1 save R4 P16048",
+   "mc_R4_col_P16048",
+   "mc_R4_off_P16048"
+  ],
+  [
+   "MC-1 save C1 R4 P0",
+   "mc_C1_col_P0",
+   "mc_C1_off_P0"
+  ],
+  [
+   "MC-1 save C1 R4 P4000",
+   "mc_C1_col_P4000",
+   "mc_C1_off_P4000"
+  ],
+  [
+   "2x2B save unmerged P0",
+   "mcB_col_P0",
+   "mcB_off_P0"
+  ],
+  [
+   "2x2B save unmerged P1600",
+   "mcB_col_P1600",
+   "mcB_off_P1600"
+  ],
+  [
+   "2x2B save unmerged P4000",
+   "mcB_col_P4000",
+   "mcB_off_P4000"
+  ],
+  [
+   "A/A aa_mc-mc_R4_off_P0",
+   "aa_mc",
+   "mc_R4_off_P0"
+  ],
+  [
+   "floor mcfl_R1-pg1_fl",
+   "mcfl_R1",
+   "pg1_fl"
+  ],
+  [
+   "floor mcfl_R2-pg1_fl",
+   "mcfl_R2",
+   "pg1_fl"
+  ],
+  [
+   "floor mcfl_C1-pg1_fl",
+   "mcfl_C1",
+   "pg1_fl"
+  ],
+  [
+   "MC-2 save C2",
+   "mm_c2_col",
+   "mm_c2_off"
+  ],
+  [
+   "MC-2 save C4",
+   "mm_c4_col",
+   "mm_c4_off"
+  ],
+  [
+   "MC-2 save C8",
+   "mm_c8_col",
+   "mm_c8_off"
+  ]
+ ],
+ "ratio": [
+  [
+   "MC-1 col/off R1 P0",
+   "mc_R1_col_P0",
+   "mc_R1_off_P0",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P100",
+   "mc_R1_col_P100",
+   "mc_R1_off_P100",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P200",
+   "mc_R1_col_P200",
+   "mc_R1_off_P200",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P400",
+   "mc_R1_col_P400",
+   "mc_R1_off_P400",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P800",
+   "mc_R1_col_P800",
+   "mc_R1_off_P800",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P1600",
+   "mc_R1_col_P1600",
+   "mc_R1_off_P1600",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P4096",
+   "mc_R1_col_P4096",
+   "mc_R1_off_P4096",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P8000",
+   "mc_R1_col_P8000",
+   "mc_R1_off_P8000",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R1 P16048",
+   "mc_R1_col_P16048",
+   "mc_R1_off_P16048",
+   "mcfl_R1",
+   "mcfl_R1"
+  ],
+  [
+   "MC-1 col/off R2 P0",
+   "mc_R2_col_P0",
+   "mc_R2_off_P0",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P100",
+   "mc_R2_col_P100",
+   "mc_R2_off_P100",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P200",
+   "mc_R2_col_P200",
+   "mc_R2_off_P200",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P400",
+   "mc_R2_col_P400",
+   "mc_R2_off_P400",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P800",
+   "mc_R2_col_P800",
+   "mc_R2_off_P800",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P1600",
+   "mc_R2_col_P1600",
+   "mc_R2_off_P1600",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P4096",
+   "mc_R2_col_P4096",
+   "mc_R2_off_P4096",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P8000",
+   "mc_R2_col_P8000",
+   "mc_R2_off_P8000",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R2 P16048",
+   "mc_R2_col_P16048",
+   "mc_R2_off_P16048",
+   "mcfl_R2",
+   "mcfl_R2"
+  ],
+  [
+   "MC-1 col/off R4 P0",
+   "mc_R4_col_P0",
+   "mc_R4_off_P0",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P100",
+   "mc_R4_col_P100",
+   "mc_R4_off_P100",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P200",
+   "mc_R4_col_P200",
+   "mc_R4_off_P200",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P400",
+   "mc_R4_col_P400",
+   "mc_R4_off_P400",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P800",
+   "mc_R4_col_P800",
+   "mc_R4_off_P800",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P1600",
+   "mc_R4_col_P1600",
+   "mc_R4_off_P1600",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P4000",
+   "mc_R4_col_P4000",
+   "mc_R4_off_P4000",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P4096",
+   "mc_R4_col_P4096",
+   "mc_R4_off_P4096",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P8000",
+   "mc_R4_col_P8000",
+   "mc_R4_off_P8000",
+   "pg1_fl",
+   "pg1_fl"
+  ],
+  [
+   "MC-1 col/off R4 P16048",
+   "mc_R4_col_P16048",
+   "mc_R4_off_P16048",
+   "pg1_fl",
+   "pg1_fl"
+  ]
+ ],
+ "interaction": [
+  [
+   "width: save(C8)-save(C1) P0",
+   "mc_C1_off_P0",
+   "mc_C1_col_P0",
+   "mc_R4_off_P0",
+   "mc_R4_col_P0"
+  ],
+  [
+   "width: save(C8)-save(C1) P4000",
+   "mc_C1_off_P4000",
+   "mc_C1_col_P4000",
+   "mc_R4_off_P4000",
+   "mc_R4_col_P4000"
+  ],
+  [
+   "rows: save(R2)-save(R1) P0",
+   "mc_R1_off_P0",
+   "mc_R1_col_P0",
+   "mc_R2_off_P0",
+   "mc_R2_col_P0"
+  ],
+  [
+   "rows: save(R4)-save(R1) P0",
+   "mc_R1_off_P0",
+   "mc_R1_col_P0",
+   "mc_R4_off_P0",
+   "mc_R4_col_P0"
+  ],
+  [
+   "rows: save(R2)-save(R1) P100",
+   "mc_R1_off_P100",
+   "mc_R1_col_P100",
+   "mc_R2_off_P100",
+   "mc_R2_col_P100"
+  ],
+  [
+   "rows: save(R4)-save(R1) P100",
+   "mc_R1_off_P100",
+   "mc_R1_col_P100",
+   "mc_R4_off_P100",
+   "mc_R4_col_P100"
+  ],
+  [
+   "rows: save(R2)-save(R1) P200",
+   "mc_R1_off_P200",
+   "mc_R1_col_P200",
+   "mc_R2_off_P200",
+   "mc_R2_col_P200"
+  ],
+  [
+   "rows: save(R4)-save(R1) P200",
+   "mc_R1_off_P200",
+   "mc_R1_col_P200",
+   "mc_R4_off_P200",
+   "mc_R4_col_P200"
+  ],
+  [
+   "rows: save(R2)-save(R1) P400",
+   "mc_R1_off_P400",
+   "mc_R1_col_P400",
+   "mc_R2_off_P400",
+   "mc_R2_col_P400"
+  ],
+  [
+   "rows: save(R4)-save(R1) P400",
+   "mc_R1_off_P400",
+   "mc_R1_col_P400",
+   "mc_R4_off_P400",
+   "mc_R4_col_P400"
+  ],
+  [
+   "rows: save(R2)-save(R1) P800",
+   "mc_R1_off_P800",
+   "mc_R1_col_P800",
+   "mc_R2_off_P800",
+   "mc_R2_col_P800"
+  ],
+  [
+   "rows: save(R4)-save(R1) P800",
+   "mc_R1_off_P800",
+   "mc_R1_col_P800",
+   "mc_R4_off_P800",
+   "mc_R4_col_P800"
+  ],
+  [
+   "rows: save(R2)-save(R1) P1600",
+   "mc_R1_off_P1600",
+   "mc_R1_col_P1600",
+   "mc_R2_off_P1600",
+   "mc_R2_col_P1600"
+  ],
+  [
+   "rows: save(R4)-save(R1) P1600",
+   "mc_R1_off_P1600",
+   "mc_R1_col_P1600",
+   "mc_R4_off_P1600",
+   "mc_R4_col_P1600"
+  ],
+  [
+   "rows: save(R2)-save(R1) P4096",
+   "mc_R1_off_P4096",
+   "mc_R1_col_P4096",
+   "mc_R2_off_P4096",
+   "mc_R2_col_P4096"
+  ],
+  [
+   "rows: save(R4)-save(R1) P4096",
+   "mc_R1_off_P4096",
+   "mc_R1_col_P4096",
+   "mc_R4_off_P4096",
+   "mc_R4_col_P4096"
+  ],
+  [
+   "rows: save(R2)-save(R1) P8000",
+   "mc_R1_off_P8000",
+   "mc_R1_col_P8000",
+   "mc_R2_off_P8000",
+   "mc_R2_col_P8000"
+  ],
+  [
+   "rows: save(R4)-save(R1) P8000",
+   "mc_R1_off_P8000",
+   "mc_R1_col_P8000",
+   "mc_R4_off_P8000",
+   "mc_R4_col_P8000"
+  ],
+  [
+   "rows: save(R2)-save(R1) P16048",
+   "mc_R1_off_P16048",
+   "mc_R1_col_P16048",
+   "mc_R2_off_P16048",
+   "mc_R2_col_P16048"
+  ],
+  [
+   "rows: save(R4)-save(R1) P16048",
+   "mc_R1_off_P16048",
+   "mc_R1_col_P16048",
+   "mc_R4_off_P16048",
+   "mc_R4_col_P16048"
+  ],
+  [
+   "2x2B I P0 (p,pg1,pcol,pcolg1)",
+   "mcB_off_P0",
+   "mc_R4_off_P0",
+   "mcB_col_P0",
+   "mc_R4_col_P0"
+  ],
+  [
+   "2x2B I P1600 (p,pg1,pcol,pcolg1)",
+   "mcB_off_P1600",
+   "mc_R4_off_P1600",
+   "mcB_col_P1600",
+   "mc_R4_col_P1600"
+  ],
+  [
+   "2x2B I P4000 (p,pg1,pcol,pcolg1)",
+   "mcB_off_P4000",
+   "mc_R4_off_P4000",
+   "mcB_col_P4000",
+   "mc_R4_col_P4000"
+  ]
+ ],
+ "first_excl0": [
+  [
+   "MC-1 first PAD saving!=0 R1",
+   [
+    [
+     0,
+     "mc_R1_col_P0",
+     "mc_R1_off_P0"
+    ],
+    [
+     100,
+     "mc_R1_col_P100",
+     "mc_R1_off_P100"
+    ],
+    [
+     200,
+     "mc_R1_col_P200",
+     "mc_R1_off_P200"
+    ],
+    [
+     400,
+     "mc_R1_col_P400",
+     "mc_R1_off_P400"
+    ],
+    [
+     800,
+     "mc_R1_col_P800",
+     "mc_R1_off_P800"
+    ],
+    [
+     1600,
+     "mc_R1_col_P1600",
+     "mc_R1_off_P1600"
+    ],
+    [
+     4096,
+     "mc_R1_col_P4096",
+     "mc_R1_off_P4096"
+    ],
+    [
+     8000,
+     "mc_R1_col_P8000",
+     "mc_R1_off_P8000"
+    ],
+    [
+     16048,
+     "mc_R1_col_P16048",
+     "mc_R1_off_P16048"
+    ]
+   ]
+  ],
+  [
+   "MC-1 first PAD saving!=0 R2",
+   [
+    [
+     0,
+     "mc_R2_col_P0",
+     "mc_R2_off_P0"
+    ],
+    [
+     100,
+     "mc_R2_col_P100",
+     "mc_R2_off_P100"
+    ],
+    [
+     200,
+     "mc_R2_col_P200",
+     "mc_R2_off_P200"
+    ],
+    [
+     400,
+     "mc_R2_col_P400",
+     "mc_R2_off_P400"
+    ],
+    [
+     800,
+     "mc_R2_col_P800",
+     "mc_R2_off_P800"
+    ],
+    [
+     1600,
+     "mc_R2_col_P1600",
+     "mc_R2_off_P1600"
+    ],
+    [
+     4096,
+     "mc_R2_col_P4096",
+     "mc_R2_off_P4096"
+    ],
+    [
+     8000,
+     "mc_R2_col_P8000",
+     "mc_R2_off_P8000"
+    ],
+    [
+     16048,
+     "mc_R2_col_P16048",
+     "mc_R2_off_P16048"
+    ]
+   ]
+  ],
+  [
+   "MC-1 first PAD saving!=0 R4",
+   [
+    [
+     0,
+     "mc_R4_col_P0",
+     "mc_R4_off_P0"
+    ],
+    [
+     100,
+     "mc_R4_col_P100",
+     "mc_R4_off_P100"
+    ],
+    [
+     200,
+     "mc_R4_col_P200",
+     "mc_R4_off_P200"
+    ],
+    [
+     400,
+     "mc_R4_col_P400",
+     "mc_R4_off_P400"
+    ],
+    [
+     800,
+     "mc_R4_col_P800",
+     "mc_R4_off_P800"
+    ],
+    [
+     1600,
+     "mc_R4_col_P1600",
+     "mc_R4_off_P1600"
+    ],
+    [
+     4096,
+     "mc_R4_col_P4096",
+     "mc_R4_off_P4096"
+    ],
+    [
+     8000,
+     "mc_R4_col_P8000",
+     "mc_R4_off_P8000"
+    ],
+    [
+     16048,
+     "mc_R4_col_P16048",
+     "mc_R4_off_P16048"
+    ]
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,17 @@
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.elf sha256 09e6faff0920e6c98126eb68c3cf4dc7e3acc5921da1255f0b89b4cf89f6fa0f PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c1_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.elf sha256 286adde1847b90f01064fdb3534aad877eb45850a63d9729617319c056da60a7 PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c2_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.elf sha256 8a6ca2c7108e7e0f6584d57b774677b315cfea50c9e26db3313fa06426ef2d6e PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c3_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.elf sha256 b08edab8ce2f1f7f85ad5be6775970c009d4785966ad2fec90964df80d4f15e5 PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c4_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.elf sha256 254f8525569893cab526dddd7fb2e920b20b33c8a4bee9b794272d1c84b4548d PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c5_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.elf sha256 d284ec6c0d1a209ad9f062121c6963d3352187aeab9f8596b8c9b97163294d0e PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c6_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.elf sha256 a746d105c3f1adfb8e56a948eb6774e47fca66c0ea678bd39a4f5c893cf725da PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c7_warm_n16_bw.prj
+ELF /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.elf sha256 ce5e05c56ab42da53b2ff154347435998079fd96768e0df0beb08d8e6a123e86 PRJ /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_bw/full_c8_warm_n16_bw.prj
+full_c1_warm_n16_bw:config_1 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c2_warm_n16_bw:config_2 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c3_warm_n16_bw:config_3 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c4_warm_n16_bw:config_4 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c5_warm_n16_bw:config_5 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c6_warm_n16_bw:config_6 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c7_warm_n16_bw:config_7 loadpdi=2 empty=2 devices=empty_0;empty_1
+full_c8_warm_n16_bw:config_8 loadpdi=2 empty=2 devices=empty_0;empty_1
+RESETS init_loadpdi=0 init_empty=0 entry_loadpdi=2-2 entry_empty=2-2
