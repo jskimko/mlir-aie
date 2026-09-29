@@ -12,7 +12,7 @@
 #   pinN  the test.exe command runs under `taskset -c N` (the host thread pinned; kernel workers unaffected).
 # Every invocation also writes <log>.cpuidle: per-CPU, per-idle-state usage and residency deltas over the command.
 # The device command itself (make all with no build step, then test.exe in the build dir) is campaign.run_arm's,
-# never piped, never interrupted. usage: lv_campaign.py <arms> <reps> <seed> <tag>
+# never piped, never interrupted. usage: lv_campaign.py <arms> <reps> <seed> <tag> [--tally] [--validate]
 import os, resource, subprocess, sys, time
 
 sys.path.insert(
@@ -189,16 +189,22 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
 
 
 if __name__ == "__main__":
-    arms_path, reps, seed, tag = (
-        sys.argv[1],
-        int(sys.argv[2]),
-        int(sys.argv[3]),
-        sys.argv[4],
-    )
+    flags = [x for x in sys.argv[1:] if x in ("--tally", "--validate")]
+    pos = [x for x in sys.argv[1:] if x not in flags]
+    arms_path, reps, seed, tag = pos[0], int(pos[1]), int(pos[2]), pos[3]
     arms = [
         tuple(l.split(None, 2))
         for l in open(arms_path).read().splitlines()
         if l.strip()
     ]
-    ok = campaign.run_campaign(arms, reps, seed, tag, run_arm=run_arm, samples=True)
+    ok = campaign.run_campaign(
+        arms,
+        reps,
+        seed,
+        tag,
+        run_arm=run_arm,
+        samples=True,
+        tally="--tally" in flags,
+        validate=campaign.validate if "--validate" in flags else None,
+    )
     raise SystemExit(0 if ok else 1)

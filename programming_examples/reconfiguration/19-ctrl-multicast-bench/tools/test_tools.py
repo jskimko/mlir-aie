@@ -1903,6 +1903,135 @@ class Model6(unittest.TestCase):
         self.assertEqual(f([["a"], [], ["a"], ["b"]]), [1, 0, 0, 1])
 
 
+class Stats(unittest.TestCase):
+    def test_paired_ratio_exact(self):
+        import lat_stats
+
+        a = {k: 2.0 * k for k in range(1, 21)}
+        b = {k: 1.0 * k for k in range(1, 21)}
+        r = lat_stats.paired_ratio(a, b)
+        self.assertEqual(r["n"], 20)
+        self.assertAlmostEqual(r["median_ratio"], 2.0)
+        self.assertAlmostEqual(r["lo"], 2.0)
+        self.assertAlmostEqual(r["hi"], 2.0)
+
+    def test_paired_ratio_floor_subtracted(self):
+        import lat_stats
+
+        a = {k: 110.0 for k in range(1, 11)}
+        b = {k: 60.0 for k in range(1, 11)}
+        f = {k: 10.0 for k in range(1, 11)}
+        self.assertAlmostEqual(lat_stats.paired_ratio(a, b, f, f)["median_ratio"], 2.0)
+
+    def test_interaction_additive_is_zero(self):
+        import lat_stats
+
+        y00 = {k: 100.0 + k for k in range(1, 21)}
+        y10 = {k: v - 30 for k, v in y00.items()}
+        y01 = {k: v - 20 for k, v in y00.items()}
+        y11 = {k: v - 50 for k, v in y00.items()}
+        self.assertAlmostEqual(lat_stats.interaction(y00, y10, y01, y11)["median_I"], 0.0)
+
+
+class Tally(unittest.TestCase):
+    def fake(self, results):
+        it = iter(results)
+
+        def run_arm(rung, name, flags, log, smp):
+            rc, to, res, mism = next(it)
+            open(log, "w").write("3 mismatch(es)\n" if mism else "")
+            return rc, to, res
+
+        return run_arm
+
+    def test_tally_mismatch_is_discarded_not_rerun(self):
+        import campaign
+
+        out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "e1_tally_test.txt")
+        ok = campaign.run_campaign(
+            [("18", "x", "")],
+            2,
+            1,
+            "t",
+            run_arm=self.fake([(1, 0, "FAIL", True), (0, 0, "PASS", False)]),
+            out=out,
+            tally=True,
+        )
+        t = open(out).read()
+        self.assertTrue(ok)
+        self.assertIn("rep=1 x FAIL discarded", t)
+        self.assertIn("TALLY x pass=1 fail=1", t)
+        self.assertNotIn("try=2", t)
+
+    def test_tally_timeout_stops(self):
+        import campaign
+
+        out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "e1_tally_test2.txt")
+        ok = campaign.run_campaign(
+            [("18", "x", "")],
+            2,
+            1,
+            "t",
+            run_arm=self.fake([(1, 1, "FAIL", False)]),
+            out=out,
+            tally=True,
+        )
+        self.assertFalse(ok)
+        self.assertIn("STOP", open(out).read())
+
+    def test_validate_bracket_pre_and_post(self):
+        import campaign
+
+        out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "e1_val_test.txt")
+        calls = []
+
+        def val(path):
+            calls.append(path)
+            return True
+
+        ok = campaign.run_campaign(
+            [("18", "x", "")],
+            1,
+            1,
+            "t",
+            run_arm=self.fake([(0, 0, "PASS", False)]),
+            out=out,
+            validate=val,
+        )
+        self.assertTrue(ok)
+        self.assertEqual(calls, [out + ".validate_pre.log", out + ".validate_post.log"])
+
+    def test_validate_pre_failure_stops_before_any_rep(self):
+        import campaign
+
+        out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "e1_val_test2.txt")
+        ok = campaign.run_campaign(
+            [("18", "x", "")],
+            1,
+            1,
+            "t",
+            run_arm=self.fake([]),
+            out=out,
+            validate=lambda p: False,
+        )
+        self.assertFalse(ok)
+        self.assertIn("STOP validate pre", open(out).read())
+
+    def test_validate_helper_reads_redirected_file(self):
+        import campaign
+
+        path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "e1_val_helper.log")
+
+        class R:
+            returncode = 0
+
+        def runner(cmd, **kw):
+            kw["stdout"].write("Validate: gemm PASSED\n")
+            return R()
+
+        self.assertTrue(campaign.validate(path, runner=runner))
+
+
 if __name__ == "__main__":
     unittest.main()
 

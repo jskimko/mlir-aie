@@ -62,17 +62,45 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
     return (rc, int(to.group(1)) if to else -1, res.group(1) if res else "NONE")
 
 
-def run_campaign(arms, reps, seed, tag, run_arm=run_arm, out=None, samples=False):
+def validate(path, runner=subprocess.run):
+    """xrt-smi validate --run gemm, stdout+stderr redirected to path (never piped);
+    True when PASSED is in the file."""
+    with open(path, "w") as f:
+        runner(
+            "xrt-smi validate --run gemm",
+            shell=True,
+            stdout=f,
+            stderr=subprocess.STDOUT,
+        )
+    return "PASSED" in open(path, errors="replace").read()
+
+
+def run_campaign(
+    arms,
+    reps,
+    seed,
+    tag,
+    run_arm=run_arm,
+    out=None,
+    samples=False,
+    tally=False,
+    validate=None,
+):
     tmp = os.environ.get("TMPDIR", f"{ROOT}/tmp")
     out = out or f"{tmp}/cp_{tag}.txt"
+    counts = {}
     with open(out, "w") as o:
+        if validate is not None and not validate(out + ".validate_pre.log"):
+            o.write("STOP validate pre\n")
+            return False
         for k in range(1, reps + 1):
             order = list(arms)
             random.Random(seed * 1000 + k).shuffle(order)
             for rung, name, flags in order:
                 label, _, builddir = name.partition("@")
                 builddir = builddir or label
-                for t in (1, 2):
+                counts.setdefault(label, [0, 0])
+                for t in (1,) if tally else (1, 2):
                     base = f"{tmp}/cp_{tag}_{label}_rep{k}_r{t}"
                     rc, to, res = run_arm(
                         rung,
@@ -87,6 +115,7 @@ def run_campaign(arms, reps, seed, tag, run_arm=run_arm, out=None, samples=False
                     )
                     o.flush()
                     if rc == 0 and to == 0 and res == "PASS":
+                        counts[label][0] += 1
                         if t == 2:
                             o.write(f"rep={k} {label} INTERMITTENT\n")
                         break
@@ -95,6 +124,12 @@ def run_campaign(arms, reps, seed, tag, run_arm=run_arm, out=None, samples=False
                         os.path.exists(log)
                         and "mismatch(es)" in open(log, errors="replace").read()
                     )
+                    if tally and mism and to == 0:
+                        # a completed mismatch: discarded and counted, no re-run
+                        o.write(f"rep={k} {label} FAIL discarded\n")
+                        counts[label][1] += 1
+                        o.flush()
+                        break
                     if to != 0 or not mism:
                         # a timeout (hung sync) or a failure without a completed
                         # output check: never re-run
@@ -106,6 +141,12 @@ def run_campaign(arms, reps, seed, tag, run_arm=run_arm, out=None, samples=False
                     if t == 2:
                         o.write(f"STOP at rep={k} {label}\n")
                         return False
+        if validate is not None:
+            ok = validate(out + ".validate_post.log")
+            o.write(f"validate post {'PASSED' if ok else 'FAILED'}\n")
+        if tally:
+            for label, (p, f) in counts.items():
+                o.write(f"TALLY {label} pass={p} fail={f}\n")
         o.write("CAMPAIGN DONE\n")
     return True
 
@@ -117,6 +158,8 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=24)
     ap.add_argument("--tag")
     ap.add_argument("--samples", action="store_true")
+    ap.add_argument("--tally", action="store_true")
+    ap.add_argument("--validate", action="store_true")
     a = ap.parse_args()
     arms = [
         tuple(l.split(None, 2)) + (("",) if len(l.split(None, 2)) == 2 else ())
@@ -124,5 +167,15 @@ if __name__ == "__main__":
         if l.strip()
     ]
     raise SystemExit(
-        0 if run_campaign(arms, a.reps, a.seed, a.tag, samples=a.samples) else 1
+        0
+        if run_campaign(
+            arms,
+            a.reps,
+            a.seed,
+            a.tag,
+            samples=a.samples,
+            tally=a.tally,
+            validate=validate if a.validate else None,
+        )
+        else 1
     )
