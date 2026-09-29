@@ -1,0 +1,15 @@
+Sep 29 16:52:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie_send_mgmt_msg_wait: command opcode 0x2 failed, status 0x2000003
+Sep 29 16:52:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_xrs_load: create context failed, ret -22
+Sep 29 16:52:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_alloc_resource: Allocate AIE resource failed, ret -22
+Sep 29 16:52:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_hwctx_init: Alloc hw resource failed, ret -22
+Sep 29 16:52:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* amdxdna_drm_create_hwctx_ioctl: Init hwctx failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie_send_mgmt_msg_wait: command opcode 0x2 failed, status 0x2000003
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_xrs_load: create context failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_alloc_resource: Allocate AIE resource failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_hwctx_init: Alloc hw resource failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* amdxdna_drm_create_hwctx_ioctl: Init hwctx failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie_send_mgmt_msg_wait: command opcode 0x2 failed, status 0x2000003
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_xrs_load: create context failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_alloc_resource: Allocate AIE resource failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_hwctx_init: Alloc hw resource failed, ret -22
+Sep 29 16:52:22 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* amdxdna_drm_create_hwctx_ioctl: Init hwctx failed, ret -22
