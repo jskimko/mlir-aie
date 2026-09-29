@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P350/overlay_8_ctrlpkt_pad_core_350_n16.elf": "38ed7f4596c26f9c92236bbd4851d3aaf2eaeeedf1792955c42994a051f5450c"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P350/overlay_8_ctrlpkt_pad_core_350_n16.elf": "a042dcb7b519b92488160764ca7682d53116cb8e1d4616cb5b95c0c279316bc7"
  },
  "rows": [
   {
@@ -68,6 +68,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -152,6 +162,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -228,6 +248,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -312,6 +342,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -388,6 +428,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -472,6 +522,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -552,6 +612,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -628,6 +698,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8

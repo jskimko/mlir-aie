@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P5600/overlay_8_ctrlpkt_pad_core_5600_n16.elf": "ac6c16f874a00a71840c5418595207ba7fd32067b50cdf4cbc21ed4afa49753b"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P5600/overlay_8_ctrlpkt_pad_core_5600_n16.elf": "796506ec1792357444d00afa72113fcc736b7a6c2545b19e646a3d730372f7e5"
  },
  "rows": [
   {
@@ -68,6 +68,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -152,6 +162,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -228,6 +248,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -312,6 +342,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -388,6 +428,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -472,6 +522,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -552,6 +612,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -628,6 +698,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8

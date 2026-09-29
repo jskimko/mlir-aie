@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_mc_C1_col_P0/overlay_8_ctrlpkt_n16_mcast.elf": "62b98c1169456e95e476579c9c603285950dfbc2398a800cd75feba468c23cef"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_mc_C1_col_P0/overlay_8_ctrlpkt_n16_mcast.elf": "2576d9ea0de346c6bcb44c30edae1694ac12b573f939606c2cc93e4f09c69d5b"
  },
  "rows": [
   {
@@ -67,6 +67,14 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     1
    ],
@@ -147,6 +155,14 @@
     8,
     1
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
    "epoch_enable": [
     false,
     false
@@ -221,6 +237,14 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     1
    ],
@@ -301,6 +325,14 @@
     8,
     1
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
    "epoch_enable": [
     false,
     false
@@ -375,6 +407,14 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     1
    ],
@@ -455,6 +495,14 @@
     8,
     1
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
    "epoch_enable": [
     false,
     false
@@ -532,6 +580,14 @@
     8,
     1
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
    "epoch_enable": [
     false,
     false
@@ -606,6 +662,14 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     1
    ],

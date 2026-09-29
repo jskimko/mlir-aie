@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_mcB_off_P4000/overlay_8_ctrlpkt_pad_core_4000_n16.elf": "2763c0a1576ce93c4afa89023c9da9c63d68c047e2080d0ecda013643463561e"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_mcB_off_P4000/overlay_8_ctrlpkt_pad_core_4000_n16.elf": "fef5506c7bfd5b0707168a793e6bac1d0b2d34b91e94d470f313eb77c15ca4a1"
  },
  "rows": [
   {
@@ -68,6 +68,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -152,6 +162,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -228,6 +248,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -312,6 +342,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -388,6 +428,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -472,6 +522,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -552,6 +612,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -628,6 +698,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8

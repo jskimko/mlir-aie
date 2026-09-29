@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.elf": "6d581b8055847da820c9a30e6a42848c751164ffc247ba66a8686b15ea1d8605"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_kn_p_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.elf": "539e2ef7f6f06d9a86e29970a8b415108b22d60bccdc077c625db96b4e43db6c"
  },
  "rows": [
   {
@@ -68,6 +68,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -152,6 +162,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -228,6 +248,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -312,6 +342,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -388,6 +428,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8
@@ -472,6 +522,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -552,6 +612,16 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -628,6 +698,16 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8,
     8

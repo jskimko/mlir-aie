@@ -17,6 +17,28 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 - No build, Makefile, harness or test.cpp edit is allowed from here until the campaigns end.
 - **Registered at:** mlir-aie `cfbaae763` (2026-09-29; fix round 1 of the registration `656e1656d`), before any E1 campaign dispatch. C1-C5 run at this commit.
 
+## Task 12 Step 0: rebuild at the campaign commit
+- **Campaign commit:** mlir-aie `1a850fa98` (2026-09-29). Every build dir named in `c*_arms.txt` and `c5_falsifiers.txt`
+  (C0-C3, C5, C6, C7) was rebuilt from scratch at it (`make BUILDDIR=<dir> clean`, then `make ... all`, 4-wide, rung 18
+  and 11 with `AIECC_JOBS=4`, rungs 17 and 19 without): **383/383 rc=0** (`counts/rebuild_tally_t12.txt`). The C5
+  `c5_noport_w32` cell is `# N/A` (byte-identical to `c5_r17def_w32`) and is not built. Why: Task 11b edited
+  gen.py/test.cpp/harness.h after C1-C3 were built.
+- **Offline gates** (`counts/gates_t12.txt`; the Task 11 `gate_one.sh` suite), on the C1-C3, C6, C7 dirs (C5 apart, below):
+  sync_sat 306/306, deliver 306/306, reach 314/314 (fused_cp dirs included, wormhole and reach only), sync_sat on the DATA=1
+  parts 39/39 green. g1_order: 225 green
+  and 24 red, all 24 the expected `_data` parts of DATA=1 floors (`bad_excluding_data_parts=0`, with the rung 17
+  `sequence_data` pattern for the 4 matmul floors). wormhole: 287 green, 27 red = the 27 PROBE_S2 dirs, where
+  `deps.py` (`counts/deps_s2_t12.txt`) reads **27/27 ACYCLIC**. C5 default cells green; C5 probes red where the planted
+  defect is visible offline (information, as in the first registration).
+- **Counts** regenerated (`arm_counts --model6 --json`, rc=0 on all 383 dirs except the C5 `noautopkt` probe, which has
+  an unroutable id by construction and never had counts). Against the registered ones (265 JSON files), **the only
+  differences are the new per-epoch fields `epoch_lanes` and `epoch_crit_awaits`**: every count and every table
+  and model6 CSV is unchanged. The `sha256` of the ELFs differs on 216 of 265 rebuilt ELFs (bytes are not
+  reproducible across rebuilds), with identical counts.
+- **Readiness** (`counts/ready_t12.txt`): every C0-C3, C5, C6, C7a, C7p_L3, C7b_L3 arm line, 654/654 READY (`make ... all` prints
+  no `==>`).
+- **From here: no edit to common.mk, Makefiles, harness, test.cpp or gen.py, and no heavy CPU work while a campaign runs.**
+
 ## Files
 | file | what |
 |---|---|

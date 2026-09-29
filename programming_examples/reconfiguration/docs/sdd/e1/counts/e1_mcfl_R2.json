@@ -70,6 +70,14 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     false
@@ -144,6 +152,14 @@
     120
    ],
    "epoch_awaits": [
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8
    ],
@@ -224,6 +240,14 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     false
@@ -298,6 +322,14 @@
     120
    ],
    "epoch_awaits": [
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8
    ],
@@ -378,6 +410,14 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     false
@@ -452,6 +492,14 @@
     120
    ],
    "epoch_awaits": [
+    8,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     8
    ],
@@ -532,6 +580,14 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     false
@@ -609,6 +665,14 @@
     8,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    8
+   ],
    "epoch_enable": [
     false,
     false
@@ -682,6 +746,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -779,6 +849,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -851,6 +927,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -948,6 +1030,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1020,6 +1108,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1117,6 +1211,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1189,6 +1289,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1286,6 +1392,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1358,6 +1470,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1455,6 +1573,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1527,6 +1651,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1624,6 +1754,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1696,6 +1832,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1793,6 +1935,12 @@
    "epoch_awaits": [
     8
    ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
+    8
+   ],
    "epoch_enable": [
     false
    ],
@@ -1865,6 +2013,12 @@
     941
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [
@@ -1960,6 +2114,12 @@
     120
    ],
    "epoch_awaits": [
+    8
+   ],
+   "epoch_crit_awaits": [
+    1
+   ],
+   "epoch_lanes": [
     8
    ],
    "epoch_enable": [

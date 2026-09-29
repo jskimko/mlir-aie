@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c2_off/overlay_1_ctrlpkt.elf": "b93c136f036cea1df4492713d7e9b63f69f7307708f194b27a0eb12b56811a92"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c2_off/overlay_1_ctrlpkt.elf": "bd055a7af64dc81e15946d1b32e6cc529199b26a973c1369b5354955d0ba707a"
  },
  "rows": [
   {
@@ -68,6 +68,16 @@
     309
    ],
    "epoch_awaits": [
+    8,
+    2,
+    2
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     2,
     2

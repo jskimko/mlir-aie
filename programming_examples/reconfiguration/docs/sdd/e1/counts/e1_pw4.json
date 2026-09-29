@@ -6,7 +6,7 @@
   ]
  ],
  "sha256": {
-  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_pw4/overlay_8_ctrlpkt_n16.elf": "ba79d6be202935902b30ff61dc3e7c569deef2f67b5b8363e1e752564ab88ac3"
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_pw4/overlay_8_ctrlpkt_n16.elf": "e1044fb9e5d3fc0a1d141ea0e446f191d941f86582ca7bfbef2522c99b9b9326"
  },
  "rows": [
   {
@@ -71,6 +71,22 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     2,
     2,
@@ -167,6 +183,22 @@
     2,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -249,6 +281,22 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     2,
     2,
@@ -345,6 +393,22 @@
     2,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -427,6 +491,22 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     2,
     2,
@@ -523,6 +603,22 @@
     2,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -612,6 +708,22 @@
     2,
     8
    ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
    "epoch_enable": [
     false,
     true,
@@ -694,6 +806,22 @@
     252
    ],
    "epoch_awaits": [
+    8,
+    2,
+    2,
+    2,
+    2,
+    8
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "epoch_lanes": [
     8,
     2,
     2,
