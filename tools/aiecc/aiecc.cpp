@@ -1394,10 +1394,13 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   // ctrl-packet DMA lowering below.
   bool ctrlPkt = loadPdiToCtrlPkt.getValue();
   bool resetFree = method == ReconfigMethod::Write32;
-  // Self-clear teardown is mandatory for the resident-overlay methods; "off"
-  // is incorrect behavior (the overlay accrues switch/DMA state across
-  // configs), so it is applied unconditionally rather than gated behind a flag.
-  bool selfClear = (ctrlPkt || resetFree);
+  // Self-clear teardown belongs to the resident-overlay folds
+  // (--reconfig-method=ctrlpkt|write32): the overlay stays live across
+  // configs, so each config must tear down the data ports and DMA state it
+  // left. Bare --load-pdi-to-ctrl-pkt is the #3332 drop-in: every config
+  // reloads the overlay PDI, which resets the array, so it needs none (and
+  // must accept several load_pdis per block, as upstream does).
+  bool selfClear = method == ReconfigMethod::Ctrlpkt || resetFree;
   // write32 ALWAYS synthesizes the shared `main:init` (@empty reset); the host
   // dispatches it or not (dispatch => explicit reset; skip => firmware
   // teardown reset). So write32 is always "with reset" at emit time; ctrlpkt
