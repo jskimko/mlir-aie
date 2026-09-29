@@ -8,7 +8,21 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revision 1 (2026-09-28).** Not yet reviewed.
+**Revision 2 (2026-09-28).** Scoped to what the paper reads. Not yet reviewed.
+
+**Scope rule.** A task is in only if a figure, a table or a stated claim of the handoff reads its output: Figures 1,
+2, 3a and 6, Table 1, and the P1/P2 paragraphs (X3b, X4, X5, X6, X7). Cut in revision 2, with the reason:
+- **The merge-base aiecc build to prove L0 = #3332.** The self-clear gate, upstream's own lit test passing on device,
+  and the Task 3 counts are the methods sentence's evidence; a second toolchain buys nothing a reader checks.
+- **A `_pre` part and a loopback primitive design (X5).** The existing M0 `PROBE_WAVES` slope is one awaited drain
+  (the RTT). write32's `main:init` is a pure `@empty` load that every run already times.
+- **A per-entry Llama twin of the shipped arm.** P9 needs compute unchanged between arms. The fold arms' `_data`
+  plus core-ELF identity with the shipped arm gives that without a second Llama build.
+- **A write32 fold with a per-config reset** (a one-variable S1). P7 needs the reset as a flat global term. The
+  measured reset (X5) and `fused_bw` − `w32`, with the teardown difference stated from the counts, give it.
+
+Kept though small: the random orderings with subset-touching configs (Table 1's orderings row; without the subset,
+rung 18's same-geometry configs test almost nothing).
 
 **Goal.** Build and run everything the evaluation handoff lists as missing or partial. That is P0-1 to P0-7, P1-1 to
 P1-6 and P2, each with the handoff's shared protocol.
@@ -35,8 +49,8 @@ mapping is `tmp/evaldesign/mapping.md`. Executors read the handoff first.
   (effective reset count 1).
 - **Floors (Task 4).**
   - `aie-split-data-entries` learns the out-of-band shape, where direct writes (and their constant operands) are the
-    configuration run. It also learns the plain flow, where there is no marker; the load_pdi preamble then becomes its
-    own `<name>_pre` part.
+    configuration run. It also learns the plain flow, where there is no marker; the load_pdi preamble (the reset or
+    overlay reload) then belongs to `_cfg`, untimed.
   - It emits a `nop` entry, the empty-dispatch floor.
   - The run-only floor is then `_data` for every union-hosted arm: write32, `fused_bw`, `fused_cp` and every ctrlpkt
     arm.
@@ -54,13 +68,15 @@ mapping is `tmp/evaldesign/mapping.md`. Executors read the handoff first.
   - One new hidden probe, port and rule-slot teardown.
   - Evidence that `PROBE_NODMARESET` is the memory-tile channel teardown on rung 11.
   - An auto-packetize bypass probe, if the compiler walls `AUTOPKT=0`.
-  - A seeded config-order permutation in the harness, plus a rung 18 `SUBSET` design, so that a configuration can
-    touch a subset of the previous one's tiles.
-- **Primitives (Task 8).** A `gen.py --prim rtt` loopback design (shim → memory tile → shim, one element). Its `_data`
-  is the RTT. The reset primitive is the `fused_bw` `_pre` part, timed alone.
+  - A seeded config-order permutation in the harness, and a rung 18 `SUBSET=K` knob: configs `i >= K` are active on
+    half the columns (a subset of the previous config's tiles). The runtime signature stays at `2*COLS` buffers,
+    because the fold unions configs with one signature.
+- **Primitives (X5): no new code.** The RTT is the per-wave slope of the existing M0 probe `PROBE_WAVES` (each wave
+  adds one awaited drain at an unchanged op count). The partition reset is write32's `main:init`, which is a pure
+  `@empty` load (368 B, no writes), already timed as `init_dispatch` in every run.
 - **Llama (Task 10).** Offline reconciliations. A `write32` correctness check (it has been built, 322/322, but never
-  run on this device). A #3332 arm in amd-iron. A per-part split, through a fused per-entry twin of each arm plus
-  data-only entries (a spike with a decision gate).
+  run on this device). A #3332 arm in amd-iron. The reconfiguration/compute/host split from data-only entries on the
+  fold arms (write32, CPR), with the shipped arm's compute shown to be the same kernels by core-ELF identity.
 - **Campaigns (Tasks 11, 12).** Predictions and arm maps are committed first. Then the device runs, in the order the
   handoff requires: micro campaigns, the fit, the committed Llama prediction, the Llama session, and the TDR-prone
   probes last with the user's go-ahead.
@@ -117,17 +133,16 @@ XRT and `xrt-smi`, IRON (amd-iron-ctrlpkt).
 | `tools/aiecc/aiecc.cpp:1395-1400` | self-clear gated on method | 1 |
 | `test/aiecc/load_pdi_to_ctrl_pkt_upstream.mlir` (new) | #3332 two-configure compile, no self-clear | 1 |
 | `programming_examples/reconfiguration/common/common.mk:47-81` | `fused_bw`, `fused_cp` methods | 2 |
-| `programming_examples/reconfiguration/18-reconfig-scaling/Makefile` | fused rules, `NUM` even guard, `DATA` for all union arms, `SUBSET`, `PRIM` | 2, 4, 7, 8 |
+| `programming_examples/reconfiguration/18-reconfig-scaling/Makefile` | fused rules, `NUM` even guard, `DATA` for all union arms, `SUBSET` | 2, 4, 7 |
 | `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/arm_counts.py` | plain-flow ctrl payload, `--model6`, `--unique` | 3, 10 |
-| `lib/Dialect/AIEX/Transforms/AIESplitDataEntries.cpp` | out-of-band shape, plain flow `_pre`, `nop` | 4 |
+| `lib/Dialect/AIEX/Transforms/AIESplitDataEntries.cpp` | out-of-band shape, plain flow, `nop` | 4 |
 | `test/dialect/AIEX/split_data_entries_{write32,no_marker,plain,nop}.mlir` | pins | 4 |
-| `programming_examples/reconfiguration/18-reconfig-scaling/test.cpp` | sentinel fill, optional `_clr`, `--time-part`, `--empty-entry`, subset check | 4, 7, 8 |
+| `programming_examples/reconfiguration/18-reconfig-scaling/test.cpp` | sentinel fill, optional `_clr`, `--empty-entry`, subset check | 4, 7, 8 |
 | `programming_examples/reconfiguration/common/harness.h` | `HARNESS_ORDER_SEED` permutation | 7 |
 | `programming_examples/reconfiguration/19-ctrl-multicast-bench/tools/{campaign,lat_stats}.py`, `test_tools.py` | validate bracket, tally, ratios, interaction | 5 |
 | `programming_examples/reconfiguration/docs/sdd/e1/` (new) | `e1_analyze.py`, `model_fit.py`, `orderings.py`, arm maps, predictions, README | 5, 7, 9, 11, 12 |
 | `tools/aiecc/CommandLineOptions.h`, `aiecc.cpp`, `AIEXPasses.td`, `AIEExpandLoadPdi.cpp`, `lib/Targets/AIERT.cpp` | `--ctrlpkt-probe-no-port-teardown` | 6 |
-| `programming_examples/reconfiguration/18-reconfig-scaling/gen.py` | `--subset-from`, `--prim rtt` | 7, 8 |
-| `amd-iron-ctrlpkt/iron/common/compilation/base.py`, `llama_inference_harness.py` | `inband3332` method; twin build | 10 |
+| `amd-iron-ctrlpkt/iron/common/compilation/base.py`, `llama_inference_harness.py` | `inband3332` method; per-part timing | 10 |
 
 `$R` = `programming_examples/reconfiguration`, `$T` = `$R/19-ctrl-multicast-bench/tools`, `$E` = `$R/docs/sdd/e1`.
 The ledger is `.superpowers/sdd/paper-eval-plan-e1/progress.md` (untracked; one entry per step with its numbers).
@@ -244,31 +259,13 @@ done; echo done
 
   Expected: `done` with no `DIFF` or `BUILD FAIL` lines.
 
-- [ ] **Step 6: The bare path against the merge-base aiecc** (the #3332 identity). Build the merge-base's aiecc in a
-  worktree against the same LLVM, then compile upstream's design with both and diff.
-
-```bash
-git worktree add $TMPDIR/e1/mb af819a802 > /dev/null 2>&1
-grep -E '^(MLIR_DIR|LLVM_DIR|CMAKE_BUILD_TYPE|Python3_EXECUTABLE|PEANO_INSTALL_DIR|XRT_ROOT)[:=]' build/CMakeCache.txt > $TMPDIR/e1/mb_cache.txt
-cmake -G Ninja -S $TMPDIR/e1/mb -B $TMPDIR/e1/mb/build $(sed -E 's/^([A-Z_0-9]+):[A-Z]+=/-D\1=/' $TMPDIR/e1/mb_cache.txt) > $TMPDIR/e1/mb_cmake.log 2>&1
-ninja -C $TMPDIR/e1/mb/build install > $TMPDIR/e1/mb_ninja.log 2>&1; echo rc=$?
-for w in cur mb; do A=$([ $w = cur ] && echo aiecc || echo $TMPDIR/e1/mb/build/../install/bin/aiecc)
-  rm -rf $TMPDIR/e1/l0_$w && mkdir -p $TMPDIR/e1/l0_$w && (cd $TMPDIR/e1/l0_$w && $A --no-progress --get-full-elf --load-pdi-to-ctrl-pkt --get-ctrlpkt --dump-intermediates --tmpdir=prj $PWD/test/npu-xrt/reconfigure_loadpdi/aie.mlir > aiecc.log 2>&1; echo "$w rc=$?"); done
-for f in $(cd $TMPDIR/e1/l0_mb/prj && ls *.bin); do cmp -s $TMPDIR/e1/l0_mb/prj/$f $TMPDIR/e1/l0_cur/prj/$f && echo "SAME $f" || echo "DIFF $f"; done
-```
-
-  Expected: both builds rc=0, and `SAME` on every instruction and ctrlpkt `.bin`. Ledger any `DIFF`; each one is a
-  count difference the paper records, per the identity-is-a-measurement rule. Never narrow the fix to make one go
-  away. If the merge-base install cannot run from the worktree (for example, a runtime-library path), ledger the
-  reason and diff the two `npu_expanded.mlir` with the source locations stripped (`sed 's/ loc(.*)//'`) instead.
-
-- [ ] **Step 7: Upstream's positive control on device.**
+- [ ] **Step 6: Upstream's positive control on device.**
 
   Run: `lit -v build/test/npu-xrt/reconfigure_loadpdi/run_ctrlpkt.lit > $TMPDIR/e1/l0_lit_dev.log 2>&1; tail -n 4 $TMPDIR/e1/l0_lit_dev.log`
 
   Expected: PASS. Also run `run_loadpdi.lit` and `run_write32s.lit` the same way, and expect PASS.
 
-- [ ] **Step 8: Commit.**
+- [ ] **Step 7: Commit.**
 
 ```bash
 git add tools/aiecc/aiecc.cpp test/aiecc/load_pdi_to_ctrl_pkt_upstream.mlir
@@ -517,10 +514,9 @@ git commit -m "reconfig: arm_counts --model6 -- the six model counts for every m
 - Consumes: Task 2 builds.
 - Produces:
   - With `--data-only-entries`, each reconfiguring entry `<n>` gains `<n>_cfg`, `<n>_data` and `<n>_clr`. `<n>_clr`
-    is omitted when there is no teardown. In the plain flow only, a `<n>_pre` (the load_pdi preamble) is also added.
+    is omitted when there is no teardown.
   - One `nop` sequence (no arguments, no ops) on the host device.
-  - Host flags `--time-part entry|pre|data` (`--data-entry 1` stays as an alias of `--time-part data`) and
-    `--empty-entry 1`.
+  - Host flag `--empty-entry 1` (beside the existing `--data-entry 1`).
 
 **Split rules** (the pass header comment is rewritten to say exactly this):
 - A configuration op is a `control_packet`, `npu.write32`, `npu.maskwrite32` or `npu.blockwrite`. A memory-effect-free
@@ -533,7 +529,7 @@ git commit -m "reconfig: arm_counts --model6 -- the six model counts for every m
   - `_clr` is the trailing configuration run and any trailing load_pdis. It is omitted when empty.
 - **The host device.** With a marker, the marked device only; the preamble is dropped from the parts, as today (the
   fold's apply pass owns it). Without a marker in the module, every device with a sequence holding a load_pdi; the
-  preamble becomes `<n>_pre`, because nothing downstream owns it.
+  preamble joins `_cfg` (nothing downstream owns it, and `_cfg` is untimed).
 
 - [ ] **Step 1: Write the failing lit tests.**
   - Rewrite `split_data_entries_write32.mlir` with two prefixes:
@@ -542,16 +538,15 @@ git commit -m "reconfig: arm_counts --model6 -- the six model counts for every m
   - Create `split_data_entries_plain.mlir`:
     - no marker; `load_pdi @empty_0`, constants plus maskwrite32s, a DMA task, trailing maskwrites, `load_pdi
       @empty_1`;
-    - CHECK `@cfg_pre` holding only the first load_pdi;
-    - `@cfg_cfg` holding the maskwrites and their constants;
+    - CHECK `@cfg_cfg` holding the first load_pdi, the maskwrites and their constants;
     - `@cfg_data` holding the DMA ops and no `npu.`-write;
     - `@cfg_clr` holding the trailing writes and the second load_pdi.
     - A second device in the same file, with a ctrl-packet entry and no teardown (prefix `NOCLR`), gets `_cfg` and
       `_data` and no `_clr`.
   - Create `split_data_entries_nop.mlir`: every run of the pass on a module with a host adds exactly one
     `aie.runtime_sequence @nop()` with an empty body (CHECK plus `CHECK-COUNT-1`).
-  - Update `split_data_entries_no_marker.mlir`: its entry has a load_pdi, so under the new rule it now splits with a
-    `_pre`. Rename it `split_data_entries_no_marker_plain.mlir` if the old name misleads, and fix the header comment to
+  - Update `split_data_entries_no_marker.mlir`: its entry has a load_pdi, so under the new rule it now splits (the
+    load_pdi in `_cfg`). Rename it `split_data_entries_no_marker_plain.mlir` if the old name misleads, and fix the header comment to
     say that the pass is opt-in (`--data-only-entries`), so an unmarked module is the plain flow, not a no-op.
 
   The MLIR bodies follow the existing `split_data_entries_write32.mlir` fixture: an `aie.device(npu2)` with `%t =
@@ -608,8 +603,8 @@ bool inConfigRun(Operation *op) {
 
   `runOnOperation`:
   - Collect the host devices per the rule above (`plain` = no device in the module carries `kEntryDeviceAttr`).
-  - For each split entry, emit `_pre` over `[0, cfgBegin)` only when `plain && cfgBegin > 0`, then `_cfg` and
-    `_data`, and `_clr` only when `clrBegin < n`.
+  - For each split entry, emit `_cfg` over `[plain ? 0 : cfgBegin, dataBegin)`, then `_data`, and `_clr` only when
+    `clrBegin < n`.
   - After the loop, add one `@nop` per host device:
 
 ```cpp
@@ -639,23 +634,19 @@ for f in $(cd t12_floor_pg1 && ls */npu_insts*.bin */*.ctrlpkt.bin); do cmp -s t
 - [ ] **Step 5: The rung and the host.**
   - Makefile: drop the `DATA=1 needs METHOD=ctrlpkt` error. Allow `DATA=1` for `write32`, `fused_bw`, `fused_cp` and
     `ctrlpkt`; keep refusing `loadpdi`, `cold` and `warm`, whose floors are T12's `N1` arms. Pass `data_flag` in the
-    fused rule (Task 2 already includes it). Add `TIME_PART ?= $(if $(filter-out 0,$(strip $(DATA_ENTRY))),data,entry)`
-    and `EMPTY_ENTRY ?= 0` to `run_args` (`--time-part $(TIME_PART)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)`).
+    fused rule (Task 2 already includes it).
+    Add `EMPTY_ENTRY ?= 0` to `run_args` (`$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)`).
   - `test.cpp`:
     - The sentinel: replace `std::memset(out_map[c], 0, bytes)` with `std::fill_n(out_map[c], per, (T)0x5EED5EED)`.
       Change the `WEDGE_DIAG` class `zero` to `sentinel` (`v == (T)0x5EED5EED`).
     - `_clr` is optional: look it up with the same `try`/`catch` pattern as `try_init_kernel`. Keep a
       `std::vector<std::optional<xrt::ext::kernel>>`, and skip the dispatch when absent.
-    - `--time-part pre`: time `main:config_<i>_pre` alone, with no data, no output check and no other part.
-      `--time-part data`: today's `--data-entry`, with the untimed `_pre` (when present) and `_cfg` before it and
-      `_clr` after it.
     - `--empty-entry 1`: time `main:nop`, with a run built without `bind` (it takes no arguments) and no output check.
-    - Parse `--time-part` and `--empty-entry` in `harness.h` next to `--data-entry` (`Config` gains
-      `std::string time_part = "entry"` and `int empty_entry = 0`; `--data-entry 1` sets `time_part = "data"`).
+    - Parse `--empty-entry` in `harness.h` next to `--data-entry` (`Config` gains `int empty_entry = 0`).
 
 - [ ] **Step 6: Build and run every floor on device.** For `m` in write32, `fused_bw`, `fused_cp`, and ctrlpkt
   `PARALLEL=1 MERGE_ENABLE=1`, build with `DATA=1` (fresh `BUILDDIR=e1_<m>_floor`), then run three times: the whole
-  entry (`TIME_PART=entry`), the run-only floor (`TIME_PART=data`) and the empty dispatch (`EMPTY_ENTRY=1`). Use
+  entry, the run-only floor (`DATA_ENTRY=1`) and the empty dispatch (`EMPTY_ENTRY=1`). Use
   `WARMUP=2 ITERS=5`, each redirected to `$TMPDIR/e1/floor_<m>_<part>.log`.
 
   Expected: 12/12 `result=PASS`, 0 timeouts. The `data` level is below the `entry` level for every arm, and `nop` is
@@ -666,7 +657,7 @@ for f in $(cd t12_floor_pg1 && ls */npu_insts*.bin */*.ctrlpkt.bin); do cmp -s t
 
 ```bash
 git add lib/Dialect/AIEX/Transforms/AIESplitDataEntries.cpp test/dialect/AIEX/split_data_entries*.mlir $R/18-reconfig-scaling/Makefile $R/18-reconfig-scaling/test.cpp $R/common/harness.h
-git commit -m "reconfig: floors for every arm -- data-only entries split direct-write configs and the plain flow (_pre), plus a nop empty-dispatch entry; rung 18 DATA=1 on write32/fused_bw/fused_cp, sentinel-filled outputs; device PASS"
+git commit -m "reconfig: floors for every arm -- data-only entries split direct-write configs and the plain flow, plus a nop empty-dispatch entry; rung 18 DATA=1 on write32/fused_bw/fused_cp, sentinel-filled outputs; device PASS"
 ```
 
 ---
@@ -978,60 +969,6 @@ git commit -m "reconfig: E3 orderings -- HARNESS_ORDER_SEED permutes each pass's
 
 ---
 
-### Task 8: primitives (X5): the round trip and the partition reset
-
-**Files:** Modify: `$R/18-reconfig-scaling/gen.py` (`--prim rtt`), `$R/18-reconfig-scaling/Makefile` (`PRIM`).
-
-**Interfaces:**
-- Consumes: Task 4 (`_data`, `--time-part pre`).
-- Produces:
-  - `PRIM=rtt`: config i is a one-element loopback, shim → memory tile → shim, with no core. Its
-    `TIME_PART=data` level minus `EMPTY_ENTRY=1` is one shim DMA start plus await (the RTT).
-  - The reset primitive is `fused_bw` `TIME_PART=pre`: one `@empty` load per dispatch, with parity alternating by
-    config.
-
-- [ ] **Step 1: The design.** In `gen.py`, add a function `loopback` (`@iron.jit`) and `--prim rtt`.
-
-```python
-@iron.jit
-def loopback(*args, cfg: CompileTime[int] = 1):
-    one_ty = np.ndarray[(1,), np.dtype[np.int32]]
-    of_in = ObjectFifo(one_ty, name=f"l{cfg}_in")
-    of_out = of_in.cons().forward(name=f"l{cfg}_out")
-
-    def seq(a, o, a_h, o_h):
-        a_h.fill(a)
-        o_h.drain(o, wait=True)
-
-    rt = Runtime(seq, [one_ty, one_ty, of_in.prod(), of_out.cons()])
-    return Program(iron.get_current_device(), rt).resolve_program()
-```
-
-  `main()` with `--prim rtt` emits `loopback.as_mlir(None, None, cfg=a.i, reconfig=True)`, renamed to `@config_<i>`
-  as today. Match the argument order of the existing `Runtime(seq, tys + handles)` call; `forward` is IRON's
-  memory-tile forward. The Makefile passes `--prim rtt` via `GEN_FLAGS` when `PRIM=rtt` (with `COLS=1`, `ROWS=0`).
-  The host needs a mode where config i's output is `in` (no `+11*i`): add `--expect-identity 1` to test.cpp, set by
-  the Makefile when `PRIM=rtt`.
-
-  Every config is the same design with a different name, so the fold still sees 8 distinct configs, but there is
-  nothing to reconfigure. That is intended: only `_data` is timed.
-
-- [ ] **Step 2: Build and run it** with `METHOD=write32 DATA=1` (`BUILDDIR=e1_rtt`), under
-  `TIME_PART=data`, `TIME_PART=entry` and `EMPTY_ENTRY=1`, with `WARMUP=2 ITERS=5`. Expected: PASS on all three, and
-  data > nop. Ledger both.
-
-- [ ] **Step 3: The reset primitive** runs on the Task 4 build `e1_fused_bw_floor` with `TIME_PART=pre`. Expected:
-  PASS (no output check), 0 timeouts. Ledger the level.
-
-- [ ] **Step 4: Commit.**
-
-```bash
-git add $R/18-reconfig-scaling/gen.py $R/18-reconfig-scaling/Makefile $R/18-reconfig-scaling/test.cpp
-git commit -m "reconfig: X5 primitives -- rung 18 PRIM=rtt (one-element shim->memtile->shim loopback; its _data is one shim DMA start+await), the partition reset as fused_bw's _pre part; device PASS"
-```
-
----
-
 ### Task 9: the model (X7) and the held-out Llama prediction tool (P0-5)
 
 **Files:** Create: `$E/model_fit.py`, `$E/test_model_fit.py`.
@@ -1168,16 +1105,16 @@ git commit -m "reconfig: X7 model tool -- <=5 of the six counts (+ one lane hing
     - compute = Σ(`_data` − `nop`);
     - reconfiguration = Σ(`_cfg` + `_clr` − 2·`nop`);
     - host = the token latency of the normal runlist − Σ(everything) + (dispatch count × `nop`).
-  - **Shipped `expand` and `inband3332`.** Build a per-entry twin from the write32 build's `.prj/config_union.mlir`
-    (marker stripped, as Task 2), with plain `--expand-load-pdis` (or `--load-pdi-to-ctrl-pkt`) and
-    `--data-only-entries`. Its parts give the split (`_pre` + `_cfg` + `_clr` = reconfiguration). The twin is valid
-    only if its runlist token latency is within the shipped arm's CI.
+  - **Shipped `expand` and `inband3332`** are one fused dispatch per token, so they get no part timing. Their compute
+    equals the fold arms' if their core ELFs are byte-identical to write32's (compare the per-kernel core `.elf`
+    files of the two builds). Then compute = write32's `_data` sum, and reconfiguration + host = token − compute.
+    P9 needs exactly "compute unchanged between arms": the identity plus the fold arms' measured `_data` gives it.
 
   Steps:
   - (a) Check that IRON can dispatch per-part entries: find where `sequence.py` builds the runlist, and add an
     `IRON_RECONFIG_PARTS=1` mode that times the parts over one token after the normal tokens.
-  - (b) Build the twin and compare its token latency.
-  - (c) Write `$E/llama_split.md` with the method, what worked and the twin's latency check.
+  - (b) Run the core-ELF identity check between `expand`, `inband3332` and write32.
+  - (c) Write `$E/llama_split.md` with the method and both results.
 
   **Decision gate:** if (a) or (b) fails, stop this step and bring `llama_split.md` to the user with the alternatives
   (device trace per kernel; data-only entries on fold arms only). Do not improvise a third method.
@@ -1207,7 +1144,7 @@ git -C ../amd-iron-ctrlpkt add iron/common/compilation/base.py iron/applications
 
 All arm lines use T12's format: `18 <label>@<builddir> COND=gap60 COLS=.. ROWS=4 NUM=8 PAD=.. <knobs> WARMUP=20
 ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm built with `DATA=1`, timed with
-`TIME_PART=data` (label suffix `_fl`). The empty dispatch is `EMPTY_ENTRY=1` on that build (suffix `_nop`).
+`DATA_ENTRY=1` (label suffix `_fl`). The empty dispatch is `EMPTY_ENTRY=1` on that build (suffix `_nop`).
 
 - [ ] **Step 1: C1, the ladder (P0-1, P0-2, P0-3), plus X5 and X6 on rung 18.** 8x4, PAD 0.
 
@@ -1226,7 +1163,8 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
   | warm | `warm` | `METHOD=warm` (its floor is `warm_N1`, NUM=1) |
   | A/A | `aa_pg1@e1_pg1` | same build as `pg1` |
   | packaging offset (kept, P0-2 fallback) | `bw` | `METHOD=warm EXPAND=1` |
-  | X5 | `rtt_fl`, `rtt_nop`, `fbw_pre` | Task 8 |
+  | X5 RTT | `pw1`, `pw2`, `pw4` | `METHOD=ctrlpkt PARALLEL=1 PROBE_WAVES=1/2/4`: the per-wave slope is one awaited drain |
+  | X5 reset | `w32` | its `init_dispatch` (a pure `@empty` load), already in every `w32` run's report |
   | X6 | `w32_fl` vs `pg1_fl` | overlay against no overlay on the same data path |
 
   Every arm except warm and bw also gets `_fl` and `_nop`. Contrasts (`contrasts_c1.json`):
@@ -1239,11 +1177,10 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
 
 - [ ] **Step 1b: X6 on the matmul, and the overlay counts (P1-5).** These join C1 as extra labels.
   - **Kernel time.** Rung 17 at its default geometry, `METHOD=write32 DATA=1` against `METHOD=ctrlpkt DATA=1`, both
-    timed at `TIME_PART=data`. This is kernel time standalone against under the pinned overlay, with the same data.
+    timed with `DATA_ENTRY=1`. This is kernel time standalone against under the pinned overlay, with the same data.
     Its auto-packetized leg against the circuit leg is the same pair, because write32 keeps the circuit leg
     (auto-packetize runs only in the ctrlpkt overlay flow).
-  - **Rung 17 changes.** Lift rung 17's `DATA=1` method gate as Task 4 Step 5 did for rung 18, and give it the same
-    `--time-part` run arg. That is a Makefile edit in this step, made before registration.
+  - **Rung 17 changes.** Lift rung 17's `DATA=1` method gate for write32, as Task 4 Step 5 did for rung 18. That is a Makefile edit in this step, made before registration.
   - **Install time** is the `init` measure's laps (`init_ctx`, `init_kernel`, `init_run`, `init_dispatch`), already
     in every run's report. Tabulate it per arm from C1's logs.
   - **Offline counts:** hops changed, rule slots used and legs packetized. Run `$T/router_diff.py` between each
@@ -1281,7 +1218,7 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
   each one uses (from `counts/`) and the numbers to be compared:
   - the P0-1 step predictions, each with its `--model6` delta;
   - the knee shape;
-  - the X3b slope ≈ RTT (from the Task 8 smoke level);
+  - the X3b slope ≈ RTT (M0's recorded ~1.8-2.5 us per drain);
   - the X4 shapes and threshold;
   - X6 within noise;
   - the 2×2 A I ≈ +178 from `t12e` levels, as the handoff states it.
@@ -1363,11 +1300,11 @@ note).
 ---
 
 ## Order and dependencies
-- **Code tasks.** 0 → 1 → 2 → 3 → 4, then 5, 6, 7, 8, 9 and 10 in any order (5 before 11). Tasks 6, 7, 9 and 10's
+- **Code tasks.** 0 → 1 → 2 → 3 → 4, then 5, 6, 7, 9 and 10 in any order (5 before 11). Tasks 6, 7, 9 and 10's
   offline steps are independent of each other.
 - **Registration and device runs.** 11 needs every code task. 12 runs C1 → C2 → C3 → fit and commit P0-5 → C4 →
   C5. 13 follows each campaign.
-- **Device use outside Task 12.** The correctness checks (Tasks 1, 2, 4, 7, 8, 10) run one at a time, never during
+- **Device use outside Task 12.** The correctness checks (Tasks 1, 2, 4, 7, 10) run one at a time, never during
   another device command.
 
 ## Out of scope
