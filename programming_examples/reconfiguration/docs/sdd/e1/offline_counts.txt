@@ -1,0 +1,50 @@
+# E1 offline counts (offline_counts.py), mlir-aie 948f45564 2026-09-29, generated 2026-09-29 01:35
+
+## X.cap -- overlay capacity (budgets: packet ids 32 = 0-31; rule slots 4 per slave port; control shim channels 2 MM2S per column)
+build	designs	pkt_ids(max id)	shim_ch(max/col)	ov_rules_max_port	tightest port per design (min/median/max)	designs with a full port	source
+rung 18 8x4, off (pg1)	8	6/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/8	18-reconfig-scaling/e1_pg1/overlay_8_ctrlpkt_n16.prj/input_physical.mlir
+rung 18 8x4, column (pcolg1)	8	14/32 (31)	8 (1/2)	4/4	4/4/4 of 4	8/8	18-reconfig-scaling/e1_pcolg1/overlay_8_ctrlpkt_n16_mcast.prj/input_physical.mlir
+rung 18 8x4, span w=2	8	10/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/8	18-reconfig-scaling/e1_sw2_ps0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj/input_physical.mlir
+rung 17 matmul, off	1	6/32 (31)	8 (1/2)	3/4	4/4/4 of 4	1/1	17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj/input_physical.mlir
+rung 17 matmul, column	1	8/32 (31)	8 (1/2)	4/4	4/4/4 of 4	1/1	17-whole-array-matmul/b0_r17_c2_column_ps1/overlay_1_ctrlpkt.prj/input_physical.mlir
+rung 17 matmul, span	1	7/32 (31)	8 (1/2)	4/4	4/4/4 of 4	1/1	17-whole-array-matmul/b0_r17_c2_span_ps1/overlay_1_ctrlpkt.prj/input_physical.mlir
+llama, ctrlpkt parallel	19	6/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel/fused_op_fused.mlir.d/input_physical.mlir
+llama, ctrlpkt parallel column	19	8/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel_column/fused_op_fused.mlir.d/input_physical.mlir
+designs per overlay: each design is routed alone around the pinned overlay, so the overlay itself sets no count; the count per family is what the campaign folds (above), and a design's headroom is its tightest port.
+
+## X.host -- host change, amd-iron branch switching llama from blockwrites to CPR (Task 10)
+11 files, +1158 -101 (iron/common + llama_3.2_1b); host runtime .py only +693 -100   [llama_offline.txt HOST DIFF]
+
+## X.diff -- configuration words a register-state diff between consecutive configurations drops
+set	configs	words	dropped vs previous payload	dropped vs register state	LOAD_PDIs/cycle	source
+rung 18 8x4 PAD 0 (8 add-K configs, differ only in core programs)	8	64064	58592 (91.5%)	56544 (88.3%)	0	18-reconfig-scaling/e1_w32_fl/overlay_8_write32_n16_data.prj
+llama decode token (322 configure blocks, token order)	322	756706	145870 (19.3%)	230700 (30.5%)	0	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/x8/run_do/build_elf/write32/fused_op_fused.mlir.d
+
+## X.ids -- the one-shim packet-id limit (rung 19 README, T14 offline)
+So one shim sources 4 cores across 4 columns and 6 cores across 3 columns, but not 5 across 6: the column-wise ids of the occupied columns and the packet flows use up the id space before the core count reaches the paper's 32. This is the one-shim ceiling on this design, well below the draft's estimate of about 25 usable ids.
+(FANOUT=1, one core per column: the one-shim `xroute` arm builds at COLS=4 and stops at COLS=6, core (4, 2) has no globally-unique controller id; ids are 5 bits, 0-31.)
+
+## X.compile -- compile wall time (same host, sequential) and control payload per method
+measured 2026-09-29 01:35 on aie2p-gmk at mlir-aie 948f45564 (rung 18 8x4 PAD 0, fresh BUILDDIR, gen.py and test.exe untimed; the wall time of the make that runs aiecc):
+  one design (standalone full ELF)	1.8 s	(METHOD=cold NUM=1)
+  fold of 8, write32	64.0 s	(METHOD=write32 NUM=8)
+  fold of 8, loadpdi	61.9 s	(METHOD=loadpdi NUM=8)
+  fold of 8, ctrlpkt shim-parallel + merged enable	73.7 s	(METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 NUM=8)
+  fold of 8, ctrlpkt column multicast	75.3 s	(METHOD=ctrlpkt PARALLEL=1 CTRL_MCAST=column MERGE_ENABLE=1 NUM=8)
+control payload bytes, rung 18 8x4 PAD 0 (arm_counts; per configuration = config_2, per program = init + 8 configs):
+method	build	per config: CP writes / ctrl packets / PDIs = total	per program total
+write32	e1_w32	35328 / 0 / 0 = 35328	282992 (8 configs)
+fused_bw (blockwrites, one context)	e1_fbw	32640 / 0 / 736 = 33376	267008 (8 configs)
+fused_cp (ctrlpkt, one context)	e1_fcp	9848 / 60320 / 4144 = 74312	594496 (8 configs)
+ctrlpkt shim-parallel	e1_p	4896 / 68384 / 0 = 73280	590384 (8 configs)
+ctrlpkt + merged enable	e1_pg1	4832 / 68384 / 0 = 73216	589872 (8 configs)
+ctrlpkt column multicast	e1_pcolg1	4320 / 39776 / 0 = 44096	357536 (8 configs)
+ctrlpkt span w=2	e1_sw2_ps0	4128 / 35008 / 0 = 39136	318272 (8 configs)
+warm (PDI per switch)	e1_warm	608 / 0 / 58016 = 58624	468992 (8 configs)
+warm blockwrites (EXPAND=1)	e1_bw	32640 / 0 / 736 = 33376	267008 (8 configs)
+
+## X.uniq -- unique configurations per llama token; the hardware-context limit
+llama decode token: 322 configure blocks, 19 unique configuration payloads, 19 designs [llama_offline.txt, arm_counts --unique on the _cfg parts]
+harness clamp: HW_CTX_CAP = 32 (common/harness.h; the warm arm's residency pool never exceeds it)
+loaded driver: amdxdna 2.25.0_20260922,31c01f2019e79e13603239478dad8291a27897a5 (dkms), NPU 0000:c6:00.1 = 0x17f0 rev 0x11 -> dev_npu5_info (npu5_regs.c): hwctx_limit = 16 firmware context slots (reported to userspace as npu_task_max; the driver expects every firmware context id below it), MAX_HWCTX_ID = 255 (driver handles) [/usr/src/xrt-amdxdna-2.25.0/drivers/accel/amdxdna]
+so the record's 32 is the harness clamp: the driver source gives this NPU 16 firmware context slots (16 resident contexts ran in rung 15's warm sweep; more than 16 concurrent contexts is not tested here)
