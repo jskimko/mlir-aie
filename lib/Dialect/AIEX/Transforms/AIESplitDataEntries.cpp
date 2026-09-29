@@ -14,13 +14,31 @@
 // itself is kept.
 //
 // A configuration op is a `control_packet`, `npu.write32`, `npu.maskwrite32`
-// or `npu.blockwrite`. A memory-effect-free op (`arith.constant`,
-// `memref.get_global`) belongs to the run of the op that uses it, provided
-// every user of it is a configuration op.
+// or `npu.blockwrite`. A memory-effect-free, region-free value producer
+// (`arith.constant`, `memref.get_global`, a data-path buffer view such as
+// `memref.subview` / `memref.reinterpret_cast`) runs nothing: it does not end
+// a run, and it is cloned into each part that uses it. So a
+// runtime-parameter write (`npu.write32 {buffer = @__param_*}`, which the
+// lowering places after the data path's buffer views) still closes the
+// leading configuration run, and its `npu.update_from_scratchpad` opens the
+// data path.
 //
-// The entry shape is `load_pdi* config+ data config*`, plus a trailing
-// `load_pdi*` in the plain flow.
-//   - `_cfg` is the leading configuration run.
+// The entry shape is `preamble config+ data config*`, plus a trailing
+// `load_pdi*` in the plain flow. The preamble is any run of `load_pdi` and
+// `npu.create_scratchpad` ops and floating producers (a scratchpad-parameter
+// design's entry opens with its create_scratchpad, before or after the
+// load_pdi, and a hoisted constant of its parameter write).
+//   - `_cfg` is the leading configuration run. It always keeps the preamble's
+//     `npu.create_scratchpad`, in the marked flow too (where the load_pdis of
+//     the preamble are dropped): the op makes XRT allocate the run's
+//     scratchpad BO and has the command processor copy the host's parameter
+//     values in, so the entry's host-side parameter writes land in `_cfg`'s
+//     scratchpad, and `_data`'s `update_from_scratchpad` reads the command
+//     processor's copy, which `_cfg` refreshed just before. It is not also
+//     cloned into `_data`: llama's part-by-part token (`_cfg`, `_data`,
+//     `_clr` dispatched in order) matches the fused entry's logits bit for bit
+//     with it in `_cfg` alone. `_data` dispatched without its `_cfg` reads the
+//     last parameter values the command processor loaded.
 //   - `_data` is everything between the runs. It must contain no
 //     configuration op or load_pdi at any depth; otherwise the entry is
 //     unsplit with the warning.
@@ -64,11 +82,15 @@ using namespace xilinx;
 
 namespace {
 
-// Half-open op-index ranges of one entry's entry block: [cfgBegin, dataBegin)
-// is the configuration run, [dataBegin, clrBegin) the data path and
-// [clrBegin, size) the teardown run (empty when there is none).
+// One entry's split: [0, cfgBegin) is the preamble, [cfgBegin, dataBegin) the
+// leading configuration run, [dataBegin, clrBegin) the data path and
+// [clrBegin, size) the teardown run (empty when there is none). `in` gives
+// each op's parts as a mask (bit 0 `_cfg`, 1 `_data`, 2 `_clr`; 0 dropped).
+// It differs from the op's range for the preamble and for floating value
+// producers, which are cloned into every part that uses them.
 struct Parts {
   size_t cfgBegin, dataBegin, clrBegin;
+  SmallVector<unsigned> in;
 };
 
 // A configuration op: the control packets of in-band delivery, or the direct
@@ -87,21 +109,41 @@ bool inConfigRun(Operation *op) {
          llvm::all_of(op->getUsers(), isConfigOp);
 }
 
-// The cfg -> data -> clr boundaries of `ops`, or the reason it has no such
-// shape. `plain`: trailing load_pdis join the teardown run.
+// A floating value producer: memory-effect-free, region-free and used (a
+// data-path buffer view such as memref.subview / reinterpret_cast, or a
+// constant). It runs nothing, so it may sit anywhere before its users: it
+// takes its users' part and does not end a run.
+bool floats(Operation *op) {
+  return mlir::isMemoryEffectFree(op) && op->getNumRegions() == 0 &&
+         !op->use_empty();
+}
+
+// The cfg -> data -> clr split of `ops`, or the reason it has no such shape.
+// `plain`: the preamble joins `_cfg` and trailing load_pdis join the teardown
+// run; otherwise the preamble's load_pdis are dropped (its create_scratchpad
+// is always kept, in `_cfg`).
 FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why,
                            bool plain) {
   size_t n = ops.size(), i = 0;
-  while (i < n && isa<AIEX::NpuLoadPdiOp>(ops[i]))
+  // The preamble: load_pdis and create_scratchpad, and any floating producer
+  // among them (the lowering hoists a runtime-parameter write's constant to
+  // the top of the entry).
+  auto inPreamble = [](Operation *op) {
+    return isa<AIEX::NpuLoadPdiOp, AIEX::NpuCreateScratchpadOp>(op) ||
+           floats(op);
+  };
+  while (i < n && inPreamble(ops[i]))
     ++i;
-  Parts p{i, i, n};
-  while (p.dataBegin < n && inConfigRun(ops[p.dataBegin]))
+  Parts p{i, i, n, SmallVector<unsigned>(n, 0)};
+  while (p.dataBegin < n &&
+         (inConfigRun(ops[p.dataBegin]) || floats(ops[p.dataBegin])))
     ++p.dataBegin;
   while (p.clrBegin > p.dataBegin &&
-         (inConfigRun(ops[p.clrBegin - 1]) ||
+         (inConfigRun(ops[p.clrBegin - 1]) || floats(ops[p.clrBegin - 1]) ||
           (plain && isa<AIEX::NpuLoadPdiOp>(ops[p.clrBegin - 1]))))
     --p.clrBegin;
-  if (p.dataBegin == p.cfgBegin) {
+  if (llvm::none_of(ops.slice(p.cfgBegin, p.dataBegin - p.cfgBegin),
+                    isConfigOp)) {
     why = "no leading configuration run";
     return failure();
   }
@@ -109,7 +151,32 @@ FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why,
     why = "no data-path ops between the configuration runs";
     return failure();
   }
-  for (size_t k = p.dataBegin; k < p.clrBegin; ++k) {
+  for (size_t k = 0; k < n; ++k) {
+    bool kept = plain || isa<AIEX::NpuCreateScratchpadOp>(ops[k]);
+    p.in[k] = k < p.cfgBegin    ? (kept ? 1u : 0u)
+              : k < p.dataBegin ? 1u
+              : k < p.clrBegin  ? 2u
+                                : 4u;
+  }
+  llvm::DenseMap<Operation *, size_t> index;
+  for (size_t k = 0; k < n; ++k)
+    index[ops[k]] = k;
+  // A floating producer goes to every part its users are in (users come after
+  // it, so a reverse walk settles chains such as subview -> reinterpret_cast).
+  Block *block = ops.empty() ? nullptr : ops.front()->getBlock();
+  for (size_t k = n; k-- > 0;) {
+    if (!floats(ops[k]))
+      continue;
+    unsigned m = 0;
+    for (Operation *u : ops[k]->getUsers())
+      if (Operation *top = block->findAncestorOpInBlock(*u))
+        m |= p.in[index.lookup(top)];
+    if (m)
+      p.in[k] = m;
+  }
+  for (size_t k = p.cfgBegin; k < n; ++k) {
+    if (!(p.in[k] & 2u) || floats(ops[k]))
+      continue;
     WalkResult w = ops[k]->walk([](Operation *op) {
       return isConfigOp(op) || isa<AIEX::NpuLoadPdiOp>(op)
                  ? WalkResult::interrupt()
@@ -122,18 +189,12 @@ FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why,
     }
   }
   // Each part is cloned on its own (emitPart), so no op of one part may use a
-  // value an op of another part defines.
-  auto part = [&](size_t k) {
-    return k < p.dataBegin ? 0 : k < p.clrBegin ? 1 : 2;
-  };
-  llvm::DenseMap<Operation *, int> partOf;
-  for (size_t k = 0; k < n; ++k)
-    partOf[ops[k]] = part(k);
-  for (size_t k = p.cfgBegin; k < n; ++k) {
+  // value an op of another part (or the dropped preamble) defines.
+  for (size_t k = 0; k < n; ++k) {
     WalkResult w = ops[k]->walk([&](Operation *op) {
       for (Value v : op->getOperands()) {
-        auto it = partOf.find(v.getDefiningOp());
-        if (it != partOf.end() && it->second != part(k))
+        auto it = index.find(v.getDefiningOp());
+        if (it != index.end() && (p.in[k] & ~p.in[it->second]))
           return WalkResult::interrupt();
       }
       return WalkResult::advance();
@@ -146,18 +207,17 @@ FailureOr<Parts> findParts(ArrayRef<Operation *> ops, std::string &why,
   return p;
 }
 
-// A clone of `s` named `name` keeping only the entry-block ops with index in
-// [begin, end), inserted by `b`. Assumes the kept ops take no SSA operand
-// defined by an op of another part.
+// A clone of `s` named `name` keeping only the entry-block ops whose mask has
+// bit `want`, inserted by `b`. Assumes every kept op's SSA operands are kept.
 void emitPart(OpBuilder &b, AIE::RuntimeSequenceOp s, StringRef name,
-              size_t begin, size_t end) {
+              ArrayRef<unsigned> in, unsigned want) {
   auto c = cast<AIE::RuntimeSequenceOp>(b.clone(*s));
   c.setSymName(name);
   SmallVector<Operation *> ops = llvm::map_to_vector(
       c.getBody().front(), [](Operation &op) { return &op; });
   // Reverse program order: a value's users go before its producer.
   for (size_t k = ops.size(); k-- > 0;)
-    if (k < begin || k >= end)
+    if (!(in[k] & (1u << want)))
       ops[k]->erase();
 }
 
@@ -200,11 +260,10 @@ struct AIESplitDataEntriesPass
           continue;
         }
         StringRef name = s.getSymName();
-        emitPart(b, s, (name + "_cfg").str(), plain ? 0 : p->cfgBegin,
-                 p->dataBegin);
-        emitPart(b, s, (name + "_data").str(), p->dataBegin, p->clrBegin);
+        emitPart(b, s, (name + "_cfg").str(), p->in, 0);
+        emitPart(b, s, (name + "_data").str(), p->in, 1);
         if (p->clrBegin < ops.size())
-          emitPart(b, s, (name + "_clr").str(), p->clrBegin, ops.size());
+          emitPart(b, s, (name + "_clr").str(), p->in, 2);
       }
       // The empty-dispatch floor: no arguments, no ops.
       auto nop = AIE::RuntimeSequenceOp::create(

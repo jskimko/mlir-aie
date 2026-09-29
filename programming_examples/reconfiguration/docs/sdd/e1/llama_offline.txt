@@ -31,6 +31,11 @@ x8_build_only.py, x8_ident.py, x8_core_elf.py, x8_core_sect.py.
    _cfg/_data/_clr + init + nop).  The 32 unsplit are the two scratchpad-parameter designs: their entry opens with
    aiex.npu.create_scratchpad before the load_pdi preamble, outside the pass's `load_pdi* config+ data config*`
    shape.
+   Fix round 1 (controller R2): the split pass now takes create_scratchpad (and hoisted constants) as preamble,
+   keeps it in `_cfg`, and lets memory-effect-free value producers float to their users' parts; write32,
+   ctrlpkt_parallel and ctrlpkt_parallel_column now split 322/322 (see llama_split.md).  With every entry split, the `_cfg`
+   hash over all 322 is `UNIQUE entries=322 unique=19 designs=19`, one configuration payload per design
+   ($TMPDIR/x8_unique_w32_cfg2.txt): N = 322 and U = 19 = the config devices, directly.
 
 2. Host diff  (merge-base with upstream devel = cd5840c, 2026-09-12; `git diff --stat <mb>..HEAD -- iron/common
    iron/applications/llama_3.2_1b` after this task's commit)
@@ -54,6 +59,8 @@ Core ELFs (step 5b input): x8_core_elf.py
    byte-identical and every symbol's (address, size, info, other, shndx) equal.  The difference is names: the
    #3332 flow names each consumer-side objectfifo buffer `<fifo>_relay_cons_buff_<i>` where expand has
    `<fifo>_cons_buff_<i>` (e.g. A_L3L1_1_cons -> A_L3L1_1_relay_cons, 64 symbols).  [$TMPDIR/x8_core_sect_expand_inband.txt]
+   Stripped comparison (controller R1; x8_core_strip.py: every section but .symtab/.strtab, + program headers):
+   expand vs write32 103/103, inband3332 vs write32 103/103, inband3332 vs expand 103/103 identical.
 
 HOST DIFF  git diff --numstat cd5840c..12fcfbd -- iron/common iron/applications/llama_3.2_1b (added removed file)
    58	1	iron/applications/llama_3.2_1b/README.md
