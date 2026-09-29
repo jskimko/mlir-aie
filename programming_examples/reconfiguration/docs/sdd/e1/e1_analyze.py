@@ -78,14 +78,21 @@ def run(tag, spec, tmp):
             continue
         lo, hi = ls.boot_ci(list(v.values())) if len(v) > 1 else (float("nan"),) * 2
         lines.append(f"{l:28s} n={len(v):3d} median {st.median(v.values()):9.2f} [{lo:.2f},{hi:.2f}]")
+    def warn(*labels):
+        for l in labels:
+            if not d.inv(l):
+                lines.append(f"no data: {l}")
+
     lines.append("# diffs (a - b), median of per-rep differences [bootstrap 95%]")
     for name, a, b in spec.get("diff", []):
+        warn(a, b)
         r = ls.paired(d.inv(a), d.inv(b))
         lines.append(
             f"{name:28s} n={r['n']:3d} {r['median_diff']:+8.1f} [{r['lo']:+.1f}, {r['hi']:+.1f}]"
         )
     lines.append("# ratios a/b, then floor-subtracted (a-fa)/(b-fb)")
     for name, a, b, fa, fb in spec.get("ratio", []):
+        warn(a, b, fa, fb)
         r0 = ls.paired_ratio(d.inv(a), d.inv(b))
         r1 = ls.paired_ratio(d.inv(a), d.inv(b), d.inv(fa), d.inv(fb))
         lines.append(
@@ -94,6 +101,7 @@ def run(tag, spec, tmp):
         )
     lines.append("# interactions I = (y11-y01)-(y10-y00)")
     for name, y00, y10, y01, y11 in spec.get("interaction", []):
+        warn(y00, y10, y01, y11)
         r = ls.interaction(*(d.inv(y) for y in (y00, y10, y01, y11)))
         lines.append(
             f"{name:28s} n={r['n']:3d} {r['median_I']:+8.1f} [{r['lo']:+.1f}, {r['hi']:+.1f}]"

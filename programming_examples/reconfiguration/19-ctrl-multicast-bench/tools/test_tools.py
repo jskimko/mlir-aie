@@ -1923,6 +1923,14 @@ class Stats(unittest.TestCase):
         f = {k: 10.0 for k in range(1, 11)}
         self.assertAlmostEqual(lat_stats.paired_ratio(a, b, f, f)["median_ratio"], 2.0)
 
+    def test_paired_ratio_empty_floor_is_no_data(self):
+        import lat_stats
+
+        a = {k: 20.0 for k in range(1, 6)}
+        r = lat_stats.paired_ratio(a, a, {}, {})
+        self.assertEqual(r["n"], 0)
+        self.assertNotEqual(r["median_ratio"], r["median_ratio"])
+
     def test_interaction_additive_is_zero(self):
         import lat_stats
 

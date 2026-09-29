@@ -74,8 +74,8 @@ def _reps(*ds):
 
 
 def paired_ratio(a, b, fa=None, fb=None):
-    fa = fa or {k: 0.0 for k in a}
-    fb = fb or {k: 0.0 for k in b}
+    fa = {k: 0.0 for k in a} if fa is None else fa
+    fb = {k: 0.0 for k in b} if fb is None else fb
     reps = _reps(a, b, fa, fb)
     r = [(a[k] - fa[k]) / (b[k] - fb[k]) for k in reps if b[k] - fb[k] > 0]
     lo, hi = boot_ci(r) if len(r) > 1 else (float("nan"),) * 2

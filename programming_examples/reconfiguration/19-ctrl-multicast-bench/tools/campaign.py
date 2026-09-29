@@ -141,6 +141,7 @@ def run_campaign(
                     if t == 2:
                         o.write(f"STOP at rep={k} {label}\n")
                         return False
+        # (a STOP above returns early, so validate post is skipped after a hang)
         if validate is not None:
             ok = validate(out + ".validate_post.log")
             o.write(f"validate post {'PASSED' if ok else 'FAILED'}\n")
