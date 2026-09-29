@@ -1,3 +1,12 @@
+# ---- SENSITIVITY OF THE COLUMN-VS-SPAN PICK (added after stage A review; the predictions below are unchanged) ----
+# The pick depends on the awaits' price. This file uses rtt = -0.24 (X5 paired, CI [-1.14, +0.54] includes 0): epoch_issue then picks
+# span w=8 +S2 at 9 of the 34 points (the C6 ROWS 2/4 span points; the matmul point stays column at rtt >= 3) and column at the other 25.
+# Clamping rtt to 0 changes no pick (predictions_profiled_rtt0.txt: 34 of 34 identical). FLIP CONDITION: with rtt >= ~3 us (scan: 0.5, 1, 2 keep
+# 9 span picks; 3, 4, 5, 6.66 leave 1), and with any form that prices awaits at the X3b slope (6.66), the pick is column at every C6 ROWS 2/4 point.
+# C0 cannot decide it: the X5 round trip is unresolved from 0 (upper CI 0.54 us, below the flip), but the extra-epoch cost is real (X3b) and is
+# carried by issue_epoch here. REGISTERED: "span (w8 + drain merge) beats column" is conditional on rtt < ~3 us, i.e. on the epoch reading of an
+# await; the margins are 3-6 us against a residual band of 7-13 us between schedule options (lab note). Column-vs-span is therefore a weak
+# prediction; a C6 span win or loss is read against this condition, and neither outcome alone refutes the epoch form.
 # E1 profiled predictions (plan Task 12 Step 0c), committed before C1's first dispatch
 # generated 2026-09-29 13:24:29 PDT; campaign commit 1a850fa98; constants c0_constants.json at 1fe5d3e31; model form epoch_issue (lab note lab-ctrl-mcast-cost-model, 2026-09-29 entry, vault 33c08cb)
 # command: model_fit.py predict-profiled c0_constants.json counts --arms c1_arms.txt --arms c2a_arms.txt --arms c2b_arms.txt --arms c3_arms.txt --arms c6_arms.txt --arms c7a_arms.txt --overlap profile_judge_overlap.txt --form epoch_issue

@@ -1,0 +1,184 @@
+{
+ "rtt": {
+  "value": 0.0,
+  "ci": [
+   -1.1372500000000016,
+   0.5400000000000027
+  ],
+  "n": 40,
+  "source": "SENSITIVITY: clamped to 0 (X5 measured -0.2375, CI includes 0); paired rtt_fl - rtt_nop"
+ },
+ "rtt_waves": {
+  "value": 2.168660714285713,
+  "ci": [
+   1.506178571428571,
+   2.8292142857142872
+  ],
+  "n": 40,
+  "source": "per-rep slope against PROBE_WAVES over pw1,pw2,pw4"
+ },
+ "rtt_x3b": {
+  "value": 6.660366525423729,
+  "ci": [
+   6.462978813559323,
+   6.844004237288136
+  ],
+  "n": 40,
+  "source": "per-rep slope against critical awaits over mf1_C8_P0,mf2_k2_P0,mf2_k4_P0,mf2_k8_P0"
+ },
+ "reset": {
+  "value": 200.0,
+  "ci": [
+   181.0,
+   205.0
+  ],
+  "n": 40,
+  "source": "METRICS init_dispatch_us of w32"
+ },
+ "bd": {
+  "value": 0.19188616071428555,
+  "ci": [
+   0.15466071428571437,
+   0.2046235119047618
+  ],
+  "n": 40,
+  "source": "per-rep slope of (level - floor) against BD writes over bdlo_R1_P1052,bdlo_R2_P359,mf1_C8_P0"
+ },
+ "K": {
+  "value": 2100.0,
+  "ci": [
+   0.0,
+   3100.0
+  ],
+  "n": 16,
+  "source": "model_fit.knee over 16 points (level - its geometry's floor - bd*bd_writes)"
+ },
+ "lane_rate": {
+  "value": 0.0008231460254827699,
+  "ci": [
+   0.0007618039839812301,
+   0.0008579628525425912
+  ],
+  "n": 16,
+  "source": "model_fit.knee over 16 points (level - its geometry's floor - bd*bd_writes)"
+ },
+ "issue": {
+  "value": 0.9051743982919267,
+  "ci": [
+   0.7398939635093214,
+   1.5220700504658413
+  ],
+  "n": 40,
+  "source": "per-rep slope of (level - floor - bd*bd_writes), bd=0.1919, against COLS over mf1_C1_P0,mf1_C2_P0,mf1_C4_P0,mf1_C8_P0"
+ },
+ "issue_epoch": {
+  "value": 1.016277036891274,
+  "ci": [
+   0.9659235335226024,
+   1.0992314497995168
+  ],
+  "n": 40,
+  "source": "per-rep least squares of the epoch form's issue over mf1_C1_P0,mf1_C1_P175,mf1_C1_P350,mf1_C1_P525,mf1_C1_P700,mf1_C1_P1050,mf1_C1_P1400,mf1_C1_P2800,mf1_C1_P4096,mf1_C1_P16048,mf1_C2_P0,mf1_C2_P175,mf1_C2_P350,mf1_C2_P525,mf1_C2_P700,mf1_C2_P1050,mf1_C2_P1400,mf1_C2_P2800,mf1_C2_P4096,mf1_C2_P16048,mf1_C4_P0,mf1_C4_P175,mf1_C4_P350,mf1_C4_P525,mf1_C4_P700,mf1_C4_P1050,mf1_C4_P1400,mf1_C4_P2800,mf1_C4_P4096,mf1_C4_P16048,mf1_C8_P0,mf1_C8_P175,mf1_C8_P350,mf1_C8_P525,mf1_C8_P700,mf1_C8_P1050,mf1_C8_P1400,mf1_C8_P2800,mf1_C8_P4096,mf1_C8_P16048,mf1_R1_C1_P0,mf1_R1_C1_P200,mf1_R1_C1_P400,mf1_R1_C1_P800,mf1_R1_C1_P1600,mf1_R1_C1_P3200,mf1_R1_C2_P0,mf1_R1_C2_P200,mf1_R1_C2_P400,mf1_R1_C2_P800,mf1_R1_C2_P1600,mf1_R1_C2_P3200,mf1_R1_C4_P0,mf1_R1_C4_P200,mf1_R1_C4_P400,mf1_R1_C4_P800,mf1_R1_C4_P1600,mf1_R1_C4_P3200,mf1_R1_C8_P0,mf1_R1_C8_P200,mf1_R1_C8_P400,mf1_R1_C8_P800,mf1_R1_C8_P1600,mf1_R1_C8_P3200 (rtt=-0.2375, lane_rate=0.0008231, bd=0.1919)"
+ },
+ "floor": {
+  "18:R4C1": {
+   "value": 62.342999999999996,
+   "ci": [
+    62.085,
+    62.595
+   ],
+   "n": 40,
+   "source": "level mf1_C1_fl"
+  },
+  "18:R4C2": {
+   "value": 61.450500000000005,
+   "ci": [
+    60.6805,
+    61.7125
+   ],
+   "n": 40,
+   "source": "level mf1_C2_fl"
+  },
+  "18:R4C4": {
+   "value": 58.5155,
+   "ci": [
+    57.45025,
+    59.4705
+   ],
+   "n": 40,
+   "source": "level mf1_C4_fl"
+  },
+  "18:R4C8": {
+   "value": 63.8605,
+   "ci": [
+    62.43775,
+    65.19024999999999
+   ],
+   "n": 40,
+   "source": "level mf1_C8_fl"
+  },
+  "18:R1C1": {
+   "value": 63.05775,
+   "ci": [
+    62.257999999999996,
+    63.4055
+   ],
+   "n": 40,
+   "source": "level mf1_R1_C1_fl"
+  },
+  "18:R1C2": {
+   "value": 61.632999999999996,
+   "ci": [
+    61.36525,
+    61.91525
+   ],
+   "n": 40,
+   "source": "level mf1_R1_C2_fl"
+  },
+  "18:R1C4": {
+   "value": 61.48025,
+   "ci": [
+    61.1505,
+    61.64775
+   ],
+   "n": 40,
+   "source": "level mf1_R1_C4_fl"
+  },
+  "18:R1C8": {
+   "value": 60.335499999999996,
+   "ci": [
+    59.7555,
+    61.78275
+   ],
+   "n": 40,
+   "source": "level mf1_R1_C8_fl"
+  },
+  "18:R2C8": {
+   "value": 59.653000000000006,
+   "ci": [
+    58.5455,
+    62.78525
+   ],
+   "n": 40,
+   "source": "level bd_R2_fl"
+  },
+  "17:R4C8": {
+   "value": 71.88475,
+   "ci": [
+    70.13975,
+    72.59725
+   ],
+   "n": 40,
+   "source": "level mm8_fl"
+  },
+  "18:default": {
+   "value": 63.8605,
+   "ci": [
+    62.43775,
+    65.19024999999999
+   ],
+   "n": 40,
+   "source": "level mf1_C8_fl"
+  }
+ }
+}

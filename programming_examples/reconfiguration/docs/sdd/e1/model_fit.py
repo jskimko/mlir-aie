@@ -303,7 +303,10 @@ def report_text(f):
 #                       default of its own rung is an error (never another rung's default). Used only for the
 #                       predictions-first record: when --levels gives the judged campaign's levels, every arm's floor
 #                       is that campaign's own _fl (judged_floors), the other constants stay C0's.
-#   rtt        us       one round trip: a near-empty transfer + its await (PRIM=rtt _data - nop)
+#   rtt        us       one round trip: a near-empty transfer + its await (PRIM=rtt _data - nop). C0 read it as -0.24
+#                       [-1.14, 0.54], unresolved from 0: an await's cost does not sit here but in issue_epoch (the
+#                       restart of the other columns' chains, 7 x issue_epoch = 7.1 us vs the X3b slope 6.66 at COLS=8).
+#                       Pricing awaits at the X3b slope in addition double counts (lab note, 2026-09-29).
 #   lane_rate  us/word  streaming cost of a lane's control word above the knee
 #   K          words    the knee
 #   issue      us       per column (the X4 slope, per entry)
