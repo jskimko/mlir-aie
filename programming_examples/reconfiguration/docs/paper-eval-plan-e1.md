@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revision 2 (2026-09-28).** Scoped to what the paper reads. Not yet reviewed.
+**Revision 3 (2026-09-28).** Handoff update (P0-8 multicast regime map, P0-6 PAD to P_max) folded in; revision 2 scoped to what the paper reads.
 
 **Scope rule.** A task is in only if a figure, a table or a stated claim of the handoff reads its output: Figures 1,
 2, 3a and 6, Table 1, and the P1/P2 paragraphs (X3b, X4, X5, X6, X7). Cut in revision 2, with the reason:
@@ -24,8 +24,13 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Kept though small: the random orderings with subset-touching configs (Table 1's orderings row; without the subset,
 rung 18's same-geometry configs test almost nothing).
 
-**Goal.** Build and run everything the evaluation handoff lists as missing or partial. That is P0-1 to P0-7, P1-1 to
-P1-6 and P2, each with the handoff's shared protocol.
+**Goal.** Build and run everything the evaluation handoff lists as missing or partial. That is P0-1 to P0-8, P1-1 to
+P1-6 (P2 is now inside P0-8's MC-1), each with the handoff's shared protocol.
+
+**Handoff update folded in (revision 3, vault obsidian `7c33062`, 2026-09-28 18:53).**
+- P0-8 (MC-1 to MC-3), the multicast regime map, is new.
+- P0-6 keeps write32, `sser` and `p`, and its PAD range extends to PAD 4096 and P_max.
+- P0-6's `pg1`/`pcolg1` arms and P2's 2×2 B move into MC-1.
 
 **Spec.** vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md` (the handoff; the "shared protocol" section is
 the campaign contract). The plan it summarizes is the paper workspace's `tmp/evaldesign/plan.md` §§2, 4, 7, and the
@@ -977,6 +982,7 @@ git commit -m "reconfig: E3 orderings -- HARNESS_ORDER_SEED permutes each pass's
 - Consumes: `arm_counts --model6 --json` per point (Task 3), and `e1_analyze.py --out` levels with floors (Task 5).
 - Produces:
   - `model_fit.py fit <points.json> [--out F]` for the fit report;
+  - `model_fit.py knee <points.json> [--out F]` for MC-1's piecewise knee fit (K with a bootstrap CI);
   - `model_fit.py predict <fit.json> <llama_counts_dir>... --out <pred.txt>` for the per-arm Llama prediction and
     ranking.
 
@@ -985,8 +991,12 @@ git commit -m "reconfig: E3 orderings -- HARNESS_ORDER_SEED permutes each pass's
 
 **Model** (committed with the predictions in Task 11, so the rule is fixed before the data):
 - R = Σ βⱼ xⱼ, with no intercept (a floor-subtracted time is 0 at zero counts), and βⱼ ≥ 0.
-- The candidate terms are the six counts, plus `lane_hinge = max(0, lane_words − K)`. K is grid-searched in steps of
-  100 over 0..12000, as `c6_refit.py`, and counts as one term.
+- The candidate terms are the six counts, plus `bd_writes` (the arm_counts main table; MC-1 needs the BD term fitted
+  jointly with the lane term), plus `lane_hinge = max(0, lane_words − K)`. K is grid-searched in steps of 100 over
+  0..12000, as `c6_refit.py`, and counts as one term. K gets a bootstrap 95% CI (resampling points), because MC-1's
+  acceptance is a knee with a CI.
+- `model_fit.py knee <points.json>` is the MC-1 piecewise fit: CPR time − floor against busiest-lane words, flat then
+  linear, returning K with its CI, the slope, and the flat level.
 - **Selection:** over every subset of at most 5 terms, pick the one with the smallest leave-one-out median relative
   error. A tie goes to fewer terms.
 - **Reports:**
@@ -1020,6 +1030,14 @@ class Fit(unittest.TestCase):
         self.assertAlmostEqual(f["beta"]["awaits_crit"], 2.0, places=2)
         self.assertLess(f["loo_median_err"], 0.01)
         self.assertGreater(f["kendall_tau"], 0.99)
+
+    def test_knee_recovers_k(self):
+        pts = [{"label": f"k{w}", "counts": {"lane_words": w}, "R": 10.0 + 0.0015 * max(0, w - 3000), "lo": 0, "hi": 0}
+               for w in range(500, 20000, 500)]
+        k = mf.knee(pts)
+        self.assertAlmostEqual(k["K"], 3000, delta=500)
+        self.assertLessEqual(k["K_lo"], k["K"])
+        self.assertGreaterEqual(k["K_hi"], k["K"])
 
     def test_kendall_tau(self):
         self.assertAlmostEqual(mf.kendall_tau([1, 2, 3], [1, 2, 3]), 1.0)
@@ -1134,7 +1152,7 @@ git -C ../amd-iron-ctrlpkt add iron/common/compilation/base.py iron/applications
 
 **Files:** Create in `$E/`:
 - `c1_arms.txt` (ladder + floors + X5 + X6);
-- `c2_arms.txt` (knee + X3b + P2);
+- `c2_arms.txt` (P0-6 knee for w32/sser/p, MC-1 regime map incl. 2×2 B, MC-2 matmul, X3b);
 - `c3_arms.txt` (X4);
 - `c4_llama.py` (the Llama session);
 - `c5_falsifiers.txt`;
@@ -1187,15 +1205,58 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
     config's standalone routing and its routing under the overlay, on `pg1` (rung 18) and the rung 17 ctrlpkt build,
     and write the result to `counts/x6_routing.txt`.
 
-- [ ] **Step 2: C2 (P0-6 knee, X3b, P2).**
-  - **Knee.** First compute the PAD values: 1× is the PAD at which a column's busiest lane gains 2137 words. Use
-    `make sizesweep VAR=PAD VALUES="0 300 350 400"` and `arm_counts --model6` on `pg1`, and pick the PAD nearest 1×.
-    Then take {0, 1, 2, 4, 8, 16}× for five arms: `w32`, `sser`, `p`, `pg1` and `pcolg1` (30 points, each with
-    `_fl`).
+- [ ] **Step 2a: P_max** (MC-1 and P0-6 need it before the arm maps are fixed).
+  - P_max is the largest PAD that still compiles, found by bisection over `make BUILDDIR=e1_pmax_<P> METHOD=ctrlpkt
+    PARALLEL=1 MERGE_ENABLE=1 ROWS=4 COLS=8 PAD=<P> all`. The low end is 8000, which built in T12
+    (`t12_pg1_P8000`); the high end is 16384 (the 64 KB data memory).
+  - Bisect to a 64-word resolution. Check `ROWS=1` and `ROWS=2` at the result too; P_max is the minimum over rows.
+  - Record P_max and the data-memory words the design keeps (from the core's buffer map, e.g.
+    `main_core_*.ld.script` or the `aie.buffer` sizes in `input_physical.mlir`).
+  - Remove the bisection build dirs, except the one at P_max.
+
+- [ ] **Step 2: C2 (P0-6 knee, MC-1 regime map, MC-2 matmul, X3b).** One campaign.
+  - **P0-6 knee (write32, `sser`, `p`).**
+    - First compute the PAD values: 1× is the PAD at which a column's busiest lane gains 2137 words. Use `make
+      sizesweep VAR=PAD VALUES="0 300 350 400"` and `arm_counts --model6` on `pg1`, and pick the PAD nearest 1×.
+    - PAD ∈ {0, 1, 2, 4, 8, 16}× plus PAD 4096 and P_max, for `w32`, `sser` and `p` (up to 24 points).
+    - Floors: one `_fl` per arm at PAD 0. The data path does not depend on PAD: PAD is a zero buffer in data memory,
+      the same data path at every PAD.
+  - **MC-1 (P0-8), the regime map.** Column-parallel + merged enable (`METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1`),
+    `CTRL_MCAST` ∈ {off, column}:
+    - `ROWS` ∈ {1, 2, 4} × `PAD` ∈ {0, 100, 200, 400, 800, 1600, 4096, 8000, P_max}, `COLS=8`: 54 arms;
+    - without the merged enable (`METHOD=ctrlpkt PARALLEL=1`), `ROWS=4`, `PAD` ∈ {0, 1600, 4000}, both modes: 6 arms
+      (2×2 B above the knee);
+    - `COLS=1`, `ROWS=4`, `PAD` ∈ {0, 4000}, both modes: 4 arms (width control).
+    - Floors: one `_fl` per geometry, (ROWS, COLS) ∈ {(1,8), (2,8), (4,8), (4,1)}, `CTRL_MCAST=off`, PAD 0. The
+      off → column saving is a paired difference on one data path, so it needs no floor. The knee fit uses level −
+      that geometry's floor.
+    - Contrasts:
+      - the paired off → column saving with CI per (ROWS, PAD, merged-enable, COLS);
+      - the 2×2 B interaction at each of the three PADs;
+      - the smallest PAD per ROWS whose saving CI excludes 0.
+  - **MC-2 (P0-8), the whole-array matmul** (rung 17). CPR with `CTRL_MCAST` ∈ {off, column} at `COLS` ∈ {2, 4, 8}:
+    6 arms, knobs `PARALLEL_SHIMS=1 MERGE_ENABLE=1` plus rung 17's defaults. The arm line prefix is `17` (rung
+    17). Correctness is gated by rung 17's own check. Contrast: the paired saving per width.
+  - **Counts for every MC arm** (`counts/`). From `arm_counts --model6` plus the main table's `bd_writes` and
+    `ctrl_bytes`, with awaits total and critical and epochs. Write `counts/mc_pairs.txt`, which lists for every
+    off/column pair which counts differ. At `ROWS=1` the pair must be identical or nearly (the negative control);
+    record any difference.
   - **X3b.** `p` at PAD 0 with `PROBE_SPLIT` ∈ {1, 2, 4, 6} (6 = one per tile; per-column config BDs = 6) plus the
     unsplit `p`.
-  - **P2.** `p` and `pcol` (unmerged) at the PAD above the knee, from C2's knee (pre-registered as the 8× point),
-    against `pg1` / `pcolg1` there.
+  - **Size and split.** About 100 labels × 40 reps. If the build set or the session is too large for one campaign,
+    split it into C2a (MC-1 + MC-2) and C2b (P0-6 + X3b). Each gets an A/A pair and the shared anchor arm (`ROWS=4
+    PAD=0` both modes), as MC-2's rule states. Ledger the split.
+
+- [ ] **Step 2b: MC-3 (offline), the real configurations on the map.**
+  - For every Llama decode configuration (the `ctrlpkt_parallel` + merged-enable build and the
+    `ctrlpkt_parallel_column` build of Task 10) and every rung 17 matmul configuration (MC-2's builds), take the
+    busiest-lane words under off and column and the BD writes removed, from `arm_counts --model6` plus `bd_writes`.
+  - Write `$E/mc3_placement.txt`:
+    - a histogram of configurations against MC-1's knee (with its CI from Task 9's fit);
+    - how many configurations, and how many words per token, lie above it under each mode;
+    - for Llama, the knee model's predicted per-token saving (MC-1 refit) beside the measured −102 us [−164, −12];
+    - which case holds: below the knee, or above it with a small saving (the overlap hypothesis gains).
+  - A small script `$E/mc3_place.py` does the tabulation. It runs after C2, because it needs MC-1's knee.
 
 - [ ] **Step 3: C3 (X4, P1-2).** Arms: `fbw`, `w32`, `fcp`, `sser`, `pcs`, `p` and `pg1`, at `COLS` ∈ {1, 2, 4, 8},
   `ROWS=4`, PAD 0, each with `_fl`. The device stays full npu2 at every COLS (gen.py uses the current device;
@@ -1218,9 +1279,17 @@ ITERS=30`. Builds use `e1_<label>` dirs at one commit. Floors are the same arm b
   the default builds.
 
 - [ ] **Step 5: Predictions** (`predictions.md`). Copy the handoff's predictions verbatim per campaign. Add the counts
-  each one uses (from `counts/`) and the numbers to be compared:
+  each one uses (from `counts/`) and the numbers to be compared. MC-1's prediction:
+  - saving = 0 below the knee, then the lane slope × words removed above it, plus 0.22 us per BD removed;
+  - both knee estimates stated (2000-2400 words from `rgr18`/`kdr18`; 4100 from the `t12e` joint fit);
+  - growing with rows, and flat in width;
+  - the refuters as the handoff lists them.
+
+  MC-2's prediction is computed from MC-1's model and the matmul's counts. It is committed after C2's MC-1 fit and
+  before MC-2's run if they are split. If they share a session, it is committed from the pre-C2 model (`t12e` refit)
+  and labeled as such. The other predictions:
   - the P0-1 step predictions, each with its `--model6` delta;
-  - the knee shape;
+  - the knee shape (P0-6's three arms: serial rises from PAD 0, the write32 slope is the CP byte rate);
   - X4: CPR has the lowest per-column slope of the seven arms;
   - the X3b slope ≈ RTT (M0's recorded ~1.8-2.5 us per drain);
   - the X4 shapes and threshold;
@@ -1259,7 +1328,9 @@ No build edits happen during a campaign.
 - [ ] **Step 1: C1** (ladder, floors, X5, X6). Expected: `CAMPAIGN DONE`, and a TALLY per label. Validate before and
   after. Write `$E/e1c1_result.txt` and a ledger summary. Flag the refuters: a CPR-versus-baseline CI that includes 1,
   and a non-significant step not predicted ≈ 0.
-- [ ] **Step 2: C2** (knee, X3b, P2).
+- [ ] **Step 2: C2** (P0-6, MC-1, MC-2, X3b), then Step 2b's MC-3 placement once the knee is fitted.
+  Flag first: a nonzero saving at 1 row, a saving that tracks bytes below the knee, width dependence, and a matmul
+  saving far from its prediction.
 - [ ] **Step 3: C3** (X4). Flag CPR being linear in columns beyond the registered threshold.
 - [ ] **Step 4: The fit and the held-out Llama prediction (P0-5).**
   - Build `points.json` from C1-C3: every micro point with its `_fl` floor, R = level − floor per config.
