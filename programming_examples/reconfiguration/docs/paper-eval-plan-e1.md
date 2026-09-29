@@ -8,7 +8,8 @@ SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Revision 3 (2026-09-28).** Handoff update (P0-8 multicast regime map, P0-6 PAD to P_max) folded in; revision 2 scoped to what the paper reads.
+**Revision 4 (2026-09-29).** Handoff amendment 2 and later (vault through `354daf0`) folded in as Tasks 11b, 11c and a
+reordered Task 12; see "Revision 4" below. **Revision 3 (2026-09-28).** Handoff update (P0-8 multicast regime map, P0-6 PAD to P_max) folded in; revision 2 scoped to what the paper reads.
 
 **Scope rule.** A task is in only if a figure, a table or a stated claim of the handoff reads its output: Figures 1,
 2, 3a and 6, Table 1, and the P1/P2 paragraphs (X3b, X4, X5, X6, X7). Cut in revision 2, with the reason:
@@ -1316,6 +1317,116 @@ git commit -m "reconfig: E1 registration -- C1-C5 arm maps, counts, contrasts an
 
 ---
 
+### Revision 4: amendment 2 (profiled model), span width, host bandwidth, offline counts
+
+What changed in the handoff (vault `5816248`..`354daf0`), and the controller's rulings:
+- **The model is profiled, not fitted.** Its form comes from the architecture and the epoch schedule: dispatch floor
+  + round trip × critical awaits + lane rate × busiest-lane words above the knee + issue × columns + cost × BD
+  writes. Its constants come from microbenchmarks, never fitted to the arms it is judged on.
+  - `model_fit.py` keeps its fit and knee functions, which read the trends and the knee.
+  - A new `predict-profiled` mode takes the constants file and each arm's counts.
+  - It reports the median and worst error, the error with each term dropped, and the selection accuracy and regret
+    (for the per-configuration choice among off, column and span).
+  - P0-5 is dropped; Task 12 Step 4's fit and held-out prediction are replaced by C0 and the profiled predictions.
+- **The additive form is contradicted by `t12e`** (an await gets cheaper with payload), so C0's MF sweeps choose the
+  form before any prediction. The candidate forms are derived from the epoch schedule, and the lab note records the
+  choice and why.
+- **X5 is P0, and its round trip is one near-empty transfer + await.** Ruling: reinstate the cut `PRIM=rtt` design
+  (a one-element shim → memory tile → shim loopback; its `_data` minus `nop` is the round trip), because the author
+  names this primitive. PROBE_WAVES stays as a second reading. The reset remains write32's `init_dispatch`.
+- **Profiling scripts ship in the artifact,** each printing its constant with a CI: X3b (awaits at fixed bytes), X3a
+  (the PAD sweep), X4 (width), X5 (round trip, reset), plus the BD cost.
+- **Span of width w** (uniform groups of w adjacent columns, width 1 = column; no search).
+  - Arms: widths 1, 2, 4, 8 and off, with drain merge (`PROBE_S2`) on and off for w > 1.
+  - Micro-8x4 at `ROWS` ∈ {2, 4} × `PAD` ∈ {0, 1600, 4096, P_max}, and the whole-array matmul.
+  - The read-out per point is the fastest measured, the model's pick, and the time lost when they differ.
+  - Counts per arm: host bytes read, busiest-lane words per epoch, drains, rule slots at each source trunk, BD
+    writes, host operations.
+- **Host bandwidth (HB).**
+  - A STREAM co-runner on pinned CPU threads at 0 and 3 intensities, recording its achieved bandwidth.
+  - The apparatus check comes first: width 1, `PAD=P_max`, `COLS` 1 against 8, read as (8 − 1) loaded minus
+    unloaded.
+  - If it reads zero at STREAM's heaviest level, escalate to a GPU streaming co-runner (the SoC's integrated GPU,
+    c5:00.0). If it is still zero, report that and stop HB.
+  - Otherwise, profile the constants per load level and commit the predicted times and best widths before the timed
+    runs.
+- **Span's explanation:**
+  - (i) `COLS` ∈ {1, 8} at `ROWS=4 PAD=P_max`, off and column;
+  - (ii) span with and without drain merge, with drain counts;
+  - (iii) rule slots, BD writes and host operations against column.
+- **MC-1/MC-3 drop "the knee model's predicted per-token saving";** they report the measured saving against words
+  removed.
+- **Llama:** offline, the model's per-configuration savings (blockwrites → CPR, CPR → + multicast) summed per token,
+  beside the measured gains. Llama is not a model-validation target.
+- **Offline counts:** X.cap, X.host, X.diff, X.ids, X.compile, X.uniq, as the handoff lists them.
+- **All numbers are provisional** (a later clean reproducer reruns them), so this plan runs the campaigns once, as
+  specified, and does not polish them.
+
+### Task 11b: code for revision 4
+
+**Files:**
+- `$R/18-reconfig-scaling/gen.py` + `Makefile`: `PRIM=rtt`, `SPAN_GROUPS`;
+- `$E/model_fit.py`: `predict-profiled`;
+- `$E/profile.py` (new): reads C0's results and prints each constant with a CI;
+- `$E/hb_stream.sh` (new): the STREAM co-runner;
+- `$E/offline_counts.py` (new): X.cap/host/diff/ids/compile/uniq;
+- tests beside each.
+
+- [ ] **Step 1: `PRIM=rtt`.**
+  - `gen.py --prim rtt` emits a one-element loopback: `ObjectFifo` shim → memory tile via `cons().forward()` → shim,
+    no core, the runtime `fill`/`drain(wait=True)`.
+  - The Makefile passes it when `PRIM=rtt` (`COLS=1`); the host gets `--expect-identity 1`.
+  - Device check: `METHOD=write32 DATA=1` and `EMPTY_ENTRY=1`, both PASS; `_data` > `nop`.
+- [ ] **Step 2: `SPAN_GROUPS` on rung 18.** As rung 17's knob: a Makefile variable passed as `--ctrlpkt-span-groups`,
+  tagged in `elf_tag`. Widths w ∈ {2, 4, 8} map to groups `0-1/2-3/...`, `0-3/4-7` and `0-7`. Check `make -n` on
+  existing arms is unchanged, then device PASS on w = 2 at 8x4 PAD 0, with `PROBE_S2` on and off.
+- [ ] **Step 3: `model_fit.py predict-profiled <constants.json> <counts dir>...`.**
+  - Evaluates each candidate form (additive, plus the epoch-schedule forms MF defines) on each arm's counts.
+  - Reports the median and worst error against measured levels, the error with each term dropped, and the per-point
+    selection accuracy and regret among off, column and span.
+  - Unit tests on synthetic constants.
+- [ ] **Step 4: `profile.py`.** Reads e1_analyze output from C0 and prints each constant with a bootstrap CI:
+  - the round trip (`rtt_fl` − `rtt_nop`, and the PROBE_WAVES and X3b slopes);
+  - the reset (`w32` `init_dispatch`);
+  - the lane rate and the knee (the X3a sweep, via `model_fit knee`);
+  - the per-column issue (the X4 slope);
+  - the BD cost (the matched-words arms);
+  - the floor (`_fl`).
+  - Unit tests on synthetic samples.
+- [ ] **Step 5: `hb_stream.sh`.**
+  - Builds STREAM from its reference `stream.c` (fetched once into `$TMPDIR`, compiled with `-O3 -fopenmp`).
+  - Runs it pinned (`taskset`) at intensity levels 0 to 3 (thread counts 0, 4, 8, 16 of 32; level 0 = no
+    co-runner) for the duration of a campaign invocation.
+  - Logs the achieved bandwidth per level.
+  - It never runs during a build.
+- [ ] **Step 6: `offline_counts.py`.** Emits `$E/offline_counts.txt`:
+  - **X.cap:** packet ids, rule slots and shim channels the overlay uses against the budget; designs per overlay;
+    the tightest port per design.
+  - **X.host:** Task 10's host diff.
+  - **X.diff:** the share of configuration words a register-state diff between consecutive configurations drops,
+    at the campaign commit.
+  - **X.ids:** the one-shim packet-id limit.
+  - **X.compile:** wall time per design and for the fold; control-payload bytes per method.
+  - **X.uniq:** Task 10's 19 unique configurations per token; the 32-context limit, from the driver or firmware
+    source.
+- [ ] **Step 7: Commit** (subject-only, `reconfig: `).
+
+### Task 11c: second registration (C0 profiling, span/HB campaigns), before their data
+
+- [ ] **Step 1: C0, profiling and model form** (`$E/c0_arms.txt`, contrasts, `profile.py` inputs). One campaign:
+  - X5: `rtt` `_fl`/`_nop`, and PROBE_WAVES 1/2/4.
+  - MF-1: a CPR PAD fine sweep through the knee (PAD 0 to 4096 in about 8 steps, plus P_max) at `COLS` ∈ {1, 2, 4, 8}.
+  - MF-2: `p` + merged enable with `PROBE_SPLIT` k ∈ {1, 2, 4, 8} × PAD ∈ {0, 1600, 4096, 8000}.
+  - BD cost: matched-words arms at `ROWS` ∈ {1, 2, 4} with the busiest lane equal (PAD chosen from `arm_counts`).
+  - Floors: `_fl` per geometry.
+
+  Several of these arms exist in C1 to C3's builds; reuse them by label@builddir.
+- [ ] **Step 2: C6, span width** (`$E/c6_arms.txt`): the revision-4 span grid on rung 18 and rung 17, with explanation
+  items (i) to (iii) and counts per arm.
+- [ ] **Step 3: C7, HB** (`$E/c7_arms.txt`): the apparatus check arms, then the span grid, per load level.
+- [ ] **Step 4:** Build every new arm (4-wide) and run the offline gates. Commit the registration. The predictions
+  file for C1 to C3 and C6/C7 is NOT written yet; it comes from C0's constants (Task 12 Step 0c).
+
 ### Task 12: device campaigns and the held-out prediction
 
 Each campaign:
@@ -1325,6 +1436,12 @@ Each campaign:
 
 No build edits happen during a campaign.
 
+- [ ] **Step 0a: C0** (profiling and model form, Task 11c Step 1).
+- [ ] **Step 0b: Model form.** From MF-1 and MF-2, pick the form the data supports, derived from the epoch schedule.
+  Write the choice and why into the lab note (vault `lab-ctrl-mcast-cost-model`) before any prediction.
+- [ ] **Step 0c: Profiled predictions.** Run `profile.py` to produce the constants with CIs, then `model_fit.py
+  predict-profiled` over every C1-C3, C6 and C7 arm's counts. Commit `$E/predictions_profiled.txt`, timestamped, and
+  record the hash before C1's first dispatch. The Task 11 `predictions.md` qualitative predictions stand beside it.
 - [ ] **Step 1: C1** (ladder, floors, X5, X6). Expected: `CAMPAIGN DONE`, and a TALLY per label. Validate before and
   after. Write `$E/e1c1_result.txt` and a ledger summary. Flag the refuters: a CPR-versus-baseline CI that includes 1,
   and a non-significant step not predicted ≈ 0.
@@ -1332,7 +1449,12 @@ No build edits happen during a campaign.
   Flag first: a nonzero saving at 1 row, a saving that tracks bytes below the knee, width dependence, and a matmul
   saving far from its prediction.
 - [ ] **Step 3: C3** (X4). Flag CPR being linear in columns beyond the registered threshold.
-- [ ] **Step 4: The fit and the held-out Llama prediction (P0-5).**
+- [ ] **Step 3b: C6 (span width), then C7 (HB),** in that order. C7 starts with its apparatus check and stops there
+  if the check reads zero after the GPU escalation.
+- [ ] **Step 4 (revision 4: P0-5 dropped; kept only as the model-report step).** Run `model_fit.py predict-profiled`
+  on all micro campaigns' measured levels (the report: median and worst error, drop-one-term, selection accuracy
+  and regret). For Llama, sum the model's per-configuration savings per token beside the measured gains. The
+  original text of this step follows, superseded:
   - Build `points.json` from C1-C3: every micro point with its `_fl` floor, R = level − floor per config.
   - Run `model_fit.py fit`.
   - Run `model_fit.py predict` on the Task 10 Llama builds' `--model6` counts (expand, write32, CPR, and the P1 arms
