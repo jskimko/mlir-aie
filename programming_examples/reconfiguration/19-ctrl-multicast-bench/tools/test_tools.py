@@ -827,6 +827,19 @@ class DesignDevice(unittest.TestCase):
             sbx_model.design_device(prj, base + "_bogus")
 
 
+    def test_nop_is_not_a_delivery_entry(self):
+        # --data-only-entries adds main:nop (an empty payload, no design
+        # device): deliver and wormhole walk the delivery entries only.
+        prj = fixture("span")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as t:
+            q = os.path.join(t, os.path.basename(prj))
+            shutil.copytree(prj, q)
+            open(os.path.join(q, "full_elf_main_nop.ctrlpkt.bin"), "wb").close()
+            self.assertEqual(sbx_model.entries(q), sbx_model.entries(prj))
+        self.assertTrue(sbx_model.is_part("nop"))
+        self.assertFalse(sbx_model.is_part("config_1"))
+
+
 class SerialSync(unittest.TestCase):
     """A serial control transfer is closed only by an npu.sync on its own
     (column, MM2S channel)."""

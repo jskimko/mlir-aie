@@ -244,12 +244,14 @@ class Device:
 
 # Suffixes of the siblings aiecc --data-only-entries partitions an entry into
 # (configuration, data path, teardown): each is a part of an entry, not a
-# delivery entry of its own.
+# delivery entry of its own. The same flag adds main:nop, the empty dispatch
+# (no ops, no design device, nothing delivered): not a delivery entry either.
 PARTS = ("_cfg", "_data", "_clr")
+NOP = "nop"
 
 
 def is_part(name):
-    return name.endswith(PARTS)
+    return name.endswith(PARTS) or name == NOP
 
 
 def entries(prj):
