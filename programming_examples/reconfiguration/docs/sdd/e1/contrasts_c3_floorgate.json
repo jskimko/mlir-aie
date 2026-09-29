@@ -1,0 +1,155 @@
+{
+ "notes": "C3 floor gate: paired _fl differences against pg1's floor at each COLS",
+ "levels": [
+  "x4_pg1_C1_fl",
+  "x4_fbw_C1_fl",
+  "x4_w32_C1_fl",
+  "x4_fcp_C1_fl",
+  "x4_sser_C1_fl",
+  "x4_pcs_C1_fl",
+  "x4_p_C1_fl",
+  "x4_pg1_C2_fl",
+  "x4_fbw_C2_fl",
+  "x4_w32_C2_fl",
+  "x4_fcp_C2_fl",
+  "x4_sser_C2_fl",
+  "x4_pcs_C2_fl",
+  "x4_p_C2_fl",
+  "x4_pg1_C4_fl",
+  "x4_fbw_C4_fl",
+  "x4_w32_C4_fl",
+  "x4_fcp_C4_fl",
+  "x4_sser_C4_fl",
+  "x4_pcs_C4_fl",
+  "x4_p_C4_fl",
+  "x4_pg1_C8_fl",
+  "x4_fbw_C8_fl",
+  "x4_w32_C8_fl",
+  "x4_fcp_C8_fl",
+  "x4_sser_C8_fl",
+  "x4_pcs_C8_fl",
+  "x4_p_C8_fl"
+ ],
+ "diff": [
+  [
+   "floor fbw_C1_fl-pg1_C1_fl",
+   "x4_fbw_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor w32_C1_fl-pg1_C1_fl",
+   "x4_w32_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor fcp_C1_fl-pg1_C1_fl",
+   "x4_fcp_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor sser_C1_fl-pg1_C1_fl",
+   "x4_sser_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor pcs_C1_fl-pg1_C1_fl",
+   "x4_pcs_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor p_C1_fl-pg1_C1_fl",
+   "x4_p_C1_fl",
+   "x4_pg1_C1_fl"
+  ],
+  [
+   "floor fbw_C2_fl-pg1_C2_fl",
+   "x4_fbw_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor w32_C2_fl-pg1_C2_fl",
+   "x4_w32_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor fcp_C2_fl-pg1_C2_fl",
+   "x4_fcp_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor sser_C2_fl-pg1_C2_fl",
+   "x4_sser_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor pcs_C2_fl-pg1_C2_fl",
+   "x4_pcs_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor p_C2_fl-pg1_C2_fl",
+   "x4_p_C2_fl",
+   "x4_pg1_C2_fl"
+  ],
+  [
+   "floor fbw_C4_fl-pg1_C4_fl",
+   "x4_fbw_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor w32_C4_fl-pg1_C4_fl",
+   "x4_w32_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor fcp_C4_fl-pg1_C4_fl",
+   "x4_fcp_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor sser_C4_fl-pg1_C4_fl",
+   "x4_sser_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor pcs_C4_fl-pg1_C4_fl",
+   "x4_pcs_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor p_C4_fl-pg1_C4_fl",
+   "x4_p_C4_fl",
+   "x4_pg1_C4_fl"
+  ],
+  [
+   "floor fbw_C8_fl-pg1_C8_fl",
+   "x4_fbw_C8_fl",
+   "x4_pg1_C8_fl"
+  ],
+  [
+   "floor w32_C8_fl-pg1_C8_fl",
+   "x4_w32_C8_fl",
+   "x4_pg1_C8_fl"
+  ],
+  [
+   "floor fcp_C8_fl-pg1_C8_fl",
+   "x4_fcp_C8_fl",
+   "x4_pg1_C8_fl"
+  ],
+  [
+   "floor sser_C8_fl-pg1_C8_fl",
+   "x4_sser_C8_fl",
+   "x4_pg1_C8_fl"
+  ],
+  [
+   "floor pcs_C8_fl-pg1_C8_fl",
+   "x4_pcs_C8_fl",
+   "x4_pg1_C8_fl"
+  ],
+  [
+   "floor p_C8_fl-pg1_C8_fl",
+   "x4_p_C8_fl",
+   "x4_pg1_C8_fl"
+  ]
+ ]
+}

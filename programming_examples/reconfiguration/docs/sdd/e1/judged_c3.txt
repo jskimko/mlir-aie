@@ -1,0 +1,89 @@
+# predict-profiled: constants c0_constants.json; forms epoch_issue
+# floor: the judged campaign's own run-only floor per arm (judged_floor: own _fl, else the same-geometry floor matching the most delivery-schedule knobs, ties to the CPR floor); every other constant from the constants file
+# held-out arms (no configuration shared with a C0 profiling arm): 15 of 21
+# skipped x4_fbw_C1: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C2: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C4: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_fbw_C8: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_fbw_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C1: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C2: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C4: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_w32_C8: config_2: no control payload (not a ctrlpkt entry): not modeled
+# skipped x4_w32_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_fcp_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_sser_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_pcs_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_p_C8_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C1_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C2_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C4_fl: floor arm (a constant, not predicted)
+# skipped x4_pg1_C8_fl: floor arm (a constant, not predicted)
+# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1, not A/A labels): off, column, span w=<w> (+S2 = span with the drain merge probe); other arms are predicted, never chosen
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C1
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C1
+#   point [18 COLS=1 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C1; not candidates (not CPR, or A/A): x4_p_C1
+#   point [18 COLS=1 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C1
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C2
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C2
+#   point [18 COLS=2 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C2; not candidates (not CPR, or A/A): x4_p_C2
+#   point [18 COLS=2 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C2
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C4
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C4
+#   point [18 COLS=4 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C4; not candidates (not CPR, or A/A): x4_p_C4
+#   point [18 COLS=4 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C4
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=0 ROWS=4 SORT=on] candidates: none; not candidates (not CPR, or A/A): x4_sser_C8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 PROBE_COLSEQ=1 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_pcs_C8
+#   point [18 COLS=8 COND=gap60 METHOD=ctrlpkt NUM=8 PAD=0 PARALLEL=1 ROWS=4] candidates: off=x4_pg1_C8; not candidates (not CPR, or A/A): x4_p_C8, aa_x4
+#   point [18 COLS=8 COND=gap60 METHOD=fused_cp NUM=8 PAD=0 ROWS=4] candidates: none; not candidates (not CPR, or A/A): x4_fcp_C8
+## form epoch_issue
+label	above_floor_us	floor_us	predicted_us	held_out	measured_us [lo,hi]	err
+x4_fcp_C1	0.36	70.03 (x4_fcp_C1_fl)	70.39	yes	409.69 [409.25,411.25]	-82.82%
+x4_fcp_C2	1.01	69.39 (x4_fcp_C2_fl)	70.40	yes	480.22 [479.96,481.88]	-85.34%
+x4_fcp_C4	2.32	72.71 (x4_fcp_C4_fl)	75.03	yes	632.65 [630.42,637.59]	-88.14%
+x4_fcp_C8	4.95	78.15 (x4_fcp_C8_fl)	83.10	yes	929.77 [927.43,930.13]	-91.06%
+x4_sser_C1	1.11	69.00 (x4_sser_C1_fl)	70.11	yes	132.17 [131.80,133.50]	-46.95%
+x4_sser_C2	2.57	69.31 (x4_sser_C2_fl)	71.88	yes	171.68 [171.05,172.30]	-58.13%
+x4_sser_C4	5.48	72.14 (x4_sser_C4_fl)	77.62	yes	254.11 [252.19,256.49]	-69.45%
+x4_sser_C8	11.30	77.50 (x4_sser_C8_fl)	88.80	yes	413.24 [409.93,415.46]	-78.51%
+x4_pcs_C1	4.20	68.46 (x4_pcs_C1_fl)	72.66	yes	97.80 [97.61,98.49]	-25.71%
+x4_pcs_C2	8.74	69.06 (x4_pcs_C2_fl)	77.80	yes	112.41 [112.34,112.63]	-30.79%
+x4_pcs_C4	17.83	71.99 (x4_pcs_C4_fl)	89.82	yes	132.15 [130.50,132.46]	-32.03%
+x4_pcs_C8	36.00	78.33 (x4_pcs_C8_fl)	114.33	yes	167.46 [165.44,169.59]	-31.72%
+x4_p_C1	11.42	68.21 (x4_p_C1_fl)	79.63	yes	83.23 [82.92,84.12]	-4.33%
+x4_p_C2	16.49	67.94 (x4_p_C2_fl)	84.43	yes	85.50 [85.00,87.64]	-1.25%
+x4_p_C4	27.08	71.70 (x4_p_C4_fl)	98.78	yes	95.52 [95.15,95.59]	+3.42%
+x4_p_C8	48.26	77.18 (x4_p_C8_fl)	125.44	no	121.07 [118.80,123.02]	+3.61%
+x4_pg1_C1	11.64	68.31 (x4_pg1_C1_fl)	79.95	no	82.46 [82.16,86.58]	-3.04%
+x4_pg1_C2	15.71	67.58 (x4_pg1_C2_fl)	83.29	no	83.07 [82.81,87.05]	+0.27%
+x4_pg1_C4	24.27	69.62 (x4_pg1_C4_fl)	93.89	no	89.04 [88.73,90.52]	+5.45%
+x4_pg1_C8	41.38	76.64 (x4_pg1_C8_fl)	118.02	no	117.28 [115.71,118.86]	+0.63%
+aa_x4	41.38	76.64 (x4_pg1_C8_fl)	118.02	no	115.73 [115.40,117.37]	+1.98%
+HEADLINE held-out configurations (n=15): median |err| 46.95%  worst 91.06%  (abs median 62.06 us, worst 846.67 us)
+  held_out drop rtt    median |err| 42.82%  worst 85.16%
+  held_out drop lane   median |err| 48.30%  worst 92.40%
+  held_out drop issue  median |err| 46.95%  worst 91.06%
+  held_out drop bd     median |err| 50.58%  worst 96.16%
+all measured arms (n=21): median |err| 30.79%  worst 91.06%  (abs median 34.61 us, worst 846.67 us)
+  all drop rtt    median |err| 28.25%  worst 85.16%
+  all drop lane   median |err| 33.93%  worst 92.40%
+  all drop issue  median |err| 30.79%  worst 91.06%
+  all drop bd     median |err| 37.96%  worst 96.16%
