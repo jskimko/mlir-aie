@@ -81,6 +81,24 @@ class HbCond(unittest.TestCase):
         self.assertEqual(open(self.log + ".hb").read(), hb)
         self.assertEqual(subprocess.run(["pgrep", "-f", self.bin]).returncode, 1)  # no STREAM left running
 
+    def test_device_command_failure_still_stops_the_corunner(self):
+        for exc in (RuntimeError("runner crashed"), subprocess.TimeoutExpired("./test.exe", 1)):
+            fr = FakeRunner(self.log + ".hb")
+
+            def boom(cmd, _fr=fr, _e=exc, **kw):
+                if "./test.exe" in cmd:
+                    _fr.at_start = open(self.log + ".hb").read()
+                    raise _e
+                return FakeRunner.__call__(_fr, cmd, **kw)
+
+            with self.assertRaises(type(exc)):
+                lv.run_arm("18", "e1_x", "COND=gap60+hb3 COLS=8", self.log, "", runner=boom)
+            self.assertIn("level=3 threads=16", fr.at_start)  # STREAM was running when the command failed
+            hb = open(self.log + ".hb").read()
+            self.assertRegex(hb.splitlines()[-1], r"level=3 SUMMARY runs=\d+")
+            self.assertEqual(subprocess.run(["pgrep", "-f", self.bin]).returncode, 1)  # STREAM stopped
+            os.remove(self.log + ".hb")
+
     def test_level0_is_bracketed_and_leaves_nothing(self):
         r, fr = self.run_arm("COND=gap60+hb0 COLS=8")
         self.assertEqual(r, (0, 0, "PASS"))

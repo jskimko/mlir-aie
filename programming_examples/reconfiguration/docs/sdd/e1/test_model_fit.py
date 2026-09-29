@@ -184,11 +184,96 @@ class Profiled(unittest.TestCase):
             del mf.FORMS["flat"]
 
     def test_floor_per_geometry(self):
-        k = mf.load_constants({"floor": {"18:R4C8": {"value": 40.0, "ci": [39, 41]}, "default": 55.0},
+        k = mf.load_constants({"floor": {"18:R4C8": {"value": 40.0, "ci": [39, 41]}, "18:default": 55.0,
+                                         "17:R4C8": 70.0, "default": 99.0},
                                "rtt": {"value": 6.0}, "lane_rate": 0.01, "K": 1000, "issue": 2.0, "bd": 0.5})
         self.assertEqual(mf.consts_for(k, "18:R4C8")["floor"], 40.0)
-        self.assertEqual(mf.consts_for(k, "18:R2C8")["floor"], 55.0)
-        self.assertEqual(mf.consts_for(k, "x")["rtt"], 6.0)
+        self.assertEqual(mf.consts_for(k, "18:R2C8")["floor"], 55.0)  # its own rung's default
+        self.assertEqual(mf.consts_for(k, "17:R4C8")["floor"], 70.0)
+        self.assertEqual(mf.consts_for(k, "default")["floor"], 99.0)  # counts-only mode (no rung)
+        with self.assertRaisesRegex(ValueError, "no floor for geometry 17:R4C2"):
+            mf.consts_for(k, "17:R4C2")  # never rung 18's default, never the plain default
+
+    def test_rung17_geometry_is_the_spec_key(self):
+        _l, _b, _p, geom, _v = mf.parse_arm_line(
+            "17 c6_mm_w2@e1_c6_mm_w2 COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 "
+            "CTRL_MCAST=span SPAN_GROUPS=0-1/2-3/4-5/6-7 PROBE_S2=0 WARMUP=20 ITERS=30")
+        self.assertEqual(geom, "17:R4C8")
+        # the registered spec: every floor label's own arms line gives its key, and c6_mm_* resolves to mm8_fl
+        import json, os
+        here = os.path.dirname(os.path.abspath(__file__))
+        spec = json.load(open(os.path.join(here, "c0_profile_spec.json")))
+        lines = {mf.parse_arm_line(l)[0]: mf.parse_arm_line(l) for l in open(os.path.join(here, "c0_arms.txt"))
+                 if l.strip() and not l.startswith("#")}
+        for g, lab in spec["floor"].items():
+            if not g.endswith("default"):
+                self.assertEqual(lines[lab][3], g, lab)
+        k = {"floor": {g: float(i) for i, g in enumerate(spec["floor"])}}
+        self.assertEqual(mf.consts_for(k, geom)["floor"], k["floor"]["17:R4C8"])
+
+    def test_issue_x_is_the_cols_knob(self):
+        import json, os, tempfile
+        d = tempfile.mkdtemp()
+        json.dump({"rows": [row(entry="config_2", lanes=8)]}, open(os.path.join(d, "b1.json"), "w"))
+        af = os.path.join(d, "arms.txt")
+        line = "18 c1@b1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1"
+        open(af, "w").write(line + "\n")
+        arms, _s, _n = mf.load_arms([d], [af], {})
+        self.assertEqual(mf.profile_x(row(lanes=8))["cols"], 8)  # lanes carrying control: every shim
+        self.assertEqual(arms[0]["xs"][0]["cols"], 1)  # the prediction's x: the COLS knob
+        # the profiling side: the spec's issue points carry each arm's COLS knob, the same x
+        here = os.path.dirname(os.path.abspath(__file__))
+        spec = json.load(open(os.path.join(here, "c0_profile_spec.json")))
+        lines = {mf.parse_arm_line(l)[0]: mf.parse_arm_line(l)[4] for l in open(os.path.join(here, "c0_arms.txt"))
+                 if l.strip() and not l.startswith("#")}
+        for lab, _fl, cols, _bd in spec["issue"]["points"]:
+            self.assertEqual(cols, mf.arm_cols(lines[lab]), lab)
+        self.assertIn(1, [p[2] for p in spec["issue"]["points"]])
+
+    def test_aa_is_never_a_candidate_and_picks_compare_deliveries(self):
+        arms = self.arms()
+        p1_off = next(a for a in arms if a["label"] == "p1_off")
+        # an A/A copy of p1_off measured fastest: not a candidate, so column/span/off are compared by delivery
+        arms.append(dict(p1_off, label="aa_p1", meas=1.0, candidate=not mf.is_aa("aa_p1"), delivery="off"))
+        r = mf.evaluate(K0, arms, forms=["additive"])["additive"]["selection"]["per_point"]["p1"]
+        self.assertNotIn("aa_p1", [l for _d, l in r["candidates"]])
+        self.assertEqual(r["pick_delivery"], r["best_delivery"])
+        # two candidates with one delivery at a point are an error, not a label comparison
+        arms.append(dict(p1_off, label="p1_off2", delivery=p1_off.get("delivery", "p1_off")))
+        for a in arms:
+            a.setdefault("delivery", a["label"].split("_")[1])
+        arms[-1]["delivery"] = "off"
+        self.assertIn("one delivery", mf.evaluate(K0, arms, forms=["additive"])["additive"]["error"])
+
+    def test_held_out_headline_excludes_overlap(self):
+        arms = self.arms()
+        for a in arms:
+            if a["label"] == "p2_span":
+                a["meas"] *= 2  # a profiled configuration, badly predicted
+                a["held_out"] = False
+        r = mf.evaluate(K0, arms, forms=["additive"])["additive"]
+        self.assertAlmostEqual(r["held_out"]["median_err"], 0.0)
+        self.assertAlmostEqual(r["held_out"]["worst_err"], 0.0)
+        self.assertEqual(r["held_out"]["n"], 5)
+        self.assertAlmostEqual(r["all"]["worst_err"], 0.5)
+        self.assertEqual(r["all"]["n"], 6)
+        self.assertEqual(r["selection_held_out"]["points"], 2)  # p2 keeps two held-out candidates
+        self.assertEqual(len(r["selection_held_out"]["per_point"]["p2"]["candidates"]), 2)
+        import os, tempfile
+        f = os.path.join(tempfile.mkdtemp(), "ov.txt")
+        open(f, "w").write("# header\np2_span\tC6\tmf1_C8_P0\tknee\n")
+        self.assertEqual(mf.read_overlap([f]), {"p2_span"})
+
+    def test_judged_floors(self):
+        specs = [mf.parse_arm_line(l) for l in (
+            "18 a@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1",
+            "18 a_fl@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1",
+            "18 c@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column",
+            "18 d@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1",
+            "18 e@b COLS=8 ROWS=2 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1",
+            "18 a_nop@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 EMPTY_ENTRY=1")]
+        lv = {"a_fl": (40.0, 39, 41), "a_nop": (30.0, 29, 31)}
+        self.assertEqual(mf.judged_floors(specs, lv), {"a": 40.0, "c": 40.0, "d": None, "e": None})
 
     def test_arms_line_point_and_geom(self):
         lab, bd, pt, geom, v = mf.parse_arm_line(
@@ -225,7 +310,8 @@ class Profiled(unittest.TestCase):
             arms.append(f"18 {mode}@b_{mode} COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1{extra} MERGE_ENABLE=1")
             y = mf.FORMS["additive"](K0, mf.profile_x(row(crit=crit, lanes=lanes)))
             lv.append(f"{mode:28s} n= 40 median {y:9.2f} [{y - 1:.2f},{y + 1:.2f}]")
-        arms.append("18 off_fl@b_off COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt DATA=1 DATA_ENTRY=1")
+        arms.append("18 off_fl@b_off COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1")
+        lv.append(f"{'off_fl':28s} n= 40 median {K0['floor']:9.2f} [{K0['floor'] - 1:.2f},{K0['floor'] + 1:.2f}]")
         # a non-merged arm at the same point (predicted, not a candidate), counted on config_1 only
         json.dump({"rows": [row(entry="config_1")]}, open(os.path.join(cdir, "b_p.json"), "w"))
         arms.append("18 p@b_p COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1")
@@ -243,7 +329,7 @@ class Profiled(unittest.TestCase):
         self.assertIn("selection: 1/1 points", t)
         self.assertIn("off_fl", t)  # listed as a floor arm, not predicted
         self.assertIn("not evaluated: epoch_issue needs the constant issue_epoch", t)
-        self.assertIn("candidates: off=off, column=col; not candidates (not CPR): p", t)
+        self.assertIn("candidates: off=off, column=col; not candidates (not CPR, or A/A): p", t)
         self.assertIn("# note p: no config_<i> with i >= 2: timed on config_1", t)
         # without levels: predictions and model picks only (the predictions-first record)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -251,6 +337,8 @@ class Profiled(unittest.TestCase):
                      "--out", out])
         t = open(out).read()
         self.assertIn("pick", t)
+        self.assertIn("above_floor_us", t)
+        self.assertIn("provisional", t)
         self.assertNotIn("median |err|", t)
 
 

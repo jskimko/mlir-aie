@@ -117,16 +117,18 @@ Spec: vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md` at vault com
 blockquote (X5 P0; span and its explanation (i)-(iii); span width and HB; MF sweeps 1-2, BD cost and floor).
 Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before any C0/C6/C7 dispatch.
 
-- **Registered at:** mlir-aie `1c29e95bc` (2026-09-29; recorded by the next commit, which touches only this line). C0, C6 and C7 run at this commit.
-- **Builds:** 148 fresh `e1_c0_*` / `e1_c6_*` dirs (138 rung 18, 10 rung 17), built at mlir-aie `7d57e156d`, 4-wide
-  (`xargs -P 4`; rung 18 with `AIECC_JOBS=4`, rung 17 without, as its flag stamp needs). After `7d57e156d` only this
-  directory and `docs/sdd/level-attribution/lv_campaign.py` change, and neither is a build input. No C1-C3 build is
+- **Registered at:** mlir-aie `REG3HASH` (2026-09-29; review fix round 1 of the second registration `1c29e95bc`; recorded by the next commit, which touches only this line). C0, C6 and C7 run at this commit.
+- **Builds:** 175 fresh `e1_c0_*` / `e1_c6_*` dirs (165 rung 18, 10 rung 17), 4-wide (`xargs -P 4`; rung 18 with
+  `AIECC_JOBS=4`, rung 17 without, as its flag stamp needs). 148 were built at mlir-aie `7d57e156d`, and the 27 MF-1
+  ROWS=1 dirs of fix round 1 at `afa597a95`. The build inputs are identical at the two commits: after `7d57e156d` only
+  this directory and `docs/sdd/level-attribution/` change. No C1-C3 build is
   reused: see "Open items" (the C1-C3 dirs predate Task 11b's gen.py/test.cpp/harness.h edits).
 
 | file | what |
 |---|---|
-| `c0_arms.txt` | C0, profiling and model form. 80 labels, 70 builds. X5 `rtt_fl`/`rtt_nop` (PRIM=rtt, write32 DATA=1), `pw1`/`pw2`/`pw4`, `w32` (the reset); MF-1 CPR PAD sweep {0, 175, 350, 525, 700, 1050, 1400, 2800, 4096, 16048} x COLS {1, 2, 4, 8}, with `_fl`/`_nop` per COLS; MF-2 CPR x PROBE_SPLIT k {1, 2, 4, 8} x PAD {0, 1600, 4096, 8000}; BD cost, matched busiest lane at ROWS 1/2/4 (`bdlo`: PAD 1052/359/0, lane 2137/2139/2137 words, BD writes 72/96/144; `bdhi`: PAD 7452/3559/1600, lane 11737/11739/11737), with `bd_R1_fl`/`bd_R2_fl`; `mm8_fl` (rung 17 COLS=8 floor); A/A `aa_c0` |
-| `c0_profile_spec.json` | `e1_profile.py e1c0 c0_profile_spec.json --out constants_c0.json`: rtt, rtt_waves, rtt_x3b (MF-2 PAD 0 against critical awaits 2/4/8/12), reset, knee (MF-1 COLS=8), bd (`bdlo`), issue (MF-1 PAD 0 over COLS), issue_epoch (all 40 MF-1 points, counts files), floor per geometry |
+| `c0_arms.txt` | C0, profiling and model form. 107 labels, 97 builds. X5 `rtt_fl`/`rtt_nop` (PRIM=rtt, write32 DATA=1), `pw1`/`pw2`/`pw4`, `w32` (the reset); MF-1 CPR at ROWS=4, PAD {0, 175, 350, 525, 700, 1050, 1400, 2800, 4096, 16048} x COLS {1, 2, 4, 8}, and at ROWS=1 (low lane, from 559 words), PAD {0, 200, 400, 800, 1600, 3200} x COLS {1, 2, 4, 8}, with `_fl`/`_nop` per geometry; MF-2 CPR x PROBE_SPLIT k {1, 2, 4, 8} x PAD {0, 1600, 4096, 8000} (k=1 at PAD 0/4096 = `mf1_C8_P0`/`mf1_C8_P4096`); BD cost, matched busiest lane at ROWS 1/2/4 (lo: `bdlo_R1_P1052`, `bdlo_R2_P359`, `mf1_C8_P0`, lane 2137/2139/2137, BD writes 72/96/144; hi: `bdhi_R1_P7452`, `bdhi_R2_P3559`, `mf2_k1_P1600`, lane 11737/11739/11737) with floors `mf1_R1_C8_fl`/`bd_R2_fl`/`mf1_C8_fl`; `mm8_fl` (rung 17 COLS=8 floor); A/A `aa_c0`. No two labels share a configuration except the A/A pair |
+| `c0_profile_spec.json` | `e1_profile.py e1c0 c0_profile_spec.json --out constants_c0.json`: rtt, rtt_waves, rtt_x3b (MF-2's PAD 0 row against critical awaits 2/4/8/12), reset, bd (`bdlo` set), knee (MF-1 COLS=8 at ROWS 4 and 1, each point over its own floor and net of bd), issue (MF-1 ROWS=4 PAD 0 over the COLS knob), issue_epoch (all 64 MF-1 points; counts paths relative to this directory), floor per geometry keyed by `model_fit.geom_key` (`18:default` serves rung 18 only) |
+| `profile_judge_overlap.txt` | `profile_judge_overlap.py`: the 95 judged arm lines (C1-C3, C6, C7b) sharing a configuration with a C0 arm, and the constants that arm feeds. `predict-profiled --overlap` puts the held-out configurations (not listed) in its headline, with all arms beside it. Test `test_profile_judge_overlap.py` |
 | `c6_arms.txt` | C6, span width. 81 labels, 78 builds. CPR with off / col (width 1) / span w2, w4, w8, each without (`w<w>`) and with (`w<w>s2`, PROBE_S2=1) the drain merge, at rung 18 ROWS {2, 4} x PAD {0, 1600, 4096, 16048}, COLS=8; `c6_R2_fl`/`c6_R4_fl` (+ `_nop`); (i) `c6_C1_off/col_P16048` + `c6_C1_fl`; rung 17 whole-array matmul (COLS=8), the same 8 deliveries + `c6_mm_fl`; A/A `aa_c6` |
 | `c7a_arms.txt` | C7a, the HB apparatus check, run first: width 1 at PAD=P_max, ROWS=4, COLS 1 vs 8, per load level 0-3 (`hb<L>_C1`, `hb<L>_C8`) + A/A. 9 labels on C6's builds. The header holds the stop rule |
 | `c7p_L0..3_arms.txt` | C7p: C0's map at each load level (same labels, so `c0_profile_spec.json` and `contrasts_c0.json` apply) |
@@ -147,23 +149,35 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
   - C7b_L0-3 2108-2111 `e1c7b0`-`e1c7b3`; C7p_L0-3 2112-2115 `e1c7p0`-`e1c7p3`.
   - Order: C0 -> form choice (lab note) -> profiled predictions committed -> C1-C3 -> C6 -> C7a -> (check nonzero) C7p ->
     predictions per level committed -> C7b.
-- **Readiness (`counts/ready_r4.txt`):** 331/331 READY (C0, C6, C7a, C7p_L3, C7b_L3; the other C7 levels differ from
+- **Readiness (`counts/ready_r4.txt`):** 385/385 READY (C0, C6, C7a, C7p_L3, C7b_L3; the other C7 levels differ from
   L3 only in COND).
 - **Offline gates (`counts/gates_r4.txt`, the Task 11 suite `gate_one.sh`, 4-10 wide): no arm refused.** There are
-  146 control-packet dirs (every new dir except `e1_c0_rtt` and `e1_c0_w32`, which are write32).
-  - `sync_sat`, `deliver` and `reach` are green on all 146, and `sync_sat` is green on every part entry of the 11
+  173 control-packet dirs (every new dir except `e1_c0_rtt` and `e1_c0_w32`, which are write32).
+  - `sync_sat`, `deliver` and `reach` are green on all 173, and `sync_sat` is green on every part entry of the 14
     DATA=1 dirs.
-  - `g1_order` ran on the 143 MERGE_ENABLE=1 dirs. The only BAD lines are the 11 DATA=1 floors' data parts, which
-    carry no control by construction: 9 rung 18 `config_<i>_data` parts, and 2 rung 17 `sequence_data` parts (rung
-    17's name for the same part, which the gate's exclusion pattern does not name).
-  - `wormhole`: green on 119, red on the 27 PROBE_S2=1 dirs (24 rung 18, 3 rung 17). Their merged epoch 0 holds the
+  - `g1_order` ran on the 170 MERGE_ENABLE=1 dirs. The only BAD lines are the 14 DATA=1 floors' data parts, which
+    carry no control by construction: 12 rung 18 `config_<i>_data` parts and 2 rung 17 `sequence_data` parts. The
+    exclusion pattern now names both (`^BAD (config_[0-9]+|sequence)_data ...`), so `bad_excluding_data_parts=0` on
+    all 14.
+  - `wormhole`: green on 146, red on the 27 PROBE_S2=1 dirs (24 rung 18, 3 rung 17). Their merged epoch 0 holds the
     prefix multicast and the rest chains together. wormhole.py is order-blind: it reports shared arbiters regardless of
     acquisition order. As the rung 18 README's S2 record rules, `deps.py`, the order-aware check, replaces it for S2
     arms: 27/27 ACYCLIC. S2 arms passed on device in that record and in Task 11b (`e1_sw2_ps1`).
-- **Counts:** `arm_counts --model6 --json` rc=0 on all 148 dirs.
-- **Tool fix:** `model_fit.timed_rows` read no entry of a rung 17 build (its one timed entry is `sequence`, not
-  `config_<i>`), so predict-profiled gave the matmul arms NaN. It now falls back to `sequence`, with a note. Test in
-  `test_model_fit.py`.
+- **Counts:** `arm_counts --model6 --json` rc=0 on all 175 dirs.
+- **Tool fixes** (tests in `test_model_fit.py`, `test_e1_profile.py`, `test_lv_campaign.py`):
+  - `model_fit.timed_rows` read no entry of a rung 17 build (its one timed entry is `sequence`, not `config_<i>`), so
+    predict-profiled gave the matmul arms NaN. It now falls back to `sequence`, with a note.
+  - Fix round 1:
+    - **Floor keys.** Geometry keys come from `geom_key`: rung 17 is `17:R4C<COLS>`, the key the spec uses. A
+      geometry with no key and no `<rung>:default` is an error, never another rung's default.
+    - **Floors in levels.** Predicted times add the judged campaign's own run-only floor (`judged_floors`). The
+      above-floor prediction is the registered number.
+    - **issue.** The additive form's issue x is the COLS knob, as e1_profile's issue slope uses it.
+    - **Candidates.** A/A labels are never candidates, and picks compare deliveries.
+    - **Held out.** `--overlap` gives a held-out headline.
+    - **e1_profile.** Knee points of several ROWS are fitted over their own floor and net of bd, and spec counts
+      paths resolve against the spec's directory.
+    - **lv_campaign.** hb stops STREAM when the device command raises or times out.
 
 ### Ledgered decisions (second registration)
 - **C7 split** into C7a (apparatus check, first), C7p_L0-3 (profiling per level) and C7b_L0-3 (span grid per level), by
@@ -172,8 +186,11 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
     reading is the apparatus check, and it lies inside C7a.
   - C7b carries the apparatus pair (`c6_C1_col_P16048`, `c6_R4_col_P16048`) as C6's explanation-(i) arms.
 - **Width 1 = `CTRL_MCAST=column`;** w=8 is `SPAN_GROUPS=0-7` (one group), stated explicitly.
-- **MF-1 grid:** 9 PADs through the knee (lane words 2137-26713 at COLS=8), plus P_max. The knee estimates are
-  2000-4100 lane words at COLS=8.
+- **MF-1 grid:** 9 PADs through the knee (lane words 2137-26713 at COLS=8, ROWS=4), plus P_max.
+  - Fix round 1 adds ROWS=1 at every COLS (lane words 559-5359), so the knee can be placed below 2137.
+  - A knee at the grid's low edge is reported as "<= 559 words", and sweep 1 is then read from the lane slope's onset
+    only (`predictions_r4.md`).
+  - The knee estimates are 2000-4100 lane words at COLS=8.
 - **MF-2:** k=8 caps at 12 critical awaits (the split is capped at the chain's BDs); x is critical awaits from the
   counts. k=1 at PAD 0/4096 is MF-1's COLS=8 build.
 - **BD cost:** matched on busiest-lane words. R2's nearest PAD is 359 (lane 2139, 2 words over) and 3559 (11739). Total

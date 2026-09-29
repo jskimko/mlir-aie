@@ -62,7 +62,7 @@ SPEC = {
     "knee": {"floor": "kfl", "points": [[f"P{w}", w] for w in KW]},
     "issue": {"points": [[f"C{C}", f"flC{C}", C, 20 * C] for C in (1, 2, 4, 8)]},
     "bd": {"points": [[lab, fl, b] for lab, fl, b, _f in BDP]},
-    "floor": {"default": "fl", "18:R2C8": "fl_r2"},
+    "floor": {"18:default": "fl", "18:R2C8": "fl_r2"},
 }
 
 
@@ -95,7 +95,7 @@ class Profile(unittest.TestCase):
         self.near("bd", 0.2, 0.02)
 
     def test_floor_per_geometry(self):
-        self.near("floor", 55.0, 0.2, key="default")
+        self.near("floor", 55.0, 0.2, key="18:default")
         self.near("floor", 50.0, 0.2, key="18:R2C8")
 
     def test_spec_order_is_enforced(self):
@@ -111,7 +111,7 @@ class Profile(unittest.TestCase):
 
     def test_text_names_each_constant_with_ci(self):
         t = P.text(self.k)
-        for n in ("rtt", "rtt_waves", "reset", "K", "lane_rate", "issue", "bd", "floor[default]", "floor[18:R2C8]"):
+        for n in ("rtt", "rtt_waves", "reset", "K", "lane_rate", "issue", "bd", "floor[18:default]", "floor[18:R2C8]"):
             self.assertRegex(t, rf"(?m)^{__import__('re').escape(n)}\s+\S+ +\[\S+, \S+\]")
 
     def test_missing_label_is_an_error(self):
@@ -132,6 +132,9 @@ def mf1_level(n):
     return 60 + 0.2 * 10 * n + sum(a * 6.0 + max((m - 1) * IE, 0.01 * w) for a, m, w in eps)
 
 
+KN1, KN4 = [500, 1000, 1500], [2000, 3000, 4000, 6000, 8000]
+
+
 class Exact(unittest.TestCase):
     """Noise-free samples: the floor-paired, BD-net slopes and the epoch fit recover the constants exactly."""
 
@@ -140,10 +143,31 @@ class Exact(unittest.TestCase):
         lv = dict(LEVELS)
         lv["flE"] = 60.0
         lv.update({f"E{n}": mf1_level(n) for n in (1, 2, 4, 8)})
+        # knee points of two geometries, each over its own floor and net of BD (0.2 us/write): R = 100 + 0.01*(w-2000)+
+        lv.update({"flK1": 40.0, "flK4": 70.0})
+        lv.update({f"K1_{w}": 40 + 0.2 * 50 + 100 + 0.01 * max(0, w - 2000) for w in KN1})
+        lv.update({f"K4_{w}": 70 + 0.2 * 150 + 100 + 0.01 * max(0, w - 2000) for w in KN4})
         cls.tmp = campaign(lv, reset_label="w32", noise=0.0)
         spec = dict(SPEC, issue_epoch={"points": [[f"E{n}", "flE", {"epochs": mf1_epochs(n), "bd_writes": 10 * n}]
                                                   for n in (1, 2, 4, 8)]})
         cls.k = P.profile(TAG, spec, cls.tmp)
+        spec2 = dict(spec, knee={"floor": "unused", "points": [[f"K1_{w}", w, "flK1", 50] for w in KN1]
+                                 + [[f"K4_{w}", w, "flK4", 150] for w in KN4]})
+        cls.k2 = P.profile(TAG, spec2, cls.tmp)
+
+    def test_knee_points_of_several_rows_net_of_bd(self):
+        self.assertAlmostEqual(self.k2["K"]["value"], 2000.0, places=3)
+        self.assertAlmostEqual(self.k2["lane_rate"]["value"], 0.01, places=6)
+        self.assertIn("bd*bd_writes", self.k2["K"]["source"])
+
+    def test_relative_counts_path(self):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "counts"))
+        r = {"kind": "entry", "entry": "config_2", "crit_awaits": 2, "max_lane_words": 9, "bd_writes": 7,
+             "lanes": {"0": {"ctrl_words": 9}}, "epoch_crit_awaits": [1, 1], "epoch_lanes": [8, 1],
+             "busiest_words": [9, 3]}
+        json.dump({"rows": [r]}, open(os.path.join(d, "counts", "b.json"), "w"))
+        self.assertEqual(P._counts("counts/b.json", d), ([(1, 8, 9), (1, 1, 3)], 7))
 
     def test_issue_and_bd_exact(self):
         self.assertAlmostEqual(self.k["bd"]["value"], 0.2, places=5)

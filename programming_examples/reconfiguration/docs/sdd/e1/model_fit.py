@@ -298,8 +298,11 @@ def report_text(f):
 # ---- predict-profiled (revision 4): the model's form from the architecture, its constants from profiling ----
 #
 # Constants (constants.json, as e1_profile.py writes it; a value is a number or {"value": v, "ci": [lo, hi], ...}):
-#   floor      us       dispatch floor (the _fl arm); a number, or {<geom>: v, ..., "default": v} per geometry, geom =
-#                       "<rung>:R<ROWS>C<COLS>" from the arms file
+#   floor      us       dispatch floor (the _fl arm); a number, or {<geom>: v, ..., "<rung>:default": v} per geometry,
+#                       geom = "<rung>:R<ROWS>C<COLS>" from the arms file (geom_key). A geometry with no key and no
+#                       default of its own rung is an error (never another rung's default). Used only for the
+#                       predictions-first record: when --levels gives the judged campaign's levels, every arm's floor
+#                       is that campaign's own _fl (judged_floors), the other constants stay C0's.
 #   rtt        us       one round trip: a near-empty transfer + its await (PRIM=rtt _data - nop)
 #   lane_rate  us/word  streaming cost of a lane's control word above the knee
 #   K          words    the knee
@@ -307,8 +310,9 @@ def report_text(f):
 #   issue_epoch us      per column per epoch, the epoch form's issue (e1_profile.py, MF-1); the form refuses
 #                       without it
 #   bd         us       per shim BD write
-# Counts per arm (arm_counts.py --json rows, profile_x): awaits_crit, lane_words (max_lane_words), cols (lanes that
-# carry control), bd_writes, and per epoch (crit awaits a_e, lanes streaming n_e, busiest-lane words w_e).
+# Counts per arm (arm_counts.py --json rows, profile_x): awaits_crit, lane_words (max_lane_words), cols (the COLS knob
+# of the arms line, the active columns, as e1_profile.py's issue slope reads it; lanes carrying control without an
+# arms file), bd_writes, and per epoch (crit awaits a_e, lanes streaming n_e, busiest-lane words w_e).
 TERMS = {"floor": ["floor"], "rtt": ["rtt"], "lane": ["lane_rate"], "issue": ["issue", "issue_epoch"], "bd": ["bd"]}
 
 
@@ -372,14 +376,25 @@ def load_constants(j):
     return out
 
 
+def floor_for(f, geom):
+    """The floor of one geometry from a per-geometry dict: its key, else its own rung's "<rung>:default"; a plain
+    "default" serves only a geometry with no rung (counts-only mode). Anything else is an error."""
+    if geom in f:
+        return f[geom]
+    rung = geom.split(":", 1)[0] if ":" in geom else None
+    if rung is not None and f"{rung}:default" in f:
+        return f[f"{rung}:default"]
+    if rung is None and "default" in f:
+        return f["default"]
+    raise ValueError(f"no floor for geometry {geom} (keys: {', '.join(sorted(f))}); another rung's default is "
+                     "never used")
+
+
 def consts_for(k, geom):
-    """The constants of one arm: the floor of its geometry (else "default")."""
+    """The constants of one arm: the floor of its geometry (floor_for)."""
     c = dict(k)
     if isinstance(c.get("floor"), dict):
-        f = c["floor"]
-        if geom not in f and "default" not in f:
-            raise ValueError(f"no floor for geometry {geom} and no default")
-        c["floor"] = f.get(geom, f.get("default"))
+        c["floor"] = floor_for(c["floor"], geom)
     return c
 
 
@@ -402,7 +417,9 @@ def _errs(pred, meas):
 def selection(arms, pred):
     """Per point (candidate arms sharing a point, >= 2 with a measurement): the model's pick (least predicted), the
     measured best, and the regret = measured(pick) - measured(best). Candidates are the CPR deliveries (an arm with
-    candidate False, a non-merged arm, is predicted but never chosen)."""
+    candidate False, a non-merged arm or an A/A label, is predicted but never chosen); a pick is correct when its
+    delivery (off, column, span w=<w>[ +S2]) is the measured best's, and two candidates of one delivery at a point
+    are an error. The picks rank by pred, the above-floor prediction (the floor is one data path per point)."""
     pts = {}
     for a in arms:
         if a.get("point") is not None and a.get("meas") is not None and a.get("candidate", True):
@@ -411,22 +428,40 @@ def selection(arms, pred):
     for p, xs in sorted(pts.items()):
         if len(xs) < 2:
             continue
+        dl = [a.get("delivery", a["label"]) for a in xs]
+        if len(set(dl)) != len(dl):
+            raise ValueError(f"point [{p}]: two candidates with one delivery ({', '.join(a['label'] for a in xs)})")
         pick = min(xs, key=lambda a: (pred[a["label"]], a["label"]))
         best = min(xs, key=lambda a: (a["meas"], a["label"]))
         per[p] = {"pick": pick["label"], "best": best["label"], "regret_us": pick["meas"] - best["meas"],
+                  "pick_delivery": pick.get("delivery", pick["label"]), "best_delivery": best.get("delivery", best["label"]),
                   "candidates": [(a.get("delivery", a["label"]), a["label"]) for a in xs]}
     reg = [v["regret_us"] for v in per.values()]
-    return {"points": len(per), "correct": sum(v["pick"] == v["best"] for v in per.values()),
-            "accuracy": (sum(v["pick"] == v["best"] for v in per.values()) / len(per)) if per else float("nan"),
+    ok = [v["pick_delivery"] == v["best_delivery"] for v in per.values()]
+    return {"points": len(per), "correct": sum(ok),
+            "accuracy": (sum(ok) / len(per)) if per else float("nan"),
             "regret_median_us": float(np.median(reg)) if reg else float("nan"),
             "regret_max_us": float(np.max(reg)) if reg else float("nan"), "per_point": per}
 
 
+def zero_floor(k):
+    c = dict(k)
+    c["floor"] = 0.0
+    return c
+
+
 def evaluate(k, arms, forms=None):
-    """arms: [{label, point, geom, x, meas (or None)}]; x is one entry's counts or a list of them (an arm's timed
-    entries: the median of their predictions, as the statistic is a median over configs). Per form: predictions;
-    with measurements, the median and worst error, the error with each non-floor term dropped, and the selection
-    accuracy and regret."""
+    """arms: [{label, point, geom, x, meas (or None), candidate, delivery, held_out, floor?}]; x is one entry's counts
+    or a list of them (an arm's timed entries: the median of their predictions, as the statistic is a median over
+    configs). Per form:
+      above    the prediction above the floor (every term but the floor; the registered, floor-free number)
+      pred     above + the arm's floor: its "floor" field when present (the judged campaign's own _fl, from
+               judged_floors; None = none found), else the constants' floor of its geometry (floor_for; a missing
+               geometry is noted in no_floor, never filled from another rung)
+    With measurements: the median and worst error and the error with each non-floor term dropped, over the held-out
+    arms (held_out: no configuration shared with a C0 profiling arm) as the headline, and over all measured arms
+    beside it; a measured arm without a floor is an error. Selection accuracy and regret, on `above`, over all points
+    and over held-out points."""
     out = {}
     for name in forms or list(FORMS):
         g = FORMS[name]
@@ -435,21 +470,46 @@ def evaluate(k, arms, forms=None):
             return float(np.median([g(c, e) for e in x])) if isinstance(x, list) else g(c, x)
 
         try:
-            pred = {a["label"]: f(consts_for(k, a["geom"]), a["x"]) for a in arms}
+            above = {a["label"]: f(zero_floor(k), a["x"]) for a in arms}
+            pred, no_floor, fl = {}, {}, {}
+            for a in arms:
+                if "floor" in a:
+                    fv = a["floor"]
+                    if fv is None:
+                        no_floor[a["label"]] = "no floor arm of this design in the judged campaign"
+                else:
+                    try:
+                        fv = consts_for(k, a["geom"])["floor"]
+                    except ValueError as e:
+                        fv, no_floor[a["label"]] = None, str(e)
+                fl[a["label"]] = fv
+                pred[a["label"]] = None if fv is None else above[a["label"]] + fv
+            m = [a for a in arms if a.get("meas") is not None]
+            for a in m:
+                if pred[a["label"]] is None:
+                    raise ValueError(f"{a['label']} is measured but has no floor: {no_floor[a['label']]}")
+            sel = selection(arms, above), selection([a for a in arms if a.get("held_out", True)], above)
         except ValueError as e:
             out[name] = {"error": str(e)}
             continue
-        r = {"pred": pred}
-        m = [a for a in arms if a.get("meas") is not None]
+        r = {"pred": pred, "above": above, "floor": fl, "no_floor": no_floor}
         if m:
-            r.update(_errs([pred[a["label"]] for a in m], [a["meas"] for a in m]))
-            r["drop"] = {}
-            for t in TERMS:
-                if t == "floor":
-                    continue
-                pd = [f(dropped(consts_for(k, a["geom"]), t), a["x"]) for a in m]
-                r["drop"][t] = _errs(pd, [a["meas"] for a in m])
-        r["selection"] = selection(arms, pred)
+            def errs(sub):
+                if not sub:
+                    return None
+                e = _errs([pred[a["label"]] for a in sub], [a["meas"] for a in sub])
+                e["n"] = len(sub)
+                e["drop"] = {}
+                for t in TERMS:
+                    if t == "floor":
+                        continue
+                    pd = [f(dropped(zero_floor(k), t), a["x"]) + fl[a["label"]] for a in sub]
+                    e["drop"][t] = _errs(pd, [a["meas"] for a in sub])
+                return e
+            r["all"] = errs(m)
+            r["held_out"] = errs([a for a in m if a.get("held_out", True)])
+            r.update({kk: v for kk, v in r["all"].items() if kk != "n"})  # the all-arms figures at top level
+        r["selection"], r["selection_held_out"] = sel
         out[name] = r
     return out
 
@@ -466,7 +526,59 @@ def parse_arm_line(line):
     label, bd = lb.split("@", 1) if "@" in lb else (lb, lb)
     v = dict(kv.split("=", 1) for kv in f[2:] if "=" in kv)
     point = rung + " " + " ".join(f"{a}={b}" for a, b in sorted(v.items()) if a not in DELIVERY | RUNONLY)
-    return label, bd, point, f"{rung}:R{v.get('ROWS', '-')}C{v.get('COLS', '-')}", v
+    return label, bd, point, geom_key(rung, v), v
+
+
+ROWS_DEFAULT = {"17": "4", "18": "4"}  # rung 17's whole-array matmul has 4 core rows and no ROWS knob; rung 18's default
+
+
+def geom_key(rung, v):
+    """'<rung>:R<ROWS>C<COLS>', the floor key of an arms line (and of the e1_profile spec's floor map)."""
+    return f"{rung}:R{v.get('ROWS', ROWS_DEFAULT.get(rung, '-'))}C{v.get('COLS', '-')}"
+
+
+def arm_cols(v):
+    """The additive form's issue x: the COLS knob (active columns), as e1_profile.py's issue slope takes it."""
+    if "COLS" not in v:
+        raise ValueError("arms line without COLS: the issue term's x is the COLS knob")
+    return int(v["COLS"])
+
+
+def is_aa(label):
+    return label.startswith("aa_")
+
+
+FLOOR_KEY = ("METHOD", "PARALLEL", "PARALLEL_SHIMS", "MERGE_ENABLE")
+
+
+def judged_floors(arm_specs, levels):
+    """{label: floor us or None} for the non-floor arms of a judged campaign, from its own run-only floors (DATA_ENTRY
+    arms with a level): the arm's own <label>_fl, else the one floor arm of its geometry with the same METHOD,
+    PARALLEL[_SHIMS] and MERGE_ENABLE; none or several -> None (reported, never guessed)."""
+    fls = [(l, g, tuple(v.get(k) for k in FLOOR_KEY)) for l, _b, _p, g, v in arm_specs
+           if v.get("DATA_ENTRY", "0") not in ("0", "") and l in levels]
+    out = {}
+    for l, _b, _p, g, v in arm_specs:
+        if is_floor_arm(v):
+            continue
+        if f"{l}_fl" in levels:
+            out[l] = levels[f"{l}_fl"][0]
+            continue
+        key = tuple(v.get(k) for k in FLOOR_KEY)
+        c = sorted({fl for fl, fg, fk in fls if fg == g and fk == key})
+        out[l] = levels[c[0]][0] if len(c) == 1 else None
+    return out
+
+
+def read_overlap(paths):
+    """Labels of judged arms that share a configuration with a C0 profiling arm (profile_judge_overlap.txt: tab
+    separated, first field the label; '#' lines are comments)."""
+    out = set()
+    for p in paths:
+        for l in open(p).read().splitlines():
+            if l.strip() and not l.startswith("#"):
+                out.add(l.split("\t")[0])
+    return out
 
 
 def delivery(v):
@@ -518,8 +630,10 @@ def read_levels(paths):
     return out
 
 
-def load_arms(counts_dirs, arm_files, levels):
-    """(modeled arms, each with the counts of its timed entries; skipped arms [(label, why)])."""
+def load_arms(counts_dirs, arm_files, levels, overlap=()):
+    """(modeled arms, each with the counts of its timed entries; skipped arms [(label, why)]; notes). With an arms
+    file: x cols = the COLS knob; candidates = CPR arms that are not A/A labels; with levels, each arm's floor is the
+    judged campaign's own (judged_floors); held_out = not in overlap."""
     def find(name):
         for d in counts_dirs:
             p = os.path.join(d, name + ".json")
@@ -538,6 +652,7 @@ def load_arms(counts_dirs, arm_files, levels):
             for fn in sorted(os.listdir(d)):
                 if fn.endswith(".json"):
                     specs.append((fn[:-5], fn[:-5], None, "default", {}))
+    jf = judged_floors(specs, levels) if (arm_files and levels) else None
     arms, skipped, notes, seen = [], [], [], set()
     for label, bd, point, geom, v in specs:
         if label in seen:
@@ -553,15 +668,20 @@ def load_arms(counts_dirs, arm_files, levels):
             with open(p) as f:
                 rows, fell_back = timed_rows(json.load(f))
             xs = [profile_x(r) for r in rows]
+            if arm_files:
+                xs = [dict(x, cols=arm_cols(v)) for x in xs]
         except ValueError as e:
             skipped.append((label, str(e)))
             continue
         if fell_back:
             notes.append((label, f"no config_<i> with i >= 2: timed on {rows[0]['entry'] if rows else 'nothing'}"))
         lv = levels.get(label)
-        arms.append({"label": label, "point": point, "geom": geom, "xs": xs, "delivery": delivery(v),
-                     "candidate": is_cpr(v) if arm_files else True,
-                     "meas": lv[0] if lv else None, "lo": lv[1] if lv else None, "hi": lv[2] if lv else None})
+        a = {"label": label, "point": point, "geom": geom, "xs": xs, "delivery": delivery(v),
+             "candidate": (is_cpr(v) and not is_aa(label)) if arm_files else True, "held_out": label not in overlap,
+             "meas": lv[0] if lv else None, "lo": lv[1] if lv else None, "hi": lv[2] if lv else None}
+        if jf is not None:
+            a["floor"] = jf.get(label)
+        arms.append(a)
     return arms, skipped, notes
 
 
@@ -570,7 +690,14 @@ def predict_profiled(k, arms, forms=None):
 
 
 def profiled_text(res, arms, skipped, consts_path, notes=()):
-    L = [f"# predict-profiled: constants {consts_path}; forms {', '.join(res)}"]
+    judged = any("floor" in a for a in arms)
+    L = [f"# predict-profiled: constants {consts_path}; forms {', '.join(res)}",
+         "# floor: " + ("the judged campaign's own run-only floor per arm (judged_floors); every other constant from "
+                        "the constants file" if judged else
+                        "the constants file's floor per geometry (provisional: the judged level adds the judged "
+                        "campaign's own _fl floor; above_floor_us is the registered prediction)"),
+         f"# held-out arms (no configuration shared with a C0 profiling arm): "
+         f"{sum(a.get('held_out', True) for a in arms)} of {len(arms)}"]
     for lab, why in skipped:
         L.append(f"# skipped {lab}: {why}")
     for lab, why in notes:
@@ -579,42 +706,53 @@ def profiled_text(res, arms, skipped, consts_path, notes=()):
     for a in arms:
         if a["point"] is not None:
             pts.setdefault(a["point"], []).append(a)
-    L.append("# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1): off, column, span w=<w> (+S2 = "
-             "span with the drain merge probe); other arms are predicted, never chosen")
+    L.append("# selection candidates per point: the CPR deliveries (MERGE_ENABLE=1, not A/A labels): off, column, "
+             "span w=<w> (+S2 = span with the drain merge probe); other arms are predicted, never chosen")
     for p, xs in sorted(pts.items()):
         cand = [f"{a['delivery']}={a['label']}" for a in xs if a.get("candidate", True)]
         excl = [a["label"] for a in xs if not a.get("candidate", True)]
         L.append(f"#   point [{p}] candidates: {', '.join(cand) or 'none'}"
-                 + (f"; not candidates (not CPR): {', '.join(excl)}" if excl else ""))
+                 + (f"; not candidates (not CPR, or A/A): {', '.join(excl)}" if excl else ""))
     for name, r in res.items():
         L.append(f"## form {name}")
         if "error" in r:
             L.append(f"not evaluated: {r['error']}")
             continue
-        L.append("label\tpredicted_us\tmeasured_us [lo,hi]\terr")
+        for lab, why in r["no_floor"].items():
+            L.append(f"# no floor {lab}: {why}")
+        L.append("label\tabove_floor_us\tfloor_us\tpredicted_us\theld_out\tmeasured_us [lo,hi]\terr")
         for a in arms:
-            p = r["pred"][a["label"]]
-            if a["meas"] is None:
-                L.append(f"{a['label']}\t{p:.2f}")
-            else:
-                L.append(f"{a['label']}\t{p:.2f}\t{a['meas']:.2f} [{a['lo']:.2f},{a['hi']:.2f}]"
-                         f"\t{100 * (p - a['meas']) / a['meas']:+.2f}%")
-        if "median_err" in r:
-            L.append(f"median |err| {100 * r['median_err']:.2f}%  worst {100 * r['worst_err']:.2f}%  "
-                     f"(abs median {r['median_abs_us']:.2f} us, worst {r['worst_abs_us']:.2f} us)")
-            for t, e in r["drop"].items():
-                L.append(f"  drop {t:6s} median |err| {100 * e['median_err']:.2f}%  worst {100 * e['worst_err']:.2f}%")
-        s = r["selection"]
-        for p, v in s["per_point"].items():
-            L.append(f"  point [{p}] pick {v['pick']}  best {v['best']}  regret {v['regret_us']:.2f} us")
-        if s["points"]:
-            L.append(f"selection: {s['correct']}/{s['points']} points  accuracy {s['accuracy']:.3f}  regret median "
-                     f"{s['regret_median_us']:.2f} us  max {s['regret_max_us']:.2f} us")
-        else:
+            lab = a["label"]
+            p, fv = r["pred"][lab], r["floor"][lab]
+            cells = [lab, f"{r['above'][lab]:.2f}", "n/a" if fv is None else f"{fv:.2f}",
+                     "n/a" if p is None else f"{p:.2f}", "yes" if a.get("held_out", True) else "no"]
+            if a["meas"] is not None:
+                cells += [f"{a['meas']:.2f} [{a['lo']:.2f},{a['hi']:.2f}]", f"{100 * (p - a['meas']) / a['meas']:+.2f}%"]
+            L.append("\t".join(cells))
+        for tag, key in (("HEADLINE held-out configurations", "held_out"), ("all measured arms", "all")):
+            e = r.get(key)
+            if key not in r:
+                continue
+            if e is None:
+                L.append(f"{tag}: no measured arm")
+                continue
+            L.append(f"{tag} (n={e['n']}): median |err| {100 * e['median_err']:.2f}%  worst {100 * e['worst_err']:.2f}%  "
+                     f"(abs median {e['median_abs_us']:.2f} us, worst {e['worst_abs_us']:.2f} us)")
+            for t, d in e["drop"].items():
+                L.append(f"  {key} drop {t:6s} median |err| {100 * d['median_err']:.2f}%  worst {100 * d['worst_err']:.2f}%")
+        for tag, s in (("selection", r["selection"]), ("selection held-out", r["selection_held_out"])):
+            for p, v in s["per_point"].items():
+                L.append(f"  {tag} point [{p}] pick {v['pick_delivery']} ({v['pick']})  best {v['best_delivery']} "
+                         f"({v['best']})  regret {v['regret_us']:.2f} us")
+            if s["points"]:
+                L.append(f"{tag}: {s['correct']}/{s['points']} points  accuracy {s['accuracy']:.3f}  regret median "
+                         f"{s['regret_median_us']:.2f} us  max {s['regret_max_us']:.2f} us")
+        if not r["selection"]["points"]:
             for p, xs in sorted(pts.items()):
-                labs = [a["label"] for a in xs if a.get("candidate", True)]
-                if len(labs) > 1:
-                    L.append(f"  point [{p}] pick {min(labs, key=lambda l: (r['pred'][l], l))}")
+                c = [a for a in xs if a.get("candidate", True)]
+                if len(c) > 1:
+                    b = min(c, key=lambda a: (r["above"][a["label"]], a["label"]))
+                    L.append(f"  point [{p}] pick {b['delivery']} ({b['label']})")
     return "\n".join(L) + "\n"
 
 
@@ -626,10 +764,12 @@ def main_profiled(argv):
     ap.add_argument("--arms", action="append", default=[])
     ap.add_argument("--levels", action="append", default=[])
     ap.add_argument("--form", action="append")
+    ap.add_argument("--overlap", action="append", default=[],
+                    help="profile_judge_overlap.txt: arms not held out (they share a configuration with a C0 arm)")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     k = load_constants(json.load(open(a.constants)))
-    arms, skipped, notes = load_arms(a.counts, a.arms, read_levels(a.levels))
+    arms, skipped, notes = load_arms(a.counts, a.arms, read_levels(a.levels), read_overlap(a.overlap))
     res = predict_profiled(k, arms, a.form)
     text = profiled_text(res, arms, skipped, a.constants, notes)
     if a.out:

@@ -73,3 +73,27 @@ Run order and stop rule (in each C7 map's header):
    time and the predicted best width. Then run C7b_L0-3 (C6's grid at each level).
 
 Refuter: **a width > 1 winning without load** (C6, or C7b_L0).
+
+## Declared before the data (review fix round 1, controller rulings)
+
+1. **Profiling and judging overlap.** `profile_judge_overlap.txt` (`profile_judge_overlap.py`) lists the 95 judged
+   arm lines (C1-C3, C6, C7a, C7b_L0-3) that share a configuration with a C0 profiling arm, with the constants each such
+   C0 arm feeds. A configuration is the same rung, knobs, PAD, ROWS, COLS and NUM. `model_fit.py predict-profiled
+   --overlap profile_judge_overlap.txt` reports its **headline** error over the arms not listed, labeled "held-out
+   configurations". The all-arms figures are printed beside it and labeled as such. Selection accuracy and regret are
+   reported both ways too.
+2. **Levels across campaigns.** A predicted time is the model's above-floor prediction, with every constant from C0,
+   plus the **judged campaign's own run-only floor**. That floor is the arm's own `<label>_fl`, else the one `_fl`
+   arm of its geometry with the same METHOD, PARALLEL[_SHIMS] and MERGE_ENABLE (`model_fit.judged_floors`). An arm
+   with no such floor gets no full-level prediction, and the output lists it. The registered number is the above-floor
+   prediction (`above_floor_us`). C0's own floors appear only in the provisional predictions-first record, and are
+   never taken from another rung.
+3. **The knee at the low end.** MF-1 adds ROWS=1 points, where the busiest lane starts at 559 words at every COLS
+   (ROWS=4: 2137). This lets the knee be placed below 2137 words.
+   - If `model_fit.knee` reads `at_grid_edge` at the low end (K = 0), the knee is reported as "<= 559 words"
+     (the lowest lane of the points fitted).
+   - Sweep 1 (the knee against columns) is then read from the lane slope's onset only.
+   - The knee points of both ROWS are each taken over their own geometry's floor and net of BD
+     (level - floor - bd*bd_writes).
+4. **Selection.** The candidates are the CPR deliveries: off, column, and span w=<w> with or without S2. A/A labels
+   (`aa_*`) are never candidates. A pick is judged by its delivery, not its label.

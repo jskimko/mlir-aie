@@ -1,5 +1,5 @@
 {
- "notes": "C0 (E1 revision 4: profiling and model form; spec vault 354daf0 amendment 2). Floors: mf1_C<c>_fl per COLS (ROWS=4), bd_R1_fl / bd_R2_fl (COLS=8), mm8_fl (rung 17 COLS=8); _nop = empty dispatch. Floor-subtracted differences are interaction entries *_fldiff = (a - a_fl) - (b - b_fl). MF-2's x is critical awaits from counts/ (the split is capped at the chain's BDs). The constants come from e1_profile.py with c0_profile_spec.json.",
+ "notes": "C0 (E1 revision 4: profiling and model form; spec vault 354daf0 amendment 2). Floors: mf1_C<c>_fl (ROWS=4) and mf1_R1_C<c>_fl (ROWS=1) per COLS, bd_R2_fl (ROWS=2 COLS=8), mm8_fl (rung 17 COLS=8); _nop = empty dispatch. Floor-subtracted differences are interaction entries *_fldiff = (a - a_fl) - (b - b_fl). MF-2's k=1 at PAD 0/4096 is mf1_C8_P0/P4096; its x is critical awaits from counts/ (the split is capped at the chain's BDs). BD cost: lo = bdlo_R1_P1052, bdlo_R2_P359, mf1_C8_P0; hi = bdhi_R1_P7452, bdhi_R2_P3559, mf2_k1_P1600. MF-1's knee against columns: model_fit.py knee per COLS over mf1_C<c>_* and mf1_R1_C<c>_* (level - own floor - bd*bd_writes). The constants come from e1_profile.py with c0_profile_spec.json.",
  "levels": [
   "rtt_fl",
   "rtt_nop",
@@ -55,9 +55,39 @@
   "mf1_C8_P16048",
   "mf1_C8_fl",
   "mf1_C8_nop",
-  "mf2_k1_P0",
+  "mf1_R1_C1_P0",
+  "mf1_R1_C1_P200",
+  "mf1_R1_C1_P400",
+  "mf1_R1_C1_P800",
+  "mf1_R1_C1_P1600",
+  "mf1_R1_C1_P3200",
+  "mf1_R1_C1_fl",
+  "mf1_R1_C1_nop",
+  "mf1_R1_C2_P0",
+  "mf1_R1_C2_P200",
+  "mf1_R1_C2_P400",
+  "mf1_R1_C2_P800",
+  "mf1_R1_C2_P1600",
+  "mf1_R1_C2_P3200",
+  "mf1_R1_C2_fl",
+  "mf1_R1_C2_nop",
+  "mf1_R1_C4_P0",
+  "mf1_R1_C4_P200",
+  "mf1_R1_C4_P400",
+  "mf1_R1_C4_P800",
+  "mf1_R1_C4_P1600",
+  "mf1_R1_C4_P3200",
+  "mf1_R1_C4_fl",
+  "mf1_R1_C4_nop",
+  "mf1_R1_C8_P0",
+  "mf1_R1_C8_P200",
+  "mf1_R1_C8_P400",
+  "mf1_R1_C8_P800",
+  "mf1_R1_C8_P1600",
+  "mf1_R1_C8_P3200",
+  "mf1_R1_C8_fl",
+  "mf1_R1_C8_nop",
   "mf2_k1_P1600",
-  "mf2_k1_P4096",
   "mf2_k1_P8000",
   "mf2_k2_P0",
   "mf2_k2_P1600",
@@ -73,11 +103,8 @@
   "mf2_k8_P8000",
   "bdlo_R1_P1052",
   "bdlo_R2_P359",
-  "bdlo_R4_P0",
   "bdhi_R1_P7452",
   "bdhi_R2_P3559",
-  "bdhi_R4_P1600",
-  "bd_R1_fl",
   "bd_R2_fl",
   "mm8_fl",
   "aa_c0"
@@ -94,229 +121,369 @@
    "mf1_C8_P0"
   ],
   [
-   "MF-1 C1 P0 - floor",
+   "MF-1 R4 C1 P0 - floor",
    "mf1_C1_P0",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P175 - floor",
+   "MF-1 R4 C1 P175 - floor",
    "mf1_C1_P175",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P350 - floor",
+   "MF-1 R4 C1 P350 - floor",
    "mf1_C1_P350",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P525 - floor",
+   "MF-1 R4 C1 P525 - floor",
    "mf1_C1_P525",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P700 - floor",
+   "MF-1 R4 C1 P700 - floor",
    "mf1_C1_P700",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P1050 - floor",
+   "MF-1 R4 C1 P1050 - floor",
    "mf1_C1_P1050",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P1400 - floor",
+   "MF-1 R4 C1 P1400 - floor",
    "mf1_C1_P1400",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P2800 - floor",
+   "MF-1 R4 C1 P2800 - floor",
    "mf1_C1_P2800",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P4096 - floor",
+   "MF-1 R4 C1 P4096 - floor",
    "mf1_C1_P4096",
    "mf1_C1_fl"
   ],
   [
-   "MF-1 C1 P16048 - floor",
+   "MF-1 R4 C1 P16048 - floor",
    "mf1_C1_P16048",
    "mf1_C1_fl"
   ],
   [
-   "floor C1: _fl - _nop",
+   "floor R4 C1: _fl - _nop",
    "mf1_C1_fl",
    "mf1_C1_nop"
   ],
   [
-   "MF-1 C2 P0 - floor",
+   "MF-1 R4 C2 P0 - floor",
    "mf1_C2_P0",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P175 - floor",
+   "MF-1 R4 C2 P175 - floor",
    "mf1_C2_P175",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P350 - floor",
+   "MF-1 R4 C2 P350 - floor",
    "mf1_C2_P350",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P525 - floor",
+   "MF-1 R4 C2 P525 - floor",
    "mf1_C2_P525",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P700 - floor",
+   "MF-1 R4 C2 P700 - floor",
    "mf1_C2_P700",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P1050 - floor",
+   "MF-1 R4 C2 P1050 - floor",
    "mf1_C2_P1050",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P1400 - floor",
+   "MF-1 R4 C2 P1400 - floor",
    "mf1_C2_P1400",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P2800 - floor",
+   "MF-1 R4 C2 P2800 - floor",
    "mf1_C2_P2800",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P4096 - floor",
+   "MF-1 R4 C2 P4096 - floor",
    "mf1_C2_P4096",
    "mf1_C2_fl"
   ],
   [
-   "MF-1 C2 P16048 - floor",
+   "MF-1 R4 C2 P16048 - floor",
    "mf1_C2_P16048",
    "mf1_C2_fl"
   ],
   [
-   "floor C2: _fl - _nop",
+   "floor R4 C2: _fl - _nop",
    "mf1_C2_fl",
    "mf1_C2_nop"
   ],
   [
-   "MF-1 C4 P0 - floor",
+   "MF-1 R4 C4 P0 - floor",
    "mf1_C4_P0",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P175 - floor",
+   "MF-1 R4 C4 P175 - floor",
    "mf1_C4_P175",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P350 - floor",
+   "MF-1 R4 C4 P350 - floor",
    "mf1_C4_P350",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P525 - floor",
+   "MF-1 R4 C4 P525 - floor",
    "mf1_C4_P525",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P700 - floor",
+   "MF-1 R4 C4 P700 - floor",
    "mf1_C4_P700",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P1050 - floor",
+   "MF-1 R4 C4 P1050 - floor",
    "mf1_C4_P1050",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P1400 - floor",
+   "MF-1 R4 C4 P1400 - floor",
    "mf1_C4_P1400",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P2800 - floor",
+   "MF-1 R4 C4 P2800 - floor",
    "mf1_C4_P2800",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P4096 - floor",
+   "MF-1 R4 C4 P4096 - floor",
    "mf1_C4_P4096",
    "mf1_C4_fl"
   ],
   [
-   "MF-1 C4 P16048 - floor",
+   "MF-1 R4 C4 P16048 - floor",
    "mf1_C4_P16048",
    "mf1_C4_fl"
   ],
   [
-   "floor C4: _fl - _nop",
+   "floor R4 C4: _fl - _nop",
    "mf1_C4_fl",
    "mf1_C4_nop"
   ],
   [
-   "MF-1 C8 P0 - floor",
+   "MF-1 R4 C8 P0 - floor",
    "mf1_C8_P0",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P175 - floor",
+   "MF-1 R4 C8 P175 - floor",
    "mf1_C8_P175",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P350 - floor",
+   "MF-1 R4 C8 P350 - floor",
    "mf1_C8_P350",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P525 - floor",
+   "MF-1 R4 C8 P525 - floor",
    "mf1_C8_P525",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P700 - floor",
+   "MF-1 R4 C8 P700 - floor",
    "mf1_C8_P700",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P1050 - floor",
+   "MF-1 R4 C8 P1050 - floor",
    "mf1_C8_P1050",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P1400 - floor",
+   "MF-1 R4 C8 P1400 - floor",
    "mf1_C8_P1400",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P2800 - floor",
+   "MF-1 R4 C8 P2800 - floor",
    "mf1_C8_P2800",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P4096 - floor",
+   "MF-1 R4 C8 P4096 - floor",
    "mf1_C8_P4096",
    "mf1_C8_fl"
   ],
   [
-   "MF-1 C8 P16048 - floor",
+   "MF-1 R4 C8 P16048 - floor",
    "mf1_C8_P16048",
    "mf1_C8_fl"
   ],
   [
-   "floor C8: _fl - _nop",
+   "floor R4 C8: _fl - _nop",
    "mf1_C8_fl",
    "mf1_C8_nop"
   ],
   [
+   "MF-1 R1 C1 P0 - floor",
+   "mf1_R1_C1_P0",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "MF-1 R1 C1 P200 - floor",
+   "mf1_R1_C1_P200",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "MF-1 R1 C1 P400 - floor",
+   "mf1_R1_C1_P400",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "MF-1 R1 C1 P800 - floor",
+   "mf1_R1_C1_P800",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "MF-1 R1 C1 P1600 - floor",
+   "mf1_R1_C1_P1600",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "MF-1 R1 C1 P3200 - floor",
+   "mf1_R1_C1_P3200",
+   "mf1_R1_C1_fl"
+  ],
+  [
+   "floor R1 C1: _fl - _nop",
+   "mf1_R1_C1_fl",
+   "mf1_R1_C1_nop"
+  ],
+  [
+   "MF-1 R1 C2 P0 - floor",
+   "mf1_R1_C2_P0",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "MF-1 R1 C2 P200 - floor",
+   "mf1_R1_C2_P200",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "MF-1 R1 C2 P400 - floor",
+   "mf1_R1_C2_P400",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "MF-1 R1 C2 P800 - floor",
+   "mf1_R1_C2_P800",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "MF-1 R1 C2 P1600 - floor",
+   "mf1_R1_C2_P1600",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "MF-1 R1 C2 P3200 - floor",
+   "mf1_R1_C2_P3200",
+   "mf1_R1_C2_fl"
+  ],
+  [
+   "floor R1 C2: _fl - _nop",
+   "mf1_R1_C2_fl",
+   "mf1_R1_C2_nop"
+  ],
+  [
+   "MF-1 R1 C4 P0 - floor",
+   "mf1_R1_C4_P0",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "MF-1 R1 C4 P200 - floor",
+   "mf1_R1_C4_P200",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "MF-1 R1 C4 P400 - floor",
+   "mf1_R1_C4_P400",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "MF-1 R1 C4 P800 - floor",
+   "mf1_R1_C4_P800",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "MF-1 R1 C4 P1600 - floor",
+   "mf1_R1_C4_P1600",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "MF-1 R1 C4 P3200 - floor",
+   "mf1_R1_C4_P3200",
+   "mf1_R1_C4_fl"
+  ],
+  [
+   "floor R1 C4: _fl - _nop",
+   "mf1_R1_C4_fl",
+   "mf1_R1_C4_nop"
+  ],
+  [
+   "MF-1 R1 C8 P0 - floor",
+   "mf1_R1_C8_P0",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "MF-1 R1 C8 P200 - floor",
+   "mf1_R1_C8_P200",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "MF-1 R1 C8 P400 - floor",
+   "mf1_R1_C8_P400",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "MF-1 R1 C8 P800 - floor",
+   "mf1_R1_C8_P800",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "MF-1 R1 C8 P1600 - floor",
+   "mf1_R1_C8_P1600",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "MF-1 R1 C8 P3200 - floor",
+   "mf1_R1_C8_P3200",
+   "mf1_R1_C8_fl"
+  ],
+  [
+   "floor R1 C8: _fl - _nop",
+   "mf1_R1_C8_fl",
+   "mf1_R1_C8_nop"
+  ],
+  [
    "MF-2 k8-k1 P0",
    "mf2_k8_P0",
-   "mf2_k1_P0"
+   "mf1_C8_P0"
   ],
   [
    "MF-2 k8-k1 P1600",
@@ -326,7 +493,7 @@
   [
    "MF-2 k8-k1 P4096",
    "mf2_k8_P4096",
-   "mf2_k1_P4096"
+   "mf1_C8_P4096"
   ],
   [
    "MF-2 k8-k1 P8000",
@@ -334,74 +501,74 @@
    "mf2_k1_P8000"
   ],
   [
-   "BD lo bdlo_R1_P1052 - bdlo_R4_P0 (bd 72 vs 144, lane 2137 vs 2137)",
+   "BD lo bdlo_R1_P1052 - mf1_C8_P0 (bd 72 vs 144, lane 2137 vs 2137)",
    "bdlo_R1_P1052",
-   "bdlo_R4_P0"
+   "mf1_C8_P0"
   ],
   [
-   "BD lo bdlo_R2_P359 - bdlo_R4_P0 (bd 96 vs 144, lane 2139 vs 2137)",
+   "BD lo bdlo_R2_P359 - mf1_C8_P0 (bd 96 vs 144, lane 2139 vs 2137)",
    "bdlo_R2_P359",
-   "bdlo_R4_P0"
+   "mf1_C8_P0"
   ],
   [
-   "BD hi bdhi_R1_P7452 - bdhi_R4_P1600 (bd 72 vs 144, lane 11737 vs 11737)",
+   "BD hi bdhi_R1_P7452 - mf2_k1_P1600 (bd 72 vs 144, lane 11737 vs 11737)",
    "bdhi_R1_P7452",
-   "bdhi_R4_P1600"
+   "mf2_k1_P1600"
   ],
   [
-   "BD hi bdhi_R2_P3559 - bdhi_R4_P1600 (bd 96 vs 144, lane 11739 vs 11737)",
+   "BD hi bdhi_R2_P3559 - mf2_k1_P1600 (bd 96 vs 144, lane 11739 vs 11737)",
    "bdhi_R2_P3559",
-   "bdhi_R4_P1600"
+   "mf2_k1_P1600"
   ]
  ],
  "ratio": [],
  "interaction": [
   [
    "MF-2 (k8-k1)@P1600 - (k8-k1)@P0",
-   "mf2_k1_P0",
+   "mf1_C8_P0",
    "mf2_k8_P0",
    "mf2_k1_P1600",
    "mf2_k8_P1600"
   ],
   [
    "MF-2 (k8-k1)@P4096 - (k8-k1)@P0",
-   "mf2_k1_P0",
+   "mf1_C8_P0",
    "mf2_k8_P0",
-   "mf2_k1_P4096",
+   "mf1_C8_P4096",
    "mf2_k8_P4096"
   ],
   [
    "MF-2 (k8-k1)@P8000 - (k8-k1)@P0",
-   "mf2_k1_P0",
+   "mf1_C8_P0",
    "mf2_k8_P0",
    "mf2_k1_P8000",
    "mf2_k8_P8000"
   ],
   [
-   "BD lo bdlo_R1_P1052 - bdlo_R4_P0 _fldiff",
+   "BD lo bdlo_R1_P1052 - mf1_C8_P0 _fldiff",
    "mf1_C8_fl",
-   "bdlo_R4_P0",
-   "bd_R1_fl",
+   "mf1_C8_P0",
+   "mf1_R1_C8_fl",
    "bdlo_R1_P1052"
   ],
   [
-   "BD lo bdlo_R2_P359 - bdlo_R4_P0 _fldiff",
+   "BD lo bdlo_R2_P359 - mf1_C8_P0 _fldiff",
    "mf1_C8_fl",
-   "bdlo_R4_P0",
+   "mf1_C8_P0",
    "bd_R2_fl",
    "bdlo_R2_P359"
   ],
   [
-   "BD hi bdhi_R1_P7452 - bdhi_R4_P1600 _fldiff",
+   "BD hi bdhi_R1_P7452 - mf2_k1_P1600 _fldiff",
    "mf1_C8_fl",
-   "bdhi_R4_P1600",
-   "bd_R1_fl",
+   "mf2_k1_P1600",
+   "mf1_R1_C8_fl",
    "bdhi_R1_P7452"
   ],
   [
-   "BD hi bdhi_R2_P3559 - bdhi_R4_P1600 _fldiff",
+   "BD hi bdhi_R2_P3559 - mf2_k1_P1600 _fldiff",
    "mf1_C8_fl",
-   "bdhi_R4_P1600",
+   "mf2_k1_P1600",
    "bd_R2_fl",
    "bdhi_R2_P3559"
   ]
@@ -429,7 +596,7 @@
     12
    ],
    [
-    "mf2_k1_P0",
+    "mf1_C8_P0",
     "mf2_k2_P0",
     "mf2_k4_P0",
     "mf2_k8_P0"
@@ -459,7 +626,7 @@
     12
    ],
    [
-    "mf2_k1_P4096",
+    "mf1_C8_P4096",
     "mf2_k2_P4096",
     "mf2_k4_P4096",
     "mf2_k8_P4096"
@@ -483,7 +650,7 @@
  ],
  "slope_diff": [
   [
-   "MF-1 floor-subtracted slope vs COLS at P0",
+   "MF-1 R4 floor-subtracted slope vs COLS at P0",
    [
     1,
     2,
@@ -504,7 +671,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P175",
+   "MF-1 R4 floor-subtracted slope vs COLS at P175",
    [
     1,
     2,
@@ -525,7 +692,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P350",
+   "MF-1 R4 floor-subtracted slope vs COLS at P350",
    [
     1,
     2,
@@ -546,7 +713,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P525",
+   "MF-1 R4 floor-subtracted slope vs COLS at P525",
    [
     1,
     2,
@@ -567,7 +734,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P700",
+   "MF-1 R4 floor-subtracted slope vs COLS at P700",
    [
     1,
     2,
@@ -588,7 +755,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P1050",
+   "MF-1 R4 floor-subtracted slope vs COLS at P1050",
    [
     1,
     2,
@@ -609,7 +776,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P1400",
+   "MF-1 R4 floor-subtracted slope vs COLS at P1400",
    [
     1,
     2,
@@ -630,7 +797,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P2800",
+   "MF-1 R4 floor-subtracted slope vs COLS at P2800",
    [
     1,
     2,
@@ -651,7 +818,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P4096",
+   "MF-1 R4 floor-subtracted slope vs COLS at P4096",
    [
     1,
     2,
@@ -672,7 +839,7 @@
    ]
   ],
   [
-   "MF-1 floor-subtracted slope vs COLS at P16048",
+   "MF-1 R4 floor-subtracted slope vs COLS at P16048",
    [
     1,
     2,
@@ -690,6 +857,132 @@
     "mf1_C2_fl",
     "mf1_C4_fl",
     "mf1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P0",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P0",
+    "mf1_R1_C2_P0",
+    "mf1_R1_C4_P0",
+    "mf1_R1_C8_P0"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P200",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P200",
+    "mf1_R1_C2_P200",
+    "mf1_R1_C4_P200",
+    "mf1_R1_C8_P200"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P400",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P400",
+    "mf1_R1_C2_P400",
+    "mf1_R1_C4_P400",
+    "mf1_R1_C8_P400"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P800",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P800",
+    "mf1_R1_C2_P800",
+    "mf1_R1_C4_P800",
+    "mf1_R1_C8_P800"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P1600",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P1600",
+    "mf1_R1_C2_P1600",
+    "mf1_R1_C4_P1600",
+    "mf1_R1_C8_P1600"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
+   ]
+  ],
+  [
+   "MF-1 R1 floor-subtracted slope vs COLS at P3200",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "mf1_R1_C1_P3200",
+    "mf1_R1_C2_P3200",
+    "mf1_R1_C4_P3200",
+    "mf1_R1_C8_P3200"
+   ],
+   [
+    "mf1_R1_C1_fl",
+    "mf1_R1_C2_fl",
+    "mf1_R1_C4_fl",
+    "mf1_R1_C8_fl"
    ]
   ]
  ],

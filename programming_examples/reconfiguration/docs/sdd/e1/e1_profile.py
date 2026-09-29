@@ -12,9 +12,12 @@ names the arms (labels of the campaign) behind each constant:
   "rtt_waves": [[x...], [label...]] reading: per-rep slope against PROBE_WAVES (one drained wave = one round trip)
   "rtt_x3b":   [[x...], [label...]] reading: per-rep slope against critical awaits at fixed bytes (X3b)
   "reset":     label                the empty-image reset = write32's METRICS init_dispatch_us, per rep
-  "knee":      {"floor": label, "points": [[label, lane_words], ...]}
+  "knee":      {"floor": label, "points": [[label, lane_words] or [label, lane_words, floor, bd_writes], ...]}
                                     X3a PAD sweep: R = paired level - floor, then model_fit.knee (flat + slope *
-                                    max(0, lane_words - K)): K = the knee, lane_rate = the slope (us/word)
+                                    max(0, lane_words - K)): K = the knee, lane_rate = the slope (us/word). A
+                                    4-field point carries its own geometry's floor and is taken net of BD,
+                                    R = level - floor - bd*bd_writes (bd profiled first), so points of several ROWS
+                                    (MF-1's low-lane ROWS=1 points) share one fit.
   "bd":        {"points": [[label, floor, bd_writes], ...]}
                                     BD cost (matched-words arms, busiest lane equal): per rep, the slope of the
                                     floor-paired level (level - that geometry's _fl) against BD writes
@@ -26,13 +29,16 @@ names the arms (labels of the campaign) behind each constant:
   "issue_epoch": {"points": [[label, floor, counts], ...]}
                                     the epoch form's issue per column per epoch, from MF-1's COLS sweep; counts = an
                                     arm_counts.py --json file (its first timed entry) or {"epochs": [[a_e, n_e, w_e],
-                                    ...], "bd_writes": b}. Per rep, with rtt, lane_rate and bd profiled above, each arm's
+                                    ...], "bd_writes": b}, a relative path taken against the spec file's directory. Per rep, with rtt,
+                                    lane_rate and bd profiled above, each arm's
                                     residual r = level - floor - bd*bd_writes - rtt*sum_e a_e is the epoch form's
                                     sum_e max((n_e - 1)*ie, lane_rate*w_e); ie >= 0 minimizes sum (r - that)^2 exactly:
                                     between the breakpoints lane_rate*w_e/(n_e - 1) every arm is linear in ie, so each
                                     segment is a one-parameter least squares clamped to the segment, and the best segment
                                     wins. Needs "rtt", "knee" and "bd".
-  "floor":     label, or {geom: label, ..., "default": label}   the dispatch floor (_fl), geom "<rung>:R<ROWS>C<COLS>"
+  "floor":     label, or {geom: label, ..., "<rung>:default": label}   the dispatch floor (_fl), geom
+                                    "<rung>:R<ROWS>C<COLS>" (model_fit.geom_key); predict-profiled never takes one
+                                    rung's default for another rung
 Absent keys are skipped. CIs: paired differences and levels by lat_stats (bootstrap over reps), slopes by a
 bootstrap of the per-rep slopes, the knee by model_fit.knee's bootstrap over points. Prints one line per constant
 (name, value, [lo, hi], n, source) and with --out writes constants.json, the input of model_fit.py
@@ -117,10 +123,10 @@ def issue_cost(d, spec, bd):
                           + ",".join(p[0] for p in pts))
 
 
-def _counts(c):
+def _counts(c, base="."):
     if isinstance(c, dict):
         return [tuple(e) for e in c["epochs"]], c["bd_writes"]
-    with open(c) as f:
+    with open(os.path.join(base, c)) as f:
         rows, _fell_back = mf.timed_rows(json.load(f))
     x = mf.profile_x(rows[0])
     if x["epochs"] is None:
@@ -156,10 +162,10 @@ def fit_issue_epoch(r, eps, rate):
     return best[1]
 
 
-def issue_epoch_cost(d, spec, rtt, rate, bd):
+def issue_epoch_cost(d, spec, rtt, rate, bd, base="."):
     pts = spec["points"]
     ys = [paired_reps(d, lab, fl) for lab, fl, _c in pts]
-    cnt = [_counts(c) for _l, _f, c in pts]
+    cnt = [_counts(c, base) for _l, _f, c in pts]
     eps = [e for e, _b in cnt]
     off = [bd * b + rtt * sum(a for a, _n, _w in e) for e, b in cnt]
     s = {k: fit_issue_epoch([y[k] - o for y, o in zip(ys, off)], eps, rate) for k in _reps(ys)}
@@ -181,20 +187,28 @@ def reset(d, label):
     return _const(st.median(vals), (lo, hi), len(vals), f"METRICS init_dispatch_us of {label}")
 
 
-def knee(d, spec):
-    fl = spec["floor"]
+def knee(d, spec, bd=None):
     pts = []
-    for lab, w in spec["points"]:
+    for p in spec["points"]:
+        lab, w = p[0], p[1]
+        fl, nbd = (p[2], p[3]) if len(p) == 4 else (spec["floor"], None)
         _need(d, lab, fl)
-        r = ls.paired(d.inv(lab), d.inv(fl))
+        if nbd is None:
+            r = ls.paired(d.inv(lab), d.inv(fl))
+        else:
+            if bd is None:
+                raise ValueError("a knee point net of BD needs the constant bd first")
+            r = ls.paired({k: v - bd * nbd for k, v in d.inv(lab).items()}, d.inv(fl))
         pts.append({"label": lab, "counts": {"lane_words": w}, "R": r["median_diff"], "lo": r["lo"], "hi": r["hi"]})
     k = mf.knee(pts)
-    src = f"model_fit.knee over {len(pts)} points (level - {fl})" + (" AT GRID EDGE" if k["at_grid_edge"] else "")
+    net = any(len(p) == 4 for p in spec["points"])
+    src = (f"model_fit.knee over {len(pts)} points (level - " + ("its geometry's floor - bd*bd_writes"
+           if net else spec["floor"]) + ")" + (" AT GRID EDGE" if k["at_grid_edge"] else ""))
     return (_const(k["K"], (k["K_lo"], k["K_hi"]), len(pts), src),
             _const(k["slope"], k["slope_ci"], len(pts), src))
 
 
-def profile(tag, spec, tmp):
+def profile(tag, spec, tmp, base="."):
     d = ea.Data(tmp, tag, spec.get("num1", []))
     out = {}
     if "rtt" in spec:
@@ -204,10 +218,10 @@ def profile(tag, spec, tmp):
             out[key] = slope(d, spec[key][0], spec[key][1], what)
     if "reset" in spec:
         out["reset"] = reset(d, spec["reset"])
-    if "knee" in spec:
-        out["K"], out["lane_rate"] = knee(d, spec["knee"])
-    if "bd" in spec:
+    if "bd" in spec:  # before the knee: a knee point net of BD needs it
         out["bd"] = bd_cost(d, spec["bd"])
+    if "knee" in spec:
+        out["K"], out["lane_rate"] = knee(d, spec["knee"], out["bd"]["value"] if "bd" in out else None)
 
     def need(*ks):
         miss = [k for k in ks if k not in out]
@@ -218,7 +232,7 @@ def profile(tag, spec, tmp):
     if "issue" in spec:
         out["issue"] = issue_cost(d, spec["issue"], *need("bd"))
     if "issue_epoch" in spec:
-        out["issue_epoch"] = issue_epoch_cost(d, spec["issue_epoch"], *need("rtt", "lane_rate", "bd"))
+        out["issue_epoch"] = issue_epoch_cost(d, spec["issue_epoch"], *need("rtt", "lane_rate", "bd"), base=base)
     if "floor" in spec:
         f = spec["floor"]
         out["floor"] = level(d, f) if isinstance(f, str) else {g: level(d, l) for g, l in f.items()}
@@ -247,7 +261,7 @@ if __name__ == "__main__":
     ap.add_argument("--out")
     a = ap.parse_args()
     tmp = os.environ.get("TMPDIR", "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp")
-    k = profile(a.tag, json.load(open(a.spec)), tmp)
+    k = profile(a.tag, json.load(open(a.spec)), tmp, os.path.dirname(os.path.abspath(a.spec)))
     print(text(k), end="")
     if a.out:
         json.dump(k, open(a.out, "w"), indent=1)
