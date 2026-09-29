@@ -1,5 +1,5 @@
 {
- "notes": "C2a (MC-1 regime map, 2x2 B, width control, MC-2). Saving = col - off (negative = column faster), paired. Geometry floors: (4,8) pg1_fl, (1,8) mcfl_R1, (2,8) mcfl_R2, (4,1) mcfl_C1; the knee fit (model_fit.py knee) takes level - that geometry's floor. Anchors mc_R4_off_P0/mc_R4_col_P0 are C1's pg1/pcolg1 builds; A/A aa_mc.",
+ "notes": "C2a (MC-1 regime map, 2x2 B, width control, MC-2). Saving = col - off (negative = column faster), paired. Geometry floors: (4,8) pg1_fl, (1,8) mcfl_R1, (2,8) mcfl_R2, (4,1) mcfl_C1; the knee fit (model_fit.py knee) takes level - that geometry's floor. Anchors mc_R4_off_P0/mc_R4_col_P0 are C1's pg1/pcolg1 builds; A/A aa_mc. Rung 17 run-only floors mm_c<c>_fl (CPR, DATA=1; added in Task 11c fix round 1 for judged_floor) per MC-2 width.",
  "levels": [
   "mc_R1_off_P0",
   "mc_R1_col_P0",
@@ -77,7 +77,10 @@
   "mm_c4_off",
   "mm_c4_col",
   "mm_c8_off",
-  "mm_c8_col"
+  "mm_c8_col",
+  "mm_c2_fl",
+  "mm_c4_fl",
+  "mm_c8_fl"
  ],
  "diff": [
   [
@@ -800,6 +803,9 @@
   "mm_c4_off",
   "mm_c4_col",
   "mm_c8_off",
-  "mm_c8_col"
+  "mm_c8_col",
+  "mm_c2_fl",
+  "mm_c4_fl",
+  "mm_c8_fl"
  ]
 }

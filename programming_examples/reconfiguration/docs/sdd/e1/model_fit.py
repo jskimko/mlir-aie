@@ -476,7 +476,7 @@ def evaluate(k, arms, forms=None):
                 if "floor" in a:
                     fv = a["floor"]
                     if fv is None:
-                        no_floor[a["label"]] = "no floor arm of this design in the judged campaign"
+                        no_floor[a["label"]] = "no floor"
                 else:
                     try:
                         fv = consts_for(k, a["geom"])["floor"]
@@ -520,12 +520,13 @@ RUNONLY = {"COND", "WARMUP", "ITERS", "SAMPLES"}
 
 def parse_arm_line(line):
     """(label, builddir, point, geom, vars) of one arms-file line '<rung> label@builddir K=V...'. point = the rung
-    and every design knob but the delivery ones (DELIVERY) and the run-only ones; geom = '<rung>:R<ROWS>C<COLS>'."""
+    and every design knob but the delivery ones (DELIVERY) and the run-only ones except COND; geom = geom_key."""
     f = line.split()
     rung, lb = f[0], f[1]
     label, bd = lb.split("@", 1) if "@" in lb else (lb, lb)
     v = dict(kv.split("=", 1) for kv in f[2:] if "=" in kv)
-    point = rung + " " + " ".join(f"{a}={b}" for a, b in sorted(v.items()) if a not in DELIVERY | RUNONLY)
+    # COND stays in the point: one design under two host conditions (C7's load levels) is two points
+    point = rung + " " + " ".join(f"{a}={b}" for a, b in sorted(v.items()) if a not in DELIVERY | (RUNONLY - {"COND"}))
     return label, bd, point, geom_key(rung, v), v
 
 
@@ -551,22 +552,55 @@ def is_aa(label):
 FLOOR_KEY = ("METHOD", "PARALLEL", "PARALLEL_SHIMS", "MERGE_ENABLE")
 
 
+def is_cpr_floor(v):
+    """A CPR run-only floor: ctrlpkt, shim-parallel (PARALLEL=1, or rung 17's PARALLEL_SHIMS default 1), merged
+    enable."""
+    return (v.get("METHOD") == "ctrlpkt" and v.get("MERGE_ENABLE") == "1"
+            and (v.get("PARALLEL") == "1" or ("PARALLEL" not in v and v.get("PARALLEL_SHIMS", "1") == "1")))
+
+
+def judged_floor(label, geom, v, fls):
+    """The judged campaign's run-only floor for one arm (controller ruling, Task 11c fix round 1). Every arm of one
+    geometry has an op-identical _data stream (Task 4), so any same-geometry floor measures the same data path. fls =
+    [(label, geom, knobs, level)] of the campaign's measured DATA_ENTRY arms. Rule:
+      1. the arm's own <label>_fl;
+      2. else, among the floors of its geometry, the one matching the most of METHOD, PARALLEL, PARALLEL_SHIMS and
+         MERGE_ENABLE;
+      3. on a tie, the geometry's CPR floor (ctrlpkt, PARALLEL=1, MERGE_ENABLE=1); several CPR floors: the one with no
+         CTRL_MCAST (delivery off), then the first label;
+      4. no floor of that geometry in the campaign, or a tie with no CPR floor: an error. Never a floor of another
+         geometry or another campaign.
+    Returns (floor us, floor label)."""
+    own = [f for f in fls if f[0] == f"{label}_fl"]
+    if own:
+        return own[0][3], own[0][0]
+    same = [f for f in fls if f[1] == geom]
+    if not same:
+        raise ValueError(f"{label}: the judged campaign has no run-only floor of geometry {geom}")
+    score = lambda f: sum(f[2].get(k) == v.get(k) for k in FLOOR_KEY)
+    top = max(score(f) for f in same)
+    best = [f for f in same if score(f) == top]
+    if len(best) == 1:
+        return best[0][3], best[0][0]
+    cpr = sorted((f for f in same if is_cpr_floor(f[2])), key=lambda f: ("CTRL_MCAST" in f[2] and f[2]["CTRL_MCAST"] != "off", f[0]))
+    if not cpr:
+        raise ValueError(f"{label}: tie among {', '.join(f[0] for f in best)} and no CPR floor of geometry {geom}")
+    return cpr[0][3], cpr[0][0]
+
+
 def judged_floors(arm_specs, levels):
-    """{label: floor us or None} for the non-floor arms of a judged campaign, from its own run-only floors (DATA_ENTRY
-    arms with a level): the arm's own <label>_fl, else the one floor arm of its geometry with the same METHOD,
-    PARALLEL[_SHIMS] and MERGE_ENABLE; none or several -> None (reported, never guessed)."""
-    fls = [(l, g, tuple(v.get(k) for k in FLOOR_KEY)) for l, _b, _p, g, v in arm_specs
+    """{label: (floor us, floor label)} for the non-floor arms of a judged campaign (judged_floor per arm); an arm
+    whose floor cannot be resolved maps to the ValueError, raised when that arm is modeled."""
+    fls = [(l, g, v, levels[l][0]) for l, _b, _p, g, v in arm_specs
            if v.get("DATA_ENTRY", "0") not in ("0", "") and l in levels]
     out = {}
     for l, _b, _p, g, v in arm_specs:
         if is_floor_arm(v):
             continue
-        if f"{l}_fl" in levels:
-            out[l] = levels[f"{l}_fl"][0]
-            continue
-        key = tuple(v.get(k) for k in FLOOR_KEY)
-        c = sorted({fl for fl, fg, fk in fls if fg == g and fk == key})
-        out[l] = levels[c[0]][0] if len(c) == 1 else None
+        try:
+            out[l] = judged_floor(l, g, v, fls)
+        except ValueError as e:
+            out[l] = e
     return out
 
 
@@ -680,7 +714,10 @@ def load_arms(counts_dirs, arm_files, levels, overlap=()):
              "candidate": (is_cpr(v) and not is_aa(label)) if arm_files else True, "held_out": label not in overlap,
              "meas": lv[0] if lv else None, "lo": lv[1] if lv else None, "hi": lv[2] if lv else None}
         if jf is not None:
-            a["floor"] = jf.get(label)
+            f = jf.get(label)
+            if isinstance(f, ValueError):
+                raise f
+            a["floor"], a["floor_label"] = f
         arms.append(a)
     return arms, skipped, notes
 
@@ -692,8 +729,9 @@ def predict_profiled(k, arms, forms=None):
 def profiled_text(res, arms, skipped, consts_path, notes=()):
     judged = any("floor" in a for a in arms)
     L = [f"# predict-profiled: constants {consts_path}; forms {', '.join(res)}",
-         "# floor: " + ("the judged campaign's own run-only floor per arm (judged_floors); every other constant from "
-                        "the constants file" if judged else
+         "# floor: " + ("the judged campaign's own run-only floor per arm (judged_floor: own _fl, else the same-"
+                        "geometry floor matching the most delivery-schedule knobs, ties to the CPR floor); every other "
+                        "constant from the constants file" if judged else
                         "the constants file's floor per geometry (provisional: the judged level adds the judged "
                         "campaign's own _fl floor; above_floor_us is the registered prediction)"),
          f"# held-out arms (no configuration shared with a C0 profiling arm): "
@@ -724,7 +762,8 @@ def profiled_text(res, arms, skipped, consts_path, notes=()):
         for a in arms:
             lab = a["label"]
             p, fv = r["pred"][lab], r["floor"][lab]
-            cells = [lab, f"{r['above'][lab]:.2f}", "n/a" if fv is None else f"{fv:.2f}",
+            cells = [lab, f"{r['above'][lab]:.2f}",
+                     "n/a" if fv is None else f"{fv:.2f}" + (f" ({a['floor_label']})" if a.get("floor_label") else ""),
                      "n/a" if p is None else f"{p:.2f}", "yes" if a.get("held_out", True) else "no"]
             if a["meas"] is not None:
                 cells += [f"{a['meas']:.2f} [{a['lo']:.2f},{a['hi']:.2f}]", f"{100 * (p - a['meas']) / a['meas']:+.2f}%"]

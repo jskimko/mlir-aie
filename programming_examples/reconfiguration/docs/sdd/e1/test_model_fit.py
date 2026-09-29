@@ -273,7 +273,31 @@ class Profiled(unittest.TestCase):
             "18 e@b COLS=8 ROWS=2 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1",
             "18 a_nop@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 EMPTY_ENTRY=1")]
         lv = {"a_fl": (40.0, 39, 41), "a_nop": (30.0, 29, 31)}
-        self.assertEqual(mf.judged_floors(specs, lv), {"a": 40.0, "c": 40.0, "d": None, "e": None})
+        jf = mf.judged_floors(specs, lv)
+        self.assertEqual((jf["a"], jf["c"], jf["d"]), ((40.0, "a_fl"),) * 3)  # one floor of the geometry serves all
+        self.assertIsInstance(jf["e"], ValueError)  # none of that geometry: never another geometry's floor
+        self.assertIn("no run-only floor of geometry 18:R2C8", str(jf["e"]))
+
+    def test_judged_floor_tie_goes_to_the_cpr_floor(self):
+        specs = [mf.parse_arm_line(l) for l in (
+            "18 pw2@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 PROBE_WAVES=2",
+            "18 p_fl@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 DATA=1 DATA_ENTRY=1",
+            "18 pcs_fl@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 PROBE_COLSEQ=1 DATA=1 DATA_ENTRY=1",
+            "18 pcolg1_fl@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 CTRL_MCAST=column MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1",
+            "18 pg1_fl@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1",
+            "18 w32@b COLS=8 ROWS=4 METHOD=write32",
+            "18 w32_fl@b COLS=8 ROWS=4 METHOD=write32 DATA=1 DATA_ENTRY=1",
+            "18 sser@b COLS=8 ROWS=4 METHOD=ctrlpkt PARALLEL=0 SORT=on")]
+        lv = {l: (float(i), 0, 0) for i, l in enumerate(("p_fl", "pcs_fl", "pcolg1_fl", "pg1_fl", "w32_fl"))}
+        jf = mf.judged_floors(specs, lv)
+        # p_fl and pcs_fl tie (all four knobs match): the CPR floor, delivery off before column
+        self.assertEqual(jf["pw2"], (3.0, "pg1_fl"))
+        self.assertEqual(jf["w32"], (4.0, "w32_fl"))  # its own
+        # sser: METHOD matches every ctrlpkt floor, PARALLEL=0 none, so p_fl/pcs_fl tie again with 3 -> CPR floor
+        self.assertEqual(jf["sser"], (3.0, "pg1_fl"))
+        # a tie with no CPR floor in the geometry is an error
+        specs2 = [s for s in specs if s[0] not in ("pg1_fl", "pcolg1_fl")]
+        self.assertIsInstance(mf.judged_floors(specs2, lv)["pw2"], ValueError)
 
     def test_arms_line_point_and_geom(self):
         lab, bd, pt, geom, v = mf.parse_arm_line(
@@ -283,6 +307,9 @@ class Profiled(unittest.TestCase):
         lab2, _bd, pt2, _g, _v = mf.parse_arm_line(
             "18 off_R4_P0@e1_off COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 WARMUP=20 ITERS=30")
         self.assertEqual(pt, pt2)  # deliveries of one point share it
+        _l, _b, pt4, _g, _v = mf.parse_arm_line(
+            "18 hb2_off@e1_off COND=gap60+hb2+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 WARMUP=20 ITERS=30")
+        self.assertNotEqual(pt, pt4)  # another host condition (C7 load level) is another point
         _l, _b, pt3, _g, _v = mf.parse_arm_line("18 off_R4_P16@e1_o COLS=8 ROWS=4 NUM=8 PAD=16 METHOD=ctrlpkt")
         self.assertNotEqual(pt, pt3)
 

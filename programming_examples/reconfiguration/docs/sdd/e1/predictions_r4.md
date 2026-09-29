@@ -83,11 +83,24 @@ Refuter: **a width > 1 winning without load** (C6, or C7b_L0).
    configurations". The all-arms figures are printed beside it and labeled as such. Selection accuracy and regret are
    reported both ways too.
 2. **Levels across campaigns.** A predicted time is the model's above-floor prediction, with every constant from C0,
-   plus the **judged campaign's own run-only floor**. That floor is the arm's own `<label>_fl`, else the one `_fl`
-   arm of its geometry with the same METHOD, PARALLEL[_SHIMS] and MERGE_ENABLE (`model_fit.judged_floors`). An arm
-   with no such floor gets no full-level prediction, and the output lists it. The registered number is the above-floor
-   prediction (`above_floor_us`). C0's own floors appear only in the provisional predictions-first record, and are
-   never taken from another rung.
+   plus the **judged campaign's own run-only floor**. Every arm of one geometry has an op-identical `_data` stream
+   (Task 4), so any same-geometry floor measures the same data path. The floor is chosen by
+   `model_fit.judged_floor` (controller ruling, fix round 1):
+   1. the arm's own `<label>_fl`;
+   2. else, among the campaign's `_fl` arms of the arm's geometry, the one that matches the most of METHOD, PARALLEL,
+      PARALLEL_SHIMS and MERGE_ENABLE;
+   3. on a tie, the geometry's CPR floor (ctrlpkt, PARALLEL=1, MERGE_ENABLE=1). If there are several CPR floors, the
+      one with delivery off is used, then the first label;
+   4. no floor of that geometry in the campaign, or a tie with no CPR floor, is an error. A floor never comes from
+      another geometry or another campaign.
+
+   The missing floors were added to the maps:
+   - C2a gains `mm_c2_fl`, `mm_c4_fl` and `mm_c8_fl` (rung 17 CPR, DATA=1) for MC-2's matmul widths.
+   - C7a gains `hb<L>_C1_fl` / `hb<L>_C8_fl` per load level. Rule 1 pairs each check arm with its own level's floor.
+
+   With these, every judged map resolves. For example, C1's `pw2`/`pw4` tie on `p_fl`/`pcs_fl`/`ps8_fl` and get
+   `pg1_fl`, and C2a's `mcB_*` get `pg1_fl`. The registered number is the above-floor prediction (`above_floor_us`).
+   C0's own floors appear only in the provisional predictions-first record, and are never taken from another rung.
 3. **The knee at the low end.** MF-1 adds ROWS=1 points, where the busiest lane starts at 559 words at every COLS
    (ROWS=4: 2137). This lets the knee be placed below 2137 words.
    - If `model_fit.knee` reads `at_grid_edge` at the low end (K = 0), the knee is reported as "<= 559 words"

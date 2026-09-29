@@ -874,6 +874,18 @@ e1_c6_mm_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/
 e1_c6_mm_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_fl/overlay_1_ctrlpkt.prj: SAFE (0 findings)
 e1_c6_mm_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_fl/overlay_1_ctrlpkt.prj: PASS (173 flows, 0 mismatched)
 e1_c6_mm_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=2 bad=1
+e1_mm_c2_fl sync_sat rc=0 sync_sat: GREEN entries=5 findings=0 tokenless_data=16 tokenless_data_unclosed=12 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_mm_c2_fl sync_sat_parts rc=0 sync_sat: GREEN entries=4 findings=0 tokenless_data=16 tokenless_data_unclosed=12 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_mm_c2_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c2_fl/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_mm_c2_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c2_fl/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_mm_c2_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c2_fl/overlay_1_ctrlpkt.prj: PASS (170 flows, 0 mismatched)
+e1_mm_c2_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=2 bad=1
+e1_mm_c4_fl sync_sat rc=0 sync_sat: GREEN entries=5 findings=0 tokenless_data=32 tokenless_data_unclosed=24 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_mm_c4_fl sync_sat_parts rc=0 sync_sat: GREEN entries=4 findings=0 tokenless_data=32 tokenless_data_unclosed=24 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_mm_c4_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c4_fl/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_mm_c4_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c4_fl/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_mm_c4_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_mm_c4_fl/overlay_1_ctrlpkt.prj: PASS (172 flows, 0 mismatched)
+e1_mm_c4_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=2 bad=1
 e1_c6_mm_w2s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)
 e1_c6_mm_w4s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)
 e1_c6_mm_w8s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)

@@ -26,6 +26,7 @@ mcfl_R1	c2a	mf1_R1_C8_fl	K, lane_rate (floor); bd (floor); issue_epoch (floor); 
 mcfl_R2	c2a	bd_R2_fl	bd (floor); floor[18:R2C8] (C0 only: judged levels add the judged campaign's own _fl)
 mcfl_C1	c2a	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
 aa_mc	c2a	mf1_C8_P0,aa_c0	rtt_x3b; K, lane_rate; bd; issue; issue_epoch
+mm_c8_fl	c2a	mm8_fl	floor[17:R4C8] (C0 only: judged levels add the judged campaign's own _fl)
 kn_w32_P0	c2b	w32	reset
 kn_p_P0	c2b	pw1	rtt_waves
 anc_off	c2b	mf1_C8_P0,aa_c0	rtt_x3b; K, lane_rate; bd; issue; issue_epoch
@@ -52,6 +53,14 @@ c6_C1_off_P16048	c6	mf1_C1_P16048	issue_epoch
 c6_C1_fl	c6	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
 c6_mm_fl	c6	mm8_fl	floor[17:R4C8] (C0 only: judged levels add the judged campaign's own _fl)
 aa_c6	c6	mf1_C8_P0,aa_c0	rtt_x3b; K, lane_rate; bd; issue; issue_epoch
+hb0_C1_fl	c7a	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
+hb0_C8_fl	c7a	mf1_C8_fl	K, lane_rate (floor); bd (floor); issue (floor); issue_epoch (floor); floor[18:R4C8] (C0 only: judged levels add the judged campaign's own _fl); floor[18:default] (C0 only: judged levels add the judged campaign's own _fl)
+hb1_C1_fl	c7a	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
+hb1_C8_fl	c7a	mf1_C8_fl	K, lane_rate (floor); bd (floor); issue (floor); issue_epoch (floor); floor[18:R4C8] (C0 only: judged levels add the judged campaign's own _fl); floor[18:default] (C0 only: judged levels add the judged campaign's own _fl)
+hb2_C1_fl	c7a	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
+hb2_C8_fl	c7a	mf1_C8_fl	K, lane_rate (floor); bd (floor); issue (floor); issue_epoch (floor); floor[18:R4C8] (C0 only: judged levels add the judged campaign's own _fl); floor[18:default] (C0 only: judged levels add the judged campaign's own _fl)
+hb3_C1_fl	c7a	mf1_C1_fl	issue (floor); issue_epoch (floor); floor[18:R4C1] (C0 only: judged levels add the judged campaign's own _fl)
+hb3_C8_fl	c7a	mf1_C8_fl	K, lane_rate (floor); bd (floor); issue (floor); issue_epoch (floor); floor[18:R4C8] (C0 only: judged levels add the judged campaign's own _fl); floor[18:default] (C0 only: judged levels add the judged campaign's own _fl)
 c6_R2_fl	c7b_L0	bd_R2_fl	bd (floor); floor[18:R2C8] (C0 only: judged levels add the judged campaign's own _fl)
 c6_R4_off_P0	c7b_L0	mf1_C8_P0,aa_c0	rtt_x3b; K, lane_rate; bd; issue; issue_epoch
 c6_R4_off_P1600	c7b_L0	mf2_k1_P1600	none (MF-2 form choice, A/A or empty dispatch)
