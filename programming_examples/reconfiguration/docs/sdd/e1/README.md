@@ -117,7 +117,7 @@ Spec: vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md` at vault com
 blockquote (X5 P0; span and its explanation (i)-(iii); span width and HB; MF sweeps 1-2, BD cost and floor).
 Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before any C0/C6/C7 dispatch.
 
-- **Registered at:** mlir-aie `d78c55776` (2026-09-29; review fix round 1 of the second registration `1c29e95bc`; recorded by the next commit, which touches only this line). C0, C6 and C7 run at this commit.
+- **Registered at:** mlir-aie `5805b3f70` (2026-09-29; review fix round 1 addendum of the second registration `1c29e95bc`, after `d78c55776`; recorded by the next commit, which touches only this line). C0, C6 and C7 run at this commit.
 - **Builds:** 177 fresh dirs: 175 `e1_c0_*` / `e1_c6_*` (165 rung 18, 10 rung 17) and C2a's 2 rung 17 floors, 4-wide (`xargs -P 4`; rung 18 with
   `AIECC_JOBS=4`, rung 17 without, as its flag stamp needs). 148 were built at mlir-aie `7d57e156d`, and the 27 MF-1
   ROWS=1 dirs of fix round 1 at `afa597a95`. The build inputs are identical at the two commits: after `7d57e156d` only
