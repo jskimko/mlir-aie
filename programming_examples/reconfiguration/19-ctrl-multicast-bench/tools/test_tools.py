@@ -1882,6 +1882,15 @@ class Model6(unittest.TestCase):
         self.assertEqual(rows["config_1"]["awaits_crit"], 2)
         self.assertEqual(rows["config_1"]["resets"], 0)
 
+    def test_data_only_parts_of_a_ctrlpkt_fold_are_zero(self):
+        # a partly control-bearing ELF (DATA=1): the _data parts and main:nop carry no control payload
+        rows = self.rows("e1_ctrlpkt_floor")
+        cfg = [k for k in rows if k.endswith("_cfg")]
+        rest = [k for k in rows if k.endswith("_data") or k == "nop"]
+        self.assertTrue(cfg and rest)
+        self.assertTrue(all(rows[k]["transfers"] > 0 for k in cfg))
+        self.assertTrue(all(all(v == 0 for v in rows[k].values()) for k in rest))
+
     def test_write32_fold_has_no_reset_and_one_cp_lane(self):
         rows = self.rows("t12_w32_P0")
         for r in rows.values():

@@ -54,6 +54,8 @@ methods sentence):
   write32 fold   awaits/epochs/transfers 0; total_words = lane_words = cp_write_bytes/4 (one CP lane); resets 0
   fused_bw       the same words; resets = effective @empty loads
   loadpdi        every term 0; resets = effective PDI loads
+  an entry with no control payload in a ctrlpkt or fused_cp ELF (a --data-only-entries part, main:nop): the five
+                 control terms 0; resets as its ELF's kind
 An effective load is a LOAD_PDI whose device differs from the last device loaded before it, walking the entries of
 one ELF in host order 1..N, cyclically (the entry before the first is the last entry's last load). --json adds
 MODEL6 ({label: six terms}).
@@ -369,7 +371,12 @@ def model6(counts):
             kind = "loadpdi"
         eff = effective_resets(devs)
         for r, e in zip(body, eff):
-            if kind in ("ctrlpkt", "fused_cp"):
+            if kind in ("ctrlpkt", "fused_cp") and "crit_awaits" not in r:
+                # a --data-only-entries part (_data, _clr) or main:nop of a control-bearing ELF: no control payload,
+                # so no control await, epoch, transfer or word
+                t = dict.fromkeys(MODEL6, 0)
+                t["resets"] = e if kind == "fused_cp" else 0
+            elif kind in ("ctrlpkt", "fused_cp"):
                 t = {
                     "awaits_crit": r["crit_awaits"],
                     "epochs": r["epochs"],
