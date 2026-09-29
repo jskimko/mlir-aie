@@ -15,7 +15,7 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
   - Rung Makefiles: rung 18 `b5b89ae6e` (DATA_ENTRY defaults to 0 under EMPTY_ENTRY=1); rung 11 `73bf944ba` (honours
     BUILDDIR).
 - No build, Makefile, harness or test.cpp edit is allowed from here until the campaigns end.
-- **Registered at:** (next commit)
+- **Registered at:** mlir-aie `656e1656d` (2026-09-29), before any E1 campaign dispatch. C1-C5 run at this commit.
 
 ## Files
 | file | what |
