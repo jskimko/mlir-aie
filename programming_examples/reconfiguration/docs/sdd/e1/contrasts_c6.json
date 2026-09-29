@@ -1,0 +1,981 @@
+{
+ "notes": "C6 (E1 revision 4: span width; spec vault 354daf0 amendment 2). Deliveries within CPR: off, col (= width 1), w<w> = span of uniform width w without drain merge, w<w>s2 = with it (PROBE_S2=1). 'span-col' diffs < 0 mean span faster (the refuter: any span win). Floors c6_R2_fl / c6_R4_fl / c6_C1_fl / c6_mm_fl. Explanation (i): COLS 1 vs 8 at ROWS=4 PAD=P_max, off and col. (ii)/(iii): counts/c6_counts.txt, c6_vs_column.txt. Also applies to C7b_L0..3.",
+ "levels": [
+  "c6_R2_off_P0",
+  "c6_R2_col_P0",
+  "c6_R2_w2_P0",
+  "c6_R2_w2s2_P0",
+  "c6_R2_w4_P0",
+  "c6_R2_w4s2_P0",
+  "c6_R2_w8_P0",
+  "c6_R2_w8s2_P0",
+  "c6_R2_off_P1600",
+  "c6_R2_col_P1600",
+  "c6_R2_w2_P1600",
+  "c6_R2_w2s2_P1600",
+  "c6_R2_w4_P1600",
+  "c6_R2_w4s2_P1600",
+  "c6_R2_w8_P1600",
+  "c6_R2_w8s2_P1600",
+  "c6_R2_off_P4096",
+  "c6_R2_col_P4096",
+  "c6_R2_w2_P4096",
+  "c6_R2_w2s2_P4096",
+  "c6_R2_w4_P4096",
+  "c6_R2_w4s2_P4096",
+  "c6_R2_w8_P4096",
+  "c6_R2_w8s2_P4096",
+  "c6_R2_off_P16048",
+  "c6_R2_col_P16048",
+  "c6_R2_w2_P16048",
+  "c6_R2_w2s2_P16048",
+  "c6_R2_w4_P16048",
+  "c6_R2_w4s2_P16048",
+  "c6_R2_w8_P16048",
+  "c6_R2_w8s2_P16048",
+  "c6_R2_fl",
+  "c6_R2_nop",
+  "c6_R4_off_P0",
+  "c6_R4_col_P0",
+  "c6_R4_w2_P0",
+  "c6_R4_w2s2_P0",
+  "c6_R4_w4_P0",
+  "c6_R4_w4s2_P0",
+  "c6_R4_w8_P0",
+  "c6_R4_w8s2_P0",
+  "c6_R4_off_P1600",
+  "c6_R4_col_P1600",
+  "c6_R4_w2_P1600",
+  "c6_R4_w2s2_P1600",
+  "c6_R4_w4_P1600",
+  "c6_R4_w4s2_P1600",
+  "c6_R4_w8_P1600",
+  "c6_R4_w8s2_P1600",
+  "c6_R4_off_P4096",
+  "c6_R4_col_P4096",
+  "c6_R4_w2_P4096",
+  "c6_R4_w2s2_P4096",
+  "c6_R4_w4_P4096",
+  "c6_R4_w4s2_P4096",
+  "c6_R4_w8_P4096",
+  "c6_R4_w8s2_P4096",
+  "c6_R4_off_P16048",
+  "c6_R4_col_P16048",
+  "c6_R4_w2_P16048",
+  "c6_R4_w2s2_P16048",
+  "c6_R4_w4_P16048",
+  "c6_R4_w4s2_P16048",
+  "c6_R4_w8_P16048",
+  "c6_R4_w8s2_P16048",
+  "c6_R4_fl",
+  "c6_R4_nop",
+  "c6_C1_off_P16048",
+  "c6_C1_col_P16048",
+  "c6_C1_fl",
+  "c6_mm_off",
+  "c6_mm_col",
+  "c6_mm_w2",
+  "c6_mm_w2s2",
+  "c6_mm_w4",
+  "c6_mm_w4s2",
+  "c6_mm_w8",
+  "c6_mm_w8s2",
+  "c6_mm_fl",
+  "aa_c6"
+ ],
+ "diff": [
+  [
+   "A/A aa_c6 - c6_R4_off_P0",
+   "aa_c6",
+   "c6_R4_off_P0"
+  ],
+  [
+   "R2 P0 col-off",
+   "c6_R2_col_P0",
+   "c6_R2_off_P0"
+  ],
+  [
+   "R2 P0 w2-col",
+   "c6_R2_w2_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 w2s2-col",
+   "c6_R2_w2s2_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 w4-col",
+   "c6_R2_w4_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 w4s2-col",
+   "c6_R2_w4s2_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 w8-col",
+   "c6_R2_w8_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 w8s2-col",
+   "c6_R2_w8s2_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "R2 P0 S2 effect w2s2-w2",
+   "c6_R2_w2s2_P0",
+   "c6_R2_w2_P0"
+  ],
+  [
+   "R2 P0 S2 effect w4s2-w4",
+   "c6_R2_w4s2_P0",
+   "c6_R2_w4_P0"
+  ],
+  [
+   "R2 P0 S2 effect w8s2-w8",
+   "c6_R2_w8s2_P0",
+   "c6_R2_w8_P0"
+  ],
+  [
+   "R2 P1600 col-off",
+   "c6_R2_col_P1600",
+   "c6_R2_off_P1600"
+  ],
+  [
+   "R2 P1600 w2-col",
+   "c6_R2_w2_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 w2s2-col",
+   "c6_R2_w2s2_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 w4-col",
+   "c6_R2_w4_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 w4s2-col",
+   "c6_R2_w4s2_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 w8-col",
+   "c6_R2_w8_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 w8s2-col",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "R2 P1600 S2 effect w2s2-w2",
+   "c6_R2_w2s2_P1600",
+   "c6_R2_w2_P1600"
+  ],
+  [
+   "R2 P1600 S2 effect w4s2-w4",
+   "c6_R2_w4s2_P1600",
+   "c6_R2_w4_P1600"
+  ],
+  [
+   "R2 P1600 S2 effect w8s2-w8",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_w8_P1600"
+  ],
+  [
+   "R2 P4096 col-off",
+   "c6_R2_col_P4096",
+   "c6_R2_off_P4096"
+  ],
+  [
+   "R2 P4096 w2-col",
+   "c6_R2_w2_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 w2s2-col",
+   "c6_R2_w2s2_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 w4-col",
+   "c6_R2_w4_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 w4s2-col",
+   "c6_R2_w4s2_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 w8-col",
+   "c6_R2_w8_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 w8s2-col",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "R2 P4096 S2 effect w2s2-w2",
+   "c6_R2_w2s2_P4096",
+   "c6_R2_w2_P4096"
+  ],
+  [
+   "R2 P4096 S2 effect w4s2-w4",
+   "c6_R2_w4s2_P4096",
+   "c6_R2_w4_P4096"
+  ],
+  [
+   "R2 P4096 S2 effect w8s2-w8",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_w8_P4096"
+  ],
+  [
+   "R2 P16048 col-off",
+   "c6_R2_col_P16048",
+   "c6_R2_off_P16048"
+  ],
+  [
+   "R2 P16048 w2-col",
+   "c6_R2_w2_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 w2s2-col",
+   "c6_R2_w2s2_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 w4-col",
+   "c6_R2_w4_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 w4s2-col",
+   "c6_R2_w4s2_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 w8-col",
+   "c6_R2_w8_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 w8s2-col",
+   "c6_R2_w8s2_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "R2 P16048 S2 effect w2s2-w2",
+   "c6_R2_w2s2_P16048",
+   "c6_R2_w2_P16048"
+  ],
+  [
+   "R2 P16048 S2 effect w4s2-w4",
+   "c6_R2_w4s2_P16048",
+   "c6_R2_w4_P16048"
+  ],
+  [
+   "R2 P16048 S2 effect w8s2-w8",
+   "c6_R2_w8s2_P16048",
+   "c6_R2_w8_P16048"
+  ],
+  [
+   "R4 P0 col-off",
+   "c6_R4_col_P0",
+   "c6_R4_off_P0"
+  ],
+  [
+   "R4 P0 w2-col",
+   "c6_R4_w2_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 w2s2-col",
+   "c6_R4_w2s2_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 w4-col",
+   "c6_R4_w4_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 w4s2-col",
+   "c6_R4_w4s2_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 w8-col",
+   "c6_R4_w8_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 w8s2-col",
+   "c6_R4_w8s2_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "R4 P0 S2 effect w2s2-w2",
+   "c6_R4_w2s2_P0",
+   "c6_R4_w2_P0"
+  ],
+  [
+   "R4 P0 S2 effect w4s2-w4",
+   "c6_R4_w4s2_P0",
+   "c6_R4_w4_P0"
+  ],
+  [
+   "R4 P0 S2 effect w8s2-w8",
+   "c6_R4_w8s2_P0",
+   "c6_R4_w8_P0"
+  ],
+  [
+   "R4 P1600 col-off",
+   "c6_R4_col_P1600",
+   "c6_R4_off_P1600"
+  ],
+  [
+   "R4 P1600 w2-col",
+   "c6_R4_w2_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 w2s2-col",
+   "c6_R4_w2s2_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 w4-col",
+   "c6_R4_w4_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 w4s2-col",
+   "c6_R4_w4s2_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 w8-col",
+   "c6_R4_w8_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 w8s2-col",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "R4 P1600 S2 effect w2s2-w2",
+   "c6_R4_w2s2_P1600",
+   "c6_R4_w2_P1600"
+  ],
+  [
+   "R4 P1600 S2 effect w4s2-w4",
+   "c6_R4_w4s2_P1600",
+   "c6_R4_w4_P1600"
+  ],
+  [
+   "R4 P1600 S2 effect w8s2-w8",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_w8_P1600"
+  ],
+  [
+   "R4 P4096 col-off",
+   "c6_R4_col_P4096",
+   "c6_R4_off_P4096"
+  ],
+  [
+   "R4 P4096 w2-col",
+   "c6_R4_w2_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 w2s2-col",
+   "c6_R4_w2s2_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 w4-col",
+   "c6_R4_w4_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 w4s2-col",
+   "c6_R4_w4s2_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 w8-col",
+   "c6_R4_w8_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 w8s2-col",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "R4 P4096 S2 effect w2s2-w2",
+   "c6_R4_w2s2_P4096",
+   "c6_R4_w2_P4096"
+  ],
+  [
+   "R4 P4096 S2 effect w4s2-w4",
+   "c6_R4_w4s2_P4096",
+   "c6_R4_w4_P4096"
+  ],
+  [
+   "R4 P4096 S2 effect w8s2-w8",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_w8_P4096"
+  ],
+  [
+   "R4 P16048 col-off",
+   "c6_R4_col_P16048",
+   "c6_R4_off_P16048"
+  ],
+  [
+   "R4 P16048 w2-col",
+   "c6_R4_w2_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 w2s2-col",
+   "c6_R4_w2s2_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 w4-col",
+   "c6_R4_w4_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 w4s2-col",
+   "c6_R4_w4s2_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 w8-col",
+   "c6_R4_w8_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 w8s2-col",
+   "c6_R4_w8s2_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "R4 P16048 S2 effect w2s2-w2",
+   "c6_R4_w2s2_P16048",
+   "c6_R4_w2_P16048"
+  ],
+  [
+   "R4 P16048 S2 effect w4s2-w4",
+   "c6_R4_w4s2_P16048",
+   "c6_R4_w4_P16048"
+  ],
+  [
+   "R4 P16048 S2 effect w8s2-w8",
+   "c6_R4_w8s2_P16048",
+   "c6_R4_w8_P16048"
+  ],
+  [
+   "(i) off C8-C1 R4 P16048",
+   "c6_R4_off_P16048",
+   "c6_C1_off_P16048"
+  ],
+  [
+   "(i) col C8-C1 R4 P16048",
+   "c6_R4_col_P16048",
+   "c6_C1_col_P16048"
+  ],
+  [
+   "mm col-off",
+   "c6_mm_col",
+   "c6_mm_off"
+  ],
+  [
+   "mm w2-col",
+   "c6_mm_w2",
+   "c6_mm_col"
+  ],
+  [
+   "mm w2s2-col",
+   "c6_mm_w2s2",
+   "c6_mm_col"
+  ],
+  [
+   "mm w4-col",
+   "c6_mm_w4",
+   "c6_mm_col"
+  ],
+  [
+   "mm w4s2-col",
+   "c6_mm_w4s2",
+   "c6_mm_col"
+  ],
+  [
+   "mm w8-col",
+   "c6_mm_w8",
+   "c6_mm_col"
+  ],
+  [
+   "mm w8s2-col",
+   "c6_mm_w8s2",
+   "c6_mm_col"
+  ],
+  [
+   "mm S2 effect w2s2-w2",
+   "c6_mm_w2s2",
+   "c6_mm_w2"
+  ],
+  [
+   "mm S2 effect w4s2-w4",
+   "c6_mm_w4s2",
+   "c6_mm_w4"
+  ],
+  [
+   "mm S2 effect w8s2-w8",
+   "c6_mm_w8s2",
+   "c6_mm_w8"
+  ]
+ ],
+ "ratio": [
+  [
+   "R2 P0 col/off",
+   "c6_R2_col_P0",
+   "c6_R2_off_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w2/col",
+   "c6_R2_w2_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w2s2/col",
+   "c6_R2_w2s2_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w4/col",
+   "c6_R2_w4_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w4s2/col",
+   "c6_R2_w4s2_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w8/col",
+   "c6_R2_w8_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P0 w8s2/col",
+   "c6_R2_w8s2_P0",
+   "c6_R2_col_P0",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 col/off",
+   "c6_R2_col_P1600",
+   "c6_R2_off_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w2/col",
+   "c6_R2_w2_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w2s2/col",
+   "c6_R2_w2s2_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w4/col",
+   "c6_R2_w4_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w4s2/col",
+   "c6_R2_w4s2_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w8/col",
+   "c6_R2_w8_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P1600 w8s2/col",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_col_P1600",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 col/off",
+   "c6_R2_col_P4096",
+   "c6_R2_off_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w2/col",
+   "c6_R2_w2_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w2s2/col",
+   "c6_R2_w2s2_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w4/col",
+   "c6_R2_w4_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w4s2/col",
+   "c6_R2_w4s2_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w8/col",
+   "c6_R2_w8_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P4096 w8s2/col",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_col_P4096",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 col/off",
+   "c6_R2_col_P16048",
+   "c6_R2_off_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w2/col",
+   "c6_R2_w2_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w2s2/col",
+   "c6_R2_w2s2_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w4/col",
+   "c6_R2_w4_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w4s2/col",
+   "c6_R2_w4s2_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w8/col",
+   "c6_R2_w8_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R2 P16048 w8s2/col",
+   "c6_R2_w8s2_P16048",
+   "c6_R2_col_P16048",
+   "c6_R2_fl",
+   "c6_R2_fl"
+  ],
+  [
+   "R4 P0 col/off",
+   "c6_R4_col_P0",
+   "c6_R4_off_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w2/col",
+   "c6_R4_w2_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w2s2/col",
+   "c6_R4_w2s2_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w4/col",
+   "c6_R4_w4_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w4s2/col",
+   "c6_R4_w4s2_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w8/col",
+   "c6_R4_w8_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P0 w8s2/col",
+   "c6_R4_w8s2_P0",
+   "c6_R4_col_P0",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 col/off",
+   "c6_R4_col_P1600",
+   "c6_R4_off_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w2/col",
+   "c6_R4_w2_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w2s2/col",
+   "c6_R4_w2s2_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w4/col",
+   "c6_R4_w4_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w4s2/col",
+   "c6_R4_w4s2_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w8/col",
+   "c6_R4_w8_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P1600 w8s2/col",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_col_P1600",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 col/off",
+   "c6_R4_col_P4096",
+   "c6_R4_off_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w2/col",
+   "c6_R4_w2_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w2s2/col",
+   "c6_R4_w2s2_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w4/col",
+   "c6_R4_w4_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w4s2/col",
+   "c6_R4_w4s2_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w8/col",
+   "c6_R4_w8_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P4096 w8s2/col",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_col_P4096",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 col/off",
+   "c6_R4_col_P16048",
+   "c6_R4_off_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w2/col",
+   "c6_R4_w2_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w2s2/col",
+   "c6_R4_w2s2_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w4/col",
+   "c6_R4_w4_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w4s2/col",
+   "c6_R4_w4s2_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w8/col",
+   "c6_R4_w8_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ],
+  [
+   "R4 P16048 w8s2/col",
+   "c6_R4_w8s2_P16048",
+   "c6_R4_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_fl"
+  ]
+ ],
+ "interaction": [
+  [
+   "(i) off C8-C1 R4 P16048 _fldiff",
+   "c6_C1_fl",
+   "c6_C1_off_P16048",
+   "c6_R4_fl",
+   "c6_R4_off_P16048"
+  ],
+  [
+   "(i) col C8-C1 R4 P16048 _fldiff",
+   "c6_C1_fl",
+   "c6_C1_col_P16048",
+   "c6_R4_fl",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "(i) col-off saving C8 - C1 at P16048",
+   "c6_C1_off_P16048",
+   "c6_C1_col_P16048",
+   "c6_R4_off_P16048",
+   "c6_R4_col_P16048"
+  ]
+ ],
+ "num1": [
+  "c6_mm_off",
+  "c6_mm_col",
+  "c6_mm_w2",
+  "c6_mm_w2s2",
+  "c6_mm_w4",
+  "c6_mm_w4s2",
+  "c6_mm_w8",
+  "c6_mm_w8s2",
+  "c6_mm_fl"
+ ]
+}

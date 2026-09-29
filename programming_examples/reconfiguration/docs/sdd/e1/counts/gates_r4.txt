@@ -1,0 +1,765 @@
+e1_c0_bd_R1_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R1_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R1_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_fl/overlay_8_ctrlpkt_data.prj: PASS (0 problems)
+e1_c0_bd_R1_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_fl/overlay_8_ctrlpkt_data.prj: SAFE (0 findings)
+e1_c0_bd_R1_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_fl/overlay_8_ctrlpkt_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R1_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_bd_R1_P1052 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R1_P1052 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P1052/overlay_8_ctrlpkt_pad_core_1052.prj: PASS (0 problems)
+e1_c0_bd_R1_P1052 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P1052/overlay_8_ctrlpkt_pad_core_1052.prj: SAFE (0 findings)
+e1_c0_bd_R1_P1052 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P1052/overlay_8_ctrlpkt_pad_core_1052.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R1_P1052 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_bd_R1_P7452 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R1_P7452 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P7452/overlay_8_ctrlpkt_pad_core_7452.prj: PASS (0 problems)
+e1_c0_bd_R1_P7452 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P7452/overlay_8_ctrlpkt_pad_core_7452.prj: SAFE (0 findings)
+e1_c0_bd_R1_P7452 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R1_P7452/overlay_8_ctrlpkt_pad_core_7452.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R1_P7452 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_bd_R2_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R2_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R2_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (0 problems)
+e1_c0_bd_R2_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_fl/overlay_8_ctrlpkt_n8_data.prj: SAFE (0 findings)
+e1_c0_bd_R2_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R2_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_bd_R2_P3559 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R2_P3559 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P3559/overlay_8_ctrlpkt_pad_core_3559_n8.prj: PASS (0 problems)
+e1_c0_bd_R2_P3559 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P3559/overlay_8_ctrlpkt_pad_core_3559_n8.prj: SAFE (0 findings)
+e1_c0_bd_R2_P3559 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P3559/overlay_8_ctrlpkt_pad_core_3559_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R2_P3559 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_bd_R2_P359 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_bd_R2_P359 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P359/overlay_8_ctrlpkt_pad_core_359_n8.prj: PASS (0 problems)
+e1_c0_bd_R2_P359 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P359/overlay_8_ctrlpkt_pad_core_359_n8.prj: SAFE (0 findings)
+e1_c0_bd_R2_P359 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_bd_R2_P359/overlay_8_ctrlpkt_pad_core_359_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c0_bd_R2_P359 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c0_mf1_C1_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c0_mf1_C1_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_mf1_C1_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P1050 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P1050 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P1050 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P1050 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P1050 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P1400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P1400 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P1400 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P1400 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P1400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P175 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P175 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P175 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P175 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P175 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P2800 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P2800 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P2800 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P2800 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P2800 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P350 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P350 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P350 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P350 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P350 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P525 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P525 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P525 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P525 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P525 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C1_P700 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C1_P700 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (0 problems)
+e1_c0_mf1_C1_P700 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C1_P700 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C1_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C1_P700 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c0_mf1_C2_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c0_mf1_C2_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_mf1_C2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P1050 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P1050 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P1050 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P1050 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P1050 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P1400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P1400 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P1400 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P1400 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P1400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P175 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P175 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P175 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P175 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P175 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P2800 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P2800 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P2800 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P2800 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P2800 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P350 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P350 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P350 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P350 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P350 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P525 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P525 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P525 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P525 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P525 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C2_P700 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C2_P700 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (0 problems)
+e1_c0_mf1_C2_P700 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C2_P700 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C2_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C2_P700 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c0_mf1_C4_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c0_mf1_C4_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_mf1_C4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P1050 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P1050 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P1050 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P1050 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P1050 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P1400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P1400 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P1400 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P1400 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P1400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P175 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P175 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P175 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P175 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P175 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P2800 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P2800 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P2800 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P2800 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P2800 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P350 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P350 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P350 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P350 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P350 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P525 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P525 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P525 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P525 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P525 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C4_P700 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=32 tokenless_data_unclosed=32 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C4_P700 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (0 problems)
+e1_c0_mf1_C4_P700 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C4_P700 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C4_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C4_P700 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c0_mf1_C8_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c0_mf1_C8_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c0_mf1_C8_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P1050 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P1050 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P1050 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P1050 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1050/overlay_8_ctrlpkt_pad_core_1050_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P1050 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P1400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P1400 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P1400 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P1400 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P1400/overlay_8_ctrlpkt_pad_core_1400_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P1400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P175 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P175 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P175 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P175 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P175/overlay_8_ctrlpkt_pad_core_175_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P175 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P2800 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P2800 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P2800 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P2800 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P2800/overlay_8_ctrlpkt_pad_core_2800_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P2800 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P350 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P350 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P350 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P350 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P350/overlay_8_ctrlpkt_pad_core_350_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P350 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P525 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P525 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P525 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P525 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P525/overlay_8_ctrlpkt_pad_core_525_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P525 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf1_C8_P700 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf1_C8_P700 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (0 problems)
+e1_c0_mf1_C8_P700 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: SAFE (0 findings)
+e1_c0_mf1_C8_P700 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf1_C8_P700/overlay_8_ctrlpkt_pad_core_700_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf1_C8_P700 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k1_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k1_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_c0_mf2_k1_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k1_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k1_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k1_P8000 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k1_P8000 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (0 problems)
+e1_c0_mf2_k1_P8000 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k1_P8000 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k1_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k1_P8000 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf2_k2_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_c0_mf2_k2_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf2_k2_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k2_P8000 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k2_P8000 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (0 problems)
+e1_c0_mf2_k2_P8000 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k2_P8000 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k2_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k2_P8000 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k4_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf2_k4_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k4_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k4_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k4_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_c0_mf2_k4_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k4_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k4_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k4_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k4_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf2_k4_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k4_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k4_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k4_P8000 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k4_P8000 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (0 problems)
+e1_c0_mf2_k4_P8000 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k4_P8000 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k4_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k4_P8000 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k8_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k8_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_mf2_k8_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k8_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k8_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k8_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k8_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_c0_mf2_k8_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k8_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k8_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k8_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k8_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c0_mf2_k8_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k8_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k8_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mf2_k8_P8000 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mf2_k8_P8000 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (0 problems)
+e1_c0_mf2_k8_P8000 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: SAFE (0 findings)
+e1_c0_mf2_k8_P8000 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_mf2_k8_P8000/overlay_8_ctrlpkt_pad_core_8000_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_mf2_k8_P8000 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c0_mm8_fl sync_sat rc=0 sync_sat: GREEN entries=5 findings=0 tokenless_data=48 tokenless_data_unclosed=38 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mm8_fl sync_sat_parts rc=0 sync_sat: GREEN entries=4 findings=0 tokenless_data=48 tokenless_data_unclosed=38 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_mm8_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c0_mm8_fl/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c0_mm8_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c0_mm8_fl/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c0_mm8_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c0_mm8_fl/overlay_1_ctrlpkt.prj: PASS (173 flows, 0 mismatched)
+e1_c0_mm8_fl order rc=1 bad_excluding_data_parts=1 SUMMARY entries_with_data=2 bad=1
+e1_c0_pw1 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_pw1 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw1/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_pw1 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw1/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_pw1 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw1/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_pw2 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_pw2 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw2/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_pw2 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw2/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_pw2 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw2/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c0_pw4 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c0_pw4 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw4/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c0_pw4 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw4/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c0_pw4 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c0_pw4/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_C1_col_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_C1_col_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: PASS (0 problems)
+e1_c6_C1_col_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: SAFE (0 findings)
+e1_c6_C1_col_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_c6_C1_col_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_C1_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_C1_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_C1_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c6_C1_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c6_C1_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c6_C1_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c6_C1_off_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_C1_off_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c6_C1_off_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c6_C1_off_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_C1_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_C1_off_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_mm_col sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_col deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_col/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_col wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_col/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_col reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_col/overlay_1_ctrlpkt.prj: PASS (197 flows, 0 mismatched)
+e1_c6_mm_col order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_fl sync_sat rc=0 sync_sat: GREEN entries=5 findings=0 tokenless_data=48 tokenless_data_unclosed=38 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_fl sync_sat_parts rc=0 sync_sat: GREEN entries=4 findings=0 tokenless_data=48 tokenless_data_unclosed=38 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_fl/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_fl/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_fl/overlay_1_ctrlpkt.prj: PASS (173 flows, 0 mismatched)
+e1_c6_mm_fl order rc=1 bad_excluding_data_parts=1 SUMMARY entries_with_data=2 bad=1
+e1_c6_mm_off sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_off deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_off/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_off wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_off/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_off reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_off/overlay_1_ctrlpkt.prj: PASS (173 flows, 0 mismatched)
+e1_c6_mm_off order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w2 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w2 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w2 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_w2 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2/overlay_1_ctrlpkt.prj: PASS (185 flows, 0 mismatched)
+e1_c6_mm_w2 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w2s2 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w2s2 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2s2/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w2s2 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2s2/overlay_1_ctrlpkt.prj: UNSAFE (12 findings)
+e1_c6_mm_w2s2 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2s2/overlay_1_ctrlpkt.prj: PASS (185 flows, 0 mismatched)
+e1_c6_mm_w2s2 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w4 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w4 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w4 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_w4 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4/overlay_1_ctrlpkt.prj: PASS (179 flows, 0 mismatched)
+e1_c6_mm_w4 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w4s2 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w4s2 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4s2/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w4s2 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4s2/overlay_1_ctrlpkt.prj: UNSAFE (24 findings)
+e1_c6_mm_w4s2 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4s2/overlay_1_ctrlpkt.prj: PASS (179 flows, 0 mismatched)
+e1_c6_mm_w4s2 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w8 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w8 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w8 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8/overlay_1_ctrlpkt.prj: SAFE (0 findings)
+e1_c6_mm_w8 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8/overlay_1_ctrlpkt.prj: PASS (176 flows, 0 mismatched)
+e1_c6_mm_w8 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_mm_w8s2 sync_sat rc=0 sync_sat: GREEN entries=1 findings=0 tokenless_data=24 tokenless_data_unclosed=14 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_mm_w8s2 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8s2/overlay_1_ctrlpkt.prj: PASS (0 problems)
+e1_c6_mm_w8s2 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8s2/overlay_1_ctrlpkt.prj: UNSAFE (25 findings)
+e1_c6_mm_w8s2 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8s2/overlay_1_ctrlpkt.prj: PASS (176 flows, 0 mismatched)
+e1_c6_mm_w8s2 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=1 bad=0
+e1_c6_R2_col_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_col_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P0/overlay_8_ctrlpkt_n8_mcast.prj: PASS (0 problems)
+e1_c6_R2_col_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P0/overlay_8_ctrlpkt_n8_mcast.prj: SAFE (0 findings)
+e1_c6_R2_col_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P0/overlay_8_ctrlpkt_n8_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R2_col_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_col_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_col_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: PASS (0 problems)
+e1_c6_R2_col_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: SAFE (0 findings)
+e1_c6_R2_col_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R2_col_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_col_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_col_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast.prj: PASS (0 problems)
+e1_c6_R2_col_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast.prj: SAFE (0 findings)
+e1_c6_R2_col_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R2_col_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_col_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_col_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast.prj: PASS (0 problems)
+e1_c6_R2_col_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast.prj: SAFE (0 findings)
+e1_c6_R2_col_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R2_col_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (0 problems)
+e1_c6_R2_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_fl/overlay_8_ctrlpkt_n8_data.prj: SAFE (0 findings)
+e1_c6_R2_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R2_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c6_R2_off_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_off_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P0/overlay_8_ctrlpkt_n8.prj: PASS (0 problems)
+e1_c6_R2_off_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P0/overlay_8_ctrlpkt_n8.prj: SAFE (0 findings)
+e1_c6_R2_off_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P0/overlay_8_ctrlpkt_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R2_off_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_off_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_off_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: PASS (0 problems)
+e1_c6_R2_off_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: SAFE (0 findings)
+e1_c6_R2_off_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R2_off_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_off_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_off_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n8.prj: PASS (0 problems)
+e1_c6_R2_off_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n8.prj: SAFE (0 findings)
+e1_c6_R2_off_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R2_off_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_off_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_off_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n8.prj: PASS (0 problems)
+e1_c6_R2_off_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n8.prj: SAFE (0 findings)
+e1_c6_R2_off_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n8.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R2_off_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R2_w2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R2_w2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R2_w2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R2_w2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (64 findings)
+e1_c6_R2_w2s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (64 findings)
+e1_c6_R2_w2s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (64 findings)
+e1_c6_R2_w2s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w2s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w2s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R2_w2s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (64 findings)
+e1_c6_R2_w2s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R2_w2s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R2_w4_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R2_w4_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R2_w4_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R2_w4_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: UNSAFE (80 findings)
+e1_c6_R2_w4s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: UNSAFE (80 findings)
+e1_c6_R2_w4s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: UNSAFE (80 findings)
+e1_c6_R2_w4s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w4s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w4s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R2_w4s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: UNSAFE (80 findings)
+e1_c6_R2_w4s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R2_w4s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R2_w8_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R2_w8_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R2_w8_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R2_w8_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: UNSAFE (88 findings)
+e1_c6_R2_w8s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: UNSAFE (88 findings)
+e1_c6_R2_w8s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: UNSAFE (88 findings)
+e1_c6_R2_w8s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R2_w8s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R2_w8s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R2_w8s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: UNSAFE (88 findings)
+e1_c6_R2_w8s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R2_w8s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_col_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_col_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P0/overlay_8_ctrlpkt_n16_mcast.prj: PASS (0 problems)
+e1_c6_R4_col_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P0/overlay_8_ctrlpkt_n16_mcast.prj: SAFE (0 findings)
+e1_c6_R4_col_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P0/overlay_8_ctrlpkt_n16_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R4_col_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_col_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_col_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: PASS (0 problems)
+e1_c6_R4_col_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: SAFE (0 findings)
+e1_c6_R4_col_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R4_col_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_col_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_col_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: PASS (0 problems)
+e1_c6_R4_col_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: SAFE (0 findings)
+e1_c6_R4_col_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R4_col_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_col_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_col_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast.prj: PASS (0 problems)
+e1_c6_R4_col_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast.prj: SAFE (0 findings)
+e1_c6_R4_col_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_col_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast.prj: PASS (640 flows, 0 mismatched)
+e1_c6_R4_col_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=128 tokenless_data_unclosed=128 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_fl deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_c6_R4_fl wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_c6_R4_fl reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R4_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_c6_R4_off_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_off_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_c6_R4_off_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_c6_R4_off_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R4_off_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_off_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_off_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_c6_R4_off_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_c6_R4_off_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R4_off_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_off_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_off_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (0 problems)
+e1_c6_R4_off_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: SAFE (0 findings)
+e1_c6_R4_off_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P16048/overlay_8_ctrlpkt_pad_core_16048_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R4_off_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_off_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_off_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (0 problems)
+e1_c6_R4_off_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: SAFE (0 findings)
+e1_c6_R4_off_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_off_P4096/overlay_8_ctrlpkt_pad_core_4096_n16.prj: PASS (560 flows, 0 mismatched)
+e1_c6_R4_off_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R4_w2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R4_w2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R4_w2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: SAFE (0 findings)
+e1_c6_R4_w2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (144 findings)
+e1_c6_R4_w2s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (144 findings)
+e1_c6_R4_w2s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (144 findings)
+e1_c6_R4_w2s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w2s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w2s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (0 problems)
+e1_c6_R4_w2s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: UNSAFE (144 findings)
+e1_c6_R4_w2s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: PASS (600 flows, 0 mismatched)
+e1_c6_R4_w2s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R4_w4_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R4_w4_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R4_w4_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: SAFE (0 findings)
+e1_c6_R4_w4_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: UNSAFE (192 findings)
+e1_c6_R4_w4s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: UNSAFE (192 findings)
+e1_c6_R4_w4s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: UNSAFE (192 findings)
+e1_c6_R4_w4s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w4s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w4s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: PASS (0 problems)
+e1_c6_R4_w4s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: UNSAFE (192 findings)
+e1_c6_R4_w4s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: PASS (580 flows, 0 mismatched)
+e1_c6_R4_w4s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8_P0 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R4_w8_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8_P1600 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R4_w8_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8_P16048 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R4_w8_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8_P4096 wormhole rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: SAFE (0 findings)
+e1_c6_R4_w8_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8s2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8s2_P0 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8s2_P0 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: UNSAFE (248 findings)
+e1_c6_R4_w8s2_P0 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8s2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8s2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8s2_P1600 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8s2_P1600 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: UNSAFE (248 findings)
+e1_c6_R4_w8s2_P1600 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8s2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8s2_P16048 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8s2_P16048 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8s2_P16048 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: UNSAFE (248 findings)
+e1_c6_R4_w8s2_P16048 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8s2_P16048 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_R4_w8s2_P4096 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=64 tokenless_data_unclosed=64 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_c6_R4_w8s2_P4096 deliver rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: PASS (0 problems)
+e1_c6_R4_w8s2_P4096 wormhole rc=1 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: UNSAFE (248 findings)
+e1_c6_R4_w8s2_P4096 reach rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: PASS (570 flows, 0 mismatched)
+e1_c6_R4_w8s2_P4096 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_c6_mm_w2s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w2s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_mm_w4s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w4s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_mm_w8s2 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/17-whole-array-matmul/e1_c6_mm_w8s2/overlay_1_ctrlpkt.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w2s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w2s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w2s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w2s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w4s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w4s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w4s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w4s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w8s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P0/overlay_8_ctrlpkt_n8_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w8s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w8s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n8_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R2_w8s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R2_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n8_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w2s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w2s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w2s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w2s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w2s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-1_2-3_4-5_6-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w4s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w4s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w4s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w4s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w4s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-3_4-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w8s2_P0 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P0/overlay_8_ctrlpkt_n16_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w8s2_P1600 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w8s2_P16048 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P16048/overlay_8_ctrlpkt_pad_core_16048_n16_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)
+e1_c6_R4_w8s2_P4096 deps rc=0 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_c6_R4_w8s2_P4096/overlay_8_ctrlpkt_pad_core_4096_n16_mcast_span_sg0-7.prj: ACYCLIC (0 cycles; merged groups 0)

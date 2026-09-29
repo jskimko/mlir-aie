@@ -494,12 +494,15 @@ def is_floor_arm(v):
 
 def timed_rows(j):
     """(the entry rows the statistic reads, fell_back): config_<i> for i >= 2 (configs 2..NUM), or config_1 alone
-    (fell_back True)."""
+    (fell_back True), or, with no config_<i> entry, a NUM=1 fixture's one timed entry "sequence" (rung 17's
+    main:sequence; fell_back True)."""
     rows = [r for r in (j["rows"] if isinstance(j, dict) else j) if r.get("kind", "entry") == "entry"]
     cfg = {int(r["entry"].split("_")[1]): r for r in rows
            if r["entry"].startswith("config_") and r["entry"].split("_")[1].isdigit() and r["entry"].count("_") == 1}
     two = [cfg[i] for i in sorted(cfg) if i >= 2]
-    return (two, False) if two else ([cfg[i] for i in sorted(cfg)], True)
+    if two:
+        return two, False
+    return ([cfg[i] for i in sorted(cfg)] if cfg else [r for r in rows if r["entry"] == "sequence"]), True
 
 
 LEVEL = re.compile(r"^(\S+)\s+n=\s*(\d+) median\s+([-\d.]+) \[([-\d.na]+),([-\d.na]+)\]")
@@ -554,7 +557,7 @@ def load_arms(counts_dirs, arm_files, levels):
             skipped.append((label, str(e)))
             continue
         if fell_back:
-            notes.append((label, "no config_<i> with i >= 2: timed on config_1"))
+            notes.append((label, f"no config_<i> with i >= 2: timed on {rows[0]['entry'] if rows else 'nothing'}"))
         lv = levels.get(label)
         arms.append({"label": label, "point": point, "geom": geom, "xs": xs, "delivery": delivery(v),
                      "candidate": is_cpr(v) if arm_files else True,

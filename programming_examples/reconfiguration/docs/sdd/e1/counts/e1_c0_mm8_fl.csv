@@ -1,0 +1,9 @@
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,4144,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+sequence,56,160,32,32,160,0,0,56,160,5472,0,0,24,24,3,8,128,3,1,6108,6108,188928
+sequence_cfg,16,80,16,16,80,0,0,16,80,2688,0,0,16,16,2,8,80,2,1,5673,5673,177780
+sequence_data,32,32,8,8,32,0,0,32,32,1184,0,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+sequence_clr,8,48,8,8,48,0,0,8,48,1600,0,0,8,8,1,0,48,1,0,435,435,11148
+nop,0,0,0,0,0,0,0,0,0,0,0,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+TOTAL,112,320,64,64,320,0,0,112,320,10944,0,0,48,48,6,16,256,6,2,12216,12216,377856
+SUMMARY elfs=1 entries=5 ctrl_entries=3 enable_entries=2

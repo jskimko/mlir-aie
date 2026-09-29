@@ -1,0 +1,94 @@
+{
+ "notes": "C7a (E1 revision 4, HB apparatus check; spec vault 354daf0 amendment 2). hb<L>_C1 / hb<L>_C8: width 1 (column), PAD=P_max, ROWS=4, COLS 1 / 8 under STREAM level L (0 = none). The check at level L is the interaction 'check L' = (hbL_C8 - hbL_C1) - (hb0_C8 - hb0_C1). STOP RULE: zero (CI includes 0) at STREAM's heaviest level (highest logged triad) -> GPU co-runner escalation -> still zero: report and stop HB (C7p/C7b not run).",
+ "levels": [
+  "hb0_C1",
+  "hb0_C8",
+  "hb1_C1",
+  "hb1_C8",
+  "hb2_C1",
+  "hb2_C8",
+  "hb3_C1",
+  "hb3_C8",
+  "aa_hb0_C8"
+ ],
+ "diff": [
+  [
+   "A/A aa_hb0_C8 - hb0_C8",
+   "aa_hb0_C8",
+   "hb0_C8"
+  ],
+  [
+   "L0 C8-C1",
+   "hb0_C8",
+   "hb0_C1"
+  ],
+  [
+   "L1 C8-C1",
+   "hb1_C8",
+   "hb1_C1"
+  ],
+  [
+   "L2 C8-C1",
+   "hb2_C8",
+   "hb2_C1"
+  ],
+  [
+   "L3 C8-C1",
+   "hb3_C8",
+   "hb3_C1"
+  ],
+  [
+   "load L1 C8",
+   "hb1_C8",
+   "hb0_C8"
+  ],
+  [
+   "load L1 C1",
+   "hb1_C1",
+   "hb0_C1"
+  ],
+  [
+   "load L2 C8",
+   "hb2_C8",
+   "hb0_C8"
+  ],
+  [
+   "load L2 C1",
+   "hb2_C1",
+   "hb0_C1"
+  ],
+  [
+   "load L3 C8",
+   "hb3_C8",
+   "hb0_C8"
+  ],
+  [
+   "load L3 C1",
+   "hb3_C1",
+   "hb0_C1"
+  ]
+ ],
+ "interaction": [
+  [
+   "check L1",
+   "hb0_C1",
+   "hb0_C8",
+   "hb1_C1",
+   "hb1_C8"
+  ],
+  [
+   "check L2",
+   "hb0_C1",
+   "hb0_C8",
+   "hb2_C1",
+   "hb2_C8"
+  ],
+  [
+   "check L3",
+   "hb0_C1",
+   "hb0_C8",
+   "hb3_C1",
+   "hb3_C8"
+  ]
+ ]
+}

@@ -1,0 +1,18 @@
+# C7a (E1 revision 4, Task 11c Step 3): HB apparatus check, run FIRST: lv_campaign.py c7a_arms.txt 40 2107 e1c7a --tally --validate
+# width 1 (column), PAD=P_max, ROWS=4, COLS 1 against 8, per load level 0-3 (+ A/A aa_hb0_C8). Builds: C6's.
+# STOP RULE (spec amendment 2, HB): the apparatus check is (hbL_C8 - hbL_C1) - (hb0_C8 - hb0_C1), paired (contrasts_c7a.json, 'check L').
+# If it reads zero (CI includes 0) at STREAM's heaviest level (the highest logged triad bandwidth, not the level number: L2 ~117 GB/s > L3),
+# escalate: add a GPU streaming co-runner (the SoC's integrated GPU, c5:00.0) and rerun C7a. If it is still zero, report that and STOP HB:
+# C7p and C7b are not run (wider nets have nothing to win on this SoC). Otherwise run C7p_L0..3 (constants per level), commit the predicted
+# times and best widths, then C7b_L0..3.
+# COND=gap60+hb<L>+pin0,16: HARNESS_PREGAP_US=60; hb_stream.sh level L started before and stopped after each test.exe (lv_campaign.py);
+# the host thread pinned to CPUs 0,16 (core 0), which no STREAM level uses.
+18 hb0_C1@e1_c6_C1_col_P16048 COND=gap60+hb0+pin0,16 COLS=1 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb0_C8@e1_c6_R4_col_P16048 COND=gap60+hb0+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb1_C1@e1_c6_C1_col_P16048 COND=gap60+hb1+pin0,16 COLS=1 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb1_C8@e1_c6_R4_col_P16048 COND=gap60+hb1+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb2_C1@e1_c6_C1_col_P16048 COND=gap60+hb2+pin0,16 COLS=1 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb2_C8@e1_c6_R4_col_P16048 COND=gap60+hb2+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb3_C1@e1_c6_C1_col_P16048 COND=gap60+hb3+pin0,16 COLS=1 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 hb3_C8@e1_c6_R4_col_P16048 COND=gap60+hb3+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30
+18 aa_hb0_C8@e1_c6_R4_col_P16048 COND=gap60+hb0+pin0,16 COLS=8 ROWS=4 NUM=8 PAD=16048 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 CTRL_MCAST=column WARMUP=20 ITERS=30

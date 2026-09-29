@@ -10,10 +10,18 @@
 #   gapG  HARNESS_PREGAP_US=G: the host busy-waits G us before each timed start() (longer device idle gap).
 #   tick / <cond>+tick  a ticker (tmp/ticker.c: 25 us sleeps, 1 ns slack) on every CPU: no C2/C3 entries.
 #   pinN  the test.exe command runs under `taskset -c N` (the host thread pinned; kernel workers unaffected).
+#   <cond>+hbL  (E1 C7, HB) the host-memory co-runner: e1/hb_stream.sh at level L (0-3) is started just before the
+#         test.exe command (after make's no-build check, so never during a build), given HB_WARM_S (default 3 s) to
+#         reach streaming, and stopped (SIGTERM, then waited) right after test.exe exits. Its per-run bandwidth goes
+#         to <log>.hb. If it is not running when test.exe would start (it refused: a build runs), test.exe is not
+#         run, the log says why, and the command returns rc 5 (the campaign then STOPs: no completed check).
+#         Level 0 is bracketed the same way (hb_stream.sh logs "no co-runner" and sleeps).
+#   <cond>+pinN  as pinN, as a modifier (e.g. COND=gap60+hb2+pin0,16).
+# Modifiers combine with '+' after the first condition: tick, hbL, pinN.
 # Every invocation also writes <log>.cpuidle: per-CPU, per-idle-state usage and residency deltas over the command.
 # The device command itself (make all with no build step, then test.exe in the build dir) is campaign.run_arm's,
 # never piped, never interrupted. usage: lv_campaign.py <arms> <reps> <seed> <tag> [--tally] [--validate]
-import os, resource, subprocess, sys, time
+import os, resource, signal, subprocess, sys, time
 
 sys.path.insert(
     0,
@@ -22,6 +30,8 @@ sys.path.insert(
 import campaign
 
 NCPU = os.cpu_count()
+HB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "e1", "hb_stream.sh")
+HB_MAX_S = 900  # hb_stream.sh's own hard bound, far past one invocation; the stop after test.exe ends it
 
 
 def start_spin(cpus=None):
@@ -50,6 +60,27 @@ def stop(ps):
     for p in ps:
         p.kill()
     for p in ps:
+        p.wait()
+
+
+def start_hb(level, hblog):
+    """hb_stream.sh at a level, in the background, given HB_WARM_S to start streaming."""
+    # its own process group, so the stop reaches level 0's sleep and level 1-3's STREAM child too
+    p = subprocess.Popen(["bash", HB, level, str(HB_MAX_S), hblog], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    time.sleep(float(os.environ.get("HB_WARM_S", "3")))
+    return p
+
+
+def stop_hb(p):
+    try:
+        os.killpg(p.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        p.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
         p.wait()
 
 
@@ -99,6 +130,18 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
     parts = cond.split("+")
     cond = parts[0]
     tick = "tick" in parts[1:] or cond == "tick"
+    hb = pin = None
+    for m in parts[1:]:
+        if m.startswith("hb"):
+            if m[2:] not in ("0", "1", "2", "3"):
+                raise ValueError(f"COND modifier {m}: hb level must be 0-3")
+            hb = m[2:]
+        elif m.startswith("pin"):
+            pin = m[3:]
+        elif m != "tick":
+            raise ValueError(f"unknown COND modifier {m}")
+    if cond.startswith("pin"):
+        pin = cond[3:]
     if cond == "tick":
         cond = "base"
     if cond == "spin":
@@ -151,12 +194,24 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
         if "./test.exe" in cmd and cond.startswith("gap"):
             kw["env"] = dict(os.environ, HARNESS_PREGAP_US=cond[3:])
         if "./test.exe" in cmd:
-            if cond.startswith("pin"):
-                cmd = f"taskset -c {cond[3:]} {cmd}"
+            if pin is not None:
+                cmd = f"taskset -c {pin} {cmd}"
+            hbp = None
+            if hb is not None:
+                hbp = start_hb(hb, log + ".hb")
+                if hbp.poll() is not None:
+                    with open(log, "w") as o:
+                        o.write(f"HB co-runner level {hb} not running (rc={hbp.returncode}; see {log}.hb): "
+                                "test.exe not run\n")
+                    return subprocess.CompletedProcess(cmd, 5)
             snap["a"] = idle_snap()
             snap["ka"] = kw_snap()
             snap["ra"] = resource.getrusage(resource.RUSAGE_CHILDREN)
-            r = runner(cmd, **kw)
+            try:
+                r = runner(cmd, **kw)
+            finally:
+                if hbp is not None:
+                    stop_hb(hbp)
             snap["b"] = idle_snap()
             snap["kb"] = kw_snap()
             snap["rb"] = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -188,15 +243,20 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
                         )
 
 
+def read_arms(path):
+    """(rung, label@builddir, flags) per arm line; blank lines and '#' comment lines (a map's header) skipped."""
+    return [
+        tuple(l.split(None, 2))
+        for l in open(path).read().splitlines()
+        if l.strip() and not l.lstrip().startswith("#")
+    ]
+
+
 if __name__ == "__main__":
     flags = [x for x in sys.argv[1:] if x in ("--tally", "--validate")]
     pos = [x for x in sys.argv[1:] if x not in flags]
     arms_path, reps, seed, tag = pos[0], int(pos[1]), int(pos[2]), pos[3]
-    arms = [
-        tuple(l.split(None, 2))
-        for l in open(arms_path).read().splitlines()
-        if l.strip()
-    ]
+    arms = read_arms(arms_path)
     ok = campaign.run_campaign(
         arms,
         reps,

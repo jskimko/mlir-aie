@@ -104,11 +104,78 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 ## Open items for the controller
 - **Floors:** Task 4's floors differed at 66-116 us despite op-identical `_data` streams. C1 measures them paired.
   If they still differ, they are attributed before any floor-subtracted number is quoted (`predictions.md`).
-- **Not registered here** (need a ruling and their own registration): the handoff's amendment 2 and its later
-  additions. These are span of width w in MC-1/MC-2, the HB host-bandwidth experiment, the MF model-form sweeps
-  (knee against columns; await cost against payload), and every reproducer arm's predicted time from profiled
-  constants.
+- **Amendment 2** (span of width w, HB, the MF model-form sweeps, profiled predictions) is registered in the second
+  registration below. The predicted times are not registered yet: they come from C0's constants (plan Task 12 Step 0c).
 - **C4 Llama builds:** the session needs its arms built at the campaign commit. The x8 builds (`$TMPDIR/x8/run`,
   20:18-20:23) predate `24332a89b`'s install (22:25).
   - Rebuild into `$TMPDIR/e1/c4` (`c4_llama.py` docstring), or show them identical to a fresh build, before C4.
   - Llama's builds are outside `e1_*`, so they are not in the tallies above.
+
+## Second registration (plan revision 4, Task 11c): C0, C6, C7
+
+Spec: vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md` at vault commit `354daf0`, the "Amendment 2"
+blockquote (X5 P0; span and its explanation (i)-(iii); span width and HB; MF sweeps 1-2, BD cost and floor).
+Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before any C0/C6/C7 dispatch.
+
+- **Registered at:** mlir-aie `REG2HASH` (2026-09-29). C0, C6 and C7 run at this commit.
+- **Builds:** 148 fresh `e1_c0_*` / `e1_c6_*` dirs (138 rung 18, 10 rung 17), built at mlir-aie `7d57e156d`, 4-wide
+  (`xargs -P 4`; rung 18 with `AIECC_JOBS=4`, rung 17 without, as its flag stamp needs). After `7d57e156d` only this
+  directory and `docs/sdd/level-attribution/lv_campaign.py` change, and neither is a build input. No C1-C3 build is
+  reused: see "Open items" (the C1-C3 dirs predate Task 11b's gen.py/test.cpp/harness.h edits).
+
+| file | what |
+|---|---|
+| `c0_arms.txt` | C0, profiling and model form. 80 labels, 70 builds. X5 `rtt_fl`/`rtt_nop` (PRIM=rtt, write32 DATA=1), `pw1`/`pw2`/`pw4`, `w32` (the reset); MF-1 CPR PAD sweep {0, 175, 350, 525, 700, 1050, 1400, 2800, 4096, 16048} x COLS {1, 2, 4, 8}, with `_fl`/`_nop` per COLS; MF-2 CPR x PROBE_SPLIT k {1, 2, 4, 8} x PAD {0, 1600, 4096, 8000}; BD cost, matched busiest lane at ROWS 1/2/4 (`bdlo`: PAD 1052/359/0, lane 2137/2139/2137 words, BD writes 72/96/144; `bdhi`: PAD 7452/3559/1600, lane 11737/11739/11737), with `bd_R1_fl`/`bd_R2_fl`; `mm8_fl` (rung 17 COLS=8 floor); A/A `aa_c0` |
+| `c0_profile_spec.json` | `e1_profile.py e1c0 c0_profile_spec.json --out constants_c0.json`: rtt, rtt_waves, rtt_x3b (MF-2 PAD 0 against critical awaits 2/4/8/12), reset, knee (MF-1 COLS=8), bd (`bdlo`), issue (MF-1 PAD 0 over COLS), issue_epoch (all 40 MF-1 points, counts files), floor per geometry |
+| `c6_arms.txt` | C6, span width. 81 labels, 78 builds. CPR with off / col (width 1) / span w2, w4, w8, each without (`w<w>`) and with (`w<w>s2`, PROBE_S2=1) the drain merge, at rung 18 ROWS {2, 4} x PAD {0, 1600, 4096, 16048}, COLS=8; `c6_R2_fl`/`c6_R4_fl` (+ `_nop`); (i) `c6_C1_off/col_P16048` + `c6_C1_fl`; rung 17 whole-array matmul (COLS=8), the same 8 deliveries + `c6_mm_fl`; A/A `aa_c6` |
+| `c7a_arms.txt` | C7a, the HB apparatus check, run first: width 1 at PAD=P_max, ROWS=4, COLS 1 vs 8, per load level 0-3 (`hb<L>_C1`, `hb<L>_C8`) + A/A. 9 labels on C6's builds. The header holds the stop rule |
+| `c7p_L0..3_arms.txt` | C7p: C0's map at each load level (same labels, so `c0_profile_spec.json` and `contrasts_c0.json` apply) |
+| `c7b_L0..3_arms.txt` | C7b: C6's grid at each load level (same labels; `contrasts_c6.json` applies) |
+| `contrasts_c0/c6/c7a.json` | `e1_analyze.py` specs; every label they name is in its map |
+| `predictions_r4.md` | the spec's qualitative predictions and refuters for C0/C6/C7, verbatim at `354daf0`; no predicted times |
+| `c6_counts.py` | per C6 arm: host bytes read, busiest-lane words (and per epoch), epochs, critical awaits, drains, rule slots per source trunk, tightest port, BD writes, host operations -> `counts/c6_counts.txt`; span minus column per count -> `counts/c6_vs_column.txt` (explanation (ii), (iii)). Unit test `test_c6_counts.py` |
+| `counts/e1_c0_*`, `counts/e1_c6_*` | `arm_counts --model6 --json` (with the per-epoch fields) and the main table, per build dir |
+
+- **HB co-runner:** each C7 line carries `COND=gap60+hb<L>+pin0,16`. `lv_campaign.py` (docs/sdd/level-attribution) starts
+  `hb_stream.sh <L>` right before test.exe, after the campaign's no-build make, waits `HB_WARM_S` (3 s), stops it right
+  after test.exe, and logs its bandwidth to `<log>.hb`. If the co-runner refused to start (a build is running), it does
+  not run test.exe, and the campaign STOPs. `pin0,16` puts the host thread on core 0's two CPUs, which no STREAM level
+  uses. Unit test `test_lv_campaign.py` (a fake runner and a fake STREAM binary). Map lines starting with `#` are
+  headers, and lv_campaign skips them.
+- **Seeds and tags (plan Task 12):**
+  - C0 2100 `e1c0`; C6 2106 `e1c6`; C7a 2107 `e1c7a`;
+  - C7b_L0-3 2108-2111 `e1c7b0`-`e1c7b3`; C7p_L0-3 2112-2115 `e1c7p0`-`e1c7p3`.
+  - Order: C0 -> form choice (lab note) -> profiled predictions committed -> C1-C3 -> C6 -> C7a -> (check nonzero) C7p ->
+    predictions per level committed -> C7b.
+- **Readiness (`counts/ready_r4.txt`):** 331/331 READY (C0, C6, C7a, C7p_L3, C7b_L3; the other C7 levels differ from
+  L3 only in COND).
+- **Offline gates (`counts/gates_r4.txt`, the Task 11 suite `gate_one.sh`, 4-10 wide): no arm refused.** There are
+  146 control-packet dirs (every new dir except `e1_c0_rtt` and `e1_c0_w32`, which are write32).
+  - `sync_sat`, `deliver` and `reach` are green on all 146, and `sync_sat` is green on every part entry of the 11
+    DATA=1 dirs.
+  - `g1_order` ran on the 143 MERGE_ENABLE=1 dirs. The only BAD lines are the 11 DATA=1 floors' data parts, which
+    carry no control by construction: 9 rung 18 `config_<i>_data` parts, and 2 rung 17 `sequence_data` parts (rung
+    17's name for the same part, which the gate's exclusion pattern does not name).
+  - `wormhole`: green on 119, red on the 27 PROBE_S2=1 dirs (24 rung 18, 3 rung 17). Their merged epoch 0 holds the
+    prefix multicast and the rest chains together. wormhole.py is order-blind: it reports shared arbiters regardless of
+    acquisition order. As the rung 18 README's S2 record rules, `deps.py`, the order-aware check, replaces it for S2
+    arms: 27/27 ACYCLIC. S2 arms passed on device in that record and in Task 11b (`e1_sw2_ps1`).
+- **Counts:** `arm_counts --model6 --json` rc=0 on all 148 dirs.
+- **Tool fix:** `model_fit.timed_rows` read no entry of a rung 17 build (its one timed entry is `sequence`, not
+  `config_<i>`), so predict-profiled gave the matmul arms NaN. It now falls back to `sequence`, with a note. Test in
+  `test_model_fit.py`.
+
+### Ledgered decisions (second registration)
+- **C7 split** into C7a (apparatus check, first), C7p_L0-3 (profiling per level) and C7b_L0-3 (span grid per level), by
+  the spec's order (check first; stop if zero; profile per level and commit predictions before the timed runs).
+  - Each level's C7b is its own campaign (81 labels), so contrasts are within one level. The only loaded-against-unloaded
+    reading is the apparatus check, and it lies inside C7a.
+  - C7b carries the apparatus pair (`c6_C1_col_P16048`, `c6_R4_col_P16048`) as C6's explanation-(i) arms.
+- **Width 1 = `CTRL_MCAST=column`;** w=8 is `SPAN_GROUPS=0-7` (one group), stated explicitly.
+- **MF-1 grid:** 9 PADs through the knee (lane words 2137-26713 at COLS=8), plus P_max. The knee estimates are
+  2000-4100 lane words at COLS=8.
+- **MF-2:** k=8 caps at 12 critical awaits (the split is capped at the chain's BDs); x is critical awaits from the
+  counts. k=1 at PAD 0/4096 is MF-1's COLS=8 build.
+- **BD cost:** matched on busiest-lane words. R2's nearest PAD is 359 (lane 2139, 2 words over) and 3559 (11739). Total
+  control bytes differ by 64 B (68384 vs 68448). The `hi` set checks that the BD cost does not depend on the lane.
+- **PROBE_WAVES stays on unmerged `p`** (as C1): the waves split the enable epoch, which MERGE_ENABLE removes.

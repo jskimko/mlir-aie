@@ -201,6 +201,14 @@ class Profiled(unittest.TestCase):
         _l, _b, pt3, _g, _v = mf.parse_arm_line("18 off_R4_P16@e1_o COLS=8 ROWS=4 NUM=8 PAD=16 METHOD=ctrlpkt")
         self.assertNotEqual(pt, pt3)
 
+    def test_single_sequence_fixture_is_timed(self):
+        # rung 17 (NUM=1): arm_counts names its one timed entry "sequence", not config_<i>
+        rows = [row(entry="init", crit=0) | {"kind": "init"}, row(entry="sequence")]
+        got, fell_back = mf.timed_rows({"rows": rows})
+        self.assertEqual([r["entry"] for r in got], ["sequence"])
+        self.assertTrue(fell_back)
+        self.assertEqual(mf.timed_rows({"rows": [row(entry="init") | {"kind": "init"}]}), ([], True))
+
     def test_cli_end_to_end(self):
         import contextlib, io, json, os, tempfile
         d = tempfile.mkdtemp()
