@@ -93,6 +93,13 @@ int main(int argc, char **argv) {
     }
   }
 
+  // SUBSET=K: config i >= K runs on the first max(1, cols/2) columns only; the
+  // other columns' outputs must still hold the sentinel after the dispatch.
+  auto active_cols = [&](int i) {
+    return (cfg.subset_from && i >= cfg.subset_from) ? std::max(1, cols / 2)
+                                                      : cols;
+  };
+
   ReconfReport rpt;
   rpt.unit = "reconfigure";
 
@@ -271,7 +278,9 @@ int main(int argc, char **argv) {
           const T k = (T)ADD_K * (T)i;
           for (int c = 0; c < cols; c++)
             for (int e = 0; e < per; e++)
-              expected[c][e] = a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
+              expected[c][e] = c >= active_cols(i)
+                                   ? (T)0x5EED5EED // untouched: stays sentinel
+                                   : a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
           for (int c = 0; c < cols; c++) {
             std::memcpy(a_map[c], a_in[c].data(), bytes);
             std::fill_n(out_map[c], per, (T)0x5EED5EED);
@@ -427,7 +436,9 @@ int main(int argc, char **argv) {
         const T k = (T)ADD_K * (T)i;
         for (int c = 0; c < cols; c++)
           for (int e = 0; e < per; e++)
-            expected[c][e] = a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
+            expected[c][e] = c >= active_cols(i)
+                                 ? (T)0x5EED5EED
+                                 : a_in[c][e] + (two ? b_in[c][e] : (T)0) + k;
         for (int c = 0; c < cols; c++) {
           std::memcpy(a_map[c], a_in[c].data(), bytes);
           std::fill_n(out_map[c], per, (T)0x5EED5EED);

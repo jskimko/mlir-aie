@@ -20,7 +20,9 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <optional>
+#include <random>
 #include <sched.h>
 #include <sstream>
 #include <stdexcept>
@@ -199,6 +201,7 @@ struct Config {
   int num = 8;        // positional: number of configs / reconfigurations
   int nelem = 4;      // elements per config slice
   int cols = 1;       // columns (spatial knob; persistent-overlay rung)
+  int subset_from = 0; // rung 18: configs >= K touch half the columns
   int two_inputs = 0; // rung-15 two-input variant (auto-packetize wedge probe)
   std::string model = "union"; // rung-15: "union" (overlay, main:config_i) or
                                // "wholectx" (N full ELFs, per-config context)
@@ -262,6 +265,8 @@ inline Config parse_args(int argc, char **argv) {
       c.warmup = val();
     else if (arg == "--iters")
       c.iters = val();
+    else if (arg == "--subset-from")
+      c.subset_from = val();
     else if (arg == "--cap")
       c.cap = val();
     else if (arg == "--model")
@@ -902,6 +907,7 @@ public:
     recording_ = recording;
   }
   void set_instance_(int i) { instance_ = i; }
+  int pass_index() const { return pass_; }
 
 private:
   Results &res_;
@@ -1062,12 +1068,35 @@ inline int reconf_report(const Config &cfg, const Results &res,
   return rep.result(pass, fail_msg);
 }
 
+// The config order of one pass: 1..steps, or, with HARNESS_ORDER_SEED=s != 0,
+// a permutation seeded by (s, pass) -- the E1 random-ordering falsifier. The
+// step callback still receives the config id, so each dispatch is checked
+// against its own config's expected output.
+inline std::vector<int> harness_order(int steps, unsigned seed, int pass) {
+  std::vector<int> v(steps);
+  std::iota(v.begin(), v.end(), 1);
+  if (seed) {
+    std::mt19937 g(seed * 1000u + (unsigned)pass);
+    std::shuffle(v.begin(), v.end(), g);
+  }
+  return v;
+}
+inline unsigned order_seed() {
+  static const unsigned s = [] {
+    const char *e = std::getenv("HARNESS_ORDER_SEED");
+    return e ? (unsigned)std::strtoul(e, nullptr, 10) : 0u;
+  }();
+  return s;
+}
+
 // Walk a fixed cardinality, advancing the instance cursor -- the reconf-layer
 // sugar for the per-config-loop rungs. Runs untimed when `step` omits
 // measure().
 inline void step_pass(Bench &b, int steps,
                       const std::function<void(Bench &, int)> &step) {
-  for (int i = 1; i <= steps && !dispatch_wedged(); i++) {
+  for (int i : harness_order(steps, order_seed(), b.pass_index())) {
+    if (dispatch_wedged())
+      break;
     b.set_instance_(i);
     if (step)
       step(b, i);

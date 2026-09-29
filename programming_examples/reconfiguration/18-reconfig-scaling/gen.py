@@ -50,6 +50,7 @@ def full_array(
     add_k: CompileTime[int] = 11,
     cfg: CompileTime[int] = 1,
     two_inputs: CompileTime[int] = 0,
+    act: CompileTime[int] = 0,
     pad: CompileTime[int] = 0,
     pad_tile: CompileTime[str] = "core",
 ):
@@ -57,13 +58,17 @@ def full_array(
         raise NotImplementedError(
             "pad_tile='mem' is out of scope; use pad_tile='core' (default)"
         )
+    # act = active columns (0 = all): a subset config builds fifos, workers, fills
+    # and drains on columns [0, act) only; the runtime signature keeps every
+    # column's tensors so all configs fold to one signature.
+    nact = act if act else cols
     dt = np.int32
     coltot = rows * chunk
     col_ty = np.ndarray[(coltot,), np.dtype[dt]]
     chunk_ty = np.ndarray[(chunk,), np.dtype[dt]]
     offs = [chunk * r for r in range(rows)]
     ins_a, ins_b, outs, workers = [], [], [], []
-    for c in range(cols):
+    for c in range(nact):
         of_a = ObjectFifo(col_ty, name=f"a{cfg}_{c}")
         of_o = ObjectFifo(col_ty, name=f"o{cfg}_{c}")
         o_sub = of_o.prod().join(
@@ -155,16 +160,16 @@ def full_array(
         nbuf = (3 if two_inputs else 2) * cols
         tensors = sa[:nbuf]
         handles = sa[nbuf:]
-        aprod = handles[:cols]
-        bprod = handles[cols : 2 * cols] if two_inputs else []
-        ocons = handles[2 * cols :] if two_inputs else handles[cols:]
-        for c in range(cols):
+        aprod = handles[:nact]
+        bprod = handles[nact : 2 * nact] if two_inputs else []
+        ocons = handles[2 * nact :] if two_inputs else handles[nact:]
+        for c in range(nact):
             aprod[c].fill(tensors[c])
         if two_inputs:
-            for c in range(cols):
+            for c in range(nact):
                 bprod[c].fill(tensors[cols + c])
         obase = 2 * cols if two_inputs else cols
-        for c in range(cols):
+        for c in range(nact):
             ocons[c].drain(tensors[obase + c], wait=True)
 
     tys = [col_ty] * ((3 if two_inputs else 2) * cols)
@@ -204,6 +209,12 @@ def main():
         default=0,
         help="config-payload pad: N-i32 zero buffer per core",
     )
+    p.add_argument(
+        "--subset-from",
+        type=int,
+        default=0,
+        help="configs i >= K use only the first max(1, cols//2) columns (0 = off)",
+    )
     p.add_argument("--pad-tile", choices=["core", "mem"], default="core")
     p.add_argument(
         "--standalone",
@@ -227,6 +238,7 @@ def main():
         add_k=11 * a.i,
         cfg=a.i,
         two_inputs=a.two_inputs,
+        act=(max(1, a.cols // 2) if a.subset_from and a.i >= a.subset_from else 0),
         pad=a.pad,
         pad_tile=a.pad_tile,
         reconfig=True,

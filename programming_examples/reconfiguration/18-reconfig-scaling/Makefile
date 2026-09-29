@@ -50,6 +50,9 @@ ifneq ($(words $(filter off column span,$(CTRL_MCAST))) $(words $(CTRL_MCAST)),1
 $(error CTRL_MCAST must be off, column or span (got '$(CTRL_MCAST)'))
 endif
 EXPAND    ?= 0
+# SUBSET   0 (off) | K  -- configs i >= K build on the first max(1, COLS/2) columns
+#   only (a subset of the previous config's tiles); host --subset-from K.
+SUBSET    ?= 0
 # CAP = the warm residency-pool size: how many hw_contexts the host keeps
 # concurrently resident (warm arm only). Hardware holds <=32; the harness
 # clamps at 32 (HW_CTX_CAP) regardless, so this default just keeps them in sync.
@@ -74,7 +77,7 @@ NELEM    := $(shell echo $$(( $(ROWS) * 4 )))
 # `:=`): PADTILE is only defined by common.mk's `PADTILE ?= core` below this
 # line, so an immediate (`:=`) expansion here would see it as empty and pass a
 # bare `--pad-tile` with no argument to gen.py.
-GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))
+GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))
 
 # Force per-config designs to rebuild when the design-determining flags (GEN_FLAGS
 # above / NELEM below) change. common.mk's build/design_c%.mlir pattern rule keys
@@ -105,7 +108,7 @@ sweep_desc   = N (= NUM) $(SWEEP)  multi-core configs (add-K(i)), $(ROWS)x$(COLS
 
 # common.mk's make_args/stats_args carry METHOD + timing but NOT geometry/arm, so
 # the sweep's sub-makes would rebuild at Makefile defaults. Ride them along.
-geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) CTRL_MCAST=$(CTRL_MCAST) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND)
+geom_args  := ROWS=$(ROWS) COLS=$(COLS) PARALLEL=$(PARALLEL) CTRL_MCAST=$(CTRL_MCAST) TWO_INPUTS=$(TWO_INPUTS) CAP=$(CAP) EXPAND=$(EXPAND) SUBSET=$(SUBSET)
 make_args  += $(geom_args)
 stats_args += $(geom_args)
 
@@ -173,7 +176,8 @@ mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 # SORT=on (common.mk) changes only the ctrlpkt serial off arm (every other
 # ctrlpkt arm already sorts), so only that arm is tagged _sort.
 sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
-elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)$(data_tag)
+sub_tag  := $(if $(filter-out 0,$(SUBSET)),_sub$(SUBSET))
+elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(sort_tag)$(data_tag)$(sub_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -202,7 +206,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
