@@ -117,7 +117,7 @@ Spec: vault `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-eval.md` at vault com
 blockquote (X5 P0; span and its explanation (i)-(iii); span width and HB; MF sweeps 1-2, BD cost and floor).
 Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before any C0/C6/C7 dispatch.
 
-- **Registered at:** mlir-aie `REG2HASH` (2026-09-29). C0, C6 and C7 run at this commit.
+- **Registered at:** mlir-aie `1c29e95bc` (2026-09-29; recorded by the next commit, which touches only this line). C0, C6 and C7 run at this commit.
 - **Builds:** 148 fresh `e1_c0_*` / `e1_c6_*` dirs (138 rung 18, 10 rung 17), built at mlir-aie `7d57e156d`, 4-wide
   (`xargs -P 4`; rung 18 with `AIECC_JOBS=4`, rung 17 without, as its flag stamp needs). After `7d57e156d` only this
   directory and `docs/sdd/level-attribution/lv_campaign.py` change, and neither is a build input. No C1-C3 build is
