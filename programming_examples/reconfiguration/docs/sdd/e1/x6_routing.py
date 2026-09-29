@@ -172,6 +172,8 @@ if __name__ == "__main__":
     ap.add_argument("--trunk", action="store_true", help="rule slots per shim trunk of the overlay routing")
     a = ap.parse_args()
     only = a.devices.split(",") if a.devices else None
+    if not a.trunk and a.standalone is None:
+        ap.error("two paths (standalone overlay), or --trunk <overlay>")
     if a.trunk:
         print(trunk_report(a.overlay, only), end="")
     else:

@@ -23,7 +23,9 @@
 #      outstanding requests
 # It never runs during a build: it refuses to start, and stops (exit 3), while a compile runs (HB_BUILD_PATTERN, a
 # pgrep -f pattern; default aiecc, clang, xchesscc, peano's opt/llc, gcc/cc1, cmake, ninja). Run it in the
-# background for the length of one campaign invocation; SIGTERM ends it and its STREAM child.
+# background for the length of one campaign invocation. No run outlasts the duration (a run the previous one's
+# length says would overrun is not started, and timeout(1) cuts one that does, discarded); SIGTERM/INT/HUP end it,
+# kill its STREAM child and still write the SUMMARY. The downloaded stream.c must match the reference sha256.
 # Test hooks: HB_STREAM_BIN (a STREAM-compatible binary; skips the fetch and build), HB_BUILD_PATTERN.
 set -euo pipefail
 
@@ -39,6 +41,7 @@ case "$level" in 0) thr=0 cpus="" ;; 1) thr=4 cpus=12-15 ;; 2) thr=8 cpus=4-7,12
 pat=${HB_BUILD_PATTERN:-'[a]iecc|[c]lang |[x]chesscc|bin/[o]pt |bin/[l]lc |[c]c1 |[c]c1plus|[c]make|[n]inja'}
 building() { pgrep -f "$pat" > /dev/null 2>&1; }
 now() { date +%s; }
+STREAM_SHA256=a52bae5e175bea3f7832112af9c085adab47117f7d2ce219165379849231692b
 if building; then
   echo "$(now) level=$level REFUSED: a build is running ($(pgrep -af "$pat" | head -1))" >> "$log"
   exit 3
@@ -55,28 +58,58 @@ if [ -z "$bin" ]; then
   d="${TMPDIR:?TMPDIR must be the workspace tmp}/hb_stream"
   mkdir -p "$d"
   [ -s "$d/stream.c" ] || curl -fsSL https://www.cs.virginia.edu/stream/FTP/Code/stream.c -o "$d/stream.c"
+  # the reference stream.c, v5.10 (2013/01/17), as fetched 2026-09-29
+  if ! echo "$STREAM_SHA256  $d/stream.c" | sha256sum -c --quiet - > /dev/null 2>&1; then
+    echo "$(now) level=$level ERROR: $d/stream.c sha256 $(sha256sum "$d/stream.c" | cut -d' ' -f1) is not the reference $STREAM_SHA256" >> "$log"
+    exit 4
+  fi
   bin="$d/stream_80M"
   if [ ! -x "$bin" ] || [ "$d/stream.c" -nt "$bin" ]; then
     gcc -O3 -fopenmp -DSTREAM_ARRAY_SIZE=80000000 "$d/stream.c" -o "$bin"
   fi
 fi
 
-child=""
+child="" done_=0
 raw=$(mktemp "${TMPDIR:?}/hb_stream_raw.XXXXXX")
-trap '[ -n "$child" ] && kill "$child" 2> /dev/null; rm -f "$raw"; exit 0' TERM INT
-trap 'rm -f "$raw"' EXIT
-end=$(($(now) + dur))
 triads=() copies=()
+med() {
+  [ $# -gt 0 ] || { echo NA; return; }
+  printf '%s\n' "$@" | sort -g | awk '{v[NR]=$1} END {print (NR%2 ? v[(NR+1)/2] : (v[NR/2]+v[NR/2+1])/2)}'
+}
+# Every way out (the duration, SIGTERM/INT/HUP, a build starting, an error) kills the STREAM child and writes the
+# SUMMARY of the runs completed so far.
+finish() {
+  [ -n "$child" ] && kill "$child" 2> /dev/null
+  rm -f "$raw"
+  if [ "$done_" = 0 ]; then
+    done_=1
+    echo "$(now) level=$level SUMMARY runs=${#triads[@]} triad_median=$(med "${triads[@]}") copy_median=$(med "${copies[@]}")" >> "$log"
+  fi
+}
+trap finish EXIT
+trap 'exit 0' TERM INT HUP
+end=$(($(now) + dur))
+last=0
 rate() { awk -v f="$1:" '$1 == f { print $2 }' <<< "$2"; }
-while [ "$(now)" -lt "$end" ]; do
+while :; do
+  rem=$((end - $(now)))
+  # bound the last run within the duration: never start one the previous run's length says would overrun
+  [ "$rem" -gt 0 ] && [ "$last" -le "$rem" ] || break
   if building; then
     echo "$(now) level=$level STOPPED: a build started" >> "$log"
     exit 3
   fi
-  OMP_NUM_THREADS=$thr OMP_PROC_BIND=true taskset -c "$cpus" "$bin" > "$raw" 2>&1 &
+  t0=$(now)
+  OMP_NUM_THREADS=$thr OMP_PROC_BIND=true timeout -s TERM "$rem" taskset -c "$cpus" "$bin" > "$raw" 2>&1 &
   child=$!
-  wait "$child" || true
+  rc=0
+  wait "$child" || rc=$?
   child=""
+  last=$(($(now) - t0))
+  if [ "$rc" = 124 ]; then
+    echo "$(now) level=$level run cut at the duration (discarded)" >> "$log"
+    break
+  fi
   out=$(cat "$raw")
   c=$(rate Copy "$out") s=$(rate Scale "$out") a=$(rate Add "$out") t=$(rate Triad "$out")
   if [ -z "$t" ]; then
@@ -86,5 +119,3 @@ while [ "$(now)" -lt "$end" ]; do
   echo "$(now) level=$level threads=$thr cpus=$cpus copy=$c scale=$s add=$a triad=$t" >> "$log"
   triads+=("$t") copies+=("$c")
 done
-med() { printf '%s\n' "$@" | sort -g | awk '{v[NR]=$1} END {print (NR%2 ? v[(NR+1)/2] : (v[NR/2]+v[NR/2+1])/2)}'; }
-echo "$(now) level=$level SUMMARY runs=${#triads[@]} triad_median=$(med "${triads[@]}") copy_median=$(med "${copies[@]}")" >> "$log"

@@ -85,6 +85,15 @@ class Trunk(unittest.TestCase):
         # the tightest port anywhere (all rules), against the 4-slot budget
         self.assertEqual(X.tightest(dv), ((1, 1, "South : 1"), 4))
 
+    def test_one_path_without_trunk_is_a_usage_error(self):
+        import subprocess
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "ov.mlir")
+        open(p, "w").write(RULED)
+        r = subprocess.run([sys.executable, X.__file__, p], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("two paths (standalone overlay), or --trunk <overlay>", r.stderr)
+
     def test_trunk_report(self):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "ov.mlir")

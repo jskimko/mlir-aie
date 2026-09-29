@@ -88,6 +88,36 @@ class HbStream(unittest.TestCase):
         p.send_signal(signal.SIGTERM)
         p.wait(timeout=5)
         self.assertLess(time.time() - t, 2.0)
+        self.assertRegex(self.lines()[-1], r"level=2 SUMMARY runs=\d+ ")
+
+    def test_hup_kills_the_child_and_summarizes(self):
+        p = subprocess.Popen(["bash", HB, "1", "60", self.log], env=self.env)
+        time.sleep(0.8)
+        p.send_signal(signal.SIGHUP)
+        p.wait(timeout=5)
+        self.assertIn("SUMMARY", self.lines()[-1])
+
+    def test_no_run_outlasts_the_duration(self):
+        slow = os.path.join(self.d, "slow_stream")
+        with open(slow, "w") as f:
+            f.write(FAKE.replace("sleep 0.3", "sleep 5"))
+        os.chmod(slow, 0o755)
+        t = time.time()
+        r = self.run_hb("1", "1", self.log, env=dict(self.env, HB_STREAM_BIN=slow))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertLess(time.time() - t, 3.0)
+        self.assertIn("run cut at the duration (discarded)", self.lines()[0])
+        self.assertIn("SUMMARY runs=0 triad_median=NA copy_median=NA", self.lines()[-1])
+
+    def test_stream_source_sha256_is_checked(self):
+        os.makedirs(os.path.join(self.d, "hb_stream"))
+        with open(os.path.join(self.d, "hb_stream", "stream.c"), "w") as f:
+            f.write("int main(void) { return 0; }\n")
+        env = {k: v for k, v in self.env.items() if k != "HB_STREAM_BIN"}
+        r = self.run_hb("1", "1", self.log, env=env)
+        self.assertEqual(r.returncode, 4)
+        self.assertIn("is not the reference a52bae5e", self.lines()[0])
+        self.assertFalse(os.path.exists(os.path.join(self.d, "hb_stream", "stream_80M")))
 
 
 if __name__ == "__main__":

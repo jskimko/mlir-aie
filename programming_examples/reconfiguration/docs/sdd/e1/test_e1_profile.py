@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""Self-test of profile.py on synthetic campaign samples (cp_<tag>.txt + per-rep .samples/.log files)."""
+"""Self-test of e1_profile.py on synthetic campaign samples (cp_<tag>.txt + per-rep .samples/.log files)."""
 import json
 import os
 import random
@@ -10,13 +10,13 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import profile as P  # noqa: E402
+import e1_profile as P  # noqa: E402
 
 TAG = "c0t"
 REPS = 12
 
 
-def campaign(levels, reset_label=None):
+def campaign(levels, reset_label=None, noise=0.2):
     """A synthetic campaign: levels = {label: us}; each rep's samples are the level + small noise per config."""
     d = tempfile.mkdtemp()
     r = random.Random(7)
@@ -29,7 +29,7 @@ def campaign(levels, reset_label=None):
                 f.write("pass instance stream us completed\n-1 0 init 41000.0 1\n")
                 for p in range(3):
                     for c in range(1, 5):
-                        f.write(f"{p} {c} run {y + r.uniform(-0.2, 0.2):.3f} 1\n")
+                        f.write(f"{p} {c} run {y + r.uniform(-noise, noise):.6f} 1\n")
             with open(base + ".log", "w") as f:
                 disp = 180 + (k % 3) if lab == reset_label else 0
                 f.write(f"METRICS nums=4 init_dispatch_us={disp} result=PASS\n")
@@ -43,8 +43,14 @@ def knee_level(w):
 
 LEVELS = {"rtt_fl": 66.0, "rtt_nop": 60.0, "fl": 55.0, "fl_r2": 50.0, "w32": 300.0}
 LEVELS.update({f"w{W}": 100 + 5.5 * W for W in (1, 2, 4)})
-LEVELS.update({f"C{C}": 80 + 2.0 * C for C in (1, 2, 4, 8)})
-LEVELS.update({f"bd{b}": 90 + 0.2 * b for b in (40, 80, 160)})
+# X4: floor grows with columns (1.5/col) and BD writes too (20/col); the model's issue is the 2.0 left
+LEVELS.update({f"flC{C}": 50 + 1.5 * C for C in (1, 2, 4, 8)})
+LEVELS.update({f"C{C}": 50 + 1.5 * C + 7 + 2.0 * C + 0.2 * 20 * C for C in (1, 2, 4, 8)})
+# matched-words arms at ROWS 1/2/4 (their own floors), BD writes 40/80/160
+BDP = [("bdR1", "flR1", 40, 40.0), ("bdR2", "flR2", 80, 45.0), ("bdR4", "flR4", 160, 55.0)]
+for lab, fl, b, f in BDP:
+    LEVELS[fl] = f
+    LEVELS[lab] = f + 30 + 0.2 * b
 KW = [0, 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000]
 LEVELS.update({f"P{w}": knee_level(w) for w in KW})
 LEVELS["kfl"] = 100.0
@@ -54,8 +60,8 @@ SPEC = {
     "rtt_waves": [[1, 2, 4], ["w1", "w2", "w4"]],
     "reset": "w32",
     "knee": {"floor": "kfl", "points": [[f"P{w}", w] for w in KW]},
-    "issue": [[1, 2, 4, 8], ["C1", "C2", "C4", "C8"]],
-    "bd": [[40, 80, 160], ["bd40", "bd80", "bd160"]],
+    "issue": {"points": [[f"C{C}", f"flC{C}", C, 20 * C] for C in (1, 2, 4, 8)]},
+    "bd": {"points": [[lab, fl, b] for lab, fl, b, _f in BDP]},
     "floor": {"default": "fl", "18:R2C8": "fl_r2"},
 }
 
@@ -92,6 +98,10 @@ class Profile(unittest.TestCase):
         self.near("floor", 55.0, 0.2, key="default")
         self.near("floor", 50.0, 0.2, key="18:R2C8")
 
+    def test_spec_order_is_enforced(self):
+        with self.assertRaisesRegex(ValueError, "needs"):
+            P.profile(TAG, {"issue": SPEC["issue"]}, self.tmp)
+
     def test_constants_load_in_model_fit(self):
         import model_fit as mf
         k = mf.load_constants(json.loads(json.dumps(self.k)))
@@ -107,6 +117,50 @@ class Profile(unittest.TestCase):
     def test_missing_label_is_an_error(self):
         with self.assertRaises(ValueError):
             P.profile(TAG, {"rtt": ["rtt_fl", "nope"]}, self.tmp)
+
+
+# MF-1: the epoch form at COLS 1/2/4/8, issue_epoch 1.2, rtt 6, lane rate 0.01, bd 0.2, floor 60
+IE = 1.2
+
+
+def mf1_epochs(n):
+    return [[1, n, 300], [1, n, 1500], [2, 1, 3]]
+
+
+def mf1_level(n):
+    eps = mf1_epochs(n)
+    return 60 + 0.2 * 10 * n + sum(a * 6.0 + max((m - 1) * IE, 0.01 * w) for a, m, w in eps)
+
+
+class Exact(unittest.TestCase):
+    """Noise-free samples: the floor-paired, BD-net slopes and the epoch fit recover the constants exactly."""
+
+    @classmethod
+    def setUpClass(cls):
+        lv = dict(LEVELS)
+        lv["flE"] = 60.0
+        lv.update({f"E{n}": mf1_level(n) for n in (1, 2, 4, 8)})
+        cls.tmp = campaign(lv, reset_label="w32", noise=0.0)
+        spec = dict(SPEC, issue_epoch={"points": [[f"E{n}", "flE", {"epochs": mf1_epochs(n), "bd_writes": 10 * n}]
+                                                  for n in (1, 2, 4, 8)]})
+        cls.k = P.profile(TAG, spec, cls.tmp)
+
+    def test_issue_and_bd_exact(self):
+        self.assertAlmostEqual(self.k["bd"]["value"], 0.2, places=5)
+        # the raw slope of these levels is 1.5 + 2.0 + 4.0 = 7.5: floor growth and BD growth are not issue
+        self.assertAlmostEqual(self.k["issue"]["value"], 2.0, places=5)
+
+    def test_issue_epoch_exact(self):
+        self.assertAlmostEqual(self.k["rtt"]["value"], 6.0, places=5)
+        self.assertAlmostEqual(self.k["lane_rate"]["value"], 0.01, places=6)
+        self.assertAlmostEqual(self.k["issue_epoch"]["value"], IE, places=4)
+
+    def test_fit_issue_epoch_segments(self):
+        eps = [mf1_epochs(n) for n in (1, 2, 4, 8)]
+        r = [sum(max((m - 1) * 0.7, 0.01 * w) for _a, m, w in e) for e in eps]
+        self.assertAlmostEqual(P.fit_issue_epoch(r, eps, 0.01), 0.7, places=9)
+        # lane-bound everywhere: every ie below the first breakpoint fits exactly; the fit returns the lower edge 0
+        self.assertEqual(P.fit_issue_epoch([sum(0.01 * w for _a, _m, w in e) for e in eps], eps, 0.01), 0.0)
 
 
 if __name__ == "__main__":

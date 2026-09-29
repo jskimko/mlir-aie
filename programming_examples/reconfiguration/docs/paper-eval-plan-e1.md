@@ -1367,7 +1367,7 @@ What changed in the handoff (vault `5816248`..`354daf0`), and the controller's r
 **Files:**
 - `$R/18-reconfig-scaling/gen.py` + `Makefile`: `PRIM=rtt`, `SPAN_GROUPS`;
 - `$E/model_fit.py`: `predict-profiled`;
-- `$E/profile.py` (new): reads C0's results and prints each constant with a CI;
+- `$E/e1_profile.py` (new): reads C0's results and prints each constant with a CI;
 - `$E/hb_stream.sh` (new): the STREAM co-runner;
 - `$E/offline_counts.py` (new): X.cap/host/diff/ids/compile/uniq;
 - tests beside each.
@@ -1385,7 +1385,7 @@ What changed in the handoff (vault `5816248`..`354daf0`), and the controller's r
   - Reports the median and worst error against measured levels, the error with each term dropped, and the per-point
     selection accuracy and regret among off, column and span.
   - Unit tests on synthetic constants.
-- [ ] **Step 4: `profile.py`.** Reads e1_analyze output from C0 and prints each constant with a bootstrap CI:
+- [ ] **Step 4: `e1_profile.py`.** Reads e1_analyze output from C0 and prints each constant with a bootstrap CI:
   - the round trip (`rtt_fl` − `rtt_nop`, and the PROBE_WAVES and X3b slopes);
   - the reset (`w32` `init_dispatch`);
   - the lane rate and the knee (the X3a sweep, via `model_fit knee`);
@@ -1413,7 +1413,7 @@ What changed in the handoff (vault `5816248`..`354daf0`), and the controller's r
 
 ### Task 11c: second registration (C0 profiling, span/HB campaigns), before their data
 
-- [ ] **Step 1: C0, profiling and model form** (`$E/c0_arms.txt`, contrasts, `profile.py` inputs). One campaign:
+- [ ] **Step 1: C0, profiling and model form** (`$E/c0_arms.txt`, contrasts, `e1_profile.py` inputs). One campaign:
   - X5: `rtt` `_fl`/`_nop`, and PROBE_WAVES 1/2/4.
   - MF-1: a CPR PAD fine sweep through the knee (PAD 0 to 4096 in about 8 steps, plus P_max) at `COLS` ∈ {1, 2, 4, 8}.
   - MF-2: `p` + merged enable with `PROBE_SPLIT` k ∈ {1, 2, 4, 8} × PAD ∈ {0, 1600, 4096, 8000}.
@@ -1439,7 +1439,7 @@ No build edits happen during a campaign.
 - [ ] **Step 0a: C0** (profiling and model form, Task 11c Step 1).
 - [ ] **Step 0b: Model form.** From MF-1 and MF-2, pick the form the data supports, derived from the epoch schedule.
   Write the choice and why into the lab note (vault `lab-ctrl-mcast-cost-model`) before any prediction.
-- [ ] **Step 0c: Profiled predictions.** Run `profile.py` to produce the constants with CIs, then `model_fit.py
+- [ ] **Step 0c: Profiled predictions.** Run `e1_profile.py` to produce the constants with CIs, then `model_fit.py
   predict-profiled` over every C1-C3, C6 and C7 arm's counts. Commit `$E/predictions_profiled.txt`, timestamped, and
   record the hash before C1's first dispatch. The Task 11 `predictions.md` qualitative predictions stand beside it.
 - [ ] **Step 1: C1** (ladder, floors, X5, X6). Expected: `CAMPAIGN DONE`, and a TALLY per label. Validate before and

@@ -99,9 +99,9 @@ class Profiled(unittest.TestCase):
         x = mf.profile_x(row())
         # per epoch a*rtt + max((n-1)*issue, lane_rate*w): 6+max(14,7) + 6+max(14,15) + 12+max(0,.03) + 6+max(14,8)
         want = 50 + 0.5 * 100 + (6 + 14) + (6 + 15) + (12 + 0.03) + (6 + 14)
-        self.assertAlmostEqual(mf.FORMS["epoch_issue"](K0, x), want)
-        # issue_epoch, when given, is the per-column per-epoch issue the epoch form reads
-        k = dict(K0, issue_epoch=1.0)
+        self.assertAlmostEqual(mf.FORMS["epoch_issue"](dict(K0, issue_epoch=2.0), x), want)
+        # issue_epoch is the per-column per-epoch issue the epoch form reads, never the per-entry issue
+        k = dict(K0, issue=2.0, issue_epoch=1.0)
         want = 50 + 50 + (6 + 7) + (6 + 15) + (12 + 0.03) + (6 + 8)
         self.assertAlmostEqual(mf.FORMS["epoch_issue"](k, x), want)
 
@@ -112,6 +112,29 @@ class Profiled(unittest.TestCase):
         self.assertAlmostEqual(mf.FORMS["additive"](mf.dropped(K0, "bd"), x), full - 50)
         self.assertEqual(mf.dropped(K0, "lane")["lane_rate"], 0.0)
         self.assertEqual(mf.dropped(dict(K0, issue_epoch=1.0), "issue")["issue_epoch"], 0.0)
+
+    def test_epoch_form_refuses_without_issue_epoch(self):
+        with self.assertRaisesRegex(ValueError, "issue_epoch"):
+            mf.FORMS["epoch_issue"](K0, mf.profile_x(row()))
+        # evaluate reports the form as not evaluated instead of failing every form
+        r = mf.evaluate(K0, self.arms(), forms=["additive", "epoch_issue"])
+        self.assertIn("issue_epoch", r["epoch_issue"]["error"])
+        self.assertIn("median_err", r["additive"])
+
+    def test_delivery_names(self):
+        self.assertEqual(mf.delivery({}), "off")
+        self.assertEqual(mf.delivery({"CTRL_MCAST": "column"}), "column")
+        self.assertEqual(mf.delivery({"CTRL_MCAST": "span", "SPAN_GROUPS": "0-3/4-7"}), "span w=4")
+        self.assertEqual(mf.delivery({"CTRL_MCAST": "span", "SPAN_GROUPS": "0-1/2-3", "PROBE_S2": "1"}), "span w=2 +S2")
+        self.assertEqual(mf.delivery({"CTRL_MCAST": "span"}), "span w=all")
+
+    def test_non_cpr_arm_is_never_a_candidate(self):
+        arms = self.arms()
+        x = mf.profile_x(row(crit=1, lanes=1, bd=1))  # predicted (and measured) far below every CPR arm
+        arms.append({"label": "p1_p", "point": "p1", "geom": "default", "x": x, "meas": 1.0, "candidate": False})
+        r = mf.evaluate(K0, arms, forms=["additive"])["additive"]["selection"]["per_point"]["p1"]
+        self.assertNotIn("p1_p", (r["pick"], r["best"]))
+        self.assertNotIn("p1_p", [l for _d, l in r["candidates"]])
 
     def test_missing_epoch_counts_raise(self):
         r = row()
@@ -191,10 +214,13 @@ class Profiled(unittest.TestCase):
                                                                       for i in (1, 2, 3)]
             json.dump({"rows": rows}, open(os.path.join(cdir, f"b_{mode}.json"), "w"))
             extra = " CTRL_MCAST=column" if mode == "col" else ""
-            arms.append(f"18 {mode}@b_{mode} COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1{extra}")
+            arms.append(f"18 {mode}@b_{mode} COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1{extra} MERGE_ENABLE=1")
             y = mf.FORMS["additive"](K0, mf.profile_x(row(crit=crit, lanes=lanes)))
             lv.append(f"{mode:28s} n= 40 median {y:9.2f} [{y - 1:.2f},{y + 1:.2f}]")
         arms.append("18 off_fl@b_off COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt DATA=1 DATA_ENTRY=1")
+        # a non-merged arm at the same point (predicted, not a candidate), counted on config_1 only
+        json.dump({"rows": [row(entry="config_1")]}, open(os.path.join(cdir, "b_p.json"), "w"))
+        arms.append("18 p@b_p COLS=8 ROWS=4 NUM=3 PAD=0 METHOD=ctrlpkt PARALLEL=1")
         open(os.path.join(d, "arms.txt"), "w").write("\n".join(arms) + "\n")
         open(os.path.join(d, "lv.txt"), "w").write("\n".join(lv) + "\n")
         out = os.path.join(d, "pred.txt")
@@ -204,9 +230,13 @@ class Profiled(unittest.TestCase):
         t = open(out).read()
         self.assertIn("## form additive", t)
         self.assertIn("## form epoch_issue", t)
+        self.assertNotIn("pick p ", t)
         self.assertRegex(t, r"median \|err\| 0\.00%")
         self.assertIn("selection: 1/1 points", t)
         self.assertIn("off_fl", t)  # listed as a floor arm, not predicted
+        self.assertIn("not evaluated: epoch_issue needs the constant issue_epoch", t)
+        self.assertIn("candidates: off=off, column=col; not candidates (not CPR): p", t)
+        self.assertIn("# note p: no config_<i> with i >= 2: timed on config_1", t)
         # without levels: predictions and model picks only (the predictions-first record)
         with contextlib.redirect_stdout(io.StringIO()):
             mf.main(["predict-profiled", os.path.join(d, "k.json"), cdir, "--arms", os.path.join(d, "arms.txt"),
