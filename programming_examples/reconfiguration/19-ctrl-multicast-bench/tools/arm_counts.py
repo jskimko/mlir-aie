@@ -41,6 +41,10 @@ counts ELFs, entries, entries with control and entries with an enable epoch. --r
 LOAD_PDIs and the devices they name, with each ELF's sha256 (T11). --vs OTHER prints, per entry, this arm minus
 OTHER (the lever's delta: Δpushes, Δbd_writes, Δctrl_awaits, ...); both must have the same entry labels.
 
+--unique hashes each runtime entry's configuration payload (sha256 of its ctrl_packet_file when it has one -- a
+ctrlpkt fold -- else of its TXN, as write32) and prints UNIQUE entries=N unique=U, then per design (the entry label
+without its trailing _<block index> and any --data-only-entries part suffix) its entries and distinct payloads, and each distinct payload's entry count.
+
 --model6 prints, per runtime entry, the six terms the latency model reads (the definitions table of the paper's
 methods sentence):
   awaits_crit epochs transfers total_words lane_words resets
@@ -65,6 +69,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -390,6 +395,31 @@ def model6(counts):
     return out
 
 
+def payload_file(extra, label):
+    """The file an entry's configuration payload is read from: its ctrl_packet_file (ctrlpkt), else its TXN."""
+    x = extra[label]
+    cfg = config_of(x["prj"])[1]
+    inst = {i["id"]: i for i in cfg["instance"]}[label.rsplit(":", 1)[-1]]
+    if "ctrl_packet_file" in inst:
+        return f"{x['prj']}/{os.path.basename(inst['ctrl_packet_file'])}"
+    return f"{x['prj']}/{x['txn']}"
+
+
+def unique(rows, extra):
+    """(entries, {sha256: [labels]}, {design: (entries, distinct payloads)}) over the runtime entries."""
+    by_hash = collections.defaultdict(list)
+    design = collections.defaultdict(lambda: [0, set()])
+    body = [r for r in rows if r["kind"] == "entry"]
+    for r in body:
+        with open(payload_file(extra, r["entry"]), "rb") as f:
+            h = hashlib.sha256(f.read()).hexdigest()
+        by_hash[h].append(r["entry"])
+        d = re.sub(r"_\d+(_cfg|_data|_clr)?$", "", r["entry"])
+        design[d][0] += 1
+        design[d][1].add(h)
+    return len(body), by_hash, {d: (n, len(hs)) for d, (n, hs) in design.items()}
+
+
 def write_model6(m):
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow(("entry",) + MODEL6)
@@ -433,6 +463,7 @@ def main(argv=None):
     ap.add_argument("--resets", action="store_true")
     ap.add_argument("--vs")
     ap.add_argument("--model6", action="store_true")
+    ap.add_argument("--unique", action="store_true")
     a = ap.parse_args(argv)
     ents = a.entries.split(",") if a.entries else None
     pairs, rows, extra = collect(a.path, ents)
@@ -452,6 +483,14 @@ def main(argv=None):
                 f,
                 indent=1,
             )
+    if a.unique:
+        n, by_hash, design = unique(rows, extra)
+        print(f"UNIQUE entries={n} unique={len(by_hash)} designs={len(design)}")
+        for d, (k, u) in design.items():
+            print(f"design {d} entries={k} unique={u}")
+        for h, labels in by_hash.items():
+            print(f"payload {h[:16]} entries={len(labels)} first={labels[0]}")
+        return 0
     if a.model6:
         write_model6(model6((pairs, rows, extra)))
         return 0

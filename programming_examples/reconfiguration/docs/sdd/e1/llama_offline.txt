@@ -1,0 +1,77 @@
+X8 llama offline (P0-4), 2026-09-28. mlir-aie 54a9b8812 (install current: ninja -n install has no build step),
+amd-iron-ctrlpkt 58cd93c + this task's working tree (base.py inband3332, parts mode), dummy model llama-dummy.
+Builds (build-only, no device): $TMPDIR/x8/run/build_elf[/write32|/inband3332] (AIECC_EXTRA_FLAGS=--dump-intermediates),
+$TMPDIR/x8/run_head0/build_elf (HEAD expand, no extra flags), $TMPDIR/x8/run_a235/build_elf (235ace1 worktree expand,
+no extra flags), $TMPDIR/x8/run_do/build_elf/<m> (--data-only-entries). Scripts: $TMPDIR/x8_build.sh,
+x8_build_only.py, x8_ident.py, x8_core_elf.py, x8_core_sect.py.
+
+1. Configuration count  (arm_counts.py <write32 fused_op.elf> --unique)
+   UNIQUE entries=322 unique=157 designs=19                          [$TMPDIR/x8_unique_w32.txt]
+   N = 322 = llama's configure blocks per token (882 runlist steps; consecutive same-design steps coalesce, one
+   union entry per block): op0_RMSNorm 33, op13_ElementwiseAdd 32, op18_GEMV (lm head) 1, the other 16 devices
+   16 each (one per layer) -> 33+32+1+16*16 = 322.  Reconciled.
+   U over the whole write32 TXN is 157, not the design count: a write32 entry's TXN carries its data path too,
+   and the data path bakes per-layer sub-view offsets (weights, KV cache): the 8 designs whose data path moves
+   per entry give one distinct TXN per entry (op0 33, op1/2/5/6/12/14/17 16 each), op13 gives 2 (its two uses per
+   layer), and the 10 others one each: 33 + 7*16 + 2 + 10 = 157.  The configuration payload proper is the entry's leading configuration run; with
+   --data-only-entries it is its own `_cfg` TXN:
+   arm_counts.py <write32 --data-only-entries elf> --unique --entries <every *_cfg>
+   UNIQUE entries=290 unique=17 designs=17                           [$TMPDIR/x8_unique_w32_cfg.txt]
+   every split design has exactly one configuration payload across all its entries.  The remaining 32 entries
+   (op5_StridedCopy x16, op9_Softmax x16) are left unsplit by the split pass (see below); their whole TXN hashes
+   to 16 (StridedCopy, data offsets per layer) and 1 (Softmax).  Configuration payloads: 17 + 2 = 19 = the 19
+   config devices (op0..op18).  The ctrlpkt fold's payload is its ctrl_packet_file and is data-path-free:
+   arm_counts.py <ctrlpkt_parallel_column elf (llama_run g1 build)> --unique -> entries=322 unique=19 designs=19,
+   one payload per device                                             [$TMPDIR/x8_unique_cpc_old.txt]
+   The brief's "12 folded designs": llama has 19 config devices = 19 distinct operator designs (8 GEMV, 2 RoPE,
+   2 ElementwiseMul, RMSNorm, StridedCopy, Repeat, Softmax, Transpose, ElementwiseAdd, SiLU; 10 classes).  12
+   designs / 178 configs per token is rung 20's decode union (20-decode-union), not llama; no fold of llama's 19
+   to 12 exists in these artifacts.
+   Split coverage: --data-only-entries on write32 splits 290/322 entries (1194 instances: 322 entries + 290 each of
+   _cfg/_data/_clr + init + nop).  The 32 unsplit are the two scratchpad-parameter designs: their entry opens with
+   aiex.npu.create_scratchpad before the load_pdi preamble, outside the pass's `load_pdi* config+ data config*`
+   shape.
+
+2. Host diff  (merge-base with upstream devel = cd5840c, 2026-09-12; `git diff --stat <mb>..HEAD -- iron/common
+   iron/applications/llama_3.2_1b` after this task's commit)
+   see the table appended at the end (HOST DIFF).
+
+3. expand against 235ace1  (same toolchain; 235ace1 in a detached worktree $TMPDIR/x8/iron235)
+   x8_ident.py run_a235/build_elf run_head0/build_elf:
+     20 TXN bins, 22 PDIs, the ELF: identical up to build noise
+   TXN bins: all 20 byte-identical (whole file).  PDIs from byte 64: identical except 11 PDIs' header bytes
+   152-155 / 204-207 (the measured two-builds-of-one-binary noise); ELF: only those bytes in the .pdi.* sections
+   and .note.xrt.UID bytes 16-31.  No functional byte differs.
+   Also identical up to build noise: HEAD expand with --dump-intermediates (x8/run, the correctness reference) and
+   the T12 L3 expand build (llama_run/build_elf, mlir-aie 3a6616cd6).
+
+Core ELFs (step 5b input): x8_core_elf.py
+   expand vs write32:      103 core ELFs, 103 byte-identical
+   expand vs inband3332:   103 core ELFs, 3 byte-identical, 100 differ
+   write32 vs inband3332:  same as expand vs inband3332
+   write32 vs write32 --data-only-entries: 103 byte-identical
+   x8_core_sect.py (expand vs inband3332): all 100 differ only in .symtab/.strtab; .text, .comment, .stack_sizes
+   byte-identical and every symbol's (address, size, info, other, shndx) equal.  The difference is names: the
+   #3332 flow names each consumer-side objectfifo buffer `<fifo>_relay_cons_buff_<i>` where expand has
+   `<fifo>_cons_buff_<i>` (e.g. A_L3L1_1_cons -> A_L3L1_1_relay_cons, 64 symbols).  [$TMPDIR/x8_core_sect_expand_inband.txt]
+
+HOST DIFF  git diff --numstat cd5840c..12fcfbd -- iron/common iron/applications/llama_3.2_1b (added removed file)
+   58	1	iron/applications/llama_3.2_1b/README.md
+   20	0	iron/applications/llama_3.2_1b/llama_inference_harness.py
+   148	57	iron/applications/llama_3.2_1b/llama_npu.py
+   106	0	iron/applications/llama_3.2_1b/make_dummy_model.py
+   87	0	iron/applications/llama_3.2_1b/reconfig_correctness.py
+   57	0	iron/applications/llama_3.2_1b/reconfig_env.sh
+   157	0	iron/applications/llama_3.2_1b/reconfig_prefix_correctness.py
+   1	0	iron/common/compilation/__init__.py
+   126	7	iron/common/compilation/base.py
+   12	1	iron/common/compilation/sequence.py
+   386	35	iron/common/sequence.py
+   total:  11 files changed, 1158 insertions(+), 101 deletions(-)
+   host runtime .py only (excl. README, reconfig_env.sh, make_dummy_model.py and the two correctness drivers): +693 -100
+
+Steps 2-3 (device) for the record: $TMPDIR/x8_correct.sh expand write32 inband3332 (reconfig_correctness.py --out,
+token 42, from x8/run; stamps checked, no recompile; validate 3/3 pre and post, 0 new driver lines):
+   expand rc=0; write32 rc=0 bit-identical to expand: True; inband3332 rc=0 bit-identical to expand: True;
+   x8 expand == T12 L3 expand reference (llama_logits_l3_expand.npy): True.  The write32 Softmax RTP-lock race
+   (topic-delivery-overheads:92) did not occur in this run.
