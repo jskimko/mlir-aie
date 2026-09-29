@@ -73,7 +73,7 @@ sweep_desc   = N (= NUM) $(SWEEP)  memtile-dma-reconfig configs (mem-tile access
 include ../common/common.mk
 
 # test.cpp selects its delivery path at RUNTIME from the artifact tag (--tag), so one binary
-# serves all three methods and the arm-tagged artifacts coexist in build/.
+# serves all three methods and the arm-tagged artifacts coexist in $(BUILDDIR)/ (default build/).
 
 # ONE aiecc --get-full-elf --reconfig-method=$(METHOD) call folds ALL N design_c*.mlir into ONE self-contained
 # ELF for every method: a shared main:init entry (the overlay's single load_pdi, or loadpdi's
@@ -89,14 +89,14 @@ overlay_elf := overlay_$(NUM)$(tag).elf
 overlay_prj := overlay_$(NUM)$(tag).prj
 run_args    := $(NUM) --tag "$(tag)" --n $(NELEM) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)
 
-# The N single-config designs: build/design_c1..design_cN, each emitted by gen.py --i <i> via
+# The N single-config designs: $(BUILDDIR)/design_c1..design_cN, each emitted by gen.py --i <i> via
 # common.mk's shared pattern rule (design_c%.mlir: gen.py).
-CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),build/design_c$(A).mlir)
+CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
-all: build/$(overlay_elf) build/test.exe
+all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
-build/$(overlay_elf): $(CONFIG_DESIGNS)
+$(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@"
-	$(Q)cd build && aiecc $(aiecc_flags) $(overlay_sel) \
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
