@@ -1,11 +1,13 @@
 // X.ctx: where does hw_context creation fail?
 //   xctx <N> <elf-dir> <prefix> <suffix>
-// Creates hw_contexts for full ELFs <elf-dir>/<prefix><i><suffix>, i = 1..N, one after another, and a kernel
-// (main:config_i) on each. Logs one line per creation with its time, and catches the first exception:
+// Creates hw_contexts for full ELFs <elf-dir>/<prefix><i><suffix>, i = 1..N,
+// one after another, and a kernel (main:config_i) on each. Logs one line per
+// creation with its time, and catches the first exception:
 //   CREATE_OK i us=...        context and kernel i exist
-//   CREATE_FAIL i what=...    the exception text (expected behavior, not a device fault); stops there
-//   RESULT N=<N> created=<k> failed=<0|1>
-// It never dispatches, so no device command runs beyond context and kernel creation. Never interrupt it.
+//   CREATE_FAIL i what=...    the exception text (expected behavior, not a
+//   device fault); stops there RESULT N=<N> created=<k> failed=<0|1>
+// It never dispatches, so no device command runs beyond context and kernel
+// creation. Never interrupt it.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

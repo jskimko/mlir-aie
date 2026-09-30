@@ -47,7 +47,9 @@ names the arms (labels of the campaign) behind each constant:
 Absent keys are skipped. CIs: paired differences and levels by lat_stats (bootstrap over reps), slopes by a
 bootstrap of the per-rep slopes, the knee by model_fit.knee's bootstrap over points. Prints one line per constant
 (name, value, [lo, hi], n, source) and with --out writes constants.json, the input of model_fit.py
-predict-profiled ({name: {"value", "ci", "n", "source"}}; floor per geometry as {geom: {...}})."""
+predict-profiled ({name: {"value", "ci", "n", "source"}}; floor per geometry as {geom: {...}}).
+"""
+
 import argparse
 import json
 import os
@@ -71,7 +73,12 @@ def _need(d, *labels):
 
 
 def _const(value, ci, n, source):
-    return {"value": float(value), "ci": [float(ci[0]), float(ci[1])], "n": int(n), "source": source}
+    return {
+        "value": float(value),
+        "ci": [float(ci[0]), float(ci[1])],
+        "n": int(n),
+        "source": source,
+    }
 
 
 def level(d, label):
@@ -91,7 +98,12 @@ def slope(d, xs, labels, what):
     _need(d, *labels)
     s = list(ea.per_rep_slopes(xs, [d.inv(l) for l in labels]).values())
     lo, hi = ls.boot_ci(s) if len(s) > 1 else (float("nan"),) * 2
-    return _const(st.median(s), (lo, hi), len(s), f"per-rep slope against {what} over {','.join(labels)}")
+    return _const(
+        st.median(s),
+        (lo, hi),
+        len(s),
+        f"per-rep slope against {what} over {','.join(labels)}",
+    )
 
 
 def paired_reps(d, label, floor):
@@ -116,16 +128,25 @@ def bd_cost(d, spec):
     ys = [paired_reps(d, lab, fl) for lab, fl, _b in pts]
     xs = [b for _l, _f, b in pts]
     s = {k: ea.slope(xs, [y[k] for y in ys]) for k in _reps(ys)}
-    return _per_rep_const(s, "per-rep slope of (level - floor) against BD writes over " + ",".join(p[0] for p in pts))
+    return _per_rep_const(
+        s,
+        "per-rep slope of (level - floor) against BD writes over "
+        + ",".join(p[0] for p in pts),
+    )
 
 
 def issue_cost(d, spec, bd):
     pts = spec["points"]
     ys = [paired_reps(d, lab, fl) for lab, fl, _c, _b in pts]
     xs = [c for _l, _f, c, _b in pts]
-    s = {k: ea.slope(xs, [y[k] - bd * p[3] for y, p in zip(ys, pts)]) for k in _reps(ys)}
-    return _per_rep_const(s, f"per-rep slope of (level - floor - bd*bd_writes), bd={bd:.4g}, against COLS over "
-                          + ",".join(p[0] for p in pts))
+    s = {
+        k: ea.slope(xs, [y[k] - bd * p[3] for y, p in zip(ys, pts)]) for k in _reps(ys)
+    }
+    return _per_rep_const(
+        s,
+        f"per-rep slope of (level - floor - bd*bd_writes), bd={bd:.4g}, against COLS over "
+        + ",".join(p[0] for p in pts),
+    )
 
 
 def _counts(c, base="."):
@@ -135,13 +156,17 @@ def _counts(c, base="."):
         rows, _fell_back = mf.timed_rows(json.load(f))
     x = mf.profile_x(rows[0])
     if x["epochs"] is None:
-        raise ValueError(f"{c}: no per-epoch counts (regenerate with arm_counts.py --json)")
+        raise ValueError(
+            f"{c}: no per-epoch counts (regenerate with arm_counts.py --json)"
+        )
     return x["epochs"], x["bd_writes"]
 
 
 def fit_issue_epoch(r, eps, rate):
     """ie >= 0 minimizing sum_i (r_i - sum_e max((n_e - 1)*ie, rate*w_e))^2 (exact, segment by segment)."""
-    bps = sorted({rate * w / (n - 1) for ep in eps for _a, n, w in ep if n > 1 and rate * w > 0})
+    bps = sorted(
+        {rate * w / (n - 1) for ep in eps for _a, n, w in ep if n > 1 and rate * w > 0}
+    )
     edges = [0.0] + bps + [float("inf")]
     best = None
     for lo, hi in zip(edges, edges[1:]):
@@ -161,7 +186,10 @@ def fit_issue_epoch(r, eps, rate):
         ie = max(ie, lo)
         if hi != float("inf"):
             ie = min(ie, hi)
-        sse = sum((y - sum(max((n - 1) * ie, rate * w) for _a, n, w in ep)) ** 2 for y, ep in zip(r, eps))
+        sse = sum(
+            (y - sum(max((n - 1) * ie, rate * w) for _a, n, w in ep)) ** 2
+            for y, ep in zip(r, eps)
+        )
         if best is None or sse < best[0] - 1e-12:
             best = (sse, ie)
     return best[1]
@@ -173,9 +201,15 @@ def issue_epoch_cost(d, spec, rtt, rate, bd, base="."):
     cnt = [_counts(c, base) for _l, _f, c in pts]
     eps = [e for e, _b in cnt]
     off = [bd * b + rtt * sum(a for a, _n, _w in e) for e, b in cnt]
-    s = {k: fit_issue_epoch([y[k] - o for y, o in zip(ys, off)], eps, rate) for k in _reps(ys)}
-    return _per_rep_const(s, f"per-rep least squares of the epoch form's issue over {','.join(p[0] for p in pts)} "
-                          f"(rtt={rtt:.4g}, lane_rate={rate:.4g}, bd={bd:.4g})")
+    s = {
+        k: fit_issue_epoch([y[k] - o for y, o in zip(ys, off)], eps, rate)
+        for k in _reps(ys)
+    }
+    return _per_rep_const(
+        s,
+        f"per-rep least squares of the epoch form's issue over {','.join(p[0] for p in pts)} "
+        f"(rtt={rtt:.4g}, lane_rate={rate:.4g}, bd={bd:.4g})",
+    )
 
 
 def reset(d, label):
@@ -189,7 +223,9 @@ def reset(d, label):
     if not vals:
         raise ValueError(f"{label}: no METRICS init_dispatch_us in its logs")
     lo, hi = ls.boot_ci(vals) if len(vals) > 1 else (float("nan"),) * 2
-    return _const(st.median(vals), (lo, hi), len(vals), f"METRICS init_dispatch_us of {label}")
+    return _const(
+        st.median(vals), (lo, hi), len(vals), f"METRICS init_dispatch_us of {label}"
+    )
 
 
 def knee(d, spec, bd=None):
@@ -204,13 +240,27 @@ def knee(d, spec, bd=None):
             if bd is None:
                 raise ValueError("a knee point net of BD needs the constant bd first")
             r = ls.paired({k: v - bd * nbd for k, v in d.inv(lab).items()}, d.inv(fl))
-        pts.append({"label": lab, "counts": {"lane_words": w}, "R": r["median_diff"], "lo": r["lo"], "hi": r["hi"]})
+        pts.append(
+            {
+                "label": lab,
+                "counts": {"lane_words": w},
+                "R": r["median_diff"],
+                "lo": r["lo"],
+                "hi": r["hi"],
+            }
+        )
     k = mf.knee(pts)
     net = any(len(p) == 4 for p in spec["points"])
-    src = (f"model_fit.knee over {len(pts)} points (level - " + ("its geometry's floor - bd*bd_writes"
-           if net else spec["floor"]) + ")" + (" AT GRID EDGE" if k["at_grid_edge"] else ""))
-    return (_const(k["K"], (k["K_lo"], k["K_hi"]), len(pts), src),
-            _const(k["slope"], k["slope_ci"], len(pts), src))
+    src = (
+        f"model_fit.knee over {len(pts)} points (level - "
+        + ("its geometry's floor - bd*bd_writes" if net else spec["floor"])
+        + ")"
+        + (" AT GRID EDGE" if k["at_grid_edge"] else "")
+    )
+    return (
+        _const(k["K"], (k["K_lo"], k["K_hi"]), len(pts), src),
+        _const(k["slope"], k["slope_ci"], len(pts), src),
+    )
 
 
 def profile(tag, spec, tmp, base=".", rtt_fallback=None):
@@ -221,17 +271,28 @@ def profile(tag, spec, tmp, base=".", rtt_fallback=None):
     for key, what in (("rtt_waves", "PROBE_WAVES"), ("rtt_x3b", "critical awaits")):
         if key in spec:
             out[key] = slope(d, spec[key][0], spec[key][1], what)
-    if rtt_fallback and "rtt" in out and rtt_fallback in out and out["rtt"]["ci"][0] <= 0 <= out["rtt"]["ci"][1]:
+    if (
+        rtt_fallback
+        and "rtt" in out
+        and rtt_fallback in out
+        and out["rtt"]["ci"][0] <= 0 <= out["rtt"]["ci"][1]
+    ):
         # C0's reading rule: the paired X5 round trip is not resolved from 0, so the primitive does not carry the
         # per-await cost, and the model's rtt is the slope reading named by the caller (X3b or PROBE_WAVES)
         out["rtt_x5"] = out["rtt"]
-        out["rtt"] = dict(out[rtt_fallback], source=f"rtt := {rtt_fallback} (X5 paired CI includes 0); " + out[rtt_fallback]["source"])
+        out["rtt"] = dict(
+            out[rtt_fallback],
+            source=f"rtt := {rtt_fallback} (X5 paired CI includes 0); "
+            + out[rtt_fallback]["source"],
+        )
     if "reset" in spec:
         out["reset"] = reset(d, spec["reset"])
     if "bd" in spec:  # before the knee: a knee point net of BD needs it
         out["bd"] = bd_cost(d, spec["bd"])
     if "knee" in spec:
-        out["K"], out["lane_rate"] = knee(d, spec["knee"], out["bd"]["value"] if "bd" in out else None)
+        out["K"], out["lane_rate"] = knee(
+            d, spec["knee"], out["bd"]["value"] if "bd" in out else None
+        )
 
     def need(*ks):
         miss = [k for k in ks if k not in out]
@@ -242,10 +303,16 @@ def profile(tag, spec, tmp, base=".", rtt_fallback=None):
     if "issue" in spec:
         out["issue"] = issue_cost(d, spec["issue"], *need("bd"))
     if "issue_epoch" in spec:
-        out["issue_epoch"] = issue_epoch_cost(d, spec["issue_epoch"], *need("rtt", "lane_rate", "bd"), base=base)
+        out["issue_epoch"] = issue_epoch_cost(
+            d, spec["issue_epoch"], *need("rtt", "lane_rate", "bd"), base=base
+        )
     if "floor" in spec:
         f = spec["floor"]
-        out["floor"] = level(d, f) if isinstance(f, str) else {g: level(d, l) for g, l in f.items()}
+        out["floor"] = (
+            level(d, f)
+            if isinstance(f, str)
+            else {g: level(d, l) for g, l in f.items()}
+        )
     return out
 
 
@@ -253,7 +320,9 @@ def text(k):
     L = []
 
     def one(name, c):
-        L.append(f"{name:16s} {c['value']:10.4g} [{c['ci'][0]:.4g}, {c['ci'][1]:.4g}]  n={c['n']}  {c['source']}")
+        L.append(
+            f"{name:16s} {c['value']:10.4g} [{c['ci'][0]:.4g}, {c['ci'][1]:.4g}]  n={c['n']}  {c['source']}"
+        )
 
     for n, c in k.items():
         if "value" in c:
@@ -265,16 +334,26 @@ def text(k):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("tag")
     ap.add_argument("spec")
     ap.add_argument("--out")
-    ap.add_argument("--rtt-fallback", choices=["rtt_x3b", "rtt_waves"],
-                    help="when the paired X5 round trip's CI includes 0, use this slope reading as rtt (the X5 value stays as rtt_x5)")
+    ap.add_argument(
+        "--rtt-fallback",
+        choices=["rtt_x3b", "rtt_waves"],
+        help="when the paired X5 round trip's CI includes 0, use this slope reading as rtt (the X5 value stays as rtt_x5)",
+    )
     a = ap.parse_args()
     tmp = os.environ.get("TMPDIR", "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp")
-    k = profile(a.tag, json.load(open(a.spec)), tmp, os.path.dirname(os.path.abspath(a.spec)),
-                rtt_fallback=a.rtt_fallback)
+    k = profile(
+        a.tag,
+        json.load(open(a.spec)),
+        tmp,
+        os.path.dirname(os.path.abspath(a.spec)),
+        rtt_fallback=a.rtt_fallback,
+    )
     print(text(k), end="")
     if a.out:
         json.dump(k, open(a.out, "w"), indent=1)

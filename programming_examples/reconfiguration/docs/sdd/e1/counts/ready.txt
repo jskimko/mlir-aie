@@ -107,12 +107,12 @@ mcfl_R1 READY ./test.exe 8 --cols 8 --n 4 --two-inputs 0 --pad 0 --tag "_ctrlpkt
 mcfl_R2 READY ./test.exe 8 --cols 8 --n 8 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n8_data" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32 --data-entry 1
 mcfl_C1 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16_data" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32 --data-entry 1
 aa_mc READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32
-mm_c2_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 20 --iters 30 --timeout 60000 
-mm_c2_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 20 --iters 30 --timeout 60000 
-mm_c4_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 4 --warmup 20 --iters 30 --timeout 60000 
-mm_c4_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 4 --warmup 20 --iters 30 --timeout 60000 
-mm_c8_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000 
-mm_c8_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000 
+mm_c2_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 20 --iters 30 --timeout 60000
+mm_c2_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 20 --iters 30 --timeout 60000
+mm_c4_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 4 --warmup 20 --iters 30 --timeout 60000
+mm_c4_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 4 --warmup 20 --iters 30 --timeout 60000
+mm_c8_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+mm_c8_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
 kn_w32_P0 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_write32_n16" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32
 kn_w32_P350 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 350 --tag "_write32_pad_core_350_n16" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32
 kn_w32_P700 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 700 --tag "_write32_pad_core_700_n16" --warmup 20 --iters 30 --timeout 60000 --model union --cap 32
@@ -221,41 +221,41 @@ c5_unfold_cp_N8 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag 
 c5_mtiles_cp_N8 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 0 --iters 1 --timeout 60000 --model union --cap 32
 c5_unfold_cp_N16 READY ./test.exe 16 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 0 --iters 1 --timeout 60000 --model union --cap 32
 c5_mtiles_cp_N16 READY ./test.exe 16 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 0 --iters 1 --timeout 60000 --model union --cap 32
-c5_r11def_cp_N4 READY ./test.exe 4 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_cp_N4 READY ./test.exe 4 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r11def_w32_N4 READY ./test.exe 4 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_w32_N4 READY ./test.exe 4 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r11def_cp_N8 READY ./test.exe 8 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_cp_N8 READY ./test.exe 8 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r11def_w32_N8 READY ./test.exe 8 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_w32_N8 READY ./test.exe 8 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r11def_cp_N16 READY ./test.exe 16 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_cp_N16 READY ./test.exe 16 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r11def_w32_N16 READY ./test.exe 16 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_nodma_w32_N16 READY ./test.exe 16 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000 
-c5_r17def_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_r17def_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_r17def_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_r17def_w32_I4 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_r17def_w32_I8 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_r17def_w32_I16 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_noport_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_noport_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_noport_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_noport_w32_I4 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_noport_w32_I8 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_noport_w32_I16 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_pinoff_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_pinoff_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_pinoff_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_noautopkt_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000 
-c5_noautopkt_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000 
-c5_noautopkt_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000 
-c5_r19def_N4 READY ./test.exe 4 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
-c5_mergeids_N4 READY ./test.exe 4 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
-c5_r19def_N8 READY ./test.exe 8 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
-c5_mergeids_N8 READY ./test.exe 8 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
-c5_r19def_N16 READY ./test.exe 16 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
-c5_mergeids_N16 READY ./test.exe 16 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000 
+c5_r11def_cp_N4 READY ./test.exe 4 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_cp_N4 READY ./test.exe 4 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r11def_w32_N4 READY ./test.exe 4 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_w32_N4 READY ./test.exe 4 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r11def_cp_N8 READY ./test.exe 8 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_cp_N8 READY ./test.exe 8 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r11def_w32_N8 READY ./test.exe 8 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_w32_N8 READY ./test.exe 8 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r11def_cp_N16 READY ./test.exe 16 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_cp_N16 READY ./test.exe 16 --tag "_ctrlpkt_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r11def_w32_N16 READY ./test.exe 16 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_nodma_w32_N16 READY ./test.exe 16 --tag "_write32_n16" --n 16 --warmup 0 --iters 1 --timeout 60000
+c5_r17def_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_r17def_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_r17def_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_r17def_w32_I4 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_r17def_w32_I8 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_r17def_w32_I16 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_noport_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_noport_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_noport_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_noport_w32_I4 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_noport_w32_I8 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_noport_w32_I16 READY ./test.exe 1 --tag "_write32" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_pinoff_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_pinoff_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_pinoff_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_noautopkt_cp_I4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 4 --timeout 60000
+c5_noautopkt_cp_I8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 8 --timeout 60000
+c5_noautopkt_cp_I16 READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 0 --iters 16 --timeout 60000
+c5_r19def_N4 READY ./test.exe 4 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
+c5_mergeids_N4 READY ./test.exe 4 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
+c5_r19def_N8 READY ./test.exe 8 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
+c5_mergeids_N8 READY ./test.exe 8 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
+c5_r19def_N16 READY ./test.exe 16 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
+c5_mergeids_N16 READY ./test.exe 16 --cols 4 --depth 1 --n 4 --class core --tag "_ctrlpkt_mcast" --pad 0 --warmup 0 --iters 1 --timeout 60000
 orderings_ctrlpkt READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16_sub5" --warmup 0 --iters 1 --timeout 60000 --model union --cap 32 --subset-from 5
 orderings_write32 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_write32_n16_sub5" --warmup 0 --iters 1 --timeout 60000 --model union --cap 32 --subset-from 5

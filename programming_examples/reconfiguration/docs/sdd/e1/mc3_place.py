@@ -24,6 +24,7 @@ Prints, per workload:
     in size than a third of the predicted one ("small saving: the overlap hypothesis gains"), or "above the knee,
     saving as predicted".
 """
+
 import argparse
 import json
 import sys
@@ -46,18 +47,26 @@ def entries(path):
 
 
 def prices(knee, fit, bd_us):
-    if fit and "lane_hinge" in fit.get("terms", []) and "bd_writes" in fit.get("terms", []):
+    if (
+        fit
+        and "lane_hinge" in fit.get("terms", [])
+        and "bd_writes" in fit.get("terms", [])
+    ):
         return fit["K"], fit["beta"]["lane_hinge"], fit["beta"]["bd_writes"], "fit"
     return knee["K"], knee["slope"], bd_us, "knee"
 
 
 def place(name, off, col, knee, fit, bd_us, measured=None):
     if set(off) != set(col):
-        raise SystemExit(f"{name}: off and column entries differ: {sorted(set(off) ^ set(col))}")
+        raise SystemExit(
+            f"{name}: off and column entries differ: {sorted(set(off) ^ set(col))}"
+        )
     K, lane_us, bd_price, src = prices(knee, fit, bd_us)
     lo, hi = knee["K_lo"], knee["K_hi"]
-    L = [f"## {name}: {len(off)} configurations; knee K={knee['K']} CI [{lo}, {hi}] words; priced by {src} "
-         f"(K={K}, {lane_us * 1000:.3f} us per 1000 words, {bd_price:.3f} us per BD write)"]
+    L = [
+        f"## {name}: {len(off)} configurations; knee K={knee['K']} CI [{lo}, {hi}] words; priced by {src} "
+        f"(K={K}, {lane_us * 1000:.3f} us per 1000 words, {bd_price:.3f} us per BD write)"
+    ]
     res = {}
     for mode, d in (("off", off), ("column", col)):
         lanes = [v[0] for v in d.values()]
@@ -66,13 +75,21 @@ def place(name, off, col, knee, fit, bd_us, measured=None):
         above = sum(w > hi for w in lanes)
         over_k = sum(w > K for w in lanes)
         hinge = sum(max(0, w - K) for w in lanes)
-        res[mode] = dict(above_hi=above, over_k=over_k, hinge=hinge, bd=sum(v[1] for v in d.values()))
-        L.append(f"{mode:7s} histogram: below K_lo {below} | CI band {band} | above K_hi {above};  "
-                 f"above K: {over_k} configurations, {hinge} words above K (sum), busiest lane max {max(lanes)}")
+        res[mode] = dict(
+            above_hi=above, over_k=over_k, hinge=hinge, bd=sum(v[1] for v in d.values())
+        )
+        L.append(
+            f"{mode:7s} histogram: below K_lo {below} | CI band {band} | above K_hi {above};  "
+            f"above K: {over_k} configurations, {hinge} words above K (sum), busiest lane max {max(lanes)}"
+        )
     bd_removed = res["off"]["bd"] - res["column"]["bd"]
-    pred = -(lane_us * (res["off"]["hinge"] - res["column"]["hinge"]) + bd_price * bd_removed)
-    L.append(f"BD writes removed by column: {bd_removed};  hinge words removed: "
-             f"{res['off']['hinge'] - res['column']['hinge']}")
+    pred = -(
+        lane_us * (res["off"]["hinge"] - res["column"]["hinge"]) + bd_price * bd_removed
+    )
+    L.append(
+        f"BD writes removed by column: {bd_removed};  hinge words removed: "
+        f"{res['off']['hinge'] - res['column']['hinge']}"
+    )
     L.append(f"predicted saving (column - off): {pred:+.1f} us")
     if measured:
         m, mlo, mhi = measured
@@ -82,17 +99,29 @@ def place(name, off, col, knee, fit, bd_us, measured=None):
     elif measured and abs(measured[0]) < abs(pred) / 3:
         case = "above the knee with a small saving: the overlap hypothesis gains"
     else:
-        case = "above the knee, saving as predicted" if measured else "above the knee (no measured saving given)"
+        case = (
+            "above the knee, saving as predicted"
+            if measured
+            else "above the knee (no measured saving given)"
+        )
     L.append(f"case: {case}")
     return "\n".join(L) + "\n", pred, case
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--knee", required=True)
     ap.add_argument("--fit")
     ap.add_argument("--bd-us", type=float, default=BD_US)
-    ap.add_argument("--pair", nargs=3, action="append", required=True, metavar=("NAME", "OFF", "COLUMN"))
+    ap.add_argument(
+        "--pair",
+        nargs=3,
+        action="append",
+        required=True,
+        metavar=("NAME", "OFF", "COLUMN"),
+    )
     ap.add_argument("--measured", action="append", default=[])
     ap.add_argument("--out")
     a = ap.parse_args(argv)
@@ -104,7 +133,9 @@ def main(argv):
         meas[n] = tuple(float(x) for x in v.split(","))
     text = ""
     for name, off, col in a.pair:
-        t, _p, _c = place(name, entries(off), entries(col), knee, fit, a.bd_us, meas.get(name))
+        t, _p, _c = place(
+            name, entries(off), entries(col), knee, fit, a.bd_us, meas.get(name)
+        )
         text += t
     print(text, end="")
     if a.out:

@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
   // other columns' outputs must still hold the sentinel after the dispatch.
   auto active_cols = [&](int i) {
     return (cfg.subset_from && i >= cfg.subset_from) ? std::max(1, cols / 2)
-                                                      : cols;
+                                                     : cols;
   };
 
   // What config i adds to a_c[e] (k = 11*i): k, plus b_c[e] two-input; 0 under
@@ -205,8 +205,9 @@ int main(int argc, char **argv) {
     // main:init exists only for methods with a resident overlay (ctrlpkt); for
     // loadpdi/write32 the config self-inits, so a missing init entry is a
     // no-op, not an error.
-    auto try_kernel = [](xrt::hw_context &c, const std::string &name)
-        -> std::optional<xrt::ext::kernel> {
+    auto try_kernel =
+        [](xrt::hw_context &c,
+           const std::string &name) -> std::optional<xrt::ext::kernel> {
       try {
         return xrt::ext::kernel(c, name);
       } catch (...) {
@@ -338,11 +339,12 @@ int main(int argc, char **argv) {
                 else
                   other++;
               }
-              fprintf(stderr,
-                      "[WEDGE_DIAG] col %d: ok=%d b-dropped=%d sentinel-frozen=%d "
-                      "other=%d | out[0]=%d exp[0]=%d\n",
-                      c, ok, bdrop, sentinel, other, (int)out_map[c][0],
-                      (int)expected[c][0]);
+              fprintf(
+                  stderr,
+                  "[WEDGE_DIAG] col %d: ok=%d b-dropped=%d sentinel-frozen=%d "
+                  "other=%d | out[0]=%d exp[0]=%d\n",
+                  c, ok, bdrop, sentinel, other, (int)out_map[c][0],
+                  (int)expected[c][0]);
             }
           }
           b.require(
@@ -444,9 +446,8 @@ int main(int argc, char **argv) {
         const T k = (T)ADD_K * (T)i;
         for (int c = 0; c < cols; c++)
           for (int e = 0; e < per; e++)
-            expected[c][e] = c >= active_cols(i)
-                                 ? (T)0x5EED5EED
-                                 : a_in[c][e] + added(c, e, k);
+            expected[c][e] = c >= active_cols(i) ? (T)0x5EED5EED
+                                                 : a_in[c][e] + added(c, e, k);
         for (int c = 0; c < cols; c++) {
           std::memcpy(a_map[c], a_in[c].data(), bytes);
           std::fill_n(out_map[c], per, (T)0x5EED5EED);

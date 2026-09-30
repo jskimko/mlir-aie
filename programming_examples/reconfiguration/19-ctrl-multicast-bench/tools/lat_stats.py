@@ -79,14 +79,24 @@ def paired_ratio(a, b, fa=None, fb=None):
     reps = _reps(a, b, fa, fb)
     r = [(a[k] - fa[k]) / (b[k] - fb[k]) for k in reps if b[k] - fb[k] > 0]
     lo, hi = boot_ci(r) if len(r) > 1 else (float("nan"),) * 2
-    return {"n": len(r), "median_ratio": st.median(r) if r else float("nan"), "lo": lo, "hi": hi}
+    return {
+        "n": len(r),
+        "median_ratio": st.median(r) if r else float("nan"),
+        "lo": lo,
+        "hi": hi,
+    }
 
 
 def interaction(y00, y10, y01, y11):
     reps = _reps(y00, y10, y01, y11)
     d = [(y11[k] - y01[k]) - (y10[k] - y00[k]) for k in reps]
     lo, hi = boot_ci(d) if len(d) > 1 else (float("nan"),) * 2
-    return {"n": len(d), "median_I": st.median(d) if d else float("nan"), "lo": lo, "hi": hi}
+    return {
+        "n": len(d),
+        "median_I": st.median(d) if d else float("nan"),
+        "lo": lo,
+        "hi": hi,
+    }
 
 
 def power_n(sd, effect, z=2.8):

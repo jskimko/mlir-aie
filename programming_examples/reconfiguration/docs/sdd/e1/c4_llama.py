@@ -22,7 +22,8 @@ After each launch: rc 0, >= 128 tokens in the dispatch log and no compile, else 
 the kernel journal bracket the session (c_batch.sh pre/post). The per-part split (x8_parts.sh) and the logits check
 against expand (x8_correct.sh) run after it, per plan Task 12 Step 5.
 
-usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)"""
+usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
+"""
 
 import argparse, os, random, statistics as st, subprocess, sys
 
@@ -55,18 +56,37 @@ def bdir(run, m):
 def launch(run, m, flags, base, runner=subprocess.run):
     env = dict(os.environ, AIECC_EXTRA_FLAGS=flags)
     env.pop("IRON_CTRLPKT_INIT_ONCE", None)
-    if runner([sys.executable, f"{T}/c_llama_stamp.py", m, bdir(run, m)], capture_output=True, env=env).returncode:
+    if runner(
+        [sys.executable, f"{T}/c_llama_stamp.py", m, bdir(run, m)],
+        capture_output=True,
+        env=env,
+    ).returncode:
         return None, "stamp mismatch, NOT RUN"
-    cmd = [sys.executable, f"{IRON}/llama_npu.py", "llama-dummy/model.safetensors", "llama-dummy/tokenizer.model",
-           "--num-tokens", str(TOKENS), "--prompt-len", "8"] + ([] if m == "expand" else ["--reconfig-method", m])
+    cmd = [
+        sys.executable,
+        f"{IRON}/llama_npu.py",
+        "llama-dummy/model.safetensors",
+        "llama-dummy/tokenizer.model",
+        "--num-tokens",
+        str(TOKENS),
+        "--prompt-len",
+        "8",
+    ] + ([] if m == "expand" else ["--reconfig-method", m])
     with open(base + ".log", "w") as f:
-        rc = runner(cmd, cwd=run, env=dict(env, LLAMA_DISPATCH_LOG=base + ".disp"), stdout=f,
-                    stderr=subprocess.STDOUT).returncode
+        rc = runner(
+            cmd,
+            cwd=run,
+            env=dict(env, LLAMA_DISPATCH_LOG=base + ".disp"),
+            stdout=f,
+            stderr=subprocess.STDOUT,
+        ).returncode
     log = open(base + ".log", errors="replace").read()
     dd = open(base + ".disp").read().split() if os.path.exists(base + ".disp") else []
     comp = log.count("aiecc") + log.count("Compiling")
     status = f"rc={rc} tokens={len(dd)} compiled={comp}"
-    if rc or comp or len(dd) < TOKENS - 1:  # generate() decodes num_tokens - 1 (the first token is the prefill's)
+    if (
+        rc or comp or len(dd) < TOKENS - 1
+    ):  # generate() decodes num_tokens - 1 (the first token is the prefill's)
         return None, status
     return st.median(float(x) for x in dd[DISCARD:]), status
 
@@ -76,26 +96,39 @@ def summary(med):
     for m, v in med.items():
         vals = list(v.values())
         lo, hi = L.boot_ci(vals) if len(vals) > 1 else (float("nan"),) * 2
-        lines.append(f"{m}: n={len(vals)} median of per-launch token medians {st.median(vals):.1f} us/token "
-                     f"[{lo:.1f}, {hi:.1f}]")
+        lines.append(
+            f"{m}: n={len(vals)} median of per-launch token medians {st.median(vals):.1f} us/token "
+            f"[{lo:.1f}, {hi:.1f}]"
+        )
     for name, a, b in CONTRASTS:
         if a in med and b in med:
             d, r = L.paired(med[a], med[b]), L.paired_ratio(med[a], med[b])
-            lines.append(f"{name}: {d['median_diff']:+.1f} us/token [{d['lo']:+.1f}, {d['hi']:+.1f}] "
-                         f"+{d['pos']}/-{d['neg']}; ratio {r['median_ratio']:.4f} [{r['lo']:.4f}, {r['hi']:.4f}]")
+            lines.append(
+                f"{name}: {d['median_diff']:+.1f} us/token [{d['lo']:+.1f}, {d['hi']:+.1f}] "
+                f"+{d['pos']}/-{d['neg']}; ratio {r['median_ratio']:.4f} [{r['lo']:.4f}, {r['hi']:.4f}]"
+            )
     return lines
 
 
 def main(argv=None, runner=subprocess.run, batch=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--reps", type=int, default=10)
-    ap.add_argument("--first", type=int, default=1, help="first launch index; sub-campaigns take disjoint ranges")
+    ap.add_argument(
+        "--first",
+        type=int,
+        default=1,
+        help="first launch index; sub-campaigns take disjoint ranges",
+    )
     ap.add_argument("--p1", action="store_true")
     ap.add_argument("--run", default=f"{T}/e1/c4")
     ap.add_argument("--tag", default="e1c4")
     a = ap.parse_args(argv)
     arms = dict(CORE, **(P1 if a.p1 else {}))
-    batch = batch or (lambda ph: runner(["bash", f"{T}/c_batch.sh", ph, a.tag]).returncode == 0)
+    batch = batch or (
+        lambda ph: runner(["bash", f"{T}/c_batch.sh", ph, a.tag]).returncode == 0
+    )
     out = open(f"{T}/{a.tag}.txt", "w")
     if not batch("pre"):
         out.write("STOP validate pre\n")
@@ -115,7 +148,10 @@ def main(argv=None, runner=subprocess.run, batch=None):
                 return 1
             med.setdefault(m, {})[k] = v
     ok = batch("post")
-    out.write("\n".join(summary(med)) + f"\nvalidate post {'ok' if ok else 'FAILED'}\nC4 DONE\n")
+    out.write(
+        "\n".join(summary(med))
+        + f"\nvalidate post {'ok' if ok else 'FAILED'}\nC4 DONE\n"
+    )
     out.close()
     return 0 if ok else 1
 

@@ -16,7 +16,8 @@ Other keys (notes, registered claims) are ignored.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
 is discarded); files are cp_<tag>_<label>_rep<k>_r<try>.samples. Statistic: median of per-invocation medians over
-configs 2..NUM (as T12); a label listed in num1 (NUM=1: warm_N1, rung 17) uses config 1."""
+configs 2..NUM (as T12); a label listed in num1 (NUM=1: warm_N1, rung 17) uses config 1.
+"""
 
 import argparse
 import json
@@ -60,14 +61,19 @@ def read_cfg(path, num1=False):
         return [t for c, t in runs if c == 1]
     xs = [t for c, t in runs if c >= 2]
     if not xs:
-        print(f"warning: {path}: no config >= 2 sample and the label is not in 'num1'", file=sys.stderr)
+        print(
+            f"warning: {path}: no config >= 2 sample and the label is not in 'num1'",
+            file=sys.stderr,
+        )
     return xs
 
 
 def slope(xs, ys):
     """least-squares slope of ys against xs."""
     mx, my = st.mean(xs), st.mean(ys)
-    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum(
+        (x - mx) ** 2 for x in xs
+    )
 
 
 def per_rep_slopes(xs, levels):
@@ -102,14 +108,19 @@ class Data:
 
 def run(tag, spec, tmp):
     d = Data(tmp, tag, spec.get("num1", []))
-    lines = [f"# {tag}: per-level median of per-invocation medians (configs 2..NUM), us"]
+    lines = [
+        f"# {tag}: per-level median of per-invocation medians (configs 2..NUM), us"
+    ]
     for l in spec.get("levels", []):
         v = d.inv(l)
         if not v:
             lines.append(f"{l:28s} no data")
             continue
         lo, hi = ls.boot_ci(list(v.values())) if len(v) > 1 else (float("nan"),) * 2
-        lines.append(f"{l:28s} n={len(v):3d} median {st.median(v.values()):9.2f} [{lo:.2f},{hi:.2f}]")
+        lines.append(
+            f"{l:28s} n={len(v):3d} median {st.median(v.values()):9.2f} [{lo:.2f},{hi:.2f}]"
+        )
+
     def warn(*labels):
         for l in labels:
             if not d.inv(l):
@@ -138,7 +149,9 @@ def run(tag, spec, tmp):
         lines.append(
             f"{name:28s} n={r['n']:3d} {r['median_I']:+8.1f} [{r['lo']:+.1f}, {r['hi']:+.1f}]"
         )
-    lines.append("# slopes: per-rep least-squares slope of level against x, us per x unit")
+    lines.append(
+        "# slopes: per-rep least-squares slope of level against x, us per x unit"
+    )
     for name, xs, labels in spec.get("slope", []):
         warn(*labels)
         lines.append(ci_line(name, per_rep_slopes(xs, [d.inv(l) for l in labels])))
@@ -147,7 +160,9 @@ def run(tag, spec, tmp):
         warn(*la, *lb)
         sa = per_rep_slopes(xs, [d.inv(l) for l in la])
         sb = per_rep_slopes(xs, [d.inv(l) for l in lb])
-        lines.append(ci_line(name, {k: sa[k] - sb[k] for k in sorted(set(sa) & set(sb))}))
+        lines.append(
+            ci_line(name, {k: sa[k] - sb[k] for k in sorted(set(sa) & set(sb))})
+        )
     lines.append("# first x whose paired a - b CI excludes 0")
     for name, pts in spec.get("first_excl0", []):
         hit = "none"

@@ -12,9 +12,10 @@ RESULT N=32 created=16 failed=1
 CREATE_FAIL 17 what=DRM_IOCTL_AMDXDNA_CREATE_HWCTX IOCTL failed (err=-22): Invalid argument
 RESULT N=33 created=16 failed=1
 ## per-context creation time (us, context+kernel), N=16 run:
-CREATE_OK 1 us=41432.1 CREATE_OK 2 us=407.4 CREATE_OK 3 us=355.6 CREATE_OK 4 us=413.0 CREATE_OK 5 us=342.9 CREATE_OK 6 us=325.6 CREATE_OK 7 us=244.1 CREATE_OK 8 us=237.2 CREATE_OK 9 us=243.5 CREATE_OK 10 us=238.0 CREATE_OK 11 us=243.5 CREATE_OK 12 us=230.2 CREATE_OK 13 us=229.2 CREATE_OK 14 us=224.5 CREATE_OK 15 us=246.0 CREATE_OK 16 us=226.7 
+CREATE_OK 1 us=41432.1 CREATE_OK 2 us=407.4 CREATE_OK 3 us=355.6 CREATE_OK 4 us=413.0 CREATE_OK 5 us=342.9 CREATE_OK 6 us=325.6 CREATE_OK 7 us=244.1 CREATE_OK 8 us=237.2 CREATE_OK 9 us=243.5 CREATE_OK 10 us=238.0 CREATE_OK 11 us=243.5 CREATE_OK 12 us=230.2 CREATE_OK 13 us=229.2 CREATE_OK 14 us=224.5 CREATE_OK 15 us=246.0 CREATE_OK 16 us=226.7
 ## xrt-smi validate after the four runs:
-[1A[?25h    Details               : TOPS: 51.0
+
+[1A[?25h    Details               : TOPS: 51.0
     Test Status           : [PASSED]
     Test Status           : [PASSED]
     Test Status           : [PASSED]

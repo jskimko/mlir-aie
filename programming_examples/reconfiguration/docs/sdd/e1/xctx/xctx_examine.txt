@@ -24,5 +24,3 @@ Device(s) Present
 |BDF             |Name            |Architecture  |Topology  |
 |----------------|----------------|--------------|----------|
 |[0000:c6:00.1]  |NPU Strix Halo  |aie2p         |6x8       |
-
-

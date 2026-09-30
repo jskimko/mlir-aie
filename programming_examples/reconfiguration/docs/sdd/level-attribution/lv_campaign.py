@@ -30,7 +30,9 @@ sys.path.insert(
 import campaign
 
 NCPU = os.cpu_count()
-HB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "e1", "hb_stream.sh")
+HB = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "e1", "hb_stream.sh"
+)
 HB_MAX_S = 900  # hb_stream.sh's own hard bound, far past one invocation; the stop after test.exe ends it
 
 
@@ -66,8 +68,12 @@ def stop(ps):
 def start_hb(level, hblog):
     """hb_stream.sh at a level, in the background, given HB_WARM_S to start streaming."""
     # its own process group, so the stop reaches level 0's sleep and level 1-3's STREAM child too
-    p = subprocess.Popen(["bash", HB, level, str(HB_MAX_S), hblog], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+    p = subprocess.Popen(
+        ["bash", HB, level, str(HB_MAX_S), hblog],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
     time.sleep(float(os.environ.get("HB_WARM_S", "3")))
     return p
 
@@ -201,8 +207,10 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
                 hbp = start_hb(hb, log + ".hb")
                 if hbp.poll() is not None:
                     with open(log, "w") as o:
-                        o.write(f"HB co-runner level {hb} not running (rc={hbp.returncode}; see {log}.hb): "
-                                "test.exe not run\n")
+                        o.write(
+                            f"HB co-runner level {hb} not running (rc={hbp.returncode}; see {log}.hb): "
+                            "test.exe not run\n"
+                        )
                     return subprocess.CompletedProcess(cmd, 5)
             snap["a"] = idle_snap()
             snap["ka"] = kw_snap()

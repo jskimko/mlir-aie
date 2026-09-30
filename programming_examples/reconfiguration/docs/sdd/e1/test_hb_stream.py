@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Self-test of hb_stream.sh with a fake STREAM binary (HB_STREAM_BIN) and a build-guard pattern (HB_BUILD_PATTERN)."""
+
 import os
 import signal
 import subprocess
@@ -43,10 +44,19 @@ class HbStream(unittest.TestCase):
             f.write(FAKE_GPU)
         os.chmod(self.gpu, 0o755)
         self.gpupid = os.path.join(self.d, "gpu.pid")
-        self.env = dict(os.environ, HB_GPU_BIN=self.gpu, FAKE_GPU_PID=self.gpupid, HB_STREAM_BIN=self.bin, TMPDIR=self.d, HB_BUILD_PATTERN="[n]o_such_build_zz")
+        self.env = dict(
+            os.environ,
+            HB_GPU_BIN=self.gpu,
+            FAKE_GPU_PID=self.gpupid,
+            HB_STREAM_BIN=self.bin,
+            TMPDIR=self.d,
+            HB_BUILD_PATTERN="[n]o_such_build_zz",
+        )
 
     def run_hb(self, *args, env=None):
-        return subprocess.run(["bash", HB, *args], env=env or self.env, capture_output=True, text=True)
+        return subprocess.run(
+            ["bash", HB, *args], env=env or self.env, capture_output=True, text=True
+        )
 
     def lines(self):
         with open(self.log) as f:
@@ -58,8 +68,14 @@ class HbStream(unittest.TestCase):
         runs = [l for l in self.lines() if "triad=" in l]
         self.assertGreaterEqual(len(runs), 1)
         # 8 threads, pinned to 8 CPUs, 4 per CCD (the fake reports nproc under taskset as its Scale rate)
-        self.assertRegex(runs[0], r"level=2 threads=8 cpus=4-7,12-15 copy=8000.5 scale=8000.0 add=3000.0 triad=800.25$")
-        self.assertRegex(self.lines()[-1], rf"level=2 SUMMARY runs={len(runs)} triad_median=800.25 copy_median=8000.5")
+        self.assertRegex(
+            runs[0],
+            r"level=2 threads=8 cpus=4-7,12-15 copy=8000.5 scale=8000.0 add=3000.0 triad=800.25$",
+        )
+        self.assertRegex(
+            self.lines()[-1],
+            rf"level=2 SUMMARY runs={len(runs)} triad_median=800.25 copy_median=8000.5",
+        )
 
     def test_levels_map_to_threads(self):
         for lev, thr, ncpu in (("1", 4, 4), ("3", 16, 16)):
@@ -67,7 +83,9 @@ class HbStream(unittest.TestCase):
             self.assertEqual(self.run_hb(lev, "1", self.log).returncode, 0)
             self.assertIn(f"threads={thr} ", self.lines()[0])
             self.assertIn(f"scale={ncpu * 1000}.0", self.lines()[0])
-            self.assertNotRegex(self.lines()[0], r"cpus=(0|16)[,-]")  # core 0 stays the host's
+            self.assertNotRegex(
+                self.lines()[0], r"cpus=(0|16)[,-]"
+            )  # core 0 stays the host's
 
     def test_level0_is_no_corunner_for_the_duration(self):
         t = time.time()
@@ -157,12 +175,17 @@ class HbStream(unittest.TestCase):
                 os.remove(self.log)
             r = self.run_hb(lev, "20", self.log, env=env)
             self.assertEqual(r.returncode, 1, lev)
-            self.assertIn(f"level={lev} ERROR: the GPU co-runner exited (rc=7)", "\n".join(self.lines()))
+            self.assertIn(
+                f"level={lev} ERROR: the GPU co-runner exited (rc=7)",
+                "\n".join(self.lines()),
+            )
 
     def test_gpu_child_dying_mid_run_fails_g2(self):
         die = os.path.join(self.d, "die_gpu")
         with open(die, "w") as f:
-            f.write('#!/usr/bin/env bash\necho "$(date +%s) level=g gpu copy=1.0 readwrite=2.0" >> "$2"\nsleep 1.5\nexit 9\n')
+            f.write(
+                '#!/usr/bin/env bash\necho "$(date +%s) level=g gpu copy=1.0 readwrite=2.0" >> "$2"\nsleep 1.5\nexit 9\n'
+            )
         os.chmod(die, 0o755)
         r = self.run_hb("g2", "20", self.log, env=dict(self.env, HB_GPU_BIN=die))
         self.assertEqual(r.returncode, 1)
@@ -176,7 +199,9 @@ class HbStream(unittest.TestCase):
         r = self.run_hb("1", "1", self.log, env=env)
         self.assertEqual(r.returncode, 4)
         self.assertIn("is not the reference a52bae5e", self.lines()[0])
-        self.assertFalse(os.path.exists(os.path.join(self.d, "hb_stream", "stream_80M")))
+        self.assertFalse(
+            os.path.exists(os.path.join(self.d, "hb_stream", "stream_80M"))
+        )
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Self-test of offline_counts.py on synthetic inputs."""
+
 import os
 import sys
 import tempfile
@@ -61,7 +62,9 @@ class Cap(unittest.TestCase):
         self.assertEqual(c["shim_channels"], 2)
         self.assertEqual(c["shim_channels_max_col"], 1)
         self.assertEqual(c["ov_rules_max_port"], 3)
-        self.assertEqual(c["tightest"], [4, 1])  # per design, all rules on its fullest port
+        self.assertEqual(
+            c["tightest"], [4, 1]
+        )  # per design, all rules on its fullest port
         self.assertEqual(c["designs_full_port"], 1)
 
 
@@ -99,10 +102,20 @@ class Diff(unittest.TestCase):
 
 class Records(unittest.TestCase):
     def test_host_diff(self):
-        t = ("HOST DIFF  git diff ...\n   total:  11 files changed, 1158 insertions(+), 101 deletions(-)\n"
-             "   host runtime .py only (excl. README): +693 -100\n")
-        self.assertEqual(O.host_diff(t), {"files": 11, "added": 1158, "removed": 101, "runtime_added": 693,
-                                          "runtime_removed": 100})
+        t = (
+            "HOST DIFF  git diff ...\n   total:  11 files changed, 1158 insertions(+), 101 deletions(-)\n"
+            "   host runtime .py only (excl. README): +693 -100\n"
+        )
+        self.assertEqual(
+            O.host_diff(t),
+            {
+                "files": 11,
+                "added": 1158,
+                "removed": 101,
+                "runtime_added": 693,
+                "runtime_removed": 100,
+            },
+        )
 
     def test_unique(self):
         t = "   ... every split: `UNIQUE entries=322 unique=19 designs=19`, one configuration payload per design\n"
@@ -114,25 +127,56 @@ class Records(unittest.TestCase):
         os.makedirs(a)
         open(os.path.join(a, "amdxdna_pci_drv.c"), "w").write(
             "static const struct pci_device_id x[] = {\n\t{ 0x17f0, 0x10, &dev_npu4_info },\n"
-            "\t{ 0x17f0, 0x11, &dev_npu5_info },\n};\n")
-        open(os.path.join(a, "npu5_regs.c"), "w").write(".fw_path = \"amdnpu/17f0_11/\",\n\t.hwctx_limit    = 16,\n")
+            "\t{ 0x17f0, 0x11, &dev_npu5_info },\n};\n"
+        )
+        open(os.path.join(a, "npu5_regs.c"), "w").write(
+            '.fw_path = "amdnpu/17f0_11/",\n\t.hwctx_limit    = 16,\n'
+        )
         open(os.path.join(a, "npu4_regs.c"), "w").write("\t.hwctx_limit    = 12,\n")
-        open(os.path.join(a, "amdxdna_ctx.c"), "w").write("#define MAX_HWCTX_ID\t\t255\n")
-        r = O.ctx_limit(d, 0x17f0, 0x11)
-        self.assertEqual((r["info"], r["regs"], r["hwctx_limit"], r["max_hwctx_id"]),
-                         ("dev_npu5_info", "npu5_regs.c", 16, 255))
+        open(os.path.join(a, "amdxdna_ctx.c"), "w").write(
+            "#define MAX_HWCTX_ID\t\t255\n"
+        )
+        r = O.ctx_limit(d, 0x17F0, 0x11)
+        self.assertEqual(
+            (r["info"], r["regs"], r["hwctx_limit"], r["max_hwctx_id"]),
+            ("dev_npu5_info", "npu5_regs.c", 16, 255),
+        )
 
     def test_harness_cap(self):
         self.assertEqual(O.harness_cap("constexpr int HW_CTX_CAP = 32; // cap\n"), 32)
 
     def test_payload_rows(self):
-        rows = [{"kind": "init", "entry": "init", "loadpdi_bytes": 5000, "cp_write_bytes": 0},
-                {"kind": "entry", "entry": "config_1", "cp_write_bytes": 100, "ctrl_bytes": 2000},
-                {"kind": "entry", "entry": "config_2", "cp_write_bytes": 120, "ctrl_bytes": 2000,
-                 "loadpdi_bytes": 0}]
+        rows = [
+            {
+                "kind": "init",
+                "entry": "init",
+                "loadpdi_bytes": 5000,
+                "cp_write_bytes": 0,
+            },
+            {
+                "kind": "entry",
+                "entry": "config_1",
+                "cp_write_bytes": 100,
+                "ctrl_bytes": 2000,
+            },
+            {
+                "kind": "entry",
+                "entry": "config_2",
+                "cp_write_bytes": 120,
+                "ctrl_bytes": 2000,
+                "loadpdi_bytes": 0,
+            },
+        ]
         p = O.payload(rows)
-        self.assertEqual(p["per_config"], {"cp_write_bytes": 120, "ctrl_bytes": 2000, "loadpdi_bytes": 0,
-                                           "total": 2120})
+        self.assertEqual(
+            p["per_config"],
+            {
+                "cp_write_bytes": 120,
+                "ctrl_bytes": 2000,
+                "loadpdi_bytes": 0,
+                "total": 2120,
+            },
+        )
         self.assertEqual(p["per_program"]["total"], 5000 + 2100 + 2120)
         self.assertEqual(p["configs"], 2)
 

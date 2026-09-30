@@ -14,7 +14,9 @@ from a subset of C0, e Llama), 2 PICK (read as C6 / C7b_g reported it, c6_points
 4 drop-one-term. The prediction is model_fit.py predict-profiled's (epoch_issue): above-floor terms plus the judged
 campaign's own per-geometry floor; error = |predicted - measured| / measured on raw levels. Floors are arm-dependent (+1.6 to
 +3.2 us in C1/C3), so every number is also shown floor-subtracted ((meas - floor) as the denominator, the above-floor
-prediction as the numerator), raw first. No paired delta is computed here, and none across campaigns."""
+prediction as the numerator), raw first. No paired delta is computed here, and none across campaigns.
+"""
+
 import argparse
 import json
 import os
@@ -31,12 +33,25 @@ import model_fit as mf  # noqa: E402
 COUNTS = os.path.join(HERE, "counts")
 FORM = "epoch_issue"
 OVERLAP = os.path.join(HERE, "profile_judge_overlap.txt")
-PAPER = {"off": "CPR-G", "col": "CPR-M1", "w2": "CPR-M2", "w2s2": "CPR-M2+merge", "w4": "CPR-M4", "w4s2": "CPR-M4+merge",
-         "w8": "CPR-M8", "w8s2": "CPR-M8+merge"}
+PAPER = {
+    "off": "CPR-G",
+    "col": "CPR-M1",
+    "w2": "CPR-M2",
+    "w2s2": "CPR-M2+merge",
+    "w4": "CPR-M4",
+    "w4s2": "CPR-M4+merge",
+    "w8": "CPR-M8",
+    "w8s2": "CPR-M8+merge",
+}
 # name -> (arms file, levels file); the arms files are the judged maps
-CAMPAIGN = {"c1": ("c1_arms.txt", "e1c1_result.txt"), "c2a": ("c2a_arms.txt", "e1c2a_result.txt"),
-            "c2b": ("c2b_arms_w5.txt", "e1c2b_result.txt"), "c3": ("c3_arms_w5.txt", "e1c3_result.txt"),
-            "c6": ("c6_arms_w5.txt", "e1c6_result.txt"), "c7bg": ("c7b_g_arms.txt", "e1c7bg_result.txt")}
+CAMPAIGN = {
+    "c1": ("c1_arms.txt", "e1c1_result.txt"),
+    "c2a": ("c2a_arms.txt", "e1c2a_result.txt"),
+    "c2b": ("c2b_arms_w5.txt", "e1c2b_result.txt"),
+    "c3": ("c3_arms_w5.txt", "e1c3_result.txt"),
+    "c6": ("c6_arms_w5.txt", "e1c6_result.txt"),
+    "c7bg": ("c7b_g_arms.txt", "e1c7bg_result.txt"),
+}
 
 
 def p(name):
@@ -47,8 +62,14 @@ def p(name):
 def in_scope(v):
     """The chained column-parallel family: ctrlpkt, shim-parallel (PARALLEL=1, or rung 17's default), not the
     column-sequential probe."""
-    return (v.get("METHOD") == "ctrlpkt" and v.get("PROBE_COLSEQ", "0") in ("0", "")
-            and (v.get("PARALLEL") == "1" or ("PARALLEL" not in v and v.get("PARALLEL_SHIMS", "1") == "1")))
+    return (
+        v.get("METHOD") == "ctrlpkt"
+        and v.get("PROBE_COLSEQ", "0") in ("0", "")
+        and (
+            v.get("PARALLEL") == "1"
+            or ("PARALLEL" not in v and v.get("PARALLEL_SHIMS", "1") == "1")
+        )
+    )
 
 
 def arm_vars(arm_files):
@@ -71,17 +92,37 @@ def predict(constants, camp, overlap=OVERLAP):
     af, lf = CAMPAIGN[camp]
     k = load_k(p(constants)) if isinstance(constants, str) else constants
     lv = mf.read_levels([p(lf)])
-    arms, _skipped, _notes = mf.load_arms([COUNTS], [p(af)], lv, mf.read_overlap([overlap]))
+    arms, _skipped, _notes = mf.load_arms(
+        [COUNTS], [p(af)], lv, mf.read_overlap([overlap])
+    )
     res = mf.predict_profiled(k, arms, [FORM])[FORM]
     vs = arm_vars([p(af)])
     rows = []
     for a in arms:
         if a["meas"] is None or res["pred"][a["label"]] != res["pred"][a["label"]]:
             continue
-        pr, ab, fl = res["pred"][a["label"]], res["above"][a["label"]], res["floor"][a["label"]]
-        rows.append({"label": a["label"], "pred": pr, "above": ab, "floor": fl, "meas": a["meas"], "lo": a["lo"], "hi": a["hi"],
-                     "err": (pr - a["meas"]) / a["meas"], "held_out": a["held_out"], "v": vs[a["label"]], "arm": a,
-                     "delivery": a["delivery"], "scope": in_scope(vs[a["label"]])})
+        pr, ab, fl = (
+            res["pred"][a["label"]],
+            res["above"][a["label"]],
+            res["floor"][a["label"]],
+        )
+        rows.append(
+            {
+                "label": a["label"],
+                "pred": pr,
+                "above": ab,
+                "floor": fl,
+                "meas": a["meas"],
+                "lo": a["lo"],
+                "hi": a["hi"],
+                "err": (pr - a["meas"]) / a["meas"],
+                "held_out": a["held_out"],
+                "v": vs[a["label"]],
+                "arm": a,
+                "delivery": a["delivery"],
+                "scope": in_scope(vs[a["label"]]),
+            }
+        )
     return rows, k
 
 
@@ -100,17 +141,28 @@ def stats(rows):
     w = max(rows, key=lambda r: abs(r["err"]))
     wf = max(rows, key=lambda r: abs(fs_err(r)))
     fl = [r["floor"] for r in rows]
-    return {"n": len(rows), "med": st.median(e), "worst": max(e), "worst_label": w["label"], "fs_med": st.median(f),
-            "fs_worst": max(f), "fs_worst_label": wf["label"], "floor_lo": min(fl), "floor_hi": max(fl),
-            "signed_med": st.median(r["err"] for r in rows)}
+    return {
+        "n": len(rows),
+        "med": st.median(e),
+        "worst": max(e),
+        "worst_label": w["label"],
+        "fs_med": st.median(f),
+        "fs_worst": max(f),
+        "fs_worst_label": wf["label"],
+        "floor_lo": min(fl),
+        "floor_hi": max(fl),
+        "signed_med": st.median(r["err"] for r in rows),
+    }
 
 
 def fmt_stats(s, name=""):
     if s is None:
         return f"{name:44s} n=0"
-    return (f"{name:44s} n={s['n']:3d}  median {100 * s['med']:5.2f}%  worst {100 * s['worst']:5.2f}% ({s['worst_label']})"
-            f"  | floor-subtracted: median {100 * s['fs_med']:5.2f}%  worst {100 * s['fs_worst']:5.2f}% ({s['fs_worst_label']})"
-            f"  | floors {s['floor_lo']:.1f}..{s['floor_hi']:.1f} us  signed median {100 * s['signed_med']:+.2f}%")
+    return (
+        f"{name:44s} n={s['n']:3d}  median {100 * s['med']:5.2f}%  worst {100 * s['worst']:5.2f}% ({s['worst_label']})"
+        f"  | floor-subtracted: median {100 * s['fs_med']:5.2f}%  worst {100 * s['fs_worst']:5.2f}% ({s['fs_worst_label']})"
+        f"  | floors {s['floor_lo']:.1f}..{s['floor_hi']:.1f} us  signed median {100 * s['signed_med']:+.2f}%"
+    )
 
 
 def drop_one(k, rows):
@@ -118,10 +170,15 @@ def drop_one(k, rows):
     treated as held out). Uses model_fit.evaluate's own drop, on the judged floors."""
     if not rows:
         return None
-    arms = [dict(r["arm"], held_out=True, point=None, x=r["arm"]["xs"]) for r in rows]  # no point: selection is not read here
+    arms = [
+        dict(r["arm"], held_out=True, point=None, x=r["arm"]["xs"]) for r in rows
+    ]  # no point: selection is not read here
     res = mf.evaluate(k, arms, [FORM])[FORM]
     e = res["held_out"]
-    return {"full": (e["median_err"], e["worst_err"]), **{t: (d["median_err"], d["worst_err"]) for t, d in e["drop"].items()}}
+    return {
+        "full": (e["median_err"], e["worst_err"]),
+        **{t: (d["median_err"], d["worst_err"]) for t, d in e["drop"].items()},
+    }
 
 
 # ---------------------------------------------------------------------------------------------------- the C6 grid
@@ -141,8 +198,10 @@ def grid_rows(rows):
 def per_point_text(rows, title):
     """Three lines per point (predicted, measured, signed error; a '*' marks a configuration C0 profiled)."""
     by = {r["label"]: r for r in rows}
-    L = [f"# {title}: per point, us raw (pred = above-floor model + the judged campaign's own floor); err = (pred - meas)/meas; '*' = the arm shares a C0 profiling configuration (in-sample, outside the headline)",
-         "point | " + " ".join(f"{PAPER[d]:>13s}" for d in cp.DEL)]
+    L = [
+        f"# {title}: per point, us raw (pred = above-floor model + the judged campaign's own floor); err = (pred - meas)/meas; '*' = the arm shares a C0 profiling configuration (in-sample, outside the headline)",
+        "point | " + " ".join(f"{PAPER[d]:>13s}" for d in cp.DEL),
+    ]
     for pt in cp.PTS:
         n = cp.pt_name(pt)
         rs = [by.get(cp.label(pt, d)) for d in cp.DEL]
@@ -150,7 +209,13 @@ def per_point_text(rows, title):
             continue
         L.append(f"{n:9s} pred | " + " ".join(f"{r['pred']:13.1f}" for r in rs))
         L.append(f"{'':9s} meas | " + " ".join(f"{r['meas']:13.1f}" for r in rs))
-        L.append(f"{'':9s} err  | " + " ".join(f"{100 * r['err']:+12.1f}%" + ("*" if not r["held_out"] else " ") for r in rs))
+        L.append(
+            f"{'':9s} err  | "
+            + " ".join(
+                f"{100 * r['err']:+12.1f}%" + ("*" if not r["held_out"] else " ")
+                for r in rs
+            )
+        )
         L.append(f"{'':9s} floor| " + " ".join(f"{r['floor']:13.1f}" for r in rs))
     return L
 
@@ -158,7 +223,11 @@ def per_point_text(rows, title):
 def by_delivery(rows):
     out = []
     for d in cp.DEL:
-        sub = [r for r in rows if grid_labels().get(r["label"], (0, 0))[1] == d and r["held_out"]]
+        sub = [
+            r
+            for r in rows
+            if grid_labels().get(r["label"], (0, 0))[1] == d and r["held_out"]
+        ]
         if sub:
             out.append(fmt_stats(stats(sub), f"  {PAPER[d]} ({d}), held-out arms"))
     return out
@@ -172,26 +241,62 @@ def make_specs(full, c0_constants):
            data alone, so bd is carried from C0 (its slope used bdlo_R1/bdlo_R2, ROWS 1/2 labels: a disclosed leak).
     cols8: only COLS=8 labels feed a constant; the additive form's per-entry issue needs a COLS sweep and is left out (the
            epoch form reads issue_epoch, fitted from the epochs' n_e = 8 lanes); the X5 round trip is a COLS=1 primitive
-           and is carried through the spec as C0 profiled it (rtt is unresolved from 0)."""
-    rows4 = {k: v for k, v in full.items() if k in ("rtt", "rtt_waves", "rtt_x3b", "reset", "knee", "issue", "num1")}
-    rows4["notes"] = ("C0 restricted to ROWS=4 labels (held-out axis: predict C2a's ROWS 1 and 2 points). Constants from: rtt <- "
-                      "rtt_fl/rtt_nop (COLS=1 ROWS=4); rtt_waves <- pw1/2/4; rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; knee <- "
-                      "mf1_C8_P* (ROWS=4, net of bd); issue <- mf1_C{1,2,4,8}_P0; issue_epoch <- mf1_C{1,2,4,8}_P* (all ROWS=4); "
-                      "floor <- the ROWS=4 floors. bd is CARRIED from c0_constants.json, not re-profiled.")
-    rows4["knee"] = {"floor": full["knee"]["floor"], "points": [pt for pt in full["knee"]["points"] if "_R1_" not in pt[0]]}
-    rows4["issue_epoch"] = {"points": [pt for pt in full["issue_epoch"]["points"] if pt[0].startswith("mf1_C")]}
-    rows4["floor"] = {g: l for g, l in full["floor"].items() if g.startswith("18:R4") or g.startswith("17:R4") or g == "18:default"}
+           and is carried through the spec as C0 profiled it (rtt is unresolved from 0).
+    """
+    rows4 = {
+        k: v
+        for k, v in full.items()
+        if k in ("rtt", "rtt_waves", "rtt_x3b", "reset", "knee", "issue", "num1")
+    }
+    rows4["notes"] = (
+        "C0 restricted to ROWS=4 labels (held-out axis: predict C2a's ROWS 1 and 2 points). Constants from: rtt <- "
+        "rtt_fl/rtt_nop (COLS=1 ROWS=4); rtt_waves <- pw1/2/4; rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; knee <- "
+        "mf1_C8_P* (ROWS=4, net of bd); issue <- mf1_C{1,2,4,8}_P0; issue_epoch <- mf1_C{1,2,4,8}_P* (all ROWS=4); "
+        "floor <- the ROWS=4 floors. bd is CARRIED from c0_constants.json, not re-profiled."
+    )
+    rows4["knee"] = {
+        "floor": full["knee"]["floor"],
+        "points": [pt for pt in full["knee"]["points"] if "_R1_" not in pt[0]],
+    }
+    rows4["issue_epoch"] = {
+        "points": [
+            pt for pt in full["issue_epoch"]["points"] if pt[0].startswith("mf1_C")
+        ]
+    }
+    rows4["floor"] = {
+        g: l
+        for g, l in full["floor"].items()
+        if g.startswith("18:R4") or g.startswith("17:R4") or g == "18:default"
+    }
     bd = dict(c0_constants["bd"])
-    bd["source"] = "CARRIED from c0_constants.json (not re-profiled): " + bd["source"] + ". ROWS=4 data alone cannot separate BD from issue"
+    bd["source"] = (
+        "CARRIED from c0_constants.json (not re-profiled): "
+        + bd["source"]
+        + ". ROWS=4 data alone cannot separate BD from issue"
+    )
     rows4["fixed"] = {"bd": bd}
-    cols8 = {k: v for k, v in full.items() if k in ("rtt", "rtt_waves", "rtt_x3b", "reset", "bd", "knee", "num1")}
-    cols8["notes"] = ("C0 restricted to COLS=8 labels (held-out axis: predict C3's COLS 1/2/4 CPR-G points). Constants from: rtt <- "
-                      "rtt_fl/rtt_nop (COLS=1 primitive, carried as C0 profiled it: unresolved from 0); rtt_waves <- pw1/2/4; "
-                      "rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; bd <- bdlo_R1_P1052, bdlo_R2_P359, mf1_C8_P0; knee <- "
-                      "mf1_C8_P* and mf1_R1_C8_P*; issue_epoch <- mf1_C8_P* and mf1_R1_C8_P*; floor <- the COLS=8 floors. "
-                      "No 'issue' (the additive form's, needs a COLS sweep; the epoch form does not read it).")
-    cols8["issue_epoch"] = {"points": [pt for pt in full["issue_epoch"]["points"] if pt[0].startswith(("mf1_C8_", "mf1_R1_C8_"))]}
-    cols8["floor"] = {g: l for g, l in full["floor"].items() if g.endswith("C8") or g == "18:default"}
+    cols8 = {
+        k: v
+        for k, v in full.items()
+        if k in ("rtt", "rtt_waves", "rtt_x3b", "reset", "bd", "knee", "num1")
+    }
+    cols8["notes"] = (
+        "C0 restricted to COLS=8 labels (held-out axis: predict C3's COLS 1/2/4 CPR-G points). Constants from: rtt <- "
+        "rtt_fl/rtt_nop (COLS=1 primitive, carried as C0 profiled it: unresolved from 0); rtt_waves <- pw1/2/4; "
+        "rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; bd <- bdlo_R1_P1052, bdlo_R2_P359, mf1_C8_P0; knee <- "
+        "mf1_C8_P* and mf1_R1_C8_P*; issue_epoch <- mf1_C8_P* and mf1_R1_C8_P*; floor <- the COLS=8 floors. "
+        "No 'issue' (the additive form's, needs a COLS sweep; the epoch form does not read it)."
+    )
+    cols8["issue_epoch"] = {
+        "points": [
+            pt
+            for pt in full["issue_epoch"]["points"]
+            if pt[0].startswith(("mf1_C8_", "mf1_R1_C8_"))
+        ]
+    }
+    cols8["floor"] = {
+        g: l for g, l in full["floor"].items() if g.endswith("C8") or g == "18:default"
+    }
     return rows4, cols8
 
 
@@ -221,7 +326,11 @@ def fed_labels(spec):
 
 def compress(labels):
     """Short text of a label list: 'a, b, ... (n labels)'."""
-    return f"{len(labels)} labels: " + (", ".join(labels) if len(labels) <= 12 else ", ".join(labels[:4]) + ", ..., " + ", ".join(labels[-3:]))
+    return f"{len(labels)} labels: " + (
+        ", ".join(labels)
+        if len(labels) <= 12
+        else ", ".join(labels[:4]) + ", ..., " + ", ".join(labels[-3:])
+    )
 
 
 def axis_rows(constants_file, camp, pick):
@@ -242,9 +351,14 @@ def cols124_all(v, _l):
 
 
 def axis_table(rows, title):
-    L = [f"# {title}", "label | pred | meas | err | floor (own _fl) | in the full C0 profile (its config was profiled there; NOT fed in this re-profile)"]
+    L = [
+        f"# {title}",
+        "label | pred | meas | err | floor (own _fl) | in the full C0 profile (its config was profiled there; NOT fed in this re-profile)",
+    ]
     for r in rows:
-        L.append(f"{r['label']} | {r['pred']:.1f} | {r['meas']:.1f} | {100 * r['err']:+.1f}% | {r['floor']:.1f} | {'yes' if not r['held_out'] else 'no'}")
+        L.append(
+            f"{r['label']} | {r['pred']:.1f} | {r['meas']:.1f} | {100 * r['err']:+.1f}% | {r['floor']:.1f} | {'yes' if not r['held_out'] else 'no'}"
+        )
     return L
 
 
@@ -254,7 +368,9 @@ def family(v):
     wave probe is its own class)."""
     if v.get("CTRL_MCAST", "off") != "off":
         return "CPR-M"
-    if v.get("PROBE_SPLIT", "0") not in ("0", "1", "") or v.get("PROBE_WAVES", "0") not in ("0", "1", ""):
+    if v.get("PROBE_SPLIT", "0") not in ("0", "1", "") or v.get(
+        "PROBE_WAVES", "0"
+    ) not in ("0", "1", ""):
         return "probe (split/waves)"
     return "CPR-G" if v.get("MERGE_ENABLE") == "1" else "CPR-P"
 
@@ -272,7 +388,9 @@ def c13_sets(constants="c0_constants.json"):
 
 
 # ---------------------------------------------------------------------------------------------------- pick read-out
-READ = re.compile(r"^(R\d P\d+|mm mm) \| ([\d. ]+) \| (\w+) \| \{([^}]*)\} \| (\w+) \| (\w+) \| (.+?) \| ")
+READ = re.compile(
+    r"^(R\d P\d+|mm mm) \| ([\d. ]+) \| (\w+) \| \{([^}]*)\} \| (\w+) \| (\w+) \| (.+?) \| "
+)
 
 
 def parse_readout(path):
@@ -283,21 +401,36 @@ def parse_readout(path):
         m = READ.match(l)
         if m:
             meas = dict(zip(cp.DEL, map(float, m.group(2).split())))
-            out.append({"point": m.group(1), "meas": meas, "minarm": m.group(3), "fset": [x.strip() for x in m.group(4).split(",")],
-                        "pick": m.group(5), "acc": m.group(6), "regret": m.group(7)})
+            out.append(
+                {
+                    "point": m.group(1),
+                    "meas": meas,
+                    "minarm": m.group(3),
+                    "fset": [x.strip() for x in m.group(4).split(",")],
+                    "pick": m.group(5),
+                    "acc": m.group(6),
+                    "regret": m.group(7),
+                }
+            )
     return out
 
 
 def model_picks(rows):
     """{point: delivery} = argmin of the above-floor prediction over the eight deliveries (what c6_points.py reads)."""
     by = {r["label"]: r for r in rows}
-    return {cp.pt_name(pt): min(cp.DEL, key=lambda d: by[cp.label(pt, d)]["above"]) for pt in cp.PTS if all(cp.label(pt, d) in by for d in cp.DEL)}
+    return {
+        cp.pt_name(pt): min(cp.DEL, key=lambda d: by[cp.label(pt, d)]["above"])
+        for pt in cp.PTS
+        if all(cp.label(pt, d) in by for d in cp.DEL)
+    }
 
 
 def pick_text(ro, rows, title):
     mp = model_picks(rows)
-    L = [f"# {title}: model pick vs the measured fastest set, per point (paired within the campaign, c6_points.py; raw us)",
-         "point | model pick | pick check (argmin of the above-floor prediction here) | min-median arm | fastest set | accuracy | regret = paired median (pick - min-median arm) [95% CI]"]
+    L = [
+        f"# {title}: model pick vs the measured fastest set, per point (paired within the campaign, c6_points.py; raw us)",
+        "point | model pick | pick check (argmin of the above-floor prediction here) | min-median arm | fastest set | accuracy | regret = paired median (pick - min-median arm) [95% CI]",
+    ]
     cnt = {"exact": 0, "tie": 0, "miss": 0}
     mx = 0.0
     for r in ro:
@@ -305,47 +438,83 @@ def pick_text(ro, rows, title):
         m = re.match(r"([+-][\d.]+)", r["regret"])
         if m:
             mx = max(mx, float(m.group(1)))
-        L.append(f"{r['point']} | {PAPER[r['pick']]} ({r['pick']}) | {'agrees' if mp.get(r['point']) == r['pick'] else 'DISAGREES: ' + str(mp.get(r['point']))}"
-                 f" | {PAPER[r['minarm']]} ({r['minarm']}) | {{{', '.join(r['fset'])}}} | {r['acc']} | {r['regret']}")
-    L.append(f"# pick accuracy over {len(ro)} points: exact {cnt['exact']}, tie {cnt['tie']}, miss {cnt['miss']}; max regret (paired median) {mx:+.1f} us")
+        L.append(
+            f"{r['point']} | {PAPER[r['pick']]} ({r['pick']}) | {'agrees' if mp.get(r['point']) == r['pick'] else 'DISAGREES: ' + str(mp.get(r['point']))}"
+            f" | {PAPER[r['minarm']]} ({r['minarm']}) | {{{', '.join(r['fset'])}}} | {r['acc']} | {r['regret']}"
+        )
+    L.append(
+        f"# pick accuracy over {len(ro)} points: exact {cnt['exact']}, tie {cnt['tie']}, miss {cnt['miss']}; max regret (paired median) {mx:+.1f} us"
+    )
     return L, cnt, mx
 
 
 # ---------------------------------------------------------------------------------------------------- the report
 def report():
-    L = ["# E1 Task 12 stage C3: the model report (prediction error and pick accuracy). Offline; committed data only; made by e1_model_report.py.",
-         "# Form: epoch_issue (lab note lab-ctrl-mcast-cost-model). Prediction = model_fit.py predict-profiled: above-floor terms + the judged campaign's own per-geometry floor.",
-         "# Error = |predicted - measured| / measured, per arm-point, median and worst over the set, on raw levels; the floor-subtracted figure ((meas - floor) as denominator) sits beside it, raw first.",
-         "# FLOOR CAVEAT: floors are arm-dependent (+1.6 to +3.2 us in C1/C3, e1c6_floorgate.txt), and the model's floor is one per judged geometry; a floor-subtracted percentage divides by a smaller number, so it reads larger.",
-         "# Held-out = the arm shares no configuration with a C0 profiling arm (profile_judge_overlap.txt); a shared arm is in-sample and is marked '*', outside every headline.",
-         "# Scope: the chained column-parallel family only (CPR-P, CPR-G, CPR-M1, CPR-Mw). Out of scope and never counted: CTE and CP reset-free (fused_cp), RTE, the serial CPR steps (PARALLEL=0 user/sser, PROBE_COLSEQ pcs), warm/bw.",
-         "# Paper names: CPR-P = p; CPR-G = off (pg1); CPR-M1 = column; CPR-Mw = span of width w (w2/w4/w8), '+merge' = the drain merge (PROBE_S2, E1 label s2). No paired delta across campaigns anywhere below.", ""]
+    L = [
+        "# E1 Task 12 stage C3: the model report (prediction error and pick accuracy). Offline; committed data only; made by e1_model_report.py.",
+        "# Form: epoch_issue (lab note lab-ctrl-mcast-cost-model). Prediction = model_fit.py predict-profiled: above-floor terms + the judged campaign's own per-geometry floor.",
+        "# Error = |predicted - measured| / measured, per arm-point, median and worst over the set, on raw levels; the floor-subtracted figure ((meas - floor) as denominator) sits beside it, raw first.",
+        "# FLOOR CAVEAT: floors are arm-dependent (+1.6 to +3.2 us in C1/C3, e1c6_floorgate.txt), and the model's floor is one per judged geometry; a floor-subtracted percentage divides by a smaller number, so it reads larger.",
+        "# Held-out = the arm shares no configuration with a C0 profiling arm (profile_judge_overlap.txt); a shared arm is in-sample and is marked '*', outside every headline.",
+        "# Scope: the chained column-parallel family only (CPR-P, CPR-G, CPR-M1, CPR-Mw). Out of scope and never counted: CTE and CP reset-free (fused_cp), RTE, the serial CPR steps (PARALLEL=0 user/sser, PROBE_COLSEQ pcs), warm/bw.",
+        "# Paper names: CPR-P = p; CPR-G = off (pg1); CPR-M1 = column; CPR-Mw = span of width w (w2/w4/w8), '+merge' = the drain merge (PROBE_S2, E1 label s2). No paired delta across campaigns anywhere below.",
+        "",
+    ]
     c0 = "c0_constants.json"
-    SUM = []  # (name, stats) of the headline sets, printed as a table after the preamble
+    SUM = (
+        []
+    )  # (name, stats) of the headline sets, printed as a table after the preamble
     r6, k0 = predict(c0, "c6")
     r6g = grid_rows(r6)
     micro6 = [r for r in r6g if not is_mm(r["label"])]
     mm6 = [r for r in r6g if is_mm(r["label"])]
-    L += ["=" * 100, "1. PREDICTION (headline): points the profiling never saw", "=" * 100, "",
-          "## 1a. C6 span widths w2/w4/w8 (+/- drain merge) at every C6 Micro point (ROWS 2/4 x PAD 0/1600/4096/P_max), C0 constants (c0_constants.json)",
-          "# no span arm was profiled. Headline over held-out arms; the shared ones (CPR-G off at ROWS=4, all four PADs, is a C0 mf1_C8 / mf2 configuration) are '*'."]
-    SUM.append(("1a C6 Micro span grid, held-out arms", stats([r for r in micro6 if r["held_out"]])))
-    L.append(fmt_stats(stats([r for r in micro6 if r["held_out"]]), "HEADLINE C6 Micro, held-out arms"))
+    L += [
+        "=" * 100,
+        "1. PREDICTION (headline): points the profiling never saw",
+        "=" * 100,
+        "",
+        "## 1a. C6 span widths w2/w4/w8 (+/- drain merge) at every C6 Micro point (ROWS 2/4 x PAD 0/1600/4096/P_max), C0 constants (c0_constants.json)",
+        "# no span arm was profiled. Headline over held-out arms; the shared ones (CPR-G off at ROWS=4, all four PADs, is a C0 mf1_C8 / mf2 configuration) are '*'.",
+    ]
+    SUM.append(
+        (
+            "1a C6 Micro span grid, held-out arms",
+            stats([r for r in micro6 if r["held_out"]]),
+        )
+    )
+    L.append(
+        fmt_stats(
+            stats([r for r in micro6 if r["held_out"]]),
+            "HEADLINE C6 Micro, held-out arms",
+        )
+    )
     L.append(fmt_stats(stats(micro6), "beside: all 64 grid arms incl. shared"))
     L += by_delivery(micro6)
     L += per_point_text(micro6, "C6 Micro (ROWS 2/4)")
     L.append("")
     # 1b
     r2a, _ = predict(c0, "c2a")
-    mm2a = [r for r in r2a if r["scope"] and r["label"].startswith("mm_c") and not r["label"].endswith("_fl")]
-    L += ["## 1b. MatMul (rung 17, whole-array matmul): C2a MC-2 points and the C6 MatMul point, C0 constants",
-          fmt_stats(stats(mm2a), "C2a MC-2 (COLS 2/4/8, off and column)"),
-          fmt_stats(stats(mm6), "C6 MatMul point (8 deliveries, COLS=8)"),
-          fmt_stats(stats(mm2a + mm6), "HEADLINE MatMul, both sets")]
+    mm2a = [
+        r
+        for r in r2a
+        if r["scope"]
+        and r["label"].startswith("mm_c")
+        and not r["label"].endswith("_fl")
+    ]
+    L += [
+        "## 1b. MatMul (rung 17, whole-array matmul): C2a MC-2 points and the C6 MatMul point, C0 constants",
+        fmt_stats(stats(mm2a), "C2a MC-2 (COLS 2/4/8, off and column)"),
+        fmt_stats(stats(mm6), "C6 MatMul point (8 deliveries, COLS=8)"),
+        fmt_stats(stats(mm2a + mm6), "HEADLINE MatMul, both sets"),
+    ]
     SUM += [("1b MatMul C2a MC-2", stats(mm2a)), ("1b MatMul C6 point", stats(mm6))]
     L += axis_table(sorted(mm2a, key=lambda r: r["label"]), "C2a MC-2 arm by arm")
-    L += [f"mm {PAPER[d]:13s} ({d}) pred {r['pred']:.1f} meas {r['meas']:.1f} err {100 * r['err']:+.1f}% floor {r['floor']:.1f}" for d in cp.DEL
-          for r in mm6 if r["label"] == cp.label(("mm", None), d)]
+    L += [
+        f"mm {PAPER[d]:13s} ({d}) pred {r['pred']:.1f} meas {r['meas']:.1f} err {100 * r['err']:+.1f}% floor {r['floor']:.1f}"
+        for d in cp.DEL
+        for r in mm6
+        if r["label"] == cp.label(("mm", None), d)
+    ]
     L.append("")
     # 1c
     g = "c7pg_constants.json"
@@ -353,50 +522,112 @@ def report():
     rgg = grid_rows(rg)
     microg = [r for r in rgg if not is_mm(r["label"])]
     mmg = [r for r in rgg if is_mm(r["label"])]
-    L += ["## 1c. C7b_g under the GPU streaming co-runner, with the LOADED constants (c7pg_constants.json), a second independent prediction set",
-          "# CAVEAT: the loaded constants come from an INCOMPLETE campaign (C7p_g, cut by the harness's 2 h limit; reps 1-18 analysed, n=18, not 20); C7b_g itself is complete (81 labels x 20, all pass).",
-          "# Floors: C7b_g's own _fl arms, measured under load. C7b_g is another campaign than C6: the two sets are side by side, never differenced.",
-          fmt_stats(stats([r for r in microg if r["held_out"]]), "HEADLINE C7b_g Micro, held-out arms"),
-          fmt_stats(stats(microg), "beside: all 64 grid arms incl. shared"),
-          fmt_stats(stats(mmg), "C7b_g MatMul point (8 deliveries)")]
-    SUM += [("1c C7b_g Micro, held-out arms (loaded const.)", stats([r for r in microg if r["held_out"]])), ("1c C7b_g MatMul (loaded const.)", stats(mmg))]
+    L += [
+        "## 1c. C7b_g under the GPU streaming co-runner, with the LOADED constants (c7pg_constants.json), a second independent prediction set",
+        "# CAVEAT: the loaded constants come from an INCOMPLETE campaign (C7p_g, cut by the harness's 2 h limit; reps 1-18 analysed, n=18, not 20); C7b_g itself is complete (81 labels x 20, all pass).",
+        "# Floors: C7b_g's own _fl arms, measured under load. C7b_g is another campaign than C6: the two sets are side by side, never differenced.",
+        fmt_stats(
+            stats([r for r in microg if r["held_out"]]),
+            "HEADLINE C7b_g Micro, held-out arms",
+        ),
+        fmt_stats(stats(microg), "beside: all 64 grid arms incl. shared"),
+        fmt_stats(stats(mmg), "C7b_g MatMul point (8 deliveries)"),
+    ]
+    SUM += [
+        (
+            "1c C7b_g Micro, held-out arms (loaded const.)",
+            stats([r for r in microg if r["held_out"]]),
+        ),
+        ("1c C7b_g MatMul (loaded const.)", stats(mmg)),
+    ]
     L += by_delivery(microg)
     L += per_point_text(microg + mmg, "C7b_g (loaded constants)")
     L.append("")
     # 1d
     full = json.load(open(p("c0_profile_spec.json")))
-    L += ["## 1d. Held-out axes from existing data: C0 re-profiled on a subset (e1_profile.py, specs c0_profile_spec_rows4.json / _cols8.json; constants c0_constants_rows4.json / _cols8.json; c0_constants.json untouched)"]
+    L += [
+        "## 1d. Held-out axes from existing data: C0 re-profiled on a subset (e1_profile.py, specs c0_profile_spec_rows4.json / _cols8.json; constants c0_constants_rows4.json / _cols8.json; c0_constants.json untouched)"
+    ]
     for ax, cfile, sfile, camp, pick, what in (
-            ("rows4", "c0_constants_rows4.json", "c0_profile_spec_rows4.json", "c2a", rows12, "C2a's ROWS 1 and 2 points (mc_R1_*, mc_R2_*: off and column, PAD 0..P_max)"),
-            ("cols8", "c0_constants_cols8.json", "c0_profile_spec_cols8.json", "c3", cols124_pg1, "C3's COLS 1/2/4 CPR-G points (x4_pg1_C1/C2/C4)")):
+        (
+            "rows4",
+            "c0_constants_rows4.json",
+            "c0_profile_spec_rows4.json",
+            "c2a",
+            rows12,
+            "C2a's ROWS 1 and 2 points (mc_R1_*, mc_R2_*: off and column, PAD 0..P_max)",
+        ),
+        (
+            "cols8",
+            "c0_constants_cols8.json",
+            "c0_profile_spec_cols8.json",
+            "c3",
+            cols124_pg1,
+            "C3's COLS 1/2/4 CPR-G points (x4_pg1_C1/C2/C4)",
+        ),
+    ):
         spec = json.load(open(p(sfile)))
         kc = json.load(open(p(cfile)))
         rows, k = axis_rows(cfile, camp, pick)
         base, _ = axis_rows(c0, camp, pick)
-        L += ["", f"### axis {ax}: constants from {'ROWS=4' if ax == 'rows4' else 'COLS=8'} C0 points only -> predict {what}",
-              "# C0 labels that fed each constant in this re-profile:"]
+        L += [
+            "",
+            f"### axis {ax}: constants from {'ROWS=4' if ax == 'rows4' else 'COLS=8'} C0 points only -> predict {what}",
+            "# C0 labels that fed each constant in this re-profile:",
+        ]
         for cn, labs in fed_labels(spec).items():
             L.append(f"#   {cn}: {compress(labs)}")
         if ax == "rows4":
-            L.append("# LEAK (read the rows4 number with it): bd, the dominant term (section 4: removing bd moves the median most on the 1a and 1b sets), is CARRIED from C0 and was fitted on bdlo_R1_P1052 / bdlo_R2_P359 / mf1_C8_P0, i.e. on ROWS 1 and 2 data, the very geometry this axis predicts. ROWS=4 data alone cannot separate BD from issue, so it could not be re-profiled; the rows4 error is therefore not a clean held-out figure.")
+            L.append(
+                "# LEAK (read the rows4 number with it): bd, the dominant term (section 4: removing bd moves the median most on the 1a and 1b sets), is CARRIED from C0 and was fitted on bdlo_R1_P1052 / bdlo_R2_P359 / mf1_C8_P0, i.e. on ROWS 1 and 2 data, the very geometry this axis predicts. ROWS=4 data alone cannot separate BD from issue, so it could not be re-profiled; the rows4 error is therefore not a clean held-out figure."
+            )
         else:
-            L.append("# LEAK: the X5 round trip is a COLS=1 primitive (rtt_fl/rtt_nop) carried as C0 profiled it (-0.24 us, CI includes 0); C3's COLS=1 point is on that geometry.")
+            L.append(
+                "# LEAK: the X5 round trip is a COLS=1 primitive (rtt_fl/rtt_nop) carried as C0 profiled it (-0.24 us, CI includes 0); C3's COLS=1 point is on that geometry."
+            )
         L.append("#   " + spec["notes"])
-        L.append("# constants (value): " + "; ".join(f"{n} {kc[n]['value']:.4g} (C0 {json.load(open(p(c0)))[n]['value']:.4g})" for n in ("rtt", "bd", "lane_rate", "issue_epoch") if n in kc))
-        SUM.append((f"1d {ax}: " + ("C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2)" if ax == "rows4" else "C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive"), stats(rows)))
+        L.append(
+            "# constants (value): "
+            + "; ".join(
+                f"{n} {kc[n]['value']:.4g} (C0 {json.load(open(p(c0)))[n]['value']:.4g})"
+                for n in ("rtt", "bd", "lane_rate", "issue_epoch")
+                if n in kc
+            )
+        )
+        SUM.append(
+            (
+                f"1d {ax}: "
+                + (
+                    "C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2)"
+                    if ax == "rows4"
+                    else "C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive"
+                ),
+                stats(rows),
+            )
+        )
         L.append(fmt_stats(stats(rows), f"HEADLINE {ax} re-profile"))
-        L.append(fmt_stats(stats(base), f"beside: full C0 constants, same {len(base)} arms"))
+        L.append(
+            fmt_stats(stats(base), f"beside: full C0 constants, same {len(base)} arms")
+        )
         if ax == "cols8":
             allc = axis_rows(cfile, camp, cols124_all)[0]
             basec = axis_rows(c0, camp, cols124_all)[0]
-            L.append(fmt_stats(stats(allc), "also: every in-scope C3 arm at COLS 1/2/4 (p, pg1, pcolg1 ...)"))
+            L.append(
+                fmt_stats(
+                    stats(allc),
+                    "also: every in-scope C3 arm at COLS 1/2/4 (p, pg1, pcolg1 ...)",
+                )
+            )
             L.append(fmt_stats(stats(basec), "beside: full C0 constants, same arms"))
         L += axis_table(rows, f"{ax}: arm by arm (re-profiled constants)")
     per13, shared13, held13 = c13_sets()
-    L += ["", "## 1e. Micro held-out, C1-C3 (the CPR-family arms whose configuration C0 never profiled), C0 constants",
-          "# Prediction set by the controller's ruling: the plan's 'C1-C3 Micro is largely a fit' premise does not hold (section 3). Members = modeled, measured, in-scope C1-C3 arms not in profile_judge_overlap.txt.",
-          "# Out of scope and never counted: fused_cp, PARALLEL=0 (user, sser), PROBE_COLSEQ (pcs), write32/warm/bw. Family: CPR-P plain shim-parallel, CPR-G merged enable, CPR-M multicast, probe = PROBE_SPLIT/WAVES > 1.",
-          fmt_stats(stats(held13), "HEADLINE C1-C3 Micro held-out")]
+    L += [
+        "",
+        "## 1e. Micro held-out, C1-C3 (the CPR-family arms whose configuration C0 never profiled), C0 constants",
+        "# Prediction set by the controller's ruling: the plan's 'C1-C3 Micro is largely a fit' premise does not hold (section 3). Members = modeled, measured, in-scope C1-C3 arms not in profile_judge_overlap.txt.",
+        "# Out of scope and never counted: fused_cp, PARALLEL=0 (user, sser), PROBE_COLSEQ (pcs), write32/warm/bw. Family: CPR-P plain shim-parallel, CPR-G merged enable, CPR-M multicast, probe = PROBE_SPLIT/WAVES > 1.",
+        fmt_stats(stats(held13), "HEADLINE C1-C3 Micro held-out"),
+    ]
     SUM.append(("1e C1-C3 Micro held-out, C0 constants", stats(held13)))
     for c in ("c1", "c2a", "c2b", "c3"):
         for fam in ("CPR-P", "CPR-G", "CPR-M", "probe (split/waves)"):
@@ -407,43 +638,106 @@ def report():
         sub = [r for r in held13 if family(r["v"]) == fam]
         if sub:
             L.append(fmt_stats(stats(sub), f"  all campaigns x {fam}"))
-    L += ["", "## 1f. Llama summed per-configuration saving vs the measured gain", "Llama summed saving: pending C4 (filled in the C4 stage).", ""]
+    L += [
+        "",
+        "## 1f. Llama summed per-configuration saving vs the measured gain",
+        "Llama summed saving: pending C4 (filled in the C4 stage).",
+        "",
+    ]
     # 2
-    L += ["=" * 100, "2. PICK: the model's pick against the measured fastest (regret in us; exact / tie within CI / miss)", "=" * 100,
-          "# Read-out as C6 / C7b_g reported it (c6_points.py, paired-defined fastest set: the minimum-median arm plus every arm whose paired within-campaign CI against it includes 0).",
-          "# exact = the pick is the minimum-median arm; tie = the pick is in the set; miss = not in the set. Regret = paired median (pick - min-median arm) with CI, shown as computed (a negative value is a tie).", ""]
+    L += [
+        "=" * 100,
+        "2. PICK: the model's pick against the measured fastest (regret in us; exact / tie within CI / miss)",
+        "=" * 100,
+        "# Read-out as C6 / C7b_g reported it (c6_points.py, paired-defined fastest set: the minimum-median arm plus every arm whose paired within-campaign CI against it includes 0).",
+        "# exact = the pick is the minimum-median arm; tie = the pick is in the set; miss = not in the set. Regret = paired median (pick - min-median arm) with CI, shown as computed (a negative value is a tie).",
+        "",
+    ]
     ro6 = parse_readout(p("e1c6_result.txt"))
     t6, c6, m6 = pick_text(ro6, r6g, "C6 (C0 constants, predictions_profiled.txt)")
     L += t6 + [""]
     rog = parse_readout(p("e1c7bg_result.txt"))
-    tg, cg, mg = pick_text(rog, rgg, "C7b_g (GPU load, loaded constants c7pg_constants.json; n=18 constants: INCOMPLETE C7p_g campaign)")
-    L += tg + [f"# C7b_g caveat: the loaded constants (n=18) come from a campaign cut at rep 19; the misses (R4 P0 and MatMul) picked w8 without the merge (cheaper by the model, slower on the device).", ""]
+    tg, cg, mg = pick_text(
+        rog,
+        rgg,
+        "C7b_g (GPU load, loaded constants c7pg_constants.json; n=18 constants: INCOMPLETE C7p_g campaign)",
+    )
+    L += tg + [
+        f"# C7b_g caveat: the loaded constants (n=18) come from a campaign cut at rep 19; the misses (R4 P0 and MatMul) picked w8 without the merge (cheaper by the model, slower on the device).",
+        "",
+    ]
     # 3
     inm, held = shared13, held13
     nall = sum(len(v) for v in per13.values())
     nsh = sum(not r["held_out"] for v in per13.values() for r in v)
     si, sh_ = stats(inm), stats(held)
-    L += ["=" * 100, "3. FIT", "=" * 100,
-          f"Micro error on C1-C3 is a fit: {nsh} of the {nall} measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}), n={si['n']}; "
-          f"floor-subtracted {100 * si['fs_med']:.1f}% / {100 * si['fs_worst']:.1f}%), the other {sh_['n']} in-scope arms are prediction set 1e (section 1e).",
-          "# NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.", ""]
+    L += [
+        "=" * 100,
+        "3. FIT",
+        "=" * 100,
+        f"Micro error on C1-C3 is a fit: {nsh} of the {nall} measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}), n={si['n']}; "
+        f"floor-subtracted {100 * si['fs_med']:.1f}% / {100 * si['fs_worst']:.1f}%), the other {sh_['n']} in-scope arms are prediction set 1e (section 1e).",
+        "# NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.",
+        "",
+    ]
     # 4
-    L += ["=" * 100, "4. DROP-ONE-TERM on the prediction set (median / worst |err| % with one term's constants zeroed; the floor stays; each row is the arm set of 1a/1b/1c/1e)", "=" * 100]
-    tabs = [("1a C6 Micro held-out", k0, [r for r in micro6 if r["held_out"]]), ("1b MatMul (C2a MC-2 + C6)", k0, mm2a + mm6),
-            ("1c C7b_g Micro held-out (loaded)", kg, [r for r in microg if r["held_out"]]), ("1c C7b_g MatMul (loaded)", kg, mmg),
-            ("1e C1-C3 Micro held-out", k0, held13)]
+    L += [
+        "=" * 100,
+        "4. DROP-ONE-TERM on the prediction set (median / worst |err| % with one term's constants zeroed; the floor stays; each row is the arm set of 1a/1b/1c/1e)",
+        "=" * 100,
+    ]
+    tabs = [
+        ("1a C6 Micro held-out", k0, [r for r in micro6 if r["held_out"]]),
+        ("1b MatMul (C2a MC-2 + C6)", k0, mm2a + mm6),
+        ("1c C7b_g Micro held-out (loaded)", kg, [r for r in microg if r["held_out"]]),
+        ("1c C7b_g MatMul (loaded)", kg, mmg),
+        ("1e C1-C3 Micro held-out", k0, held13),
+    ]
     bests = []
-    L.append("set | n | full | drop rtt | drop lane (lane_rate) | drop issue (issue, issue_epoch) | drop bd")
+    L.append(
+        "set | n | full | drop rtt | drop lane (lane_rate) | drop issue (issue, issue_epoch) | drop bd"
+    )
     for name, k, rr in tabs:
         d = drop_one(k, rr)
         if d:
-            bests.append((name, max(("rtt", "lane", "issue", "bd"), key=lambda t: d[t][0])))
-            L.append(f"{name} | {len(rr)} | " + " | ".join(f"{100 * d[t][0]:.1f}/{100 * d[t][1]:.1f}" for t in ("full", "rtt", "lane", "issue", "bd")))
-    L.append("# Reading: the term whose removal raises the median error most is the one that matters (per row: " + "; ".join(f"{n}: {best}" for n, best in bests) + "). The floor is kept in every column (it is the judged campaign's own).")
-    top = ["SUMMARY (headline prediction table; raw levels, |pred - meas|/meas per arm-point; floor-subtracted beside it)", "set | n | median % | worst % | floor-subtracted median % | floor-subtracted worst %"]
-    top += [f"{n} | {x['n']} | {100 * x['med']:.2f} | {100 * x['worst']:.2f} | {100 * x['fs_med']:.2f} | {100 * x['fs_worst']:.2f}" for n, x in SUM]
-    top += ["1f Llama summed per-configuration saving | pending C4", "PICK: C6 exact/tie/miss = %d/%d/%d, max regret %+.1f us; C7b_g (n=18 loaded constants) = %d/%d/%d, max regret %+.1f us" % (
-        c6["exact"], c6["tie"], c6["miss"], m6, cg["exact"], cg["tie"], cg["miss"], mg), ""]
+            bests.append(
+                (name, max(("rtt", "lane", "issue", "bd"), key=lambda t: d[t][0]))
+            )
+            L.append(
+                f"{name} | {len(rr)} | "
+                + " | ".join(
+                    f"{100 * d[t][0]:.1f}/{100 * d[t][1]:.1f}"
+                    for t in ("full", "rtt", "lane", "issue", "bd")
+                )
+            )
+    L.append(
+        "# Reading: the term whose removal raises the median error most is the one that matters (per row: "
+        + "; ".join(f"{n}: {best}" for n, best in bests)
+        + "). The floor is kept in every column (it is the judged campaign's own)."
+    )
+    top = [
+        "SUMMARY (headline prediction table; raw levels, |pred - meas|/meas per arm-point; floor-subtracted beside it)",
+        "set | n | median % | worst % | floor-subtracted median % | floor-subtracted worst %",
+    ]
+    top += [
+        f"{n} | {x['n']} | {100 * x['med']:.2f} | {100 * x['worst']:.2f} | {100 * x['fs_med']:.2f} | {100 * x['fs_worst']:.2f}"
+        for n, x in SUM
+    ]
+    top += [
+        "1f Llama summed per-configuration saving | pending C4",
+        "PICK: C6 exact/tie/miss = %d/%d/%d, max regret %+.1f us; C7b_g (n=18 loaded constants) = %d/%d/%d, max regret %+.1f us"
+        % (
+            c6["exact"],
+            c6["tie"],
+            c6["miss"],
+            m6,
+            cg["exact"],
+            cg["tie"],
+            cg["miss"],
+            mg,
+        ),
+        "",
+    ]
     L[8:8] = top
     return "\n".join(L) + "\n", {"c6": (c6, m6), "c7bg": (cg, mg)}
 
@@ -461,7 +755,9 @@ def profile_axes():
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("cmd", choices=["report", "profile"])
     ap.add_argument("--out")
     a = ap.parse_args()

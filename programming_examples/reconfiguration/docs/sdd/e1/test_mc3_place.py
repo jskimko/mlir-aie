@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Self-test of mc3_place.py on synthetic arm_counts --json input (no builds)."""
+
 import json, os, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,9 +13,13 @@ KNEE = {"K": 4000, "K_lo": 3000, "K_hi": 5000, "slope": 0.001}
 
 def counts(tmp, name, lanes, bds):
     rows = [{"kind": "init", "entry": "init", "bd_writes": 0}]
-    rows += [{"kind": "entry", "entry": f"c{i}", "max_lane_words": w, "bd_writes": b}
-             for i, (w, b) in enumerate(zip(lanes, bds))]
-    rows.append({"kind": "entry", "entry": "nop", "bd_writes": 0})  # no control payload: skipped
+    rows += [
+        {"kind": "entry", "entry": f"c{i}", "max_lane_words": w, "bd_writes": b}
+        for i, (w, b) in enumerate(zip(lanes, bds))
+    ]
+    rows.append(
+        {"kind": "entry", "entry": "nop", "bd_writes": 0}
+    )  # no control payload: skipped
     p = os.path.join(tmp, name + ".json")
     json.dump({"rows": rows}, open(p, "w"))
     return p
@@ -38,7 +43,9 @@ class MC3(unittest.TestCase):
     def test_small_measured_saving_is_the_overlap_case(self):
         off = counts(self.tmp, "off", [9000], [10])
         col = counts(self.tmp, "col", [1000], [10])
-        _t, pred, case = M.place("w", M.entries(off), M.entries(col), KNEE, None, 0.22, (-1.0, -2.0, -0.1))
+        _t, pred, case = M.place(
+            "w", M.entries(off), M.entries(col), KNEE, None, 0.22, (-1.0, -2.0, -0.1)
+        )
         self.assertAlmostEqual(pred, -5.0)
         self.assertIn("overlap hypothesis gains", case)
 
@@ -50,8 +57,11 @@ class MC3(unittest.TestCase):
         self.assertTrue(case.startswith("below the knee"))
 
     def test_fit_prices_override_knee(self):
-        fit = {"terms": ["awaits_crit", "lane_hinge", "bd_writes"], "K": 1000,
-               "beta": {"awaits_crit": 5.0, "lane_hinge": 0.002, "bd_writes": 0.5}}
+        fit = {
+            "terms": ["awaits_crit", "lane_hinge", "bd_writes"],
+            "K": 1000,
+            "beta": {"awaits_crit": 5.0, "lane_hinge": 0.002, "bd_writes": 0.5},
+        }
         off = counts(self.tmp, "off", [3000], [10])
         col = counts(self.tmp, "col", [1500], [6])
         _t, pred, _c = M.place("w", M.entries(off), M.entries(col), KNEE, fit, 0.22)
@@ -69,7 +79,20 @@ class MC3(unittest.TestCase):
         off = counts(self.tmp, "off", [9000], [10])
         col = counts(self.tmp, "col", [1000], [10])
         out = os.path.join(self.tmp, "o.txt")
-        M.main(["--knee", k, "--pair", "llama", off, col, "--measured", "llama=-102,-164,-12", "--out", out])
+        M.main(
+            [
+                "--knee",
+                k,
+                "--pair",
+                "llama",
+                off,
+                col,
+                "--measured",
+                "llama=-102,-164,-12",
+                "--out",
+                out,
+            ]
+        )
         self.assertIn("measured saving: -102.0 us [-164.0, -12.0]", open(out).read())
 
 

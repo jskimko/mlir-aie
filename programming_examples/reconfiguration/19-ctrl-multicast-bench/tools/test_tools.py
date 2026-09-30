@@ -826,7 +826,6 @@ class DesignDevice(unittest.TestCase):
         with self.assertRaises(SystemExit):
             sbx_model.design_device(prj, base + "_bogus")
 
-
     def test_nop_is_not_a_delivery_entry(self):
         # --data-only-entries adds main:nop (an empty payload, no design
         # device): deliver and wormhole walk the delivery entries only.
@@ -1017,7 +1016,9 @@ class ArmCounts(unittest.TestCase):
         # per epoch: the lanes streaming in it and the most awaits one lane pays (their sum is crit_awaits)
         self.assertEqual(r["epoch_lanes"], nlanes)
         self.assertEqual(sum(r["epoch_crit_awaits"]), r["crit_awaits"])
-        self.assertTrue(all(0 < c <= a for c, a in zip(r["epoch_crit_awaits"], r["epoch_awaits"])))
+        self.assertTrue(
+            all(0 < c <= a for c, a in zip(r["epoch_crit_awaits"], r["epoch_awaits"]))
+        )
         self.assertEqual(r["busiest_words_sum"], sum(busiest))
         lanes = r["lanes"].values()
         self.assertEqual(sum(v["ctrl_awaits"] for v in lanes), 10)
@@ -1892,7 +1893,9 @@ class Model6(unittest.TestCase):
         # serial: one transfer in flight, every await critical; the words spread over the shim columns
         self.assertTrue(all(r["epochs"] == r["transfers"] for r in rows.values()))
         self.assertTrue(all(r["awaits_crit"] == r["transfers"] for r in rows.values()))
-        self.assertTrue(all(0 < r["lane_words"] < r["total_words"] for r in rows.values()))
+        self.assertTrue(
+            all(0 < r["lane_words"] < r["total_words"] for r in rows.values())
+        )
 
     def test_pg1_matches_t12_counts(self):
         rows = self.rows("t12_pg1_P0")
@@ -1967,7 +1970,8 @@ class R18Prim(unittest.TestCase):
         self.assertIn("aie.objectfifo.link [@rtt3_in] -> [@rtt3_out]", m)
         self.assertEqual(m.count("!aie.objectfifo<memref<1xi32>>"), 2)
         self.assertIn(
-            "aie.runtime_sequence @config_3(%arg0: memref<1xi32>, %arg1: memref<1xi32>)", m
+            "aie.runtime_sequence @config_3(%arg0: memref<1xi32>, %arg1: memref<1xi32>)",
+            m,
         )
         # one fill, one drain with its await: the round trip
         self.assertEqual(m.count("aiex.dma_await_task"), 1)
@@ -2014,7 +2018,9 @@ class Stats(unittest.TestCase):
         y10 = {k: v - 30 for k, v in y00.items()}
         y01 = {k: v - 20 for k, v in y00.items()}
         y11 = {k: v - 50 for k, v in y00.items()}
-        self.assertAlmostEqual(lat_stats.interaction(y00, y10, y01, y11)["median_I"], 0.0)
+        self.assertAlmostEqual(
+            lat_stats.interaction(y00, y10, y01, y11)["median_I"], 0.0
+        )
 
 
 class Tally(unittest.TestCase):

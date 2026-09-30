@@ -364,7 +364,8 @@ def payload_free_name(label):
 def model6(counts):
     """{entry label: {the six model terms}} of load()'s result, one row per runtime entry. The method is read from the
     arm: any entry with a control payload is a ctrlpkt fold (ctrl_pkt_overlay_config.json) or fused_cp (plain
-    ELF); else a fold with no entry LOAD_PDI is the write32 fold; else any @empty load is fused_bw; else loadpdi."""
+    ELF); else a fold with no entry LOAD_PDI is the write32 fold; else any @empty load is fused_bw; else loadpdi.
+    """
     _pairs, rows, extra = counts
     out = {}
     groups = collections.defaultdict(list)  # (prj, elf) -> entry rows
@@ -389,7 +390,9 @@ def model6(counts):
                 # a --data-only-entries part (_data, ...) or main:nop of a control-bearing ELF: no control payload,
                 # so no control await, epoch, transfer or word. Any other entry without a control payload is an error.
                 if not payload_free_name(r["entry"]):
-                    raise ValueError(f"{r['entry']}: a control entry of a {kind} ELF has no crit_awaits")
+                    raise ValueError(
+                        f"{r['entry']}: a control entry of a {kind} ELF has no crit_awaits"
+                    )
                 t = dict.fromkeys(MODEL6, 0)
                 t["resets"] = e if kind == "fused_cp" else 0
             elif kind in ("ctrlpkt", "fused_cp"):

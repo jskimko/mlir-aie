@@ -425,12 +425,11 @@ struct AIEExpandLoadPdiPass
     // Transform load_pdi ops
     unsigned idx = 0;
     for (auto loadPdiOp : loadPdiOps) {
-      if (failed(transformLoadPdi(loadPdiOp, module, idx, defaultMode,
-                                  clResetFree, clSelfClear, clWithReset,
-                                  loadPdisPerBlock[loadPdiOp->getBlock()],
-                                  clProbeNoDmaReset, clProbeNoCircuitTeardown,
-                                  clProbeUnfoldedMaskWrite,
-                                  clProbeNoPortTeardown))) {
+      if (failed(transformLoadPdi(
+              loadPdiOp, module, idx, defaultMode, clResetFree, clSelfClear,
+              clWithReset, loadPdisPerBlock[loadPdiOp->getBlock()],
+              clProbeNoDmaReset, clProbeNoCircuitTeardown,
+              clProbeUnfoldedMaskWrite, clProbeNoPortTeardown))) {
         signalPassFailure();
         return;
       }

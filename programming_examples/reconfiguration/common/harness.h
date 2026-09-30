@@ -198,11 +198,11 @@ inline std::string ci_str(const Stats &s) {
 // Command-line knobs shared across rungs; each uses the subset its mechanism
 // needs. Defaults match the historical per-rung defaults.
 struct Config {
-  int num = 8;        // positional: number of configs / reconfigurations
-  int nelem = 4;      // elements per config slice
-  int cols = 1;       // columns (spatial knob; persistent-overlay rung)
+  int num = 8;         // positional: number of configs / reconfigurations
+  int nelem = 4;       // elements per config slice
+  int cols = 1;        // columns (spatial knob; persistent-overlay rung)
   int subset_from = 0; // rung 18: configs >= K touch half the columns
-  int two_inputs = 0; // rung-15 two-input variant (auto-packetize wedge probe)
+  int two_inputs = 0;  // rung-15 two-input variant (auto-packetize wedge probe)
   std::string model = "union"; // rung-15: "union" (overlay, main:config_i) or
                                // "wholectx" (N full ELFs, per-config context)
   int warmup = 1;              // untimed warmup runs
@@ -223,8 +223,8 @@ struct Config {
                               // switch (mirrors gen.py --class)
   std::string tag;          // elf-name payload suffix from the Makefile (--tag)
   std::string samples_path; // --samples: per-dispatch sample file (empty = off)
-  int data_entry = 0; // --data-entry: time the data-path-only `<entry>_data`
-                      // part (aiecc --data-only-entries) instead of the entry
+  int data_entry = 0;  // --data-entry: time the data-path-only `<entry>_data`
+                       // part (aiecc --data-only-entries) instead of the entry
   int empty_entry = 0; // --empty-entry: time `main:nop` (no args, no ops; aiecc
                        // --data-only-entries): the empty-dispatch floor
   int expect_identity = 0; // --expect-identity: the oracle is out == in (rung
@@ -1098,8 +1098,10 @@ inline unsigned order_seed() {
 // measure().
 inline void step_pass(Bench &b, int steps,
                       const std::function<void(Bench &, int)> &step) {
-  const std::vector<int> ord = harness_order(steps, order_seed(), b.pass_index());
-  if (order_seed()) { // on-disk record of the visit order (orderings.py checks it)
+  const std::vector<int> ord =
+      harness_order(steps, order_seed(), b.pass_index());
+  if (order_seed()) { // on-disk record of the visit order (orderings.py checks
+                      // it)
     std::cout << "order pass=" << b.pass_index() << " seed=" << order_seed()
               << " ids=";
     for (size_t k = 0; k < ord.size(); k++)

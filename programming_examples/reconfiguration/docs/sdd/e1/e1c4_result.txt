@@ -98,4 +98,3 @@ model saving CPR-G -> CPR-M1 (multicast, summed over the token's entries) = 148.
 measured CPR-M1 - CPR-G = +26.9 us/token [-89.4, +120.7] (a saving is negative)
 blockwrites -> CPR: no model number. The C0-constant model prices the control-packet delivery path only (no CTE, blockwrite or write32 term),
 so the CPR-family deltas are the only ones the sum covers; the measured CTE / CP reset-free -> CPR gains stand alone in sections 1-3.
-

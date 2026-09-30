@@ -23,7 +23,9 @@ X.compile  wall time per design and per fold (compile_times.json), and the contr
         rows of the C1 builds at 8x4 PAD 0): bytes the CP writes (cp_write_bytes), control packets (ctrl_bytes) and
         PDIs (loadpdi_bytes), per configuration (config_2) and per program (init + every config).
 X.uniq  Task 10's unique configurations per llama token (llama_offline.txt), and the hardware-context limit: the
-        harness clamp (HW_CTX_CAP) and the loaded driver's source constant for this NPU (hwctx_limit)."""
+        harness clamp (HW_CTX_CAP) and the loaded driver's source constant for this NPU (hwctx_limit).
+"""
+
 import argparse
 import collections
 import glob
@@ -58,13 +60,20 @@ CAP_BUILDS = [
     ("rung 17 matmul, column", f"{R17}/b0_r17_c2_column_ps1"),
     ("rung 17 matmul, span", f"{R17}/b0_r17_c2_span_ps1"),
     ("llama, ctrlpkt parallel", f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel"),
-    ("llama, ctrlpkt parallel column", f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel_column"),
+    (
+        "llama, ctrlpkt parallel column",
+        f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel_column",
+    ),
 ]
 PAYLOAD_BUILDS = [
-    ("write32", "e1_w32"), ("fused_bw (blockwrites, one context)", "e1_fbw"),
-    ("fused_cp (ctrlpkt, one context)", "e1_fcp"), ("ctrlpkt shim-parallel", "e1_p"),
-    ("ctrlpkt + merged enable", "e1_pg1"), ("ctrlpkt column multicast", "e1_pcolg1"),
-    ("ctrlpkt span w=2", "e1_sw2_ps0"), ("warm (PDI per switch)", "e1_warm"),
+    ("write32", "e1_w32"),
+    ("fused_bw (blockwrites, one context)", "e1_fbw"),
+    ("fused_cp (ctrlpkt, one context)", "e1_fcp"),
+    ("ctrlpkt shim-parallel", "e1_p"),
+    ("ctrlpkt + merged enable", "e1_pg1"),
+    ("ctrlpkt column multicast", "e1_pcolg1"),
+    ("ctrlpkt span w=2", "e1_sw2_ps0"),
+    ("warm (PDI per switch)", "e1_warm"),
     ("warm blockwrites (EXPAND=1)", "e1_bw"),
 ]
 # X.compile: (what, BUILDDIR, make args); every one 8x4 PAD 0
@@ -72,9 +81,16 @@ COMPILES = [
     ("one design (standalone full ELF)", "e1_xc_cold1", "METHOD=cold NUM=1"),
     ("fold of 8, write32", "e1_xc_w32", "METHOD=write32 NUM=8"),
     ("fold of 8, loadpdi", "e1_xc_lpdi", "METHOD=loadpdi NUM=8"),
-    ("fold of 8, ctrlpkt shim-parallel + merged enable", "e1_xc_pg1", "METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 NUM=8"),
-    ("fold of 8, ctrlpkt column multicast", "e1_xc_pcol",
-     "METHOD=ctrlpkt PARALLEL=1 CTRL_MCAST=column MERGE_ENABLE=1 NUM=8"),
+    (
+        "fold of 8, ctrlpkt shim-parallel + merged enable",
+        "e1_xc_pg1",
+        "METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 NUM=8",
+    ),
+    (
+        "fold of 8, ctrlpkt column multicast",
+        "e1_xc_pcol",
+        "METHOD=ctrlpkt PARALLEL=1 CTRL_MCAST=column MERGE_ENABLE=1 NUM=8",
+    ),
 ]
 COMPILE_JSON = os.path.join(HERE, "counts", "compile_times.json")
 
@@ -96,13 +112,23 @@ def overlay_caps(text):
         pr = X.port_rules(D[n])
         ovmax = max([ovmax] + [o for o, _d in pr.values()])
         tight.append(max((o + d for o, d in pr.values()), default=0))
-    return {"designs": len(designs), "pkt_ids": len(ids), "max_pkt_id": max(ids, default=-1),
-            "shim_channels": sum(cols.values()), "shim_channels_max_col": max(cols.values(), default=0),
-            "ov_rules_max_port": ovmax, "tightest": tight, "designs_full_port": sum(t >= X.SLOTS for t in tight)}
+    return {
+        "designs": len(designs),
+        "pkt_ids": len(ids),
+        "max_pkt_id": max(ids, default=-1),
+        "shim_channels": sum(cols.values()),
+        "shim_channels_max_col": max(cols.values(), default=0),
+        "ov_rules_max_port": ovmax,
+        "tightest": tight,
+        "designs_full_port": sum(t >= X.SLOTS for t in tight),
+    }
 
 
 def phys_of(build):
-    for pat in ("*.prj/input_physical.mlir", "fused_op_fused.mlir.d/input_physical.mlir"):
+    for pat in (
+        "*.prj/input_physical.mlir",
+        "fused_op_fused.mlir.d/input_physical.mlir",
+    ):
         g = sorted(glob.glob(os.path.join(build, pat)))
         if g:
             return g[0]
@@ -160,7 +186,13 @@ def reg_diff(configs):
                 if p:
                     ds += _redundant(st, w)
                 _apply(st, w)
-    return {"configs": n, "words": words, "dropped_payload": dp, "dropped_state": ds, "loadpdis": lp}
+    return {
+        "configs": n,
+        "words": words,
+        "dropped_payload": dp,
+        "dropped_state": ds,
+        "loadpdis": lp,
+    }
 
 
 def cfg_bins(d, key):
@@ -171,10 +203,17 @@ def cfg_bins(d, key):
 
 # ---- records ----
 def host_diff(t):
-    m = re.search(r"total:\s+(\d+) files changed, (\d+) insertions\(\+\), (\d+) deletions", t)
+    m = re.search(
+        r"total:\s+(\d+) files changed, (\d+) insertions\(\+\), (\d+) deletions", t
+    )
     r = re.search(r"host runtime \.py only.*?\+(\d+) -(\d+)", t)
-    return {"files": int(m.group(1)), "added": int(m.group(2)), "removed": int(m.group(3)),
-            "runtime_added": int(r.group(1)), "runtime_removed": int(r.group(2))}
+    return {
+        "files": int(m.group(1)),
+        "added": int(m.group(2)),
+        "removed": int(m.group(3)),
+        "runtime_added": int(r.group(1)),
+        "runtime_removed": int(r.group(2)),
+    }
 
 
 def unique_line(t):
@@ -192,9 +231,18 @@ def ctx_limit(src, dev, rev):
     m = re.search(rf"\{{\s*0x{dev:x},\s*0x{rev:x},\s*&(\w+)\s*\}}", tbl, re.I)
     info = m.group(1)
     regs = re.sub(r"^dev_(\w+)_info$", r"\1_regs.c", info)
-    lim = int(re.search(r"\.hwctx_limit\s*=\s*(\d+)", _read(os.path.join(a, regs))).group(1))
-    mx = re.search(r"#define MAX_HWCTX_ID\s+(\d+)", _read(os.path.join(a, "amdxdna_ctx.c")))
-    return {"info": info, "regs": regs, "hwctx_limit": lim, "max_hwctx_id": int(mx.group(1)) if mx else None}
+    lim = int(
+        re.search(r"\.hwctx_limit\s*=\s*(\d+)", _read(os.path.join(a, regs))).group(1)
+    )
+    mx = re.search(
+        r"#define MAX_HWCTX_ID\s+(\d+)", _read(os.path.join(a, "amdxdna_ctx.c"))
+    )
+    return {
+        "info": info,
+        "regs": regs,
+        "hwctx_limit": lim,
+        "max_hwctx_id": int(mx.group(1)) if mx else None,
+    }
 
 
 def payload(rows):
@@ -203,7 +251,11 @@ def payload(rows):
         return v if isinstance(v, int) else 0
 
     keys = ("cp_write_bytes", "ctrl_bytes", "loadpdi_bytes")
-    cfg = [r for r in rows if r.get("kind") == "entry" and re.search(r"(^|:)config_\d+$", r["entry"])]
+    cfg = [
+        r
+        for r in rows
+        if r.get("kind") == "entry" and re.search(r"(^|:)config_\d+$", r["entry"])
+    ]
     init = [r for r in rows if r.get("kind") == "init"]
     two = next(r for r in cfg if re.search(r"(^|:)config_2$", r["entry"]))
     pc = {k: num(two, k) for k in keys}
@@ -221,32 +273,61 @@ def measure_compile():
         a = args.split() + [f"BUILDDIR={bd}"]
         n = int(re.search(r"NUM=(\d+)", args).group(1))
         sa = "_sa" if "cold" in args else ""
-        pre = [f"{bd}/test.exe"] + [f"{bd}/design_c{i}{sa}.mlir" for i in range(1, n + 1)]
+        pre = [f"{bd}/test.exe"] + [
+            f"{bd}/design_c{i}{sa}.mlir" for i in range(1, n + 1)
+        ]
         subprocess.run(["make", *a, *pre], cwd=R18, check=True, capture_output=True)
         t = time.time()
         r = subprocess.run(["make", *a, "all"], cwd=R18, capture_output=True, text=True)
         dt = time.time() - t
         if r.returncode:
-            raise SystemExit(f"{what}: make failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
-        out[what] = {"builddir": bd, "args": args, "wall_s": round(dt, 1), "aiecc_runs": r.stdout.count("==>  aiecc")}
+            raise SystemExit(
+                f"{what}: make failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}"
+            )
+        out[what] = {
+            "builddir": bd,
+            "args": args,
+            "wall_s": round(dt, 1),
+            "aiecc_runs": r.stdout.count("==>  aiecc"),
+        }
         print(f"{what}: {dt:.1f} s", flush=True)
-    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=R, capture_output=True, text=True).stdout.strip()
-    json.dump({"commit": head, "date": time.strftime("%Y-%m-%d %H:%M"), "host": os.uname().nodename,
-               "builds": out}, open(COMPILE_JSON, "w"), indent=1)
+    head = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=R, capture_output=True, text=True
+    ).stdout.strip()
+    json.dump(
+        {
+            "commit": head,
+            "date": time.strftime("%Y-%m-%d %H:%M"),
+            "host": os.uname().nodename,
+            "builds": out,
+        },
+        open(COMPILE_JSON, "w"),
+        indent=1,
+    )
 
 
 # ---- report ----
 def report():
     import arm_counts
 
-    head = subprocess.run(["git", "log", "-1", "--format=%h %cd", "--date=short"], cwd=R, capture_output=True,
-                          text=True).stdout.strip()
-    L = [f"# E1 offline counts (offline_counts.py), mlir-aie {head}, generated {time.strftime('%Y-%m-%d %H:%M')}"]
+    head = subprocess.run(
+        ["git", "log", "-1", "--format=%h %cd", "--date=short"],
+        cwd=R,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    L = [
+        f"# E1 offline counts (offline_counts.py), mlir-aie {head}, generated {time.strftime('%Y-%m-%d %H:%M')}"
+    ]
 
-    L.append("\n## X.cap -- overlay capacity (budgets: packet ids 32 = 0-31; rule slots 4 per slave port; "
-             "control shim channels 2 MM2S per column)")
-    L.append("build\tdesigns\tpkt_ids(max id)\tshim_ch(max/col)\tov_rules_max_port\ttightest port per design "
-             "(min/median/max)\tdesigns with a full port\tsource")
+    L.append(
+        "\n## X.cap -- overlay capacity (budgets: packet ids 32 = 0-31; rule slots 4 per slave port; "
+        "control shim channels 2 MM2S per column)"
+    )
+    L.append(
+        "build\tdesigns\tpkt_ids(max id)\tshim_ch(max/col)\tov_rules_max_port\ttightest port per design "
+        "(min/median/max)\tdesigns with a full port\tsource"
+    )
     for lab, b in CAP_BUILDS:
         p = phys_of(b)
         if not p:
@@ -254,37 +335,61 @@ def report():
             continue
         c = overlay_caps(_read(p))
         t = sorted(c["tightest"])
-        L.append(f"{lab}\t{c['designs']}\t{c['pkt_ids']}/{PKT_IDS} ({c['max_pkt_id']})\t"
-                 f"{c['shim_channels']} ({c['shim_channels_max_col']}/{SHIM_MM2S})\t{c['ov_rules_max_port']}/{X.SLOTS}\t"
-                 f"{t[0]}/{t[len(t) // 2]}/{t[-1]} of {X.SLOTS}\t{c['designs_full_port']}/{c['designs']}\t"
-                 f"{os.path.relpath(p, R) if p.startswith(R) else p}")
-    L.append("designs per overlay: each design is routed alone around the pinned overlay, so the overlay itself sets"
-             " no count; the count per family is what the campaign folds (above), and a design's headroom is its"
-             " tightest port.")
+        L.append(
+            f"{lab}\t{c['designs']}\t{c['pkt_ids']}/{PKT_IDS} ({c['max_pkt_id']})\t"
+            f"{c['shim_channels']} ({c['shim_channels_max_col']}/{SHIM_MM2S})\t{c['ov_rules_max_port']}/{X.SLOTS}\t"
+            f"{t[0]}/{t[len(t) // 2]}/{t[-1]} of {X.SLOTS}\t{c['designs_full_port']}/{c['designs']}\t"
+            f"{os.path.relpath(p, R) if p.startswith(R) else p}"
+        )
+    L.append(
+        "designs per overlay: each design is routed alone around the pinned overlay, so the overlay itself sets"
+        " no count; the count per family is what the campaign folds (above), and a design's headroom is its"
+        " tightest port."
+    )
 
-    L.append("\n## X.host -- host change, amd-iron branch switching llama from blockwrites to CPR (Task 10)")
+    L.append(
+        "\n## X.host -- host change, amd-iron branch switching llama from blockwrites to CPR (Task 10)"
+    )
     h = host_diff(_read(os.path.join(HERE, "llama_offline.txt")))
-    L.append(f"{h['files']} files, +{h['added']} -{h['removed']} (iron/common + llama_3.2_1b); host runtime .py only "
-             f"+{h['runtime_added']} -{h['runtime_removed']}   [llama_offline.txt HOST DIFF]")
+    L.append(
+        f"{h['files']} files, +{h['added']} -{h['removed']} (iron/common + llama_3.2_1b); host runtime .py only "
+        f"+{h['runtime_added']} -{h['runtime_removed']}   [llama_offline.txt HOST DIFF]"
+    )
 
-    L.append("\n## X.diff -- configuration words a register-state diff between consecutive configurations drops")
-    L.append("set\tconfigs\twords\tdropped vs previous payload\tdropped vs register state\tLOAD_PDIs/cycle\tsource")
+    L.append(
+        "\n## X.diff -- configuration words a register-state diff between consecutive configurations drops"
+    )
+    L.append(
+        "set\tconfigs\twords\tdropped vs previous payload\tdropped vs register state\tLOAD_PDIs/cycle\tsource"
+    )
     r18 = sorted(glob.glob(f"{R18}/e1_w32_fl/*.prj"))
     llama = f"{TMP}/x8/run_do/build_elf/write32/fused_op_fused.mlir.d"
     sets = []
     if r18:
-        sets.append(("rung 18 8x4 PAD 0 (8 add-K configs, differ only in core programs)", r18[0],
-                     lambda f: int(re.search(r"config_(\d+)_cfg", f).group(1))))
+        sets.append(
+            (
+                "rung 18 8x4 PAD 0 (8 add-K configs, differ only in core programs)",
+                r18[0],
+                lambda f: int(re.search(r"config_(\d+)_cfg", f).group(1)),
+            )
+        )
     if os.path.isdir(llama):
-        sets.append(("llama decode token (322 configure blocks, token order)", llama,
-                     lambda f: int(re.search(r"_(\d+)_cfg\.bin$", f).group(1))))
+        sets.append(
+            (
+                "llama decode token (322 configure blocks, token order)",
+                llama,
+                lambda f: int(re.search(r"_(\d+)_cfg\.bin$", f).group(1)),
+            )
+        )
     for lab, d, key in sets:
         fs = cfg_bins(d, key)
         r = reg_diff([txn_decode.decode_file(f) for f in fs])
         w = r["words"]
-        L.append(f"{lab}\t{r['configs']}\t{w}\t{r['dropped_payload']} ({100 * r['dropped_payload'] / w:.1f}%)\t"
-                 f"{r['dropped_state']} ({100 * r['dropped_state'] / w:.1f}%)\t{r['loadpdis']}\t"
-                 f"{os.path.relpath(d, R) if d.startswith(R) else d}")
+        L.append(
+            f"{lab}\t{r['configs']}\t{w}\t{r['dropped_payload']} ({100 * r['dropped_payload'] / w:.1f}%)\t"
+            f"{r['dropped_state']} ({100 * r['dropped_state'] / w:.1f}%)\t{r['loadpdis']}\t"
+            f"{os.path.relpath(d, R) if d.startswith(R) else d}"
+        )
 
     L.append("\n## X.ids -- the one-shim packet-id limit (rung 19 README, T14 offline)")
     t14 = _read(os.path.join(R, "19-ctrl-multicast-bench", "README.md"))
@@ -292,23 +397,40 @@ def report():
     i = t14.find(key)
     if i < 0:
         raise SystemExit("rung 19 README: the T14 one-shim ceiling sentence moved")
-    sent = " ".join(t14[i: t14.index("draft's estimate", i) + len("draft's estimate of about 25 usable ids.")].split())
+    sent = " ".join(
+        t14[
+            i : t14.index("draft's estimate", i)
+            + len("draft's estimate of about 25 usable ids.")
+        ].split()
+    )
     L.append(sent)
-    L.append("(FANOUT=1, one core per column: the one-shim `xroute` arm builds at COLS=4 and stops at COLS=6, core "
-             "(4, 2) has no globally-unique controller id; ids are 5 bits, 0-31.)")
+    L.append(
+        "(FANOUT=1, one core per column: the one-shim `xroute` arm builds at COLS=4 and stops at COLS=6, core "
+        "(4, 2) has no globally-unique controller id; ids are 5 bits, 0-31.)"
+    )
 
-    L.append("\n## X.compile -- compile wall time (same host, sequential) and control payload per method")
+    L.append(
+        "\n## X.compile -- compile wall time (same host, sequential) and control payload per method"
+    )
     if os.path.exists(COMPILE_JSON):
         c = json.load(open(COMPILE_JSON))
-        L.append(f"measured {c['date']} on {c['host']} at mlir-aie {c['commit']} (rung 18 8x4 PAD 0, fresh BUILDDIR, "
-                 "gen.py and test.exe untimed; the wall time of the make that runs aiecc):")
+        L.append(
+            f"measured {c['date']} on {c['host']} at mlir-aie {c['commit']} (rung 18 8x4 PAD 0, fresh BUILDDIR, "
+            "gen.py and test.exe untimed; the wall time of the make that runs aiecc):"
+        )
         for what, v in c["builds"].items():
             L.append(f"  {what}\t{v['wall_s']} s\t({v['args']})")
     else:
-        L.append("not measured: run offline_counts.py --measure-compile (outside a campaign)")
-    L.append("control payload bytes, rung 18 8x4 PAD 0 (arm_counts; per configuration = config_2, per program = "
-             "init + 8 configs):")
-    L.append("method\tbuild\tper config: CP writes / ctrl packets / PDIs = total\tper program total")
+        L.append(
+            "not measured: run offline_counts.py --measure-compile (outside a campaign)"
+        )
+    L.append(
+        "control payload bytes, rung 18 8x4 PAD 0 (arm_counts; per configuration = config_2, per program = "
+        "init + 8 configs):"
+    )
+    L.append(
+        "method\tbuild\tper config: CP writes / ctrl packets / PDIs = total\tper program total"
+    )
     for lab, b in PAYLOAD_BUILDS:
         p = f"{R18}/{b}"
         if not os.path.isdir(p):
@@ -317,15 +439,23 @@ def report():
         _pairs, rows, _x = arm_counts.load(p)
         q = payload(rows)
         c = q["per_config"]
-        L.append(f"{lab}\t{b}\t{c['cp_write_bytes']} / {c['ctrl_bytes']} / {c['loadpdi_bytes']} = {c['total']}\t"
-                 f"{q['per_program']['total']} ({q['configs']} configs)")
+        L.append(
+            f"{lab}\t{b}\t{c['cp_write_bytes']} / {c['ctrl_bytes']} / {c['loadpdi_bytes']} = {c['total']}\t"
+            f"{q['per_program']['total']} ({q['configs']} configs)"
+        )
 
-    L.append("\n## X.uniq -- unique configurations per llama token; the hardware-context limit")
+    L.append(
+        "\n## X.uniq -- unique configurations per llama token; the hardware-context limit"
+    )
     e, u, dz = unique_line(_read(os.path.join(HERE, "llama_offline.txt")))
-    L.append(f"llama decode token: {e} configure blocks, {u} unique configuration payloads, {dz} designs "
-             "[llama_offline.txt, arm_counts --unique on the _cfg parts]")
+    L.append(
+        f"llama decode token: {e} configure blocks, {u} unique configuration payloads, {dz} designs "
+        "[llama_offline.txt, arm_counts --unique on the _cfg parts]"
+    )
     cap = harness_cap(_read(os.path.join(R, "common", "harness.h")))
-    L.append(f"harness clamp: HW_CTX_CAP = {cap} (common/harness.h; the warm arm's residency pool never exceeds it)")
+    L.append(
+        f"harness clamp: HW_CTX_CAP = {cap} (common/harness.h; the warm arm's residency pool never exceeds it)"
+    )
     L.extend(driver_lines())
     return "\n".join(L) + "\n"
 
@@ -335,24 +465,33 @@ def driver_lines():
         pci = glob.glob("/sys/bus/pci/drivers/amdxdna/0000:*")[0]
         dev = int(_read(f"{pci}/device"), 16)
         rev = int(_read(f"{pci}/revision"), 16)
-        ver = subprocess.run(["modinfo", "-F", "version", "amdxdna"], capture_output=True, text=True).stdout.strip()
+        ver = subprocess.run(
+            ["modinfo", "-F", "version", "amdxdna"], capture_output=True, text=True
+        ).stdout.strip()
         srcs = sorted(glob.glob("/usr/src/xrt-amdxdna-*"))
         src = next((s for s in srcs if ver.startswith(s.rsplit("-", 1)[-1])), None)
         if not src:
-            return [f"driver source: not found for the loaded amdxdna {ver} (/usr/src/xrt-amdxdna-*)"]
+            return [
+                f"driver source: not found for the loaded amdxdna {ver} (/usr/src/xrt-amdxdna-*)"
+            ]
         c = ctx_limit(src, dev, rev)
     except (IndexError, OSError, AttributeError) as e:
         return [f"driver source: not found ({e}); 32 from the harness clamp"]
-    return [f"loaded driver: amdxdna {ver} (dkms), NPU {os.path.basename(pci)} = 0x{dev:x} rev 0x{rev:x} -> "
-            f"{c['info']} ({c['regs']}): hwctx_limit = {c['hwctx_limit']} firmware context slots (reported to "
-            f"userspace as npu_task_max; the driver expects every firmware context id below it), MAX_HWCTX_ID = "
-            f"{c['max_hwctx_id']} (driver handles) [{src}/drivers/accel/amdxdna]",
-            f"so the record's 32 is the harness clamp: the driver source gives this NPU {c['hwctx_limit']} firmware "
-            f"context slots (16 resident contexts ran in rung 15's warm sweep; more than {c['hwctx_limit']} "
-            "concurrent contexts is not tested here)"]
+    return [
+        f"loaded driver: amdxdna {ver} (dkms), NPU {os.path.basename(pci)} = 0x{dev:x} rev 0x{rev:x} -> "
+        f"{c['info']} ({c['regs']}): hwctx_limit = {c['hwctx_limit']} firmware context slots (reported to "
+        f"userspace as npu_task_max; the driver expects every firmware context id below it), MAX_HWCTX_ID = "
+        f"{c['max_hwctx_id']} (driver handles) [{src}/drivers/accel/amdxdna]",
+        f"so the record's 32 is the harness clamp: the driver source gives this NPU {c['hwctx_limit']} firmware "
+        f"context slots (16 resident contexts ran in rung 15's warm sweep; more than {c['hwctx_limit']} "
+        "concurrent contexts is not tested here)",
+    ]
+
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--out", default=os.path.join(HERE, "offline_counts.txt"))
     ap.add_argument("--measure-compile", action="store_true")
     a = ap.parse_args()

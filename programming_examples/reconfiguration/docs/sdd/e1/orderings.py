@@ -62,7 +62,11 @@ def check_order(log, samples, steps=8):
     """The on-disk order record of one run: the log's `order pass=0 ...` line must
     be a permutation of 1..steps that is not 1..steps, and the samples file's
     run-stream instance sequence for pass 0 must equal it. Returns (ok, why)."""
-    m = re.search(r"^order pass=0 seed=(\d+) ids=([\d,]+)$", open(log, errors="replace").read(), re.M)
+    m = re.search(
+        r"^order pass=0 seed=(\d+) ids=([\d,]+)$",
+        open(log, errors="replace").read(),
+        re.M,
+    )
     if not m:
         return False, "no order line for pass 0"
     ids = [int(x) for x in m.group(2).split(",")]
@@ -80,7 +84,15 @@ def check_order(log, samples, steps=8):
     return True, ids
 
 
-def run_orderings(seeds, tag, run_arm=campaign.run_arm, validate=campaign.validate, transports=None, first=1, iters=1):
+def run_orderings(
+    seeds,
+    tag,
+    run_arm=campaign.run_arm,
+    validate=campaign.validate,
+    transports=None,
+    first=1,
+    iters=1,
+):
     tmp = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1"
     os.makedirs(tmp, exist_ok=True)
     out = f"{tmp}/orderings_{tag}.txt"
@@ -93,7 +105,13 @@ def run_orderings(seeds, tag, run_arm=campaign.run_arm, validate=campaign.valida
             for s in range(first, first + seeds):
                 log = f"{tmp}/orderings_{tag}_{t}_seed{s}.log"
                 smp = f"{tmp}/orderings_{tag}_{t}_s{s}.samples"
-                args = ("18", f"e1_sub_{t}", flags.replace("ITERS=1", f"ITERS={iters}"), log, smp)
+                args = (
+                    "18",
+                    f"e1_sub_{t}",
+                    flags.replace("ITERS=1", f"ITERS={iters}"),
+                    log,
+                    smp,
+                )
                 rc, to, res = (
                     run_arm(*args, runner=seeded_runner(s))
                     if run_arm is campaign.run_arm
@@ -103,7 +121,9 @@ def run_orderings(seeds, tag, run_arm=campaign.run_arm, validate=campaign.valida
                 o.write(f"seed={s} {t} rc={rc} timeouts={to} result={res} {k}\n")
                 o.flush()
                 if k == "notrun":
-                    o.write(f"ABORT seed={s} {t}: NOTRUN (build missing or stale; no validate)\n")
+                    o.write(
+                        f"ABORT seed={s} {t}: NOTRUN (build missing or stale; no validate)\n"
+                    )
                     return False
                 if k == "pass":
                     good, why = check_order(log, smp)
@@ -137,4 +157,10 @@ if __name__ == "__main__":
     ap.add_argument("--iters", type=int, default=1)
     ap.add_argument("--transports", nargs="*", help="subset of ctrlpkt write32")
     a = ap.parse_args()
-    sys.exit(0 if run_orderings(a.seeds, a.tag, transports=a.transports, first=a.first, iters=a.iters) else 1)
+    sys.exit(
+        0
+        if run_orderings(
+            a.seeds, a.tag, transports=a.transports, first=a.first, iters=a.iters
+        )
+        else 1
+    )

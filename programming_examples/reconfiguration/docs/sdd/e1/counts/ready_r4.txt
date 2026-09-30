@@ -176,14 +176,14 @@ c6_R4_nop READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrl
 c6_C1_off_P16048 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 16048 --tag "_ctrlpkt_pad_core_16048_n16" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 c6_C1_col_P16048 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 16048 --tag "_ctrlpkt_pad_core_16048_n16_mcast" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 c6_C1_fl READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16_data" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32 --data-entry 1
-c6_mm_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w2s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w4s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w8s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
+c6_mm_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w2s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w4s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w8s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
 c6_mm_fl READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                           --data-entry 1
 aa_c6 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 hb0_C1 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 16048 --tag "_ctrlpkt_pad_core_16048_n16_mcast" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
@@ -381,14 +381,14 @@ c6_R4_nop READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrl
 c6_C1_off_P16048 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 16048 --tag "_ctrlpkt_pad_core_16048_n16" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 c6_C1_col_P16048 READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 16048 --tag "_ctrlpkt_pad_core_16048_n16_mcast" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 c6_C1_fl READY ./test.exe 8 --cols 1 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16_data" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32 --data-entry 1
-c6_mm_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w2s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w4s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
-c6_mm_w8s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                          
+c6_mm_off READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_col READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w2s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w4 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w4s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w8 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
+c6_mm_w8s2 READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000
 c6_mm_fl READY ./test.exe 1 --tag "_ctrlpkt" --cols 8 --warmup 20 --iters 30 --timeout 60000                           --data-entry 1
 aa_c6 READY ./test.exe 8 --cols 8 --n 16 --two-inputs 0 --pad 0 --tag "_ctrlpkt_n16" --warmup 20 --iters 30 --timeout 60000                           --model union --cap 32
 mm_c2_fl READY ./test.exe 1 --tag "_ctrlpkt" --cols 2 --warmup 20 --iters 30 --timeout 60000                           --data-entry 1

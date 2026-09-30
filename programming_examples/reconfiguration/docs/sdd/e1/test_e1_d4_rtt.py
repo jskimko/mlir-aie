@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """e1_d4_rtt.py: the term decomposition against the model's own form, the arm-type parser, the paired-diff guard, and the report on
 the committed data (structure and internal consistency, not the numbers)."""
+
 import json
 import os
 import sys
@@ -18,7 +19,11 @@ K = {"floor": 0.0, "rtt": -0.25, "issue_epoch": 1.0, "lane_rate": 0.001, "bd": 0
 
 class Decomp(unittest.TestCase):
     def test_terms_sum_to_the_form_above_the_floor(self):
-        x = {"epochs": [(1, 8, 1873), (1, 8, 12), (1, 4, 5000), (2, 2, 100)], "bd_writes": 100, "awaits_crit": 5}
+        x = {
+            "epochs": [(1, 8, 1873), (1, 8, 12), (1, 4, 5000), (2, 2, 100)],
+            "bd_writes": 100,
+            "awaits_crit": 5,
+        }
         d = D.decomp(K, x)
         self.assertAlmostEqual(d["total"], mf.form_epoch_issue(K, x))
         self.assertAlmostEqual(d["rtt"], -0.25 * 5)
@@ -35,8 +40,13 @@ class Decomp(unittest.TestCase):
         self.assertAlmostEqual(step, 3 * (7 * 1.0 + -0.25))
 
     def test_arm_decomp_is_the_median_over_entries(self):
-        a = {"xs": [{"epochs": [(1, 8, 0)], "bd_writes": 10, "awaits_crit": 1}, {"epochs": [(1, 8, 0)], "bd_writes": 20, "awaits_crit": 1},
-                    {"epochs": [(1, 8, 0)], "bd_writes": 30, "awaits_crit": 1}]}
+        a = {
+            "xs": [
+                {"epochs": [(1, 8, 0)], "bd_writes": 10, "awaits_crit": 1},
+                {"epochs": [(1, 8, 0)], "bd_writes": 20, "awaits_crit": 1},
+                {"epochs": [(1, 8, 0)], "bd_writes": 30, "awaits_crit": 1},
+            ]
+        }
         self.assertAlmostEqual(D.arm_decomp(K, a)["bd"], 0.2 * 20)
 
 
@@ -49,7 +59,9 @@ class Small(unittest.TestCase):
     def test_corr(self):
         self.assertAlmostEqual(D.corr([1, 2, 3], [2, 4, 6]), 1.0)
         self.assertAlmostEqual(D.corr([1, 2, 3], [3, 2, 1]), -1.0)
-        self.assertNotEqual(D.corr([1, 1, 1], [1, 2, 3]), D.corr([1, 1, 1], [1, 2, 3]))  # nan
+        self.assertNotEqual(
+            D.corr([1, 1, 1], [1, 2, 3]), D.corr([1, 1, 1], [1, 2, 3])
+        )  # nan
 
     def test_paired_diff_absent_raw_data(self):
         self.assertIsNone(D.paired_diff("e1_no_such_tag", "a", "b"))
@@ -64,7 +76,18 @@ class Committed(unittest.TestCase):
 
     def test_constants_section_lists_every_constant_with_its_ci(self):
         t = "\n".join(D.constants_section(self.c0, self.spec))
-        for n in ("rtt ", "rtt_waves", "rtt_x3b", "reset", "bd ", "K ", "lane_rate", "issue ", "issue_epoch", "floor"):
+        for n in (
+            "rtt ",
+            "rtt_waves",
+            "rtt_x3b",
+            "reset",
+            "bd ",
+            "K ",
+            "lane_rate",
+            "issue ",
+            "issue_epoch",
+            "floor",
+        ):
             self.assertIn("\n" + n, "\n" + t)
         self.assertIn("-0.2375", t)
         self.assertIn("YES: a_e*rtt", t)
@@ -87,7 +110,13 @@ class Committed(unittest.TestCase):
     def test_report_runs_and_the_split_arms_vary_awaits_not_bd(self):
         L, ctx, _spec = D.report()
         text = "\n".join(L)
-        for h in ("1. THE PROFILED CONSTANTS", "2. WHICH AWAIT TERM", "3. ARMS THAT VARY THE AWAITS", "3b. drop-one", "3c. measured paired"):
+        for h in (
+            "1. THE PROFILED CONSTANTS",
+            "2. WHICH AWAIT TERM",
+            "3. ARMS THAT VARY THE AWAITS",
+            "3b. drop-one",
+            "3c. measured paired",
+        ):
             self.assertIn(h, text)
         ps8 = D.arm_decomp(ctx["k0"], ctx["by1"]["ps8"]["arm"])
         p = D.arm_decomp(ctx["k0"], ctx["by1"]["p"]["arm"])
@@ -96,7 +125,9 @@ class Committed(unittest.TestCase):
         self.assertAlmostEqual(ps8["bd"], p["bd"])
         # the model's step per extra await is the issue term (7*issue_epoch) less |rtt|, and the rtt part is the X5 value
         step = (ps8["total"] - p["total"]) / 13
-        self.assertAlmostEqual(step, 7 * ctx["k0"]["issue_epoch"] + ctx["k0"]["rtt"], places=6)
+        self.assertAlmostEqual(
+            step, 7 * ctx["k0"]["issue_epoch"] + ctx["k0"]["rtt"], places=6
+        )
         # dropping rtt on the split arms moves the median error by less than 3 points; dropping issue by more than 20
         d = next(v for n, v in ctx["drop"].items() if n.startswith("C "))
         self.assertLess(abs(d["rtt"][0] - d["full"][0]), 0.03)

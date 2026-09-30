@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Self-test of e1_profile.py on synthetic campaign samples (cp_<tag>.txt + per-rep .samples/.log files)."""
+
 import json
 import os
 import random
@@ -45,9 +46,15 @@ LEVELS = {"rtt_fl": 66.0, "rtt_nop": 60.0, "fl": 55.0, "fl_r2": 50.0, "w32": 300
 LEVELS.update({f"w{W}": 100 + 5.5 * W for W in (1, 2, 4)})
 # X4: floor grows with columns (1.5/col) and BD writes too (20/col); the model's issue is the 2.0 left
 LEVELS.update({f"flC{C}": 50 + 1.5 * C for C in (1, 2, 4, 8)})
-LEVELS.update({f"C{C}": 50 + 1.5 * C + 7 + 2.0 * C + 0.2 * 20 * C for C in (1, 2, 4, 8)})
+LEVELS.update(
+    {f"C{C}": 50 + 1.5 * C + 7 + 2.0 * C + 0.2 * 20 * C for C in (1, 2, 4, 8)}
+)
 # matched-words arms at ROWS 1/2/4 (their own floors), BD writes 40/80/160
-BDP = [("bdR1", "flR1", 40, 40.0), ("bdR2", "flR2", 80, 45.0), ("bdR4", "flR4", 160, 55.0)]
+BDP = [
+    ("bdR1", "flR1", 40, 40.0),
+    ("bdR2", "flR2", 80, 45.0),
+    ("bdR4", "flR4", 160, 55.0),
+]
 for lab, fl, b, f in BDP:
     LEVELS[fl] = f
     LEVELS[lab] = f + 30 + 0.2 * b
@@ -104,6 +111,7 @@ class Profile(unittest.TestCase):
 
     def test_constants_load_in_model_fit(self):
         import model_fit as mf
+
         k = mf.load_constants(json.loads(json.dumps(self.k)))
         self.assertAlmostEqual(mf.consts_for(k, "18:R4C8")["floor"], 55.0, delta=0.2)
         self.assertAlmostEqual(k["rtt"], 6.0, delta=0.2)
@@ -111,8 +119,20 @@ class Profile(unittest.TestCase):
 
     def test_text_names_each_constant_with_ci(self):
         t = P.text(self.k)
-        for n in ("rtt", "rtt_waves", "reset", "K", "lane_rate", "issue", "bd", "floor[18:default]", "floor[18:R2C8]"):
-            self.assertRegex(t, rf"(?m)^{__import__('re').escape(n)}\s+\S+ +\[\S+, \S+\]")
+        for n in (
+            "rtt",
+            "rtt_waves",
+            "reset",
+            "K",
+            "lane_rate",
+            "issue",
+            "bd",
+            "floor[18:default]",
+            "floor[18:R2C8]",
+        ):
+            self.assertRegex(
+                t, rf"(?m)^{__import__('re').escape(n)}\s+\S+ +\[\S+, \S+\]"
+            )
 
     def test_missing_label_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -129,7 +149,9 @@ class RttFallback(unittest.TestCase):
         self.assertAlmostEqual(k["rtt_x5"]["value"], 0.0, delta=0.3)
         self.assertIn("X5 paired CI includes 0", k["rtt"]["source"])
         # an X5 round trip resolved from 0 is kept; no fallback flag keeps X5 as is
-        k2 = P.profile(TAG, spec, campaign(LEVELS, reset_label="w32"), rtt_fallback="rtt_waves")
+        k2 = P.profile(
+            TAG, spec, campaign(LEVELS, reset_label="w32"), rtt_fallback="rtt_waves"
+        )
         self.assertAlmostEqual(k2["rtt"]["value"], 6.0, delta=0.2)
         self.assertNotIn("rtt_x5", k2)
         k3 = P.profile(TAG, spec, tmp)
@@ -145,7 +167,9 @@ class FixedConstants(unittest.TestCase):
         self.assertIsNot(k["bd"], fx)
         self.assertIn("reset", k)
         k2 = P.profile(TAG, {"fixed": {"bd": fx}, "bd": SPEC["bd"]}, tmp)
-        self.assertAlmostEqual(k2["bd"]["value"], 0.2, delta=0.01)  # a spec-profiled constant overwrites it
+        self.assertAlmostEqual(
+            k2["bd"]["value"], 0.2, delta=0.01
+        )  # a spec-profiled constant overwrites it
 
 
 # MF-1: the epoch form at COLS 1/2/4/8, issue_epoch 1.2, rtt 6, lane rate 0.01, bd 0.2, floor 60
@@ -158,7 +182,11 @@ def mf1_epochs(n):
 
 def mf1_level(n):
     eps = mf1_epochs(n)
-    return 60 + 0.2 * 10 * n + sum(a * 6.0 + max((m - 1) * IE, 0.01 * w) for a, m, w in eps)
+    return (
+        60
+        + 0.2 * 10 * n
+        + sum(a * 6.0 + max((m - 1) * IE, 0.01 * w) for a, m, w in eps)
+    )
 
 
 KN1, KN4 = [500, 1000, 1500], [2000, 3000, 4000, 6000, 8000]
@@ -174,14 +202,31 @@ class Exact(unittest.TestCase):
         lv.update({f"E{n}": mf1_level(n) for n in (1, 2, 4, 8)})
         # knee points of two geometries, each over its own floor and net of BD (0.2 us/write): R = 100 + 0.01*(w-2000)+
         lv.update({"flK1": 40.0, "flK4": 70.0})
-        lv.update({f"K1_{w}": 40 + 0.2 * 50 + 100 + 0.01 * max(0, w - 2000) for w in KN1})
-        lv.update({f"K4_{w}": 70 + 0.2 * 150 + 100 + 0.01 * max(0, w - 2000) for w in KN4})
+        lv.update(
+            {f"K1_{w}": 40 + 0.2 * 50 + 100 + 0.01 * max(0, w - 2000) for w in KN1}
+        )
+        lv.update(
+            {f"K4_{w}": 70 + 0.2 * 150 + 100 + 0.01 * max(0, w - 2000) for w in KN4}
+        )
         cls.tmp = campaign(lv, reset_label="w32", noise=0.0)
-        spec = dict(SPEC, issue_epoch={"points": [[f"E{n}", "flE", {"epochs": mf1_epochs(n), "bd_writes": 10 * n}]
-                                                  for n in (1, 2, 4, 8)]})
+        spec = dict(
+            SPEC,
+            issue_epoch={
+                "points": [
+                    [f"E{n}", "flE", {"epochs": mf1_epochs(n), "bd_writes": 10 * n}]
+                    for n in (1, 2, 4, 8)
+                ]
+            },
+        )
         cls.k = P.profile(TAG, spec, cls.tmp)
-        spec2 = dict(spec, knee={"floor": "unused", "points": [[f"K1_{w}", w, "flK1", 50] for w in KN1]
-                                 + [[f"K4_{w}", w, "flK4", 150] for w in KN4]})
+        spec2 = dict(
+            spec,
+            knee={
+                "floor": "unused",
+                "points": [[f"K1_{w}", w, "flK1", 50] for w in KN1]
+                + [[f"K4_{w}", w, "flK4", 150] for w in KN4],
+            },
+        )
         cls.k2 = P.profile(TAG, spec2, cls.tmp)
 
     def test_knee_points_of_several_rows_net_of_bd(self):
@@ -192,9 +237,17 @@ class Exact(unittest.TestCase):
     def test_relative_counts_path(self):
         d = tempfile.mkdtemp()
         os.makedirs(os.path.join(d, "counts"))
-        r = {"kind": "entry", "entry": "config_2", "crit_awaits": 2, "max_lane_words": 9, "bd_writes": 7,
-             "lanes": {"0": {"ctrl_words": 9}}, "epoch_crit_awaits": [1, 1], "epoch_lanes": [8, 1],
-             "busiest_words": [9, 3]}
+        r = {
+            "kind": "entry",
+            "entry": "config_2",
+            "crit_awaits": 2,
+            "max_lane_words": 9,
+            "bd_writes": 7,
+            "lanes": {"0": {"ctrl_words": 9}},
+            "epoch_crit_awaits": [1, 1],
+            "epoch_lanes": [8, 1],
+            "busiest_words": [9, 3],
+        }
         json.dump({"rows": [r]}, open(os.path.join(d, "counts", "b.json"), "w"))
         self.assertEqual(P._counts("counts/b.json", d), ([(1, 8, 9), (1, 1, 3)], 7))
 
@@ -213,7 +266,12 @@ class Exact(unittest.TestCase):
         r = [sum(max((m - 1) * 0.7, 0.01 * w) for _a, m, w in e) for e in eps]
         self.assertAlmostEqual(P.fit_issue_epoch(r, eps, 0.01), 0.7, places=9)
         # lane-bound everywhere: every ie below the first breakpoint fits exactly; the fit returns the lower edge 0
-        self.assertEqual(P.fit_issue_epoch([sum(0.01 * w for _a, _m, w in e) for e in eps], eps, 0.01), 0.0)
+        self.assertEqual(
+            P.fit_issue_epoch(
+                [sum(0.01 * w for _a, _m, w in e) for e in eps], eps, 0.01
+            ),
+            0.0,
+        )
 
 
 if __name__ == "__main__":
