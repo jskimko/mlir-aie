@@ -225,9 +225,7 @@ struct AIEAutoPacketizeControlIngressPass
     SmallVector<SmallVector<std::string>> picked;
     size_t size() const { return kOrder.size() * legSlots.size(); }
     int channelOf(size_t rank) const { return kOrder[rank % kOrder.size()]; }
-    int legIndexOf(size_t rank) const {
-      return legSlots[rank / kOrder.size()];
-    }
+    int legIndexOf(size_t rank) const { return legSlots[rank / kOrder.size()]; }
     void dedupeLegs() {
       size_t widest = 1;
       for (auto &names : picked)

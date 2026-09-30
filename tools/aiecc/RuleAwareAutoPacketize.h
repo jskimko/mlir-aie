@@ -164,8 +164,8 @@ struct RuleAwareAutoPacketize {
     std::string device, port;
     int existing, needed, limit;
     std::string str() const {
-      return llvm::formatv("{0}: tile ({1}, {2}) {3} ({4} + {5} > {6})",
-                           device, col, row, port, existing, needed, limit)
+      return llvm::formatv("{0}: tile ({1}, {2}) {3} ({4} + {5} > {6})", device,
+                           col, row, port, existing, needed, limit)
           .str();
     }
   };
@@ -248,8 +248,8 @@ struct RuleAwareAutoPacketize {
         Captured routing(ctx);
         if (cache)
           cache->routeInvocations++;
-        routes = mlir::succeeded(
-            getRoutingPipeline(ctx, pinMode)->run(*routed));
+        routes =
+            mlir::succeeded(getRoutingPipeline(ctx, pinMode)->run(*routed));
         if (!routes)
           overflows = collectOverflows(*routed);
         routingDiags = std::move(routing.diags);

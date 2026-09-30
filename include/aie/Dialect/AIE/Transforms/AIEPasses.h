@@ -108,9 +108,10 @@ using AutoPacketizeCandidateTable =
 /// table of the module written to it. Byte-identical to the plain pass when
 /// `ranks` is empty.
 std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
-createAIEAutoPacketizeControlIngressPass(
-    const llvm::DenseMap<int, int> &ranks, bool probeMostFanout,
-    bool probeNoRelay, AutoPacketizeCandidateTable *table);
+createAIEAutoPacketizeControlIngressPass(const llvm::DenseMap<int, int> &ranks,
+                                         bool probeMostFanout,
+                                         bool probeNoRelay,
+                                         AutoPacketizeCandidateTable *table);
 std::unique_ptr<mlir::OperationPass<DeviceOp>> createAIELowerCascadeFlowsPass();
 std::unique_ptr<mlir::OperationPass<DeviceOp>>
 createAIEAssignBufferDescriptorIDsPass();
