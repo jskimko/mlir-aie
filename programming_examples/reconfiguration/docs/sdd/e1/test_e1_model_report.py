@@ -89,13 +89,17 @@ class Readout(unittest.TestCase):
         os.unlink(f.name)
 
 
+def in_scope_ok(r):
+    return r["scope"]
+
+
 class Report(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.text, cls.picks = R.report()
 
     def test_sections_in_order_and_llama_pending(self):
-        idx = [self.text.index(h) for h in ("## 1a.", "## 1b.", "## 1c.", "## 1d.", "## 1e.", "\n2. PICK", "\n3. FIT", "\n4. DROP-ONE-TERM")]
+        idx = [self.text.index(h) for h in ("## 1a.", "## 1b.", "## 1c.", "## 1d.", "## 1e.", "## 1f.", "\n2. PICK", "\n3. FIT", "\n4. DROP-ONE-TERM")]
         self.assertEqual(idx, sorted(idx))
         self.assertIn("pending C4", self.text)
 
@@ -104,6 +108,23 @@ class Report(unittest.TestCase):
         self.assertEqual(sum(c6.values()), 9)
         self.assertEqual(sum(cg.values()), 9)
         self.assertNotIn("DISAGREES", self.text)  # the recomputed argmin equals the pick in the result files
+
+    def test_set_1e_membership_is_modeled_in_scope_arms_not_in_overlap(self):
+        per, shared, held = R.c13_sets()
+        ov = {l.split("\t")[0] for l in open(R.OVERLAP).read().splitlines() if l.strip() and not l.startswith("#")}
+        exp = {(c, r["label"]) for c, rr in per.items() for r in rr if in_scope_ok(r) and r["label"] not in ov}
+        self.assertEqual({(r["camp"], r["label"]) for r in held}, exp)
+        self.assertEqual(len(held), 76)
+        self.assertFalse({r["label"] for r in held} & {r["label"] for r in shared})
+        self.assertTrue(all(R.in_scope(r["v"]) for r in held))
+        self.assertIn("1e C1-C3 Micro held-out", self.text)
+        self.assertIn("LEAK: bd carried from C0", self.text)
+
+    def test_family(self):
+        self.assertEqual(R.family({"CTRL_MCAST": "span"}), "CPR-M")
+        self.assertEqual(R.family({"MERGE_ENABLE": "1"}), "CPR-G")
+        self.assertEqual(R.family({"PARALLEL": "1"}), "CPR-P")
+        self.assertEqual(R.family({"PROBE_SPLIT": "8"}), "probe (split/waves)")
 
     def test_out_of_scope_arms_never_counted(self):
         for lab in ("fcp", "user", "sser", "pcs"):

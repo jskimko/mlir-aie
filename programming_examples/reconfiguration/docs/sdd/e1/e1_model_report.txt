@@ -13,9 +13,10 @@ set | n | median % | worst % | floor-subtracted median % | floor-subtracted wors
 1b MatMul C6 point | 8 | 1.39 | 4.16 | 4.55 | 12.72
 1c C7b_g Micro, held-out arms (loaded const.) | 60 | 2.41 | 8.46 | 6.63 | 28.25
 1c C7b_g MatMul (loaded const.) | 8 | 2.60 | 5.68 | 8.76 | 18.30
-1d rows4: C2a ROWS 1/2 points | 36 | 6.44 | 10.22 | 25.73 | 43.11
-1d cols8: C3 CPR-G COLS 1/2/4 | 3 | 1.80 | 7.08 | 10.51 | 32.48
-1e Llama summed per-configuration saving | pending C4
+1d rows4: C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2) | 36 | 6.44 | 10.22 | 25.73 | 43.11
+1d cols8: C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive | 3 | 1.80 | 7.08 | 10.51 | 32.48
+1e C1-C3 Micro held-out, C0 constants | 76 | 3.52 | 15.97 | 10.60 | 35.24
+1f Llama summed per-configuration saving | pending C4
 PICK: C6 exact/tie/miss = 7/2/0, max regret +0.5 us; C7b_g (n=18 loaded constants) = 2/5/2, max regret +6.5 us
 
 ====================================================================================================
@@ -155,6 +156,7 @@ mm mm     pred |         180.5         177.9         172.5         167.5        
 #   issue: 4 labels: mf1_C1_P0, mf1_C2_P0, mf1_C4_P0, mf1_C8_P0
 #   issue_epoch: 40 labels: mf1_C1_P0, mf1_C1_P175, mf1_C1_P350, mf1_C1_P525, ..., mf1_C8_P2800, mf1_C8_P4096, mf1_C8_P16048
 #   floor: 6 labels: mf1_C1_fl, mf1_C2_fl, mf1_C4_fl, mf1_C8_fl, mm8_fl, mf1_C8_fl
+# LEAK (read the rows4 number with it): bd, the dominant term (section 4: removing bd moves the median most on the 1a and 1b sets), is CARRIED from C0 and was fitted on bdlo_R1_P1052 / bdlo_R2_P359 / mf1_C8_P0, i.e. on ROWS 1 and 2 data, the very geometry this axis predicts. ROWS=4 data alone cannot separate BD from issue, so it could not be re-profiled; the rows4 error is therefore not a clean held-out figure.
 #   C0 restricted to ROWS=4 labels (held-out axis: predict C2a's ROWS 1 and 2 points). Constants from: rtt <- rtt_fl/rtt_nop (COLS=1 ROWS=4); rtt_waves <- pw1/2/4; rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; knee <- mf1_C8_P* (ROWS=4, net of bd); issue <- mf1_C{1,2,4,8}_P0; issue_epoch <- mf1_C{1,2,4,8}_P* (all ROWS=4); floor <- the ROWS=4 floors. bd is CARRIED from c0_constants.json, not re-profiled.
 # constants (value): rtt -0.2375 (C0 -0.2375); bd 0.1919 (C0 0.1919); lane_rate 0.0008252 (C0 0.0008231); issue_epoch 1.15 (C0 1.016)
 HEADLINE rows4 re-profile                    n= 36  median  6.44%  worst 10.22% (mc_R2_col_P100)  | floor-subtracted: median 25.73%  worst 43.11% (mc_R2_col_P100)  | floors 74.8..76.6 us  signed median +6.14%
@@ -208,6 +210,7 @@ mc_R2_col_P16048 | 123.0 | 125.8 | -2.3% | 76.6 | no
 #   knee: 16 labels: mf1_R1_C8_P0, mf1_R1_C8_P200, mf1_R1_C8_P400, mf1_R1_C8_P800, ..., mf1_C8_P2800, mf1_C8_P4096, mf1_C8_P16048
 #   issue_epoch: 16 labels: mf1_C8_P0, mf1_C8_P175, mf1_C8_P350, mf1_C8_P525, ..., mf1_R1_C8_P800, mf1_R1_C8_P1600, mf1_R1_C8_P3200
 #   floor: 5 labels: mf1_C8_fl, mf1_R1_C8_fl, bd_R2_fl, mm8_fl, mf1_C8_fl
+# LEAK: the X5 round trip is a COLS=1 primitive (rtt_fl/rtt_nop) carried as C0 profiled it (-0.24 us, CI includes 0); C3's COLS=1 point is on that geometry.
 #   C0 restricted to COLS=8 labels (held-out axis: predict C3's COLS 1/2/4 CPR-G points). Constants from: rtt <- rtt_fl/rtt_nop (COLS=1 primitive, carried as C0 profiled it: unresolved from 0); rtt_waves <- pw1/2/4; rtt_x3b <- mf1_C8_P0, mf2_k*_P0; reset <- w32; bd <- bdlo_R1_P1052, bdlo_R2_P359, mf1_C8_P0; knee <- mf1_C8_P* and mf1_R1_C8_P*; issue_epoch <- mf1_C8_P* and mf1_R1_C8_P*; floor <- the COLS=8 floors. No 'issue' (the additive form's, needs a COLS sweep; the epoch form does not read it).
 # constants (value): rtt -0.2375 (C0 -0.2375); bd 0.1919 (C0 0.1919); lane_rate 0.0008231 (C0 0.0008231); issue_epoch 1.162 (C0 1.016)
 HEADLINE cols8 re-profile                    n=  3  median  1.80%  worst  7.08% (x4_pg1_C4)  | floor-subtracted: median 10.51%  worst 32.48% (x4_pg1_C4)  | floors 67.6..69.6 us  signed median +1.67%
@@ -220,7 +223,25 @@ x4_pg1_C1 | 81.0 | 82.5 | -1.8% | 68.3 | yes
 x4_pg1_C2 | 84.5 | 83.1 | +1.7% | 67.6 | yes
 x4_pg1_C4 | 95.3 | 89.0 | +7.1% | 69.6 | yes
 
-## 1e. Llama summed per-configuration saving vs the measured gain
+## 1e. Micro held-out, C1-C3 (the CPR-family arms whose configuration C0 never profiled), C0 constants
+# Prediction set by the controller's ruling: the plan's 'C1-C3 Micro is largely a fit' premise does not hold (section 3). Members = modeled, measured, in-scope C1-C3 arms not in profile_judge_overlap.txt.
+# Out of scope and never counted: fused_cp, PARALLEL=0 (user, sser), PROBE_COLSEQ (pcs), write32/warm/bw. Family: CPR-P plain shim-parallel, CPR-G merged enable, CPR-M multicast, probe = PROBE_SPLIT/WAVES > 1.
+HEADLINE C1-C3 Micro held-out                n= 76  median  3.52%  worst 15.97% (ps8)  | floor-subtracted: median 10.60%  worst 35.24% (mc_R2_col_P100)  | floors 67.9..83.4 us  signed median -0.07%
+  C1 x CPR-M                                 n=  1  median  1.34%  worst  1.34% (pcolg1)  | floor-subtracted: median  4.11%  worst  4.11% (pcolg1)  | floors 76.3..76.3 us  signed median +1.34%
+  C1 x probe (split/waves)                   n=  1  median 15.97%  worst 15.97% (ps8)  | floor-subtracted: median 27.32%  worst 27.32% (ps8)  | floors 76.8..76.8 us  signed median +15.97%
+  C2A x CPR-P                                n=  2  median  4.06%  worst  4.50% (mcB_off_P4000)  | floor-subtracted: median  8.97%  worst  9.41% (mcB_off_P4000)  | floors 75.0..75.0 us  signed median -4.06%
+  C2A x CPR-G                                n= 22  median  4.17%  worst  8.22% (mc_R1_off_P8000)  | floor-subtracted: median 12.24%  worst 29.68% (mc_R2_off_P100)  | floors 68.6..83.4 us  signed median -0.29%
+  C2A x CPR-M                                n= 36  median  3.40%  worst  9.48% (mc_R1_col_P8000)  | floor-subtracted: median 13.71%  worst 35.24% (mc_R2_col_P100)  | floors 68.6..83.4 us  signed median +0.40%
+  C2B x CPR-P                                n=  7  median  2.40%  worst  3.98% (kn_p_P16048)  | floor-subtracted: median  5.21%  worst  6.94% (kn_p_P350)  | floors 77.9..77.9 us  signed median -1.81%
+  C2B x CPR-M                                n=  1  median  1.34%  worst  1.34% (anc_col)  | floor-subtracted: median  4.17%  worst  4.17% (anc_col)  | floors 77.9..77.9 us  signed median +1.34%
+  C2B x probe (split/waves)                  n=  3  median 11.73%  worst 14.61% (ps6)  | floor-subtracted: median 21.83%  worst 24.95% (ps6)  | floors 77.9..77.9 us  signed median +11.73%
+  C3 x CPR-P                                 n=  3  median  3.42%  worst  4.33% (x4_p_C1)  | floor-subtracted: median 13.70%  worst 24.00% (x4_p_C1)  | floors 67.9..71.7 us  signed median -1.25%
+  all campaigns x CPR-P                      n= 12  median  2.55%  worst  4.50% (mcB_off_P4000)  | floor-subtracted: median  6.22%  worst 24.00% (x4_p_C1)  | floors 67.9..77.9 us  signed median -2.10%
+  all campaigns x CPR-G                      n= 22  median  4.17%  worst  8.22% (mc_R1_off_P8000)  | floor-subtracted: median 12.24%  worst 29.68% (mc_R2_off_P100)  | floors 68.6..83.4 us  signed median -0.29%
+  all campaigns x CPR-M                      n= 38  median  3.38%  worst  9.48% (mc_R1_col_P8000)  | floor-subtracted: median 13.24%  worst 35.24% (mc_R2_col_P100)  | floors 68.6..83.4 us  signed median +0.73%
+  all campaigns x probe (split/waves)        n=  4  median 13.17%  worst 15.97% (ps8)  | floor-subtracted: median 23.39%  worst 27.32% (ps8)  | floors 76.8..77.9 us  signed median +13.17%
+
+## 1f. Llama summed per-configuration saving vs the measured gain
 Llama summed saving: pending C4 (filled in the C4 stage).
 
 ====================================================================================================
@@ -259,15 +280,16 @@ mm mm | CPR-M8 (w8) | agrees | CPR-M8+merge (w8s2) | {w8s2, w4s2} | miss | +5.6 
 ====================================================================================================
 3. FIT
 ====================================================================================================
-Micro error on C1-C3 is a fit: 27 of the 127 measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median 3.0%, worst 6.5% (mc_R1_off_P400), n=27; floor-subtracted 7.7% / 29.2%), and the other 76 in-scope arms are held-out configurations at median 3.5%, worst 16.0% (ps8).
+Micro error on C1-C3 is a fit: 27 of the 127 measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median 3.0%, worst 6.5% (mc_R1_off_P400), n=27; floor-subtracted 7.7% / 29.2%), the other 76 in-scope arms are prediction set 1e (section 1e).
 # NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.
 
 ====================================================================================================
-4. DROP-ONE-TERM on the prediction set (median / worst |err| % with one term's constants zeroed; the floor stays; each row is the arm set of 1a/1b/1c)
+4. DROP-ONE-TERM on the prediction set (median / worst |err| % with one term's constants zeroed; the floor stays; each row is the arm set of 1a/1b/1c/1e)
 ====================================================================================================
 set | n | full | drop rtt | drop lane (lane_rate) | drop issue (issue, issue_epoch) | drop bd
 1a C6 Micro held-out | 60 | 4.0/6.6 | 3.7/7.1 | 5.1/28.5 | 12.6/19.9 | 20.3/25.4
 1b MatMul (C2a MC-2 + C6) | 14 | 2.3/4.5 | 2.4/5.1 | 2.3/4.5 | 9.8/14.2 | 18.2/22.4
 1c C7b_g Micro held-out (loaded) | 60 | 2.4/8.5 | 4.3/12.9 | 3.9/30.0 | 21.2/29.5 | 11.8/20.3
 1c C7b_g MatMul (loaded) | 8 | 2.6/5.7 | 5.2/10.1 | 2.6/5.7 | 20.3/21.9 | 11.6/16.4
-# Reading: the term whose removal raises the median error most is the one that matters (per row: 1a C6 Micro held-out: bd; 1b MatMul (C2a MC-2 + C6): bd; 1c C7b_g Micro held-out (loaded): issue; 1c C7b_g MatMul (loaded): issue). The floor is kept in every column (it is the judged campaign's own).
+1e C1-C3 Micro held-out | 76 | 3.5/16.0 | 3.4/18.0 | 4.7/39.4 | 10.2/45.0 | 17.5/27.4
+# Reading: the term whose removal raises the median error most is the one that matters (per row: 1a C6 Micro held-out: bd; 1b MatMul (C2a MC-2 + C6): bd; 1c C7b_g Micro held-out (loaded): issue; 1c C7b_g MatMul (loaded): issue; 1e C1-C3 Micro held-out: bd). The floor is kept in every column (it is the judged campaign's own).
