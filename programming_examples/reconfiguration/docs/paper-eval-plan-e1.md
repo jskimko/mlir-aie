@@ -1511,3 +1511,87 @@ note).
 - **Open for the user:**
   - the go-ahead for the TDR-inducing probes (Task 12 Step 6);
   - the Llama split method, if the Task 10 spike's gate trips.
+
+---
+
+## Stage C handoff (2026-09-29, evening) — for the next session
+
+Checked against the paper draft (`~/aie2p-gmk/ctrl-pkt-paper-0/aie-ctrlpkt-reconfig`, head `6cf7de1`: `3-design.tex`
+Table `tab:design-space`, `5-eval.tex` `\E{...}` markers). Use the paper's names in every new record.
+
+### Paper name → E1 arm label
+
+| paper | E1 label | knobs |
+|---|---|---|
+| RTE-ctx (runtime expansion, per-configuration contexts) | `warm` | `METHOD=warm` |
+| RTE (runtime expansion) | `lpdi` | `METHOD=loadpdi` |
+| CTE (compile-time expansion, used today) | `fbw` (one context); `bw` (a context per configuration) | `METHOD=fused_bw`; `METHOD=warm EXPAND=1` |
+| CP reset-free | `w32` | `METHOD=write32` |
+| CPR (naive, the toolchain's #3332) | `fcp` | `METHOD=fused_cp` |
+| CPR-R | `user` | `METHOD=ctrlpkt PARALLEL=0` |
+| CPR-S | `sser` | `+ SORT=on` |
+| CPR-S+P | `ps8` | `METHOD=ctrlpkt PARALLEL=1 PROBE_SPLIT=8` |
+| CPR-C | `pcs` | `PARALLEL=1 PROBE_COLSEQ=1` |
+| CPR-P | `p` | `PARALLEL=1` |
+| CPR-G | `pg1` | `PARALLEL=1 MERGE_ENABLE=1` |
+| CPR-M1 | `pcolg1` / `mc_*_col_*` | `+ CTRL_MCAST=column` |
+| CPR-M*w* (w = 2, 4, 8), with or without the drain merge | C6 `c6_*_w<w>[s2]_*` | `CTRL_MCAST=span SPAN_GROUPS=<uniform w> [PROBE_S2=1]` |
+
+### Draft markers already answered by E1 (feed to the paper; no new runs)
+
+- **P0-1** ladder, **P0-2** CTE in one context, **P0-3** floors: C1 (`$E/e1c1_result.txt`, mlir-aie `4bc707b5b`). CPR-G
+  116.9 us; 3.2x CTE (one context), 3.1x CP reset-free, 8.0x naive CPR, 20.6x RTE-ctx; the 2x2 interaction +179.6
+  [177.3, 182.1]. **Floors are arm-dependent** (+1.6 to +3.2 us on op-identical streams): the paper must say so, and
+  report floor-subtracted numbers only beside raw ones.
+- **P0-6** knee region, **P1-1** awaits at fixed bytes: C2b (`4989890a5`), C0.
+- **P1-2** columns: C3 (`b67f58a0a`). CPR-G has the lowest per-column slope (4.91 us/col) and is convex in columns.
+- **P0-8 / MC** regime map, MatMul multicast, real configurations placed: C2a (`b5f1db15f`). Width-1 saving 0 at one
+  row; 4-row knee 3200 [1698, 5205] words; MatMul C8 −7.7 us.
+- **MF, P1-4 constants, X5**: C0 (vault `33c08cb`, `646cc8c`). Form = the epoch schedule; the near-empty round trip is
+  ~0 while an await costs 4.9-6.7 us.
+- **P1-5** overlay cost: C1's floor pairs and `$E/counts/x6_routing.txt` (0 routes removed, 8 added, 157 channel
+  relabels per configuration on Micro).
+- **X.ctx**: the hardware-context limit is 16 (`ac835d006`). **X.cap, X.host, X.ids, X.uniq, X.compile**:
+  `$E/offline_counts.txt`.
+
+### Still to run (stage C), in this order, each needed by a draft marker
+
+1. **C6, span width** (`§eval-span`, `fig:span`; P0-8): CPR-M1 against CPR-M2/M4/M8, drain merge on and off, on Micro
+   (ROWS {2, 4} × PAD {0, 1600, 4096, P_max}) and on MatMul, with host bytes, drains, source-shim rule slots, BD writes
+   and host operations per width. The draft asserts "width 1 is the best on every configuration measured so far".
+   C0's model picks w8 + drain merge by 3-6 us, inside a 7-13 us residual band, so C6 decides.
+2. **C7a, HB apparatus check** (`§eval-span` setup): width 1, PAD = P_max, COLS 1 vs 8, per STREAM level. Run the
+   C7p/C7b grids only if the check is nonzero, escalating to the integrated GPU before concluding zero.
+3. **Model selection** (`§eval-model`, P1-4/P0-8): the pick against the measured fastest at every C6 (and C7) point,
+   with accuracy and regret. Error figure = train/test split: constants from C0, error on C1-C3 and C6. The model has
+   no serial or naive-CPR delivery term, so report its error for the CPR-P/G/M family separately (C2a held out: 3.6%
+   median, 9.5% worst).
+4. **C4, Llama** (`§eval-e2e`; P0-4, P1-6).
+   - Rebuild the Llama arms at the campaign commit first: CTE (`expand`), CP reset-free (`write32`), CPR-G
+     (`ctrlpkt_parallel` + merge enable), CPR-M1 (`ctrlpkt_parallel_column`) and naive CPR (`inband3332`).
+   - The draft specifies 128 tokens × 3 launches.
+   - Report token latency, the per-part split (`$E/llama_split.md`), bit-identical logits, and the model's summed
+     per-configuration saving against the measured one.
+5. **C5, falsifiers** (`§eval-correct`; P0-7), per `$E/c5_falsifiers.txt`'s order:
+   - the ~50 random configuration orders on both transports first;
+   - then the safe probe cells (DMA reset on rung 11 = memory-tile teardown; circuit teardown; port and rule-slot
+     teardown on rung 17), at 4/8/16 reconfigurations;
+   - then the **user-approved** TDR probes, last: pinning off, merged tiles, merged routing ids, unfolded masked
+     write, no auto-packetize (boundary packetization).
+6. **X.diff**: recompute at the campaign commit (the recorded 19.3% / 30.5% came from Task 10's build).
+7. **Records** (Task 13): lab-note Progress entries, the `ctrl-pkt` hub Status, a findings note with refutations first,
+   in the paper's names.
+8. **Final whole-branch review**, then **push**: make a separate formatting commit so the pre-push hooks pass, then
+   `git push bare ctrl-pkt-reconf-bcast-0` (user-approved). Never push while a campaign runs: the hooks rewrite the
+   working tree.
+
+### Dropped or changed (user decisions, 2026-09-29)
+
+- No pre-registration, registration tasks or held-out-model apparatus. The draft's "Predictions before the runs"
+  paragraph (`5-eval.tex`, `§eval-model`) still describes pre-recorded predictions; tell the paper workspace it becomes
+  "constants profiled on microbenchmarks, error shown on the evaluated arms".
+- Campaign settings: 20 fresh-process reps interleaved, WARMUP=5 (C1 shows the transient ends by pass 2 under the fixed
+  gap), ITERS=30, `HARNESS_PREGAP_US=60`, sentinel gate, median over configurations 2-8 with 95% bootstrap CIs, paired
+  contrasts.
+- P0-5 (held-out Llama ranking) stays dropped.
+- **X-CROSS** (`handoff-crossover`) is referenced by the draft's intro (`\E{X-CROSS}`) and stays queued after E1.
