@@ -780,7 +780,8 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool skipObjectFifoVerify = false, bool autoPacketizeControlIngress = false,
     bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off",
     int ctrlpktSpanSrcCol = -1, llvm::StringRef ctrlpktSpanGroups = "",
-    bool ctrlpktMergeEnable = false, bool probeNoAutoPacketize = false) {
+    bool ctrlpktMergeEnable = false, bool probeNoAutoPacketize = false,
+    bool probeAutoPacketizeMost = false, bool probeNoRelay = false) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -812,8 +813,22 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
   // by default within the overlay flow (see aiecc.cpp's
   // doAutoPacketizeControlIngress, from the default-on --ctrlpkt-auto-packetize
   // bool); this call site is the pipeline's single add point.
-  if (ctrlPktOverlay && autoPacketizeControlIngress)
-    pm->addPass(createAIEAutoPacketizeControlIngressPass());
+  if (ctrlPktOverlay && autoPacketizeControlIngress) {
+    if (probeAutoPacketizeMost || probeNoRelay) {
+      // D2 / D3 ablation probes (default off: the plain addPass below is the
+      // unchanged path).
+      if (mlir::failed(mlir::parsePassPipeline(
+              llvm::formatv("aie-auto-packetize-control-ingress{{{0}{1}}",
+                            probeAutoPacketizeMost ? " probe-most-fanout=true"
+                                                   : "",
+                            probeNoRelay ? " probe-no-relay=true" : "")
+                  .str(),
+              *pm)))
+        return nullptr;
+    } else {
+      pm->addPass(createAIEAutoPacketizeControlIngressPass());
+    }
+  }
   // objectFIFO lowering runs first (device-nested). The stateful transform
   // always emits the dynamic (runtime) buffer addressing and lock bookkeeping.
   // When dynamic objectFifos are disabled, the aie-objectFifo-unroll pass below

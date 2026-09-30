@@ -164,6 +164,17 @@ endif
 ifeq ($(PROBE_NOAUTOPKT),1)
 aiecc_flags += --ctrlpkt-probe-no-autopacketize
 endif
+# D2 / D3 ablation probes (not supported options; auto-packetize, ctrlpkt).
+# PROBE_AUTOPKT_MOST=1 packetizes the shim-ingress leg with the MOST consumers
+# (ties: the larger one) instead of the fewest; PROBE_NORELAY=1 keeps a packetized
+# single-hop shim -> core leg bare (no memtile relay). Fresh BUILDDIR per setting
+# on rungs 18 and 20.
+ifeq ($(PROBE_AUTOPKT_MOST),1)
+aiecc_flags += --ctrlpkt-probe-autopacketize-most
+endif
+ifeq ($(PROBE_NORELAY),1)
+aiecc_flags += --ctrlpkt-probe-no-relay
+endif
 ifeq ($(PROBE_UNFOLDMASK),1)
 aiecc_flags += --ctrlpkt-probe-unfolded-maskwrite
 endif

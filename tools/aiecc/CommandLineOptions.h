@@ -663,6 +663,24 @@ inline cl::opt<bool> ctrlpktProbeNoAutoPacketize(
              "and the shim-MM2S wall (control co-tenants a circuit leg)"),
     cl::init(false), cl::Hidden);
 
+// D2 ablation probe (not a supported option): hidden, opt-in. Packetize the
+// shim-ingress leg with the MOST consumers instead of the fewest -- see
+// aie-auto-packetize-control-ingress's `probe-most-fanout`.
+inline cl::opt<bool> ctrlpktProbeAutoPacketizeMost(
+    "ctrlpkt-probe-autopacketize-most",
+    cl::desc("D2 ablation probe, not a supported option: auto-packetize the "
+             "leg with the most consumers instead of the fewest"),
+    cl::init(false), cl::Hidden);
+
+// D3 ablation probe (not a supported option): hidden, opt-in. Keep a
+// packetized single-hop shim -> core leg bare (no memtile relay) -- see
+// aie-auto-packetize-control-ingress's `probe-no-relay`.
+inline cl::opt<bool> ctrlpktProbeNoRelay(
+    "ctrlpkt-probe-no-relay",
+    cl::desc("D3 ablation probe, not a supported option: keep a packetized "
+             "shim -> core leg bare (skip the memtile relay)"),
+    cl::init(false), cl::Hidden);
+
 // General-purpose output selector: request one or more graph outputs by their
 // public edge name (repeatable, or comma-separated). Complements the named
 // artifact shorthands (`--get-<name>`, see outputSelectors()) for outputs that
