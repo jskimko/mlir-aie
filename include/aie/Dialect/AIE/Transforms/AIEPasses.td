@@ -489,6 +489,22 @@ def AIEAutoPacketizeControlIngress
     Opt-in; run before objectFifo lowering and only in the ctrl-pkt-overlay flow.
   }];
   let constructor = "xilinx::AIE::createAIEAutoPacketizeControlIngressPass()";
+  let options = [
+    Option<"clProbeMostFanout", "probe-most-fanout", "bool",
+           /*default=*/"false",
+           "D2 ablation probe, not a supported option: packetize the leg with "
+           "the MOST consumers (ties: the larger traffic proxy, then the "
+           "leading symbol name, so a full tie picks the other leg than the "
+           "default's trailing one) instead of the fewest, to measure what the "
+           "fewest-fan-out choice buys in rule slots. aiecc's "
+           "--ctrlpkt-probe-autopacketize-most.">,
+    Option<"clProbeNoRelay", "probe-no-relay", "bool", /*default=*/"false",
+           "D3 ablation probe, not a supported option: keep a packetized "
+           "single-hop shim -> core leg as the bare packet leg instead of "
+           "confining its packet segment to the shim hop with a memtile relay "
+           "(no relay fifo and no link are synthesized). aiecc's "
+           "--ctrlpkt-probe-no-relay.">,
+  ];
   let dependentDialects = ["xilinx::AIE::AIEDialect"];
 }
 

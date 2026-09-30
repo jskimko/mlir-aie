@@ -1,0 +1,70 @@
+# E1 C5a (Table 1, safe rows): random orderings and the safe probe cells. Wedge-prone cells (unfold, merged tiles, merged ids, pinning-off, no-auto-packetize) are stage C5b and are NOT here.
+# Paper names: CPR = ctrlpkt transport (rung 18 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1); CP reset-free = write32 transport ("cp" in cell names = CPR, "w32" = write32).
+# mlir-aie commit at run and analysis: 49371fabe. Builds: campaign commit 1a850fa98, install/bin/aiecc (22:25 2026-09-28), all 38 lines checked fresh without building (`make -n -o force-genflags
+#   -o force-aiecc-flags -o ../common/common.mk -o Makefile ...` prints no build step; .aiecc/.genflags stamps compared on rungs 17-19). common.mk and the rung Makefiles were edited after the builds
+#   by the D2/D3 commit ddf95dcbb (default-off probe knobs, artifacts identical), hence the -o; no rebuild happened. Driver: docs/sdd/e1/c5a_run.py (orderings via orderings.py; cells: one run per cell, `cd <builddir> && ./test.exe ...` from
+#   `make -n ... run`, output redirected to a file, never piped or interrupted). Cell lines: c5_falsifiers.txt (the safe lines, in file order; the 3 noport_w32 lines are N/A, not run).
+# Session 1 2026-09-30 03:45:47-07:00 to 03:50:50. xrt-smi validate PASSED before (s1_validate_pre.log) and after (s1_validate_post.log). Kernel journal (NPU/driver lines) empty. Raw: $TMPDIR/e1c5a/ (orderings: $TMPDIR/e1/orderings_e1c5a*.{txt,log,samples};
+#   cells: $TMPDIR/e1c5a/e1c5a_<cell>.log and the parsed table e1c5a_cells.txt).
+# Outcome vocabulary: PASS | mismatch <N> | hang | reject. A cell is one pass (WARMUP=0 ITERS=1) of NUM configurations; rung 17 is NUM=1, so its count is ITERS dispatches.
+#
+# MISMATCH-VS-EXPECTED, FLAGGED FIRST
+#  1. Circuit teardown (PROBE_NOCIRCUIT, rung 18, 8 columns x 4 rows): EXPECTED mismatch at NUM 8 and 16 (E3: cp N8 42, N16 96; w32 N16 89). OBSERVED PASS at all six cells (cp and w32, N4/N8/N16).
+#     The probe build differs from its default (counts/c5_probe_diff.txt: ELF 1396672 -> 1227264 bytes for cp N16, 1572800 -> 1376192 for w32 N16), so the obligation was removed and the design still passes.
+#     Disambiguation (supplementary, not registered cells; below): (a) same cells with ITERS=8: PASS; (b) rung 18 at COLS=2 ROWS=4 (the "2x4" of the cell comment), NUM 8/16, ITERS 1 and 8: PASS;
+#     (c) POSITIVE CONTROL on rung 09 (where E3 measured it): fresh builds at this commit, cp NUM 4/8/16 = PASS / mismatch 42 / mismatch 96, w32 NUM 16 = mismatch 89, defaults PASS -- the E3 numbers reproduce exactly.
+#     Reading: the probe works and the obligation is real (rung 09), but rung 18's configurations do not exercise it: E3's mismatch was measured on rung 09 (the cell comment's "E3 2x4" is a mislabel; rung 09 is the circuit-walk fixture whose routes overlap on the shim trunk).
+#     Rung 18's route per configuration does not leave stale connects that a later configuration reads. Table 1 therefore reports circuit teardown on rung 09 (mismatch at 8 and 16) and PASS ("not exercised") on rung 18. Which rung the paper cites is the controller's call.
+#  2. DMA reset (PROBE_NODMARESET, rung 11): expected mismatch, observed mismatch: the mode matches. The COUNT differs from E3's "24 at NUM=4": here 3 at N4, 7 at N8, 15 at N16. Both are consistent: the harness counts one mismatch per failing
+#     configuration per timed pass, every configuration after the first fails (N-1), and E3 ran the rung's default warmup/iters (8 timed passes x 3 = 24). Count is a function of the number of passes, not a change of mode.
+#  No other cell differs from its expectation.
+#
+# TABLE 1, SAFE CELLS
+# cell (paper name)                                   rung  count   expected                      observed        build dir
+# random orderings, CPR, 50 seeds                     18    8 cfg   PASS (absence of failure)     PASS 50/50      e1_sub_ctrlpkt  (SUBSET=5 NUM=8, HARNESS_ORDER_SEED 1..50; 50 distinct permutations, none the identity)
+# random orderings, CP reset-free (write32), 50 seeds 18    8 cfg   PASS (absence of failure)     PASS 50/50      e1_sub_write32  (same seeds; 50 distinct permutations)
+c5_r11def_cp_N4    CPR default, rung 11                 11  4    PASS        PASS
+c5_r11def_cp_N8    CPR default, rung 11                 11  8    PASS        PASS
+c5_r11def_cp_N16   CPR default, rung 11                 11  16   PASS        PASS
+c5_nodma_cp_N4     CPR, no memtile DMA reset            11  4    mismatch    mismatch 3
+c5_nodma_cp_N8     CPR, no memtile DMA reset            11  8    mismatch    mismatch 7
+c5_nodma_cp_N16    CPR, no memtile DMA reset            11  16   mismatch    mismatch 15
+c5_r11def_w32_N4   CP reset-free default, rung 11       11  4    PASS        PASS
+c5_r11def_w32_N8   CP reset-free default, rung 11       11  8    PASS        PASS
+c5_r11def_w32_N16  CP reset-free default, rung 11       11  16   PASS        PASS
+c5_nodma_w32_N4    CP reset-free, no memtile DMA reset  11  4    mismatch    mismatch 3
+c5_nodma_w32_N8    CP reset-free, no memtile DMA reset  11  8    mismatch    mismatch 7
+c5_nodma_w32_N16   CP reset-free, no memtile DMA reset  11  16   mismatch    mismatch 15
+c5_def_cp_N4       CPR default, rung 18                 18  4    PASS        PASS
+c5_def_cp_N8       CPR default, rung 18 (e1_pg1)        18  8    PASS        PASS
+c5_def_cp_N16      CPR default, rung 18                 18  16   PASS        PASS
+c5_nocirc_cp_N4    CPR, no circuit teardown             18  4    PASS (E3: N4 PASS)            PASS
+c5_nocirc_cp_N8    CPR, no circuit teardown             18  8    mismatch (E3: 42)             PASS   <-- MISMATCH VS EXPECTED
+c5_nocirc_cp_N16   CPR, no circuit teardown             18  16   mismatch (E3: 96)             PASS   <-- MISMATCH VS EXPECTED
+c5_def_w32_N4      CP reset-free default, rung 18       18  4    PASS        PASS
+c5_def_w32_N8      CP reset-free default, rung 18 (e1_w32) 18 8  PASS        PASS
+c5_def_w32_N16     CP reset-free default, rung 18       18  16   PASS        PASS
+c5_nocirc_w32_N4   CP reset-free, no circuit teardown  18  4    (not registered; E3 N16 only)  PASS
+c5_nocirc_w32_N8   CP reset-free, no circuit teardown  18  8    (not registered)               PASS
+c5_nocirc_w32_N16  CP reset-free, no circuit teardown  18  16   mismatch (E3: 89)             PASS   <-- MISMATCH VS EXPECTED
+c5_r17def_cp_I4    CPR default, rung 17                 17  4 dispatches   PASS   PASS
+c5_r17def_cp_I8    CPR default, rung 17                 17  8    PASS        PASS
+c5_r17def_cp_I16   CPR default, rung 17                 17  16   PASS        PASS
+c5_noport_cp_I4    CPR, no port/rule-slot teardown      17  4    new (mismatch at some count, else "leave dirty")   PASS
+c5_noport_cp_I8    CPR, no port/rule-slot teardown      17  8    new         PASS
+c5_noport_cp_I16   CPR, no port/rule-slot teardown      17  16   new         PASS   -> "leave dirty": no failure through 16 dispatches
+c5_r17def_w32_I4   CP reset-free default, rung 17       17  4    PASS        PASS
+c5_r17def_w32_I8   CP reset-free default, rung 17       17  8    PASS        PASS
+c5_r17def_w32_I16  CP reset-free default, rung 17       17  16   PASS        PASS
+c5_noport_w32_I{4,8,16}  CP reset-free, no port teardown 17 4/8/16 N/A: build byte-identical to c5_r17def_w32 (counts/c5_probe_diff.txt), not run
+c5_r19def_N4       CPR default, rung 19 (FANOUT=4 CTRL_MCAST=column)  19 4   PASS  PASS
+c5_r19def_N8       (same)                               19  8    PASS        PASS
+c5_r19def_N16      (same)                               19  16   PASS        PASS
+# Tally: 36 cells run (the 39 safe cell lines of c5_falsifiers.txt less the 3 N/A noport_w32 lines), plus the 100 ordering runs: 0 hang, 0 reject, 0 NOTRUN. Cells: PASS 30, mismatch 6 (all rung 11 nodma, as expected).
+#   Of the 30 PASS: 21 are default controls (all PASS, as expected: rung 11 x6, rung 18 x6, rung 17 x6, rung 19 x3) and 9 are probe cells: rung 18 circuit teardown x6 (MISMATCH VS EXPECTED, finding 1; N4 as expected) and rung 17 port teardown x3 (no failure, "leave dirty").
+#
+# SUPPLEMENTARY RUNS (not registered cells; run to disambiguate finding 1; same driver; sessions 2026-09-30 04:00-04:07, validate PASSED before and after (s3_validate_pre/post.log), journal empty)
+# (a) rung 18 8x4, ITERS=8 (WARMUP=0): def_cp_N16 PASS; nocirc_cp_N8 PASS; nocirc_cp_N16 PASS; def_w32_N16 PASS; nocirc_w32_N8 PASS; nocirc_w32_N16 PASS.   raw e1c5a_supp_cells.txt
+# (b) rung 18 COLS=2 ROWS=4 (fresh builds e1_c5s_*, install compiler), NUM 8/16, ITERS=1 and ITERS=8: def_cp_N16, nocirc_cp_N8, nocirc_cp_N16, def_w32_N16, nocirc_w32_N16 all PASS (10 runs).   raw e1c5a_supp2_cells.txt
+# (c) rung 09 positive control (build/ dir of rung 09, make clean between arms as the E3 script did; rung 09 ignores BUILDDIR beyond build/, so the first parallel attempt at fresh dirs was discarded), rung default WARMUP=1 ITERS=6:
+#     def_cp_N16 PASS; nocirc_cp_N4 PASS; nocirc_cp_N8 mismatch 42; nocirc_cp_N16 mismatch 96; def_w32_N16 PASS; nocirc_w32_N16 mismatch 89.   raw e1c5a_supp3_cells.txt

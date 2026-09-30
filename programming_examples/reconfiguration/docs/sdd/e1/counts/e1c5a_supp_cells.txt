@@ -1,0 +1,6 @@
+c5_def_cp_N16	18	e1_c5_def_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_cp_N8	18	e1_c5_nocirc_cp_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_cp_N16	18	e1_c5_nocirc_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_def_w32_N16	18	e1_c5_def_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_w32_N8	18	e1_c5_nocirc_w32_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_w32_N16	18	e1_c5_nocirc_w32_N16	rc=0	timeouts=0	result=PASS	PASS

@@ -1,0 +1,46 @@
+# D1 design-aware (adapt) against design-blind (blind) placement of the pinned overlay (d1_placement.py); every number from the routed module of a build
+
+## A. Per design and mode, against the no-overlay compile (the write32 fold, each config routed alone)
+design	mode	build	devices	hops (no overlay)	hops dropped	hops added	relabels	tiles rerouted	segments rerouted/all	legs packetized	max rules per port	ports at 4 (worst device)	control reach farthest / mean (hops)
+micro 8x1 (rows 1)	adapt	ok	8	640	0	64	208	64	8/384	0	3/4	0	6 / 3.50
+micro 8x1 (rows 1)	blind	ok	8	640	0	64	240	64	8/384	0	3/4	0	6 / 3.50
+micro 8x2 (rows 2)	adapt	ok	8	1024	0	64	544	64	8/512	0	3/4	0	6 / 3.50
+micro 8x2 (rows 2)	blind	ok	8	1024	0	64	400	64	8/512	0	3/4	0	6 / 3.50
+micro 8x4 (rows 4)	adapt	ok	8	2176	0	64	1256	64	8/768	0	3/4	0	6 / 3.50
+micro 8x4 (rows 4)	blind	ok	8	2176	0	64	1144	64	8/768	0	3/4	0	6 / 3.50
+micro 8x4, two inputs per column	adapt	ok	8	2368	128	64	1464	128	256/1024	64	3/4	0	6 / 3.50
+micro 8x4, two inputs per column	blind	ok	8	2368	128	64	1464	128	288/1024	64	4/4	1	6 / 3.50
+matmul 2 cols	adapt	ok	1	89	8	12	49	16	5/36	2	4/4	1	6 / 3.50
+matmul 2 cols	blind	ok	1	89	9	12	53	18	5/36	2	3/4	0	6 / 3.50
+matmul 4 cols	adapt	ok	1	196	48	34	93	28	17/72	4	3/4	0	6 / 3.50
+matmul 4 cols	blind	ok	1	196	48	37	86	28	16/72	4	3/4	0	6 / 3.50
+matmul 8 cols	adapt	ok	1	418	69	67	261	43	34/136	5	3/4	0	6 / 3.50
+matmul 8 cols	blind	ok	1	418	59	57	261	41	29/136	5	3/4	0	6 / 3.50
+llama decode (fused)	adapt	ok	19	2250	842	629	877	520	303/600	88	3/4	0	6 / 3.50
+llama decode (fused)	blind	ok	19	2250	871	658	680	553	253/600	88	4/4	1	6 / 3.50
+
+## B. Adapt against blind (the two overlay compiles of one design)
+data hops = bundle-level hops one routing has that the other lacks, summed over the config devices; relabels = same route on other channels; control = the routed control overlay device
+design	data hops adapt-only	data hops blind-only	relabels	tiles differing	control overlay routing identical	control route (farthest hops, adapt/blind)	verdict
+micro 8x1 (rows 1)	0	0	128	0	no	6 / 6	same routes, channel numbers differ (candidate only for a channel-level difference)
+micro 8x2 (rows 2)	0	0	448	0	no	6 / 6	same routes, channel numbers differ (candidate only for a channel-level difference)
+micro 8x4 (rows 4)	0	0	936	0	no	6 / 6	same routes, channel numbers differ (candidate only for a channel-level difference)
+micro 8x4, two inputs per column	0	0	1384	0	no	6 / 6	same routes, channel numbers differ (candidate only for a channel-level difference)
+matmul 2 cols	11	10	31	8	no	6 / 6	data routes differ (D1 device candidate)
+matmul 4 cols	24	27	94	13	no	6 / 6	data routes differ (D1 device candidate)
+matmul 8 cols	60	60	246	29	no	6 / 6	data routes differ (D1 device candidate)
+llama decode (fused)	518	518	717	370	no	6 / 6	data routes differ (D1 device candidate)
+
+designs where adapt and blind route data differently: matmul 2 cols, matmul 4 cols, matmul 8 cols, llama decode (fused)
+
+## C. Prediction: adapt changes fewer data hops than blind on the matmul and Llama; kernel time (device) and reconfiguration time (device) unchanged
+design	hops changed adapt (dropped+added)	hops changed blind	segments rerouted adapt	segments rerouted blind	max rules adapt	max rules blind	adapt fewer hops
+micro 8x1 (rows 1)	64	64	8	8	3/4	3/4	tie
+micro 8x2 (rows 2)	64	64	8	8	3/4	3/4	tie
+micro 8x4 (rows 4)	64	64	8	8	3/4	3/4	tie
+micro 8x4, two inputs per column	192	192	256	288	3/4	4/4	tie
+matmul 2 cols	20	21	5	5	4/4	3/4	yes
+matmul 4 cols	82	85	17	16	3/4	3/4	yes
+matmul 8 cols	136	116	34	29	3/4	3/4	no
+llama decode (fused)	1471	1529	303	253	3/4	4/4	yes
+control-route length (switchbox hops to the farthest control port) is the same in every design and both modes; the device halves of the prediction are not run in this dispatch

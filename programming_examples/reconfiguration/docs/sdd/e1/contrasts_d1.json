@@ -1,0 +1,96 @@
+{
+ "notes": "D1 device check: adapt vs blind pinned-overlay placement, whole-array matmul COLS 4 and 8, CPR-G (rung 17, NUM=1, config 1). 'interaction' rows = (blind - blind_fl) - (adapt - adapt_fl) = the floor-subtracted reconfiguration-time difference blind - adapt. Paper names: CPR-G = ctrlpkt shim-parallel, merged enables, no multicast.",
+ "levels": [
+  "d1_c4_adapt",
+  "d1_c4_adapt_fl",
+  "d1_c4_blind",
+  "d1_c4_blind_fl",
+  "d1_c4_aa",
+  "d1_c8_adapt",
+  "d1_c8_adapt_fl",
+  "d1_c8_blind",
+  "d1_c8_blind_fl",
+  "d1_c8_aa"
+ ],
+ "diff": [
+  [
+   "C4 kernel time blind-adapt (floor arms, data-only dispatch)",
+   "d1_c4_blind_fl",
+   "d1_c4_adapt_fl"
+  ],
+  [
+   "C4 CPR-G dispatch blind-adapt (raw)",
+   "d1_c4_blind",
+   "d1_c4_adapt"
+  ],
+  [
+   "C4 A/A aa-adapt",
+   "d1_c4_aa",
+   "d1_c4_adapt"
+  ],
+  [
+   "C4 adapt CPR-G minus its floor",
+   "d1_c4_adapt",
+   "d1_c4_adapt_fl"
+  ],
+  [
+   "C4 blind CPR-G minus its floor",
+   "d1_c4_blind",
+   "d1_c4_blind_fl"
+  ],
+  [
+   "C8 kernel time blind-adapt (floor arms, data-only dispatch)",
+   "d1_c8_blind_fl",
+   "d1_c8_adapt_fl"
+  ],
+  [
+   "C8 CPR-G dispatch blind-adapt (raw)",
+   "d1_c8_blind",
+   "d1_c8_adapt"
+  ],
+  [
+   "C8 A/A aa-adapt",
+   "d1_c8_aa",
+   "d1_c8_adapt"
+  ],
+  [
+   "C8 adapt CPR-G minus its floor",
+   "d1_c8_adapt",
+   "d1_c8_adapt_fl"
+  ],
+  [
+   "C8 blind CPR-G minus its floor",
+   "d1_c8_blind",
+   "d1_c8_blind_fl"
+  ]
+ ],
+ "ratio": [],
+ "interaction": [
+  [
+   "C4 reconfiguration blind-adapt (floor-subtracted)",
+   "d1_c4_adapt_fl",
+   "d1_c4_adapt",
+   "d1_c4_blind_fl",
+   "d1_c4_blind"
+  ],
+  [
+   "C8 reconfiguration blind-adapt (floor-subtracted)",
+   "d1_c8_adapt_fl",
+   "d1_c8_adapt",
+   "d1_c8_blind_fl",
+   "d1_c8_blind"
+  ]
+ ],
+ "num1": [
+  "d1_c4_adapt",
+  "d1_c4_adapt_fl",
+  "d1_c4_blind",
+  "d1_c4_blind_fl",
+  "d1_c4_aa",
+  "d1_c8_adapt",
+  "d1_c8_adapt_fl",
+  "d1_c8_blind",
+  "d1_c8_blind_fl",
+  "d1_c8_aa"
+ ]
+}

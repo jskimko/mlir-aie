@@ -356,7 +356,14 @@ struct AIEAutoPacketizeControlIngressPass
             // fifos is name-ascending, so `<=` on the trafficProxy tie keeps
             // the trailing symbol name; fewest fan-out wins first, then
             // smallest trafficProxy.
-            if (!trunk || fan < bestFan || (fan == bestFan && tp <= bestTp)) {
+            // D2 probe (default off): the MOST fan-out wins first, then the
+            // LARGEST trafficProxy, then the LEADING name (strict `>`, so a
+            // full tie flips to the other leg than the default's trailing one).
+            bool better =
+                clProbeMostFanout
+                    ? (fan > bestFan || (fan == bestFan && tp > bestTp))
+                    : (fan < bestFan || (fan == bestFan && tp <= bestTp));
+            if (!trunk || better) {
               trunk = ofo;
               bestFan = fan;
               bestTp = tp;
@@ -384,7 +391,8 @@ struct AIEAutoPacketizeControlIngressPass
         // synthesize a memtile relay so the data leg goes circuit to its
         // core(s) and never rides the control overlay's arbiters to the compute
         // tile.
-        if (trunk)
+        // D3 probe (default off): leave the bare shim -> core packet leg.
+        if (trunk && !clProbeNoRelay)
           synthesizeMemtileRelay(device, trunk);
         // This round-robin assumes no manual shim_mux or data-pin already
         // occupies a non-K channel in this config; an objectFifo+shim_mux mix

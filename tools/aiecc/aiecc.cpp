@@ -1077,12 +1077,15 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    spanSrc = ctrlpktSpanSrcCol.getValue(),
                    spanGroups = ctrlpktSpanGroups.getValue(),
                    mergeEnable = ctrlpktMergeEnableFlag,
-                   noAutoPkt = ctrlpktProbeNoAutoPacketize.getValue()](
+                   noAutoPkt = ctrlpktProbeNoAutoPacketize.getValue(),
+                   autoPktMost = ctrlpktProbeAutoPacketizeMost.getValue(),
+                   noRelay = ctrlpktProbeNoRelay.getValue()](
                       mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
                         skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc,
-                        spanGroups, mergeEnable, noAutoPkt);
+                        spanGroups, mergeEnable, noAutoPkt, autoPktMost,
+                        noRelay);
                   }});
 
   // Scratchpad run-time parameters sidecar file

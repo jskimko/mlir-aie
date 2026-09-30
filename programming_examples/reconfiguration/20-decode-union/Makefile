@@ -21,6 +21,21 @@ CLS        ?=
 
 include ../common/common.mk
 
+# D1 / D2 / D3 offline ablations (ctrlpkt; a knob per compile, fresh BUILDDIR per
+# setting -- this rung does not track aiecc flags). PIN -- control-overlay
+# pinning mode (adapt | blind | off), as rung 17. AUTOPKT=0 -- auto-packetize off
+# (--ctrlpkt-auto-packetize=false), which exposes the shim-MM2S wall on a design
+# whose columns carry two circuit inputs. Both default to the compiler's default
+# and add no flag.
+PIN     ?= adapt
+AUTOPKT ?= 1
+ifneq ($(PIN),adapt)
+aiecc_flags += --ctrlpkt-pinned-overlay=$(PIN)
+endif
+ifeq ($(AUTOPKT),0)
+aiecc_flags += --ctrlpkt-auto-packetize=false
+endif
+
 GENDIR    := build_gen
 SINGLEDIR := build_single
 gen_py     = $(DECODE)/llama-fold/decode-ctrlpkt/gen_designs.py

@@ -1,0 +1,202 @@
+seed=1 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=1 ctrlpkt order ok [5, 2, 8, 6, 7, 1, 3, 4]
+seed=2 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=2 ctrlpkt order ok [1, 4, 5, 8, 6, 3, 7, 2]
+seed=3 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=3 ctrlpkt order ok [7, 2, 5, 4, 1, 6, 8, 3]
+seed=4 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=4 ctrlpkt order ok [1, 8, 2, 4, 5, 3, 7, 6]
+seed=5 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=5 ctrlpkt order ok [8, 5, 2, 3, 7, 1, 6, 4]
+seed=6 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=6 ctrlpkt order ok [5, 1, 2, 6, 4, 3, 8, 7]
+seed=7 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=7 ctrlpkt order ok [2, 4, 8, 7, 5, 6, 3, 1]
+seed=8 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=8 ctrlpkt order ok [1, 4, 3, 2, 8, 7, 5, 6]
+seed=9 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=9 ctrlpkt order ok [8, 4, 2, 7, 5, 6, 1, 3]
+seed=10 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=10 ctrlpkt order ok [7, 3, 2, 1, 4, 8, 5, 6]
+seed=11 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=11 ctrlpkt order ok [3, 6, 5, 4, 2, 1, 8, 7]
+seed=12 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=12 ctrlpkt order ok [6, 3, 5, 8, 1, 2, 7, 4]
+seed=13 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=13 ctrlpkt order ok [3, 7, 6, 5, 4, 1, 2, 8]
+seed=14 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=14 ctrlpkt order ok [5, 7, 8, 3, 1, 6, 4, 2]
+seed=15 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=15 ctrlpkt order ok [3, 8, 2, 1, 5, 6, 7, 4]
+seed=16 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=16 ctrlpkt order ok [6, 1, 4, 7, 8, 5, 2, 3]
+seed=17 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=17 ctrlpkt order ok [4, 2, 3, 8, 7, 1, 6, 5]
+seed=18 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=18 ctrlpkt order ok [7, 5, 4, 3, 8, 6, 2, 1]
+seed=19 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=19 ctrlpkt order ok [2, 3, 1, 6, 7, 4, 5, 8]
+seed=20 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=20 ctrlpkt order ok [3, 6, 2, 8, 5, 4, 1, 7]
+seed=21 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=21 ctrlpkt order ok [5, 7, 3, 2, 8, 1, 6, 4]
+seed=22 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=22 ctrlpkt order ok [3, 7, 4, 1, 6, 5, 8, 2]
+seed=23 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=23 ctrlpkt order ok [3, 4, 1, 6, 7, 2, 5, 8]
+seed=24 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=24 ctrlpkt order ok [4, 8, 2, 7, 1, 3, 6, 5]
+seed=25 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=25 ctrlpkt order ok [1, 8, 6, 3, 4, 7, 5, 2]
+seed=26 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=26 ctrlpkt order ok [8, 6, 1, 5, 7, 4, 3, 2]
+seed=27 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=27 ctrlpkt order ok [4, 2, 5, 6, 3, 1, 8, 7]
+seed=28 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=28 ctrlpkt order ok [8, 4, 2, 3, 7, 6, 5, 1]
+seed=29 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=29 ctrlpkt order ok [7, 4, 3, 6, 8, 2, 5, 1]
+seed=30 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=30 ctrlpkt order ok [4, 6, 2, 5, 1, 7, 8, 3]
+seed=31 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=31 ctrlpkt order ok [6, 3, 2, 5, 4, 1, 7, 8]
+seed=32 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=32 ctrlpkt order ok [4, 2, 6, 1, 7, 3, 5, 8]
+seed=33 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=33 ctrlpkt order ok [5, 7, 6, 8, 1, 4, 3, 2]
+seed=34 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=34 ctrlpkt order ok [2, 3, 1, 5, 6, 7, 4, 8]
+seed=35 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=35 ctrlpkt order ok [8, 7, 3, 6, 1, 2, 4, 5]
+seed=36 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=36 ctrlpkt order ok [7, 1, 4, 2, 5, 8, 6, 3]
+seed=37 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=37 ctrlpkt order ok [6, 8, 2, 7, 5, 3, 1, 4]
+seed=38 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=38 ctrlpkt order ok [6, 5, 2, 7, 3, 8, 1, 4]
+seed=39 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=39 ctrlpkt order ok [4, 5, 3, 2, 6, 7, 1, 8]
+seed=40 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=40 ctrlpkt order ok [6, 1, 5, 3, 7, 8, 2, 4]
+seed=41 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=41 ctrlpkt order ok [6, 8, 2, 5, 4, 7, 1, 3]
+seed=42 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=42 ctrlpkt order ok [5, 8, 4, 2, 7, 6, 3, 1]
+seed=43 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=43 ctrlpkt order ok [3, 8, 4, 6, 2, 1, 5, 7]
+seed=44 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=44 ctrlpkt order ok [8, 3, 2, 5, 4, 7, 1, 6]
+seed=45 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=45 ctrlpkt order ok [2, 6, 7, 4, 1, 3, 5, 8]
+seed=46 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=46 ctrlpkt order ok [2, 8, 6, 4, 1, 7, 5, 3]
+seed=47 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=47 ctrlpkt order ok [1, 3, 2, 4, 7, 8, 5, 6]
+seed=48 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=48 ctrlpkt order ok [3, 2, 5, 4, 1, 8, 7, 6]
+seed=49 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=49 ctrlpkt order ok [6, 4, 5, 1, 2, 3, 7, 8]
+seed=50 ctrlpkt rc=0 timeouts=0 result=PASS pass
+seed=50 ctrlpkt order ok [1, 7, 4, 5, 3, 2, 6, 8]
+ORDERINGS ctrlpkt pass=50/50 mismatch=0 hang=0
+seed=1 write32 rc=0 timeouts=0 result=PASS pass
+seed=1 write32 order ok [5, 2, 8, 6, 7, 1, 3, 4]
+seed=2 write32 rc=0 timeouts=0 result=PASS pass
+seed=2 write32 order ok [1, 4, 5, 8, 6, 3, 7, 2]
+seed=3 write32 rc=0 timeouts=0 result=PASS pass
+seed=3 write32 order ok [7, 2, 5, 4, 1, 6, 8, 3]
+seed=4 write32 rc=0 timeouts=0 result=PASS pass
+seed=4 write32 order ok [1, 8, 2, 4, 5, 3, 7, 6]
+seed=5 write32 rc=0 timeouts=0 result=PASS pass
+seed=5 write32 order ok [8, 5, 2, 3, 7, 1, 6, 4]
+seed=6 write32 rc=0 timeouts=0 result=PASS pass
+seed=6 write32 order ok [5, 1, 2, 6, 4, 3, 8, 7]
+seed=7 write32 rc=0 timeouts=0 result=PASS pass
+seed=7 write32 order ok [2, 4, 8, 7, 5, 6, 3, 1]
+seed=8 write32 rc=0 timeouts=0 result=PASS pass
+seed=8 write32 order ok [1, 4, 3, 2, 8, 7, 5, 6]
+seed=9 write32 rc=0 timeouts=0 result=PASS pass
+seed=9 write32 order ok [8, 4, 2, 7, 5, 6, 1, 3]
+seed=10 write32 rc=0 timeouts=0 result=PASS pass
+seed=10 write32 order ok [7, 3, 2, 1, 4, 8, 5, 6]
+seed=11 write32 rc=0 timeouts=0 result=PASS pass
+seed=11 write32 order ok [3, 6, 5, 4, 2, 1, 8, 7]
+seed=12 write32 rc=0 timeouts=0 result=PASS pass
+seed=12 write32 order ok [6, 3, 5, 8, 1, 2, 7, 4]
+seed=13 write32 rc=0 timeouts=0 result=PASS pass
+seed=13 write32 order ok [3, 7, 6, 5, 4, 1, 2, 8]
+seed=14 write32 rc=0 timeouts=0 result=PASS pass
+seed=14 write32 order ok [5, 7, 8, 3, 1, 6, 4, 2]
+seed=15 write32 rc=0 timeouts=0 result=PASS pass
+seed=15 write32 order ok [3, 8, 2, 1, 5, 6, 7, 4]
+seed=16 write32 rc=0 timeouts=0 result=PASS pass
+seed=16 write32 order ok [6, 1, 4, 7, 8, 5, 2, 3]
+seed=17 write32 rc=0 timeouts=0 result=PASS pass
+seed=17 write32 order ok [4, 2, 3, 8, 7, 1, 6, 5]
+seed=18 write32 rc=0 timeouts=0 result=PASS pass
+seed=18 write32 order ok [7, 5, 4, 3, 8, 6, 2, 1]
+seed=19 write32 rc=0 timeouts=0 result=PASS pass
+seed=19 write32 order ok [2, 3, 1, 6, 7, 4, 5, 8]
+seed=20 write32 rc=0 timeouts=0 result=PASS pass
+seed=20 write32 order ok [3, 6, 2, 8, 5, 4, 1, 7]
+seed=21 write32 rc=0 timeouts=0 result=PASS pass
+seed=21 write32 order ok [5, 7, 3, 2, 8, 1, 6, 4]
+seed=22 write32 rc=0 timeouts=0 result=PASS pass
+seed=22 write32 order ok [3, 7, 4, 1, 6, 5, 8, 2]
+seed=23 write32 rc=0 timeouts=0 result=PASS pass
+seed=23 write32 order ok [3, 4, 1, 6, 7, 2, 5, 8]
+seed=24 write32 rc=0 timeouts=0 result=PASS pass
+seed=24 write32 order ok [4, 8, 2, 7, 1, 3, 6, 5]
+seed=25 write32 rc=0 timeouts=0 result=PASS pass
+seed=25 write32 order ok [1, 8, 6, 3, 4, 7, 5, 2]
+seed=26 write32 rc=0 timeouts=0 result=PASS pass
+seed=26 write32 order ok [8, 6, 1, 5, 7, 4, 3, 2]
+seed=27 write32 rc=0 timeouts=0 result=PASS pass
+seed=27 write32 order ok [4, 2, 5, 6, 3, 1, 8, 7]
+seed=28 write32 rc=0 timeouts=0 result=PASS pass
+seed=28 write32 order ok [8, 4, 2, 3, 7, 6, 5, 1]
+seed=29 write32 rc=0 timeouts=0 result=PASS pass
+seed=29 write32 order ok [7, 4, 3, 6, 8, 2, 5, 1]
+seed=30 write32 rc=0 timeouts=0 result=PASS pass
+seed=30 write32 order ok [4, 6, 2, 5, 1, 7, 8, 3]
+seed=31 write32 rc=0 timeouts=0 result=PASS pass
+seed=31 write32 order ok [6, 3, 2, 5, 4, 1, 7, 8]
+seed=32 write32 rc=0 timeouts=0 result=PASS pass
+seed=32 write32 order ok [4, 2, 6, 1, 7, 3, 5, 8]
+seed=33 write32 rc=0 timeouts=0 result=PASS pass
+seed=33 write32 order ok [5, 7, 6, 8, 1, 4, 3, 2]
+seed=34 write32 rc=0 timeouts=0 result=PASS pass
+seed=34 write32 order ok [2, 3, 1, 5, 6, 7, 4, 8]
+seed=35 write32 rc=0 timeouts=0 result=PASS pass
+seed=35 write32 order ok [8, 7, 3, 6, 1, 2, 4, 5]
+seed=36 write32 rc=0 timeouts=0 result=PASS pass
+seed=36 write32 order ok [7, 1, 4, 2, 5, 8, 6, 3]
+seed=37 write32 rc=0 timeouts=0 result=PASS pass
+seed=37 write32 order ok [6, 8, 2, 7, 5, 3, 1, 4]
+seed=38 write32 rc=0 timeouts=0 result=PASS pass
+seed=38 write32 order ok [6, 5, 2, 7, 3, 8, 1, 4]
+seed=39 write32 rc=0 timeouts=0 result=PASS pass
+seed=39 write32 order ok [4, 5, 3, 2, 6, 7, 1, 8]
+seed=40 write32 rc=0 timeouts=0 result=PASS pass
+seed=40 write32 order ok [6, 1, 5, 3, 7, 8, 2, 4]
+seed=41 write32 rc=0 timeouts=0 result=PASS pass
+seed=41 write32 order ok [6, 8, 2, 5, 4, 7, 1, 3]
+seed=42 write32 rc=0 timeouts=0 result=PASS pass
+seed=42 write32 order ok [5, 8, 4, 2, 7, 6, 3, 1]
+seed=43 write32 rc=0 timeouts=0 result=PASS pass
+seed=43 write32 order ok [3, 8, 4, 6, 2, 1, 5, 7]
+seed=44 write32 rc=0 timeouts=0 result=PASS pass
+seed=44 write32 order ok [8, 3, 2, 5, 4, 7, 1, 6]
+seed=45 write32 rc=0 timeouts=0 result=PASS pass
+seed=45 write32 order ok [2, 6, 7, 4, 1, 3, 5, 8]
+seed=46 write32 rc=0 timeouts=0 result=PASS pass
+seed=46 write32 order ok [2, 8, 6, 4, 1, 7, 5, 3]
+seed=47 write32 rc=0 timeouts=0 result=PASS pass
+seed=47 write32 order ok [1, 3, 2, 4, 7, 8, 5, 6]
+seed=48 write32 rc=0 timeouts=0 result=PASS pass
+seed=48 write32 order ok [3, 2, 5, 4, 1, 8, 7, 6]
+seed=49 write32 rc=0 timeouts=0 result=PASS pass
+seed=49 write32 order ok [6, 4, 5, 1, 2, 3, 7, 8]
+seed=50 write32 rc=0 timeouts=0 result=PASS pass
+seed=50 write32 order ok [1, 7, 4, 5, 3, 2, 6, 8]
+ORDERINGS write32 pass=50/50 mismatch=0 hang=0

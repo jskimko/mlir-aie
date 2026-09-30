@@ -54,8 +54,7 @@ def read_latency(tags):
             if arm not in NAME:
                 continue
             dd = [float(x) for x in open(p).read().split()]
-            if len(dd) < 127:
-                continue
+            assert len(dd) >= 127, f"{p}: {len(dd)} dispatches, expected 127"
             assert k not in out[arm], f"launch {arm} rep{k} in two tags"
             out[arm][k] = dd[DISCARD:]
     return out
@@ -165,7 +164,7 @@ def parts_report(P, per, lines):
         "Per pass: sum_data = sum of `_data` parts (compute), sum_rc = sum of `_cfg`+`_clr` (reconfiguration), init = `main:init`,"
     )
     lines.append(
-        "token = median of that pass's normal tokens 9..31 (the runlist), residual = token - (sum_data + sum_rc + init)."
+        "token = median of that pass's normal tokens 9..31 (the runlist; a 32-token launch has 31 decode dispatches), residual = token - (sum_data + sum_rc + init)."
     )
     lines.append(
         "Every part is timed standalone (start+wait), so each sum includes one standalone dispatch per part and the residual is negative;"
@@ -241,12 +240,31 @@ def parts_report(P, per, lines):
         lines.append("")
     if "inband3332" in per:
         v = sorted(per["inband3332"].items())
-        lo = [x for k, x in v if x < 300e3]
-        hi = [x for k, x in v if x >= 300e3]
+        lo = [(k, x) for k, x in v if x < 300e3]
+        first = [x for k, x in v if k <= 10]
+        second = [x for k, x in v if k > 10]
+        r2 = [
+            per["inband3332"][k] / per["expand"][k]
+            for k in sorted(per["inband3332"])
+            if k > 10
+        ]
+        r1 = [
+            per["inband3332"][k] / per["expand"][k]
+            for k in sorted(per["inband3332"])
+            if k <= 10
+        ]
         lines.append(
-            "naive CPR (#3332) is bimodal across launches (per-launch token medians): "
-            f"{len(lo)} launches at {st.median(lo) / 1e3:.1f} ms (range {min(lo) / 1e3:.1f}-{max(lo) / 1e3:.1f}) and {len(hi)} at {st.median(hi) / 1e3:.1f} ms "
-            f"(range {min(hi) / 1e3:.1f}-{max(hi) / 1e3:.1f}); launch order, low: {[k for k, x in v if x < 300e3]}. Its median and CI above straddle the two modes."
+            "naive CPR (#3332) splits by session, not by launch: the low mode (per-launch medians < 300 ms) occurs only in reps 1-10 "
+            f"(sub-campaign e1c4a): reps {[k for k, _ in lo]} at {st.median([x for _, x in lo]) / 1e3:.1f} ms; "
+            f"e1c4a's other {len(first) - len(lo)} launches are high. All {len(second)} launches of reps 11-20 (e1c4b) are high: median {st.median(second) / 1e3:.1f} ms "
+            f"(range {min(second) / 1e3:.1f}-{max(second) / 1e3:.1f}). CTE and write32 are flat across the two sessions."
+        )
+        lines.append(
+            f"ratio vs CTE by session: reps 1-10 median {st.median(r1):.2f} (range {min(r1):.2f}-{max(r1):.2f}); reps 11-20 median {st.median(r2):.2f} "
+            f"(range {min(r2):.2f}-{max(r2):.2f}); pooled 20 (Sec. 2) {st.median(r1 + r2):.2f}. The pooled CI treats launches from two sessions as exchangeable and is not"
+        )
+        lines.append(
+            "a session-free interval; the cause of the time dependence is not established. Every launch is slower than CTE (20/20), so the ranking is unaffected."
         )
         lines.append("")
 
@@ -262,7 +280,6 @@ def model_report(counts, consts, per, lines):
         f"constants {consts}; counts {counts}/<arm>.json (arm_counts --json of the C4 builds); entries = the control-bearing entries of the token."
     )
     tot = {}
-    ent = {}
     for a in ("ctrlpkt_parallel", "ctrlpkt_parallel_column"):
         p = os.path.join(counts, a + ".json")
         if not os.path.exists(p):
@@ -278,13 +295,8 @@ def model_report(counts, consts, per, lines):
         vals = []
         for r in rows:
             x = M.profile_x(r)
-            vals.append(
-                M.form_epoch_issue(
-                    M.dropped(k, "floor") if False else dict(k, floor=0.0), x
-                )
-            )
+            vals.append(M.form_epoch_issue(dict(k, floor=0.0), x))
         tot[a] = sum(vals)
-        ent[a] = (len(rows), [r["entry"] for r in rows if r["entry"].endswith("init")])
         lines.append(
             f"{a} | {NAME[a]} | control entries {len(rows)} | model sum above floor {tot[a] / 1e3:.3f} ms/token | per entry median {st.median(vals):.2f} us"
         )
