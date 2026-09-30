@@ -66,9 +66,9 @@ def launch(run, m, flags, base, runner=subprocess.run):
     dd = open(base + ".disp").read().split() if os.path.exists(base + ".disp") else []
     comp = log.count("aiecc") + log.count("Compiling")
     status = f"rc={rc} tokens={len(dd)} compiled={comp}"
-    if rc or comp or len(dd) < TOKENS:
+    if rc or comp or len(dd) < TOKENS - 1:  # generate() decodes num_tokens - 1 (the first token is the prefill's)
         return None, status
-    return st.median(float(x) for x in dd[DISCARD:TOKENS]), status
+    return st.median(float(x) for x in dd[DISCARD:]), status
 
 
 def summary(med):

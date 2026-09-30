@@ -1,0 +1,101 @@
+E1 C4 -- Llama 3.2 1B decode end to end (P0-4; the Task 10 X8 arms). Run 2026-09-30 00:55-01:53.
+Commit: builds and campaigns at mlir-aie 8e9d4289b (install/bin/aiecc from 24332a89b), amd-iron-ctrlpkt 12fcfbd (branch
+ctrl-pkt-reconf-bcast-0-llama, clean), dummy model (random weights), --prompt-len 8, 128 tokens, default per-token main:init.
+Builds, flags, stamps, correctness: c4_builds.txt (mlir-aie 940d8df30). Analysis: c4_analyze.py, regenerated from c4_raw/ with
+  TMPDIR=$E/c4_raw python3 c4_analyze.py --counts $E/counts/c4 --out e1c4_result.txt   (sections 1-4 below)
+Arms (paper name = plan/Task 10 method): CTE = expand; CP reset-free = write32; CPR-G = ctrlpkt_parallel + merged enable;
+CPR-M1 = ctrlpkt_parallel_column + merged enable; naive CPR (#3332) = inband3332.
+
+Protocol. 20 interleaved fresh-process launches per arm (seeded shuffle per launch index k, seed 2104*1000+k), each one
+`llama_npu.py --num-tokens 128 --prompt-len 8`: 127 decode dispatches (generate() decodes num_tokens-1; the first token is
+the prefill's), the first 8 discarded, 119 tokens kept. c4_llama.py's launch gate required >= 128 dispatches; a first attempt
+stopped at rep 1 on that count (127) after one clean launch, and its files were set aside (tmp/e1/aborted_c4a); the gate and
+the statistic now read 127 dispatches minus 8. Sub-campaigns (disjoint launch ranges): e1c4a reps 1-10 (00:55-01:17), e1c4b
+reps 11-20 (01:17-01:41), split pass e1c4p 20 passes x 3 fold arms (01:41-01:53). Raw per-launch files: c4_raw/
+(<tag>_<arm>_rep<k>.disp = per-token dispatch us; e1c4p_*.txt = per-part times). Driver output c4_raw/e1c4{a,b,p}.txt.
+Device gates. validate 3/3 PASSED before and after each of e1c4a, e1c4b, e1c4p and the correctness session (c4_raw/*validate*.log);
+kernel journal cursor-bracketed by c_batch.sh per sub-campaign: 0 new lines, 0 driver complaints each; whole window
+`journalctl -k --since 2026-09-30 00:30` (c4_raw/c4_journal_all.txt): 0 lines. Every launch rc=0, compiled=0, stamp OK (no recompile).
+Correctness: logits bit-identical to expand on all four other arms (c4_builds.txt, one launch per arm); the split pass's part-by-part
+token equals its normal token on all 60 passes.
+
+FINDINGS (paired, within campaign; token = median of per-launch medians, 95% bootstrap CI over launches, n = 20)
+  CTE 120.87 ms [120.82, 120.92]   CP reset-free 113.20 [113.10, 113.22]   CPR-G 102.42 [102.36, 102.50]
+  CPR-M1 102.40 [102.37, 102.48]   naive CPR (#3332) 359.0 [341.6, 367.8] (bimodal: 242.7 ms in 5 launches, 367.0 ms in 15)
+  Paired ratio vs CTE: CP reset-free 0.9363 [0.9353, 0.9373]; CPR-G 0.8476 [0.8465, 0.8482]; CPR-M1 0.8477 [0.8470, 0.8486];
+  naive #3332 2.97 [2.83, 3.04] (20/20 slower than CTE). CPR-G vs CP reset-free: -10.72 ms [-10.87, -10.63], 0.9053 (20/20 launches).
+  Multicast (CPR-M1 - CPR-G): +27 us [-89, +121] (12 slower / 8 faster of 20), ratio 1.0003 [0.9991, 1.0012]: no measurable gain.
+  Ranking fastest first: CPR-M1 ~ CPR-G < CP reset-free < CTE << naive CPR (#3332).
+  Split (Sec. 3): the gain CP reset-free -> CPR-G is reconfiguration: d sum(cfg+clr) -11.02 ms [-11.54, -10.04] of d token -10.72 ms.
+  Compute (sum of `_data`) is NOT exactly unchanged between fold arms: CPR-G - CP reset-free -0.93 ms [-1.80, -0.65] (-0.8%), CPR-M1 -1.28 ms
+  [-1.54, -0.06] (-1.1%); CPR-M1 - CPR-G +0.14 ms [-0.41, +0.75]. Refuter flag for the compute-unchanged claim, at the 1% level and one
+  tenth of the reconfiguration delta (CIs of the per-arm sums are near-disjoint: write32 [116.28, 117.34], CPR-G [114.56, 116.00]).
+  The core ELFs are identical (R1); the `_data` TXNs differ in shim-BD numbering (llama_split.md), and each part is a standalone
+  dispatch, so this is dispatch/order cost inside `_data` parts, not core compute; the indicative single pass had the opposite sign (+1.0%).
+  Model (Sec. 4): epoch_issue, C0 constants, floor excluded, 322 control entries: CPR-G 8.161 ms/token, CPR-M1 8.013 ms/token, so the
+  model's CPR-G -> CPR-M1 saving is 148 us/token (0.14% of a token) against the measured +27 us [-89, +121] (the CI excludes -148 but not 0:
+  the model over-predicts the multicast saving on Llama, which the measurement cannot distinguish from zero). Blockwrites -> CPR has no model
+  number (the C0-constant model has no CTE, blockwrite or write32 term); the measured CTE -> CPR-G gain is 18.42 ms [18.35, 18.58]
+  (15.2%) and CP reset-free -> CPR-G 10.72 ms, beside a model's whole CPR delivery time of 8.16 ms/token above floor.
+  Llama is a prediction row, not a validation target of the fit.
+
+## 1. Token latency (us/token; per-launch median of tokens 9..127; then median over launches, 95% bootstrap CI over launches)
+arm | paper name | n launches | median | 95% CI | min..max launch median | pooled-token median | mean of launch means
+expand | CTE | 20 | 120865.9 | [120822.0, 120919.5] | 118962.4..121325.5 | 120872.1 | 121359.2
+write32 | CP reset-free | 20 | 113196.0 | [113097.1, 113220.1] | 112826.7..113310.1 | 113185.3 | 113908.5
+ctrlpkt_parallel | CPR-G | 20 | 102417.2 | [102362.0, 102498.7] | 102245.1..102589.6 | 102464.0 | 103189.7
+ctrlpkt_parallel_column | CPR-M1 | 20 | 102404.5 | [102371.3, 102479.0] | 102190.5..102778.5 | 102443.5 | 103191.2
+inband3332 | naive CPR (#3332) | 20 | 359035.1 | [341614.5, 367821.9] | 241203.2..372132.6 | 356029.2 | 332623.7
+
+## 2. Paired against CTE (expand), by launch index (same interleaved round); ratio = arm / CTE
+arm | paper name | n | median diff us | 95% CI | +/- launches | median ratio | 95% CI | gain vs CTE
+write32 | CP reset-free | 20 | -7700.7 | [-7825.8, -7577.1] | +0/-20 | 0.9363 | [0.9353, 0.9373] | +6.37%
+ctrlpkt_parallel | CPR-G | 20 | -18421.7 | [-18576.3, -18348.2] | +0/-20 | 0.8476 | [0.8465, 0.8482] | +15.24%
+ctrlpkt_parallel_column | CPR-M1 | 20 | -18413.0 | [-18497.9, -18309.3] | +0/-20 | 0.8477 | [0.8470, 0.8486] | +15.23%
+inband3332 | naive CPR (#3332) | 20 | +238172.4 | [+220760.1, +246947.0] | +20/-0 | 2.9706 | [2.8267, 3.0430] | -197.06%
+
+## 2b. Other paired contrasts (a - b, us/token; ratio a / b)
+contrast | n | median diff | 95% CI | +/- | median ratio | 95% CI
+CPR-G - CP reset-free | 20 | -10717.6 | [-10874.1, -10630.6] | +0/-20 | 0.9053 | [0.9040, 0.9061]
+CPR-M1 - CPR-G (multicast) | 20 | +26.9 | [-89.4, +120.7] | +12/-8 | 1.0003 | [0.9991, 1.0012]
+CPR-G - naive CPR (#3332) | 20 | -256519.2 | [-265513.9, -239236.9] | +0/-20 | 0.2856 | [0.2781, 0.2997]
+naive CPR (#3332) - CTE | 20 | +238172.4 | [+220760.1, +246947.0] | +20/-0 | 2.9706 | [2.8267, 3.0430]
+CP reset-free - CPR-M1 | 20 | +10752.6 | [+10622.0, +10806.9] | +20/-0 | 1.1050 | [1.1037, 1.1055]
+
+ranking (fastest first): CPR-M1 102404 < CPR-G 102417 < CP reset-free 113196 < CTE 120866 < naive CPR (#3332) 359035
+
+## 3. Reconfiguration / compute / host split (fold arms, per-part standalone dispatches; ms per token)
+Per pass: sum_data = sum of `_data` parts (compute), sum_rc = sum of `_cfg`+`_clr` (reconfiguration), init = `main:init`,
+token = median of that pass's normal tokens 9..31 (the runlist), residual = token - (sum_data + sum_rc + init).
+Every part is timed standalone (start+wait), so each sum includes one standalone dispatch per part and the residual is negative;
+it is reported, not interpreted (R3).
+arm | paper name | passes | sum_data | sum_rc | init | token (passes) | residual | parts logits == normal
+write32 | CP reset-free | 20 | 116.64 [116.28, 117.34] | 56.45 [55.99, 57.40] | 0.00 [0.00, 0.00] | 116.47 [116.38, 116.58] | -56.57 [-58.24, -55.93] | True
+ctrlpkt_parallel | CPR-G | 20 | 115.52 [114.56, 116.00] | 45.88 [43.48, 46.90] | 0.41 [0.41, 0.42] | 105.74 [105.64, 105.88] | -56.27 [-57.21, -52.49] | True
+ctrlpkt_parallel_column | CPR-M1 | 20 | 115.63 [115.18, 116.13] | 46.45 [44.71, 46.77] | 0.42 [0.42, 0.42] | 105.79 [105.65, 105.89] | -56.75 [-57.57, -54.54] | True
+
+Paired over passes (same k; B - A), ms; compute unchanged = the sum_data difference's CI includes 0:
+pair | n | d sum_data (compute) | d sum_rc (reconfiguration) | d init | d token (pass's runlist) | d token (launch campaign, us->ms)
+CPR-G - CP reset-free | 20 | -0.93 [-1.80, -0.65] | -11.02 [-11.54, -10.04] | +0.41 [+0.41, +0.42] | -10.72 [-10.84, -10.52] | -10.72 [-10.87, -10.63]
+CPR-M1 - CP reset-free | 20 | -1.28 [-1.54, -0.06] | -10.24 [-11.41, -9.58] | +0.42 [+0.42, +0.42] | -10.71 [-10.88, -10.57] | -10.75 [-10.81, -10.62]
+CPR-M1 - CPR-G | 20 | +0.14 [-0.41, +0.75] | +0.22 [-0.76, +1.31] | +0.01 [+0.00, +0.02] | -0.01 [-0.17, +0.10] | +0.03 [-0.09, +0.12]
+
+Arms with no part timing (one fused dispatch per token: expand, inband3332). Their core ELFs are identical to write32's (llama_split.md R1),
+so their compute is write32's and cancels in a difference against write32; what remains is reconfiguration + host:
+arm | paper name | campaign token (ms) | token - write32 token = d(reconfiguration + host) (ms), paired by launch, 95% CI
+expand | CTE | 120.87 | +7.70 [+7.58, +7.83]
+inband3332 | naive CPR (#3332) | 359.04 | +245.94 [+228.53, +254.60]
+(write32's standalone sum_data is 116.64 ms against its 113.20 ms token: the standalone sums include a dispatch
+ per part that the runlist pipelines, so absolute compute = sum_data is an upper bound and 'token - sum_data' is not a host time; only differences are read.)
+
+naive CPR (#3332) is bimodal across launches (per-launch token medians): 5 launches at 242.7 ms (range 241.2-245.0) and 15 at 367.0 ms (range 340.3-372.1); launch order, low: [2, 6, 7, 9, 10]. Its median and CI above straddle the two modes.
+
+## 4. Model: summed per-configuration prediction per token (epoch_issue form, C0 constants, floor excluded)
+constants c0_constants.json; counts counts/c4/<arm>.json (arm_counts --json of the C4 builds); entries = the control-bearing entries of the token.
+ctrlpkt_parallel | CPR-G | control entries 322 | model sum above floor 8.161 ms/token | per entry median 33.71 us
+ctrlpkt_parallel_column | CPR-M1 | control entries 322 | model sum above floor 8.013 ms/token | per entry median 32.94 us
+model saving CPR-G -> CPR-M1 (multicast, summed over the token's entries) = 148.1 us/token
+measured CPR-M1 - CPR-G = +26.9 us/token [-89.4, +120.7] (a saving is negative)
+blockwrites -> CPR: no model number. The C0-constant model prices the control-packet delivery path only (no CTE, blockwrite or write32 term),
+so the CPR-family deltas are the only ones the sum covers; the measured CTE / CP reset-free -> CPR gains stand alone in sections 1-3.
+

@@ -237,3 +237,7 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
 - **BD cost:** matched on busiest-lane words. R2's nearest PAD is 359 (lane 2139, 2 words over) and 3559 (11739). Total
   control bytes differ by 64 B (68384 vs 68448). The `hi` set checks that the BD cost does not depend on the lane.
 - **PROBE_WAVES stays on unmerged `p`** (as C1): the waves split the enable epoch, which MERGE_ENABLE removes.
+
+## Task 12 C4 (Llama end to end), 2026-09-30
+- Builds and correctness: `c4_builds.txt`; campaigns at mlir-aie `8e9d4289b`, amd-iron-ctrlpkt `12fcfbd`. Results `e1c4_result.txt`; raw per-launch files `c4_raw/`; counts `counts/c4/`.
+- Drivers: `c4_llama.py` (20 launches x 5 arms, `--first` for sub-campaign ranges), `c4_parts.py` (split pass), `c4_analyze.py`; wrappers `c4_build_all.sh`, `c4_correct.sh`.
