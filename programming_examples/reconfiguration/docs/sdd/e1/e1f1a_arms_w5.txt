@@ -1,0 +1,36 @@
+# F1a (Figure 1 panel a): the existing reconfiguration paths against columns reconfigured, plus the partition reset. Rung 18, ROWS=4, NUM=8, PAD=0.
+# cte = fused_bw (CTE, one context), rte = loadpdi (RTE, one context), rtectx = warm (RTE-ctx, a context per configuration), fcp = fused_cp (naive CPR), w32 = write32 (reset-free CP),
+# reset = the f1_w32_C* invocations' own empty-image load (METRICS init_dispatch_us in each w32 log, read by e1_analyze.py "init_dispatch"; same invocation as the w32 timing, no extra arm). _fl = DATA=1 DATA_ENTRY=1 run-only floors (cte, fcp, w32 only: loadpdi/warm refuse DATA=1), reported beside, flagged, never subtracted.
+# Run: lv_campaign.py e1f1a_arms_w5.txt 20 2105 e1f1a --tally --validate  (ITERS=30 WARMUP=5, gap60)
+18 f1_cte_C1@e1_f1_cte_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw WARMUP=5 ITERS=30
+18 f1_cte_C1_fl@e1_f1_cte_C1_fl COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_cte_C2@e1_f1_cte_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw WARMUP=5 ITERS=30
+18 f1_cte_C2_fl@e1_f1_cte_C2_fl COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_cte_C4@e1_f1_cte_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw WARMUP=5 ITERS=30
+18 f1_cte_C4_fl@e1_f1_cte_C4_fl COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_cte_C8@e1_f1_cte_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw WARMUP=5 ITERS=30
+18 f1_cte_C8_fl@e1_f1_cte_C8_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_rte_C1@e1_f1_rte_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=loadpdi WARMUP=5 ITERS=30
+18 f1_rte_C2@e1_f1_rte_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=loadpdi WARMUP=5 ITERS=30
+18 f1_rte_C4@e1_f1_rte_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=loadpdi WARMUP=5 ITERS=30
+18 f1_rte_C8@e1_f1_rte_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=loadpdi WARMUP=5 ITERS=30
+18 f1_rtectx_C1@e1_f1_rtectx_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=warm WARMUP=5 ITERS=30
+18 f1_rtectx_C2@e1_f1_rtectx_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=warm WARMUP=5 ITERS=30
+18 f1_rtectx_C4@e1_f1_rtectx_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=warm WARMUP=5 ITERS=30
+18 f1_rtectx_C8@e1_f1_rtectx_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=warm WARMUP=5 ITERS=30
+18 f1_fcp_C1@e1_f1_fcp_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp WARMUP=5 ITERS=30
+18 f1_fcp_C1_fl@e1_f1_fcp_C1_fl COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_fcp_C2@e1_f1_fcp_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp WARMUP=5 ITERS=30
+18 f1_fcp_C2_fl@e1_f1_fcp_C2_fl COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_fcp_C4@e1_f1_fcp_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp WARMUP=5 ITERS=30
+18 f1_fcp_C4_fl@e1_f1_fcp_C4_fl COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_fcp_C8@e1_f1_fcp_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp WARMUP=5 ITERS=30
+18 f1_fcp_C8_fl@e1_f1_fcp_C8_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_cp DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_w32_C1@e1_f1_w32_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=5 ITERS=30
+18 f1_w32_C1_fl@e1_f1_w32_C1_fl COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_w32_C2@e1_f1_w32_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=5 ITERS=30
+18 f1_w32_C2_fl@e1_f1_w32_C2_fl COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_w32_C4@e1_f1_w32_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=5 ITERS=30
+18 f1_w32_C4_fl@e1_f1_w32_C4_fl COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_w32_C8@e1_f1_w32_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 WARMUP=5 ITERS=30
+18 f1_w32_C8_fl@e1_f1_w32_C8_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30

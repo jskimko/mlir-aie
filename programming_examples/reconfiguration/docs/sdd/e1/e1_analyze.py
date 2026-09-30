@@ -11,7 +11,10 @@ interactions, driven by a contrasts JSON:
    "slope": [[name, [x...], [label...]]...],        per-rep least-squares slope of level against x
    "slope_diff": [[name, [x...], [a...], [b...]]...],  per-rep slope(a) - slope(b)
    "first_excl0": [[name, [[x, a, b]...]]...],     the smallest x whose paired a - b CI excludes 0
-   "num1": [label...]}                              NUM=1 arms: their statistic reads config 1
+   "num1": [label...],                              NUM=1 arms: their statistic reads config 1
+   "init_dispatch": {alias: label, ...}}            alias = per-invocation METRICS init_dispatch_us of label's own
+                                                    run log (e.g. the write32 empty-image load = the partition reset);
+                                                    usable as a level or in diff/ratio/slope like any label
 Other keys (notes, registered claims) are ignored.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
@@ -89,13 +92,24 @@ def ci_line(name, d):
     return f"{name:28s} n={len(vals):3d} {med:+9.3f} [{lo:+.3f}, {hi:+.3f}]"
 
 
+DISPATCH = re.compile(r"init_dispatch_us=(\d+(?:\.\d+)?)")
+
+
 class Data:
-    def __init__(self, tmp, tag, num1=()):
+    def __init__(self, tmp, tag, num1=(), init_dispatch=None):
         self.files = passing(tmp, tag)
         self.num1 = set(num1)
+        self.init_dispatch = dict(init_dispatch or {})
         self.cache = {}
 
     def inv(self, label):
+        if label not in self.cache and label in self.init_dispatch:
+            out = {}
+            for k, f in self.files.get(self.init_dispatch[label], {}).items():
+                m = DISPATCH.search(open(f[: -len(".samples")] + ".log").read())
+                if m:
+                    out[k] = float(m.group(1))
+            self.cache[label] = out
         if label not in self.cache:
             out = {}
             for k, f in self.files.get(label, {}).items():
@@ -107,7 +121,7 @@ class Data:
 
 
 def run(tag, spec, tmp):
-    d = Data(tmp, tag, spec.get("num1", []))
+    d = Data(tmp, tag, spec.get("num1", []), spec.get("init_dispatch"))
     lines = [
         f"# {tag}: per-level median of per-invocation medians (configs 2..NUM), us"
     ]

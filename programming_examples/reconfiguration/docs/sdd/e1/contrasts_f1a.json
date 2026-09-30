@@ -1,0 +1,261 @@
+{
+ "notes": "F1a (Figure 1 panel a). Prediction (written before the campaign): CTE, RTE and naive CPR grow with COLS; the reset is flat (every CI of reset(C)-reset(8) includes 0); X5 = reset/CTE at COLS 8 a few percent (C1's S1 implies ~6%). Refuted if the reset grows with COLS. reset = METRICS init_dispatch_us of the f1_w32_C* invocations (the empty-image load). Floors beside, flagged, never subtracted; the 'floors' half of the X5 ratio line is meaningless (no reset floor) and is not used.",
+ "levels": [
+  "f1_cte_C1",
+  "f1_rte_C1",
+  "f1_rtectx_C1",
+  "f1_fcp_C1",
+  "f1_w32_C1",
+  "f1_reset_C1",
+  "f1_cte_C2",
+  "f1_rte_C2",
+  "f1_rtectx_C2",
+  "f1_fcp_C2",
+  "f1_w32_C2",
+  "f1_reset_C2",
+  "f1_cte_C4",
+  "f1_rte_C4",
+  "f1_rtectx_C4",
+  "f1_fcp_C4",
+  "f1_w32_C4",
+  "f1_reset_C4",
+  "f1_cte_C8",
+  "f1_rte_C8",
+  "f1_rtectx_C8",
+  "f1_fcp_C8",
+  "f1_w32_C8",
+  "f1_reset_C8",
+  "f1_cte_C1_fl",
+  "f1_cte_C2_fl",
+  "f1_cte_C4_fl",
+  "f1_cte_C8_fl",
+  "f1_fcp_C1_fl",
+  "f1_fcp_C2_fl",
+  "f1_fcp_C4_fl",
+  "f1_fcp_C8_fl",
+  "f1_w32_C1_fl",
+  "f1_w32_C2_fl",
+  "f1_w32_C4_fl",
+  "f1_w32_C8_fl"
+ ],
+ "init_dispatch": {
+  "f1_reset_C1": "f1_w32_C1",
+  "f1_reset_C2": "f1_w32_C2",
+  "f1_reset_C4": "f1_w32_C4",
+  "f1_reset_C8": "f1_w32_C8"
+ },
+ "diff": [
+  [
+   "reset C1-C8",
+   "f1_reset_C1",
+   "f1_reset_C8"
+  ],
+  [
+   "reset C2-C8",
+   "f1_reset_C2",
+   "f1_reset_C8"
+  ],
+  [
+   "reset C4-C8",
+   "f1_reset_C4",
+   "f1_reset_C8"
+  ],
+  [
+   "S1 cte-w32 C1",
+   "f1_cte_C1",
+   "f1_w32_C1"
+  ],
+  [
+   "S1 cte-w32 C2",
+   "f1_cte_C2",
+   "f1_w32_C2"
+  ],
+  [
+   "S1 cte-w32 C4",
+   "f1_cte_C4",
+   "f1_w32_C4"
+  ],
+  [
+   "S1 cte-w32 C8",
+   "f1_cte_C8",
+   "f1_w32_C8"
+  ],
+  [
+   "reset-cte C1",
+   "f1_reset_C1",
+   "f1_cte_C1"
+  ],
+  [
+   "reset-cte C2",
+   "f1_reset_C2",
+   "f1_cte_C2"
+  ],
+  [
+   "reset-cte C4",
+   "f1_reset_C4",
+   "f1_cte_C4"
+  ],
+  [
+   "reset-cte C8",
+   "f1_reset_C8",
+   "f1_cte_C8"
+  ]
+ ],
+ "ratio": [
+  [
+   "X5 reset/cte C1",
+   "f1_reset_C1",
+   "f1_cte_C1",
+   "f1_cte_C8_fl",
+   "f1_cte_C8_fl"
+  ],
+  [
+   "X5 reset/cte C2",
+   "f1_reset_C2",
+   "f1_cte_C2",
+   "f1_cte_C8_fl",
+   "f1_cte_C8_fl"
+  ],
+  [
+   "X5 reset/cte C4",
+   "f1_reset_C4",
+   "f1_cte_C4",
+   "f1_cte_C8_fl",
+   "f1_cte_C8_fl"
+  ],
+  [
+   "X5 reset/cte C8",
+   "f1_reset_C8",
+   "f1_cte_C8",
+   "f1_cte_C8_fl",
+   "f1_cte_C8_fl"
+  ],
+  [
+   "cte/w32 C1",
+   "f1_cte_C1",
+   "f1_w32_C1",
+   "f1_cte_C8_fl",
+   "f1_w32_C8_fl"
+  ],
+  [
+   "cte/w32 C2",
+   "f1_cte_C2",
+   "f1_w32_C2",
+   "f1_cte_C8_fl",
+   "f1_w32_C8_fl"
+  ],
+  [
+   "cte/w32 C4",
+   "f1_cte_C4",
+   "f1_w32_C4",
+   "f1_cte_C8_fl",
+   "f1_w32_C8_fl"
+  ],
+  [
+   "cte/w32 C8",
+   "f1_cte_C8",
+   "f1_w32_C8",
+   "f1_cte_C8_fl",
+   "f1_w32_C8_fl"
+  ],
+  [
+   "S1/cte C8 (as 1-w32/cte)",
+   "f1_w32_C8",
+   "f1_cte_C8",
+   "f1_w32_C8_fl",
+   "f1_cte_C8_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "cte us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_cte_C1",
+    "f1_cte_C2",
+    "f1_cte_C4",
+    "f1_cte_C8"
+   ]
+  ],
+  [
+   "rte us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_rte_C1",
+    "f1_rte_C2",
+    "f1_rte_C4",
+    "f1_rte_C8"
+   ]
+  ],
+  [
+   "rtectx us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_rtectx_C1",
+    "f1_rtectx_C2",
+    "f1_rtectx_C4",
+    "f1_rtectx_C8"
+   ]
+  ],
+  [
+   "fcp us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_fcp_C1",
+    "f1_fcp_C2",
+    "f1_fcp_C4",
+    "f1_fcp_C8"
+   ]
+  ],
+  [
+   "w32 us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_w32_C1",
+    "f1_w32_C2",
+    "f1_w32_C4",
+    "f1_w32_C8"
+   ]
+  ],
+  [
+   "reset us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_reset_C1",
+    "f1_reset_C2",
+    "f1_reset_C4",
+    "f1_reset_C8"
+   ]
+  ]
+ ]
+}

@@ -75,6 +75,16 @@ class E1Analyze(unittest.TestCase):
         out = A.run("t", {"first_excl0": [["R4", pts]]}, self.tmp)
         self.assertIn("R4                           200 (-4.0", out)
 
+    def test_init_dispatch_alias(self):
+        write(self.tmp, "t", {"w": {1: 20.0, 2: 20.0}})
+        for k, v in ((1, 190), (2, 210)):
+            with open(f"{self.tmp}/cp_t_w_rep{k}_r1.log", "w") as f:
+                f.write(f"METRICS nums=8 init_dispatch_us={v} result=PASS\n")
+        out = A.run(
+            "t", {"levels": ["r"], "init_dispatch": {"r": "w"}}, self.tmp
+        )
+        self.assertIn("median    200.00", out)
+
 
 if __name__ == "__main__":
     unittest.main()
