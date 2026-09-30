@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""S0 driver: the rung 04 port/rule-slot teardown falsifier (the `04 c5_r04*` lines of c5_falsifiers.txt).
+"""S0 driver: the rung 04 port (master/slave config) teardown falsifier (rule-slot half not exercised by the probe) (the `04 c5_r04*` lines of c5_falsifiers.txt).
 
   c5_s0_run.py [--tag T] [--lines F]
 validate before; the six defaults (validate only around the whole group); then the probe cells in NUM order 4, 8, 16, cp

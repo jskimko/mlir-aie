@@ -127,3 +127,13 @@ c5_r04noport_w32_N16      CP reset-free, no port teardown     04  16      mismat
 #   Context PC 0x28b060ad, fatal fields 0x0 -- the same generic firmware-timeout capture as C5b (confirms a TDR, no per-probe field). `xrt-smi validate --run gemm` PASSED before the defaults, after the defaults, and before and after every probe cell.
 # The harness logs the failing configuration index and the count, not stale-sentinel vs poison, so that split is not recorded.
 # Tally S0: 6 default cells PASS; 6 probe cells all fail (3 mismatch-only, 3 mismatch + TDR hang); the port/rule-slot teardown is load-bearing on rung 04 for both transports.
+#
+# ==== S0 FIX ROUND 1 (corrections, additive; the S0 rows above stand) ====
+# (I1) NAME: the rung 04 probe rows above read "no port/rule-slot teardown"; read them as "no PORT (master_config / slave_config) teardown". counts/c5_r04_probe_diff.txt shows every removed write is a
+#   stream-switch master_config or slave_config clear; ZERO slave_slot (rule-slot) writes are removed. The RULE-SLOT half of the teardown is NOT exercised by this probe (PROBE_NOPORT on rung 04), so S0 says nothing about it.
+#   The "load-bearing" tally above is for the port (master/slave config) clears only.
+# (M1) MISMATCH-VS-EXPECTED, IN TIMING (supersedes "MISMATCH-VS-EXPECTED: NONE" above): the rung 04 README expects the failure at the FIRST reconfiguration (config 2, the first route re-point). OBSERVED: configs 1-3 PASS and
+#   config 4 is the first failure in ALL SIX probe cells (cp and w32, NUM 4, 8, 16). The mode matches (mismatch or wedge) but the onset differs from the README. The cause is UNTESTED; no mechanism is claimed.
+# (caveat) TDR inheritance: the three hang cells (w32 N8 TDR 13:48:30, cp N16 13:48:38, w32 N16 13:48:47) started about 8 s after the previous TDR, with only `xrt-smi validate --run gemm` between them (a different kernel/context, not a
+#   same-resource control), so a hang could in principle be inherited from the previous TDR. The config-4 failures, present in all six cells including the three mismatch-only ones, do not depend on that.
+# (raw device logs) $TMPDIR/e1c5b/s0_* with TMPDIR=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp: per cell s0_<cell>.log (harness), s0_journal_<cell>.log (kernel journal), s0_validate_{pre,post}_<cell>.log, s0_cells.txt (table).

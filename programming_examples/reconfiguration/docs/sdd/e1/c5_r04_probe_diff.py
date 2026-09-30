@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Advanced Micro Devices, Inc.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""S0 vacuity gate for the rung 04 port/rule-slot teardown probe: per (method, NUM) and configuration k, the register
+"""S0 vacuity gate for the rung 04 port (master/slave config) teardown probe (removes no slave_slot writes: the rule-slot half is not exercised): per (method, NUM) and configuration k, the register
 writes the PROBE_NOPORT build drops (and adds) versus its default, from the emitted per-config sequences
 (ctrlpkt: ctrlpkt_expanded_seq_main_config_k.mlir control_packet address/data; write32: npu_seq_main_config_k.mlir
 write32/maskwrite32 address/value[/mask]). Also the artifact_diff.py verdict. Usage: c5_r04_probe_diff.py <rung04 dir> [out]"""
