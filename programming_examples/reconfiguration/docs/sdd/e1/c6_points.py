@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """C6 per-point read-out. Stage 1: measured fastest and the model's pick per point (from e1c6's level table and
 predictions_profiled.txt), writes contrasts_c6_pick.json (pick - fastest, pick - col, fastest - col, per point).
+(env C6_PRED = the predictions file, default predictions_profiled.txt; C6_PICK_JSON = the contrasts file stage1 writes, default contrasts_c6_pick.json)
 usage: c6_points.py stage1 <e1c6_raw_result.txt> ; c6_points.py stage2 <e1c6_raw_result.txt> <pick_result.txt>"""
-import json, re, sys
+import json, os, re, sys
 
 DEL = ["off", "col", "w2", "w2s2", "w4", "w4s2", "w8", "w8s2"]
 PTS = [("R2", p) for p in ("P0", "P1600", "P4096", "P16048")] + [("R4", p) for p in ("P0", "P1600", "P4096", "P16048")] + [("mm", None)]
@@ -24,7 +25,8 @@ def levels(path):
     return out
 
 
-def preds(path="predictions_profiled.txt"):
+def preds(path=None):
+    path = path or os.environ.get("C6_PRED", "predictions_profiled.txt")
     out = {}
     for l in open(path):
         if l.startswith("#") or l.startswith("label"):
@@ -56,7 +58,7 @@ if __name__ == "__main__":
             diff += [[f"regret {n}: pick-fastest", pick, fast], [f"{n}: col-fastest", col, fast], [f"{n}: pick-col", pick, col]]
             levs |= {pick, fast, col}
         json.dump({"notes": "C6 pick/regret contrasts (paired within e1c6)", "levels": sorted(levs), "diff": diff,
-                   "num1": [x for x in levs if "_mm_" in x]}, open("contrasts_c6_pick.json", "w"), indent=1)
+                   "num1": [x for x in levs if "_mm_" in x]}, open(os.environ.get("C6_PICK_JSON", "contrasts_c6_pick.json"), "w"), indent=1)
         for pt, (fast, pick) in pk.items(): print(pt, "fastest", fast, "pick", pick)
     if sys.argv[1] == "stage2":
         d = {}

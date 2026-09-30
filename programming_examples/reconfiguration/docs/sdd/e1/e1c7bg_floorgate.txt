@@ -1,0 +1,4 @@
+# e1c7bg floor gate (C7b_g): NOT TESTABLE across deliveries, as in C6, and the arm-dependent floor is flagged.
+# One DATA=1 floor per geometry (c6_R2_fl 86.08 [84.79, 89.35], c6_R4_fl 84.90 [83.96, 91.89], c6_C1_fl 73.53 [72.60, 81.30], c6_mm_fl 112.62 [107.79, 116.55]); C1/C3 found arm-dependent floors (+1.6 to +3.2 us) and C7a showed
+# the floors also rise under the GPU load, more at COLS 8. Every C7b_g contrast between deliveries is a paired RAW difference; floor-subtracted ratios in e1c7bg_result.txt sit beside the raw ones with the same caveat.
+# A/A aa_c6 - c6_R4_off_P0 -0.1 [-6.9, +4.5] (includes 0). C6's floors (75.4, 75.0, 68.5, 83.0) are another session and load: no paired delta is drawn.

@@ -1,0 +1,172 @@
+{
+ "notes": "C6 pick/regret contrasts (paired within e1c6)",
+ "levels": [
+  "c6_R2_col_P0",
+  "c6_R2_col_P1600",
+  "c6_R2_col_P16048",
+  "c6_R2_col_P4096",
+  "c6_R2_w4s2_P0",
+  "c6_R2_w4s2_P1600",
+  "c6_R2_w4s2_P4096",
+  "c6_R2_w8_P0",
+  "c6_R2_w8s2_P1600",
+  "c6_R2_w8s2_P16048",
+  "c6_R2_w8s2_P4096",
+  "c6_R4_col_P0",
+  "c6_R4_col_P1600",
+  "c6_R4_col_P16048",
+  "c6_R4_col_P4096",
+  "c6_R4_w2s2_P1600",
+  "c6_R4_w2s2_P4096",
+  "c6_R4_w8_P0",
+  "c6_R4_w8s2_P0",
+  "c6_R4_w8s2_P1600",
+  "c6_R4_w8s2_P16048",
+  "c6_R4_w8s2_P4096",
+  "c6_mm_col",
+  "c6_mm_w8",
+  "c6_mm_w8s2"
+ ],
+ "diff": [
+  [
+   "regret R2 P0: pick-fastest",
+   "c6_R2_w8_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: col-fastest",
+   "c6_R2_col_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: pick-col",
+   "c6_R2_w8_P0",
+   "c6_R2_col_P0"
+  ],
+  [
+   "regret R2 P1600: pick-fastest",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: col-fastest",
+   "c6_R2_col_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: pick-col",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_col_P1600"
+  ],
+  [
+   "regret R2 P4096: pick-fastest",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: col-fastest",
+   "c6_R2_col_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: pick-col",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_col_P4096"
+  ],
+  [
+   "regret R2 P16048: pick-fastest",
+   "c6_R2_w8s2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: col-fastest",
+   "c6_R2_col_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: pick-col",
+   "c6_R2_w8s2_P16048",
+   "c6_R2_col_P16048"
+  ],
+  [
+   "regret R4 P0: pick-fastest",
+   "c6_R4_w8_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: col-fastest",
+   "c6_R4_col_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: pick-col",
+   "c6_R4_w8_P0",
+   "c6_R4_col_P0"
+  ],
+  [
+   "regret R4 P1600: pick-fastest",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: col-fastest",
+   "c6_R4_col_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: pick-col",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_col_P1600"
+  ],
+  [
+   "regret R4 P4096: pick-fastest",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: col-fastest",
+   "c6_R4_col_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: pick-col",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_col_P4096"
+  ],
+  [
+   "regret R4 P16048: pick-fastest",
+   "c6_R4_w8s2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: col-fastest",
+   "c6_R4_col_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: pick-col",
+   "c6_R4_w8s2_P16048",
+   "c6_R4_col_P16048"
+  ],
+  [
+   "regret mm mm: pick-fastest",
+   "c6_mm_w8",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: col-fastest",
+   "c6_mm_col",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: pick-col",
+   "c6_mm_w8",
+   "c6_mm_col"
+  ]
+ ],
+ "num1": [
+  "c6_mm_w8",
+  "c6_mm_col",
+  "c6_mm_w8s2"
+ ]
+}
