@@ -1,4 +1,5 @@
 {
+ "_note": "INCOMPLETE campaign: C7p_g (e1c7pg) was cut by the harness's 2 h background limit in rep 19; these constants use reps 1-18 (n=18, not the 20 requested), all PASS. Under the GPU co-runner (hbg); C0's are level 0, another session.",
  "rtt": {
   "value": -1.815250000000006,
   "ci": [

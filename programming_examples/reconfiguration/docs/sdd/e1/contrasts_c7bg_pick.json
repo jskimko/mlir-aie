@@ -1,14 +1,35 @@
 {
- "notes": "C6 pick/regret contrasts (paired within e1c6)",
+ "notes": "per-point paired contrasts (arm - minimum-median arm; w4s2/w2s2 vs w8s2; w8s2 vs col), paired within one campaign",
  "levels": [
   "c6_R2_col_P0",
   "c6_R2_col_P1600",
   "c6_R2_col_P16048",
   "c6_R2_col_P4096",
+  "c6_R2_off_P0",
+  "c6_R2_off_P1600",
+  "c6_R2_off_P16048",
+  "c6_R2_off_P4096",
+  "c6_R2_w2_P0",
+  "c6_R2_w2_P1600",
+  "c6_R2_w2_P16048",
+  "c6_R2_w2_P4096",
+  "c6_R2_w2s2_P0",
+  "c6_R2_w2s2_P1600",
+  "c6_R2_w2s2_P16048",
+  "c6_R2_w2s2_P4096",
+  "c6_R2_w4_P0",
+  "c6_R2_w4_P1600",
+  "c6_R2_w4_P16048",
+  "c6_R2_w4_P4096",
   "c6_R2_w4s2_P0",
   "c6_R2_w4s2_P1600",
+  "c6_R2_w4s2_P16048",
   "c6_R2_w4s2_P4096",
   "c6_R2_w8_P0",
+  "c6_R2_w8_P1600",
+  "c6_R2_w8_P16048",
+  "c6_R2_w8_P4096",
+  "c6_R2_w8s2_P0",
   "c6_R2_w8s2_P1600",
   "c6_R2_w8s2_P16048",
   "c6_R2_w8s2_P4096",
@@ -16,157 +37,503 @@
   "c6_R4_col_P1600",
   "c6_R4_col_P16048",
   "c6_R4_col_P4096",
+  "c6_R4_off_P0",
+  "c6_R4_off_P1600",
+  "c6_R4_off_P16048",
+  "c6_R4_off_P4096",
+  "c6_R4_w2_P0",
+  "c6_R4_w2_P1600",
+  "c6_R4_w2_P16048",
+  "c6_R4_w2_P4096",
+  "c6_R4_w2s2_P0",
   "c6_R4_w2s2_P1600",
+  "c6_R4_w2s2_P16048",
   "c6_R4_w2s2_P4096",
+  "c6_R4_w4_P0",
+  "c6_R4_w4_P1600",
+  "c6_R4_w4_P16048",
+  "c6_R4_w4_P4096",
+  "c6_R4_w4s2_P0",
+  "c6_R4_w4s2_P1600",
+  "c6_R4_w4s2_P16048",
+  "c6_R4_w4s2_P4096",
   "c6_R4_w8_P0",
+  "c6_R4_w8_P1600",
+  "c6_R4_w8_P16048",
+  "c6_R4_w8_P4096",
   "c6_R4_w8s2_P0",
   "c6_R4_w8s2_P1600",
   "c6_R4_w8s2_P16048",
   "c6_R4_w8s2_P4096",
   "c6_mm_col",
+  "c6_mm_off",
+  "c6_mm_w2",
+  "c6_mm_w2s2",
+  "c6_mm_w4",
+  "c6_mm_w4s2",
   "c6_mm_w8",
   "c6_mm_w8s2"
  ],
  "diff": [
   [
-   "regret R2 P0: pick-fastest",
-   "c6_R2_w8_P0",
+   "R2 P0: off-min",
+   "c6_R2_off_P0",
    "c6_R2_w4s2_P0"
   ],
   [
-   "R2 P0: col-fastest",
+   "R2 P0: col-min",
    "c6_R2_col_P0",
    "c6_R2_w4s2_P0"
   ],
   [
-   "R2 P0: pick-col",
+   "R2 P0: w2-min",
+   "c6_R2_w2_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: w2s2-min",
+   "c6_R2_w2s2_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: w4-min",
+   "c6_R2_w4_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: w8-min",
    "c6_R2_w8_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: w8s2-min",
+   "c6_R2_w8s2_P0",
+   "c6_R2_w4s2_P0"
+  ],
+  [
+   "R2 P0: w4s2-w8s2",
+   "c6_R2_w4s2_P0",
+   "c6_R2_w8s2_P0"
+  ],
+  [
+   "R2 P0: w2s2-w8s2",
+   "c6_R2_w2s2_P0",
+   "c6_R2_w8s2_P0"
+  ],
+  [
+   "R2 P0: w8s2-col",
+   "c6_R2_w8s2_P0",
    "c6_R2_col_P0"
   ],
   [
-   "regret R2 P1600: pick-fastest",
-   "c6_R2_w8s2_P1600",
+   "R2 P1600: off-min",
+   "c6_R2_off_P1600",
    "c6_R2_w4s2_P1600"
   ],
   [
-   "R2 P1600: col-fastest",
+   "R2 P1600: col-min",
    "c6_R2_col_P1600",
    "c6_R2_w4s2_P1600"
   ],
   [
-   "R2 P1600: pick-col",
+   "R2 P1600: w2-min",
+   "c6_R2_w2_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: w2s2-min",
+   "c6_R2_w2s2_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: w4-min",
+   "c6_R2_w4_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: w8-min",
+   "c6_R2_w8_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: w8s2-min",
+   "c6_R2_w8s2_P1600",
+   "c6_R2_w4s2_P1600"
+  ],
+  [
+   "R2 P1600: w4s2-w8s2",
+   "c6_R2_w4s2_P1600",
+   "c6_R2_w8s2_P1600"
+  ],
+  [
+   "R2 P1600: w2s2-w8s2",
+   "c6_R2_w2s2_P1600",
+   "c6_R2_w8s2_P1600"
+  ],
+  [
+   "R2 P1600: w8s2-col",
    "c6_R2_w8s2_P1600",
    "c6_R2_col_P1600"
   ],
   [
-   "regret R2 P4096: pick-fastest",
-   "c6_R2_w8s2_P4096",
+   "R2 P4096: off-min",
+   "c6_R2_off_P4096",
    "c6_R2_w4s2_P4096"
   ],
   [
-   "R2 P4096: col-fastest",
+   "R2 P4096: col-min",
    "c6_R2_col_P4096",
    "c6_R2_w4s2_P4096"
   ],
   [
-   "R2 P4096: pick-col",
+   "R2 P4096: w2-min",
+   "c6_R2_w2_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: w2s2-min",
+   "c6_R2_w2s2_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: w4-min",
+   "c6_R2_w4_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: w8-min",
+   "c6_R2_w8_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: w8s2-min",
+   "c6_R2_w8s2_P4096",
+   "c6_R2_w4s2_P4096"
+  ],
+  [
+   "R2 P4096: w4s2-w8s2",
+   "c6_R2_w4s2_P4096",
+   "c6_R2_w8s2_P4096"
+  ],
+  [
+   "R2 P4096: w2s2-w8s2",
+   "c6_R2_w2s2_P4096",
+   "c6_R2_w8s2_P4096"
+  ],
+  [
+   "R2 P4096: w8s2-col",
    "c6_R2_w8s2_P4096",
    "c6_R2_col_P4096"
   ],
   [
-   "regret R2 P16048: pick-fastest",
-   "c6_R2_w8s2_P16048",
+   "R2 P16048: off-min",
+   "c6_R2_off_P16048",
    "c6_R2_w8s2_P16048"
   ],
   [
-   "R2 P16048: col-fastest",
+   "R2 P16048: col-min",
    "c6_R2_col_P16048",
    "c6_R2_w8s2_P16048"
   ],
   [
-   "R2 P16048: pick-col",
+   "R2 P16048: w2-min",
+   "c6_R2_w2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w2s2-min",
+   "c6_R2_w2s2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w4-min",
+   "c6_R2_w4_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w4s2-min",
+   "c6_R2_w4s2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w8-min",
+   "c6_R2_w8_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w4s2-w8s2",
+   "c6_R2_w4s2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w2s2-w8s2",
+   "c6_R2_w2s2_P16048",
+   "c6_R2_w8s2_P16048"
+  ],
+  [
+   "R2 P16048: w8s2-col",
    "c6_R2_w8s2_P16048",
    "c6_R2_col_P16048"
   ],
   [
-   "regret R4 P0: pick-fastest",
-   "c6_R4_w8_P0",
+   "R4 P0: off-min",
+   "c6_R4_off_P0",
    "c6_R4_w8s2_P0"
   ],
   [
-   "R4 P0: col-fastest",
+   "R4 P0: col-min",
    "c6_R4_col_P0",
    "c6_R4_w8s2_P0"
   ],
   [
-   "R4 P0: pick-col",
+   "R4 P0: w2-min",
+   "c6_R4_w2_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w2s2-min",
+   "c6_R4_w2s2_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w4-min",
+   "c6_R4_w4_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w4s2-min",
+   "c6_R4_w4s2_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w8-min",
    "c6_R4_w8_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w4s2-w8s2",
+   "c6_R4_w4s2_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w2s2-w8s2",
+   "c6_R4_w2s2_P0",
+   "c6_R4_w8s2_P0"
+  ],
+  [
+   "R4 P0: w8s2-col",
+   "c6_R4_w8s2_P0",
    "c6_R4_col_P0"
   ],
   [
-   "regret R4 P1600: pick-fastest",
-   "c6_R4_w8s2_P1600",
+   "R4 P1600: off-min",
+   "c6_R4_off_P1600",
    "c6_R4_w2s2_P1600"
   ],
   [
-   "R4 P1600: col-fastest",
+   "R4 P1600: col-min",
    "c6_R4_col_P1600",
    "c6_R4_w2s2_P1600"
   ],
   [
-   "R4 P1600: pick-col",
+   "R4 P1600: w2-min",
+   "c6_R4_w2_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: w4-min",
+   "c6_R4_w4_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: w4s2-min",
+   "c6_R4_w4s2_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: w8-min",
+   "c6_R4_w8_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: w8s2-min",
+   "c6_R4_w8s2_P1600",
+   "c6_R4_w2s2_P1600"
+  ],
+  [
+   "R4 P1600: w4s2-w8s2",
+   "c6_R4_w4s2_P1600",
+   "c6_R4_w8s2_P1600"
+  ],
+  [
+   "R4 P1600: w2s2-w8s2",
+   "c6_R4_w2s2_P1600",
+   "c6_R4_w8s2_P1600"
+  ],
+  [
+   "R4 P1600: w8s2-col",
    "c6_R4_w8s2_P1600",
    "c6_R4_col_P1600"
   ],
   [
-   "regret R4 P4096: pick-fastest",
-   "c6_R4_w8s2_P4096",
+   "R4 P4096: off-min",
+   "c6_R4_off_P4096",
    "c6_R4_w2s2_P4096"
   ],
   [
-   "R4 P4096: col-fastest",
+   "R4 P4096: col-min",
    "c6_R4_col_P4096",
    "c6_R4_w2s2_P4096"
   ],
   [
-   "R4 P4096: pick-col",
+   "R4 P4096: w2-min",
+   "c6_R4_w2_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: w4-min",
+   "c6_R4_w4_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: w4s2-min",
+   "c6_R4_w4s2_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: w8-min",
+   "c6_R4_w8_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: w8s2-min",
+   "c6_R4_w8s2_P4096",
+   "c6_R4_w2s2_P4096"
+  ],
+  [
+   "R4 P4096: w4s2-w8s2",
+   "c6_R4_w4s2_P4096",
+   "c6_R4_w8s2_P4096"
+  ],
+  [
+   "R4 P4096: w2s2-w8s2",
+   "c6_R4_w2s2_P4096",
+   "c6_R4_w8s2_P4096"
+  ],
+  [
+   "R4 P4096: w8s2-col",
    "c6_R4_w8s2_P4096",
    "c6_R4_col_P4096"
   ],
   [
-   "regret R4 P16048: pick-fastest",
-   "c6_R4_w8s2_P16048",
+   "R4 P16048: off-min",
+   "c6_R4_off_P16048",
    "c6_R4_w8s2_P16048"
   ],
   [
-   "R4 P16048: col-fastest",
+   "R4 P16048: col-min",
    "c6_R4_col_P16048",
    "c6_R4_w8s2_P16048"
   ],
   [
-   "R4 P16048: pick-col",
+   "R4 P16048: w2-min",
+   "c6_R4_w2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w2s2-min",
+   "c6_R4_w2s2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w4-min",
+   "c6_R4_w4_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w4s2-min",
+   "c6_R4_w4s2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w8-min",
+   "c6_R4_w8_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w4s2-w8s2",
+   "c6_R4_w4s2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w2s2-w8s2",
+   "c6_R4_w2s2_P16048",
+   "c6_R4_w8s2_P16048"
+  ],
+  [
+   "R4 P16048: w8s2-col",
    "c6_R4_w8s2_P16048",
    "c6_R4_col_P16048"
   ],
   [
-   "regret mm mm: pick-fastest",
-   "c6_mm_w8",
+   "mm mm: off-min",
+   "c6_mm_off",
    "c6_mm_w8s2"
   ],
   [
-   "mm mm: col-fastest",
+   "mm mm: col-min",
    "c6_mm_col",
    "c6_mm_w8s2"
   ],
   [
-   "mm mm: pick-col",
+   "mm mm: w2-min",
+   "c6_mm_w2",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w2s2-min",
+   "c6_mm_w2s2",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w4-min",
+   "c6_mm_w4",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w4s2-min",
+   "c6_mm_w4s2",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w8-min",
    "c6_mm_w8",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w4s2-w8s2",
+   "c6_mm_w4s2",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w2s2-w8s2",
+   "c6_mm_w2s2",
+   "c6_mm_w8s2"
+  ],
+  [
+   "mm mm: w8s2-col",
+   "c6_mm_w8s2",
    "c6_mm_col"
   ]
  ],
  "num1": [
+  "c6_mm_w2",
   "c6_mm_w8",
   "c6_mm_col",
-  "c6_mm_w8s2"
+  "c6_mm_w4s2",
+  "c6_mm_w2s2",
+  "c6_mm_off",
+  "c6_mm_w8s2",
+  "c6_mm_w4"
  ]
 }

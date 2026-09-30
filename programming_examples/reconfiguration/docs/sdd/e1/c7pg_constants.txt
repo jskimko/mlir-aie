@@ -1,3 +1,4 @@
+# INCOMPLETE campaign: C7p_g (e1c7pg) was cut by the harness's 2 h background limit in rep 19; these constants use reps 1-18 (n=18, not the 20 requested), all PASS. GPU co-runner (hbg); C0's are level 0, another session.
 rtt                  -1.815 [-8.584, 4.255]  n=18  paired rtt_fl - rtt_nop
 rtt_waves             3.574 [3.129, 4.051]  n=18  per-rep slope against PROBE_WAVES over pw1,pw2,pw4
 rtt_x3b               6.404 [6.29, 6.602]  n=18  per-rep slope against critical awaits over mf1_C8_P0,mf2_k2_P0,mf2_k4_P0,mf2_k8_P0
