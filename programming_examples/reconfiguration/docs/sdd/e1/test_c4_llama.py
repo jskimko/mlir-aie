@@ -17,7 +17,7 @@ class R:
         self.returncode = returncode
 
 
-def fake(tokens=128, compile_at=None):
+def fake(tokens=127, compile_at=None):
     calls = []
 
     def run(cmd, **kw):
