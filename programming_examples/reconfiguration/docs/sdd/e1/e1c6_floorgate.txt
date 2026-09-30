@@ -1,0 +1,8 @@
+# e1c6 floor gate (C6): NOT TESTABLE across deliveries, and the arm-dependent floor is flagged.
+# C6 has one DATA=1 floor (c6_R2_fl, c6_R4_fl, c6_C1_fl, c6_mm_fl) per geometry, so the C1/C3 test (the same geometry's floors
+# under different deliveries, paired against pg1_fl) cannot be run here. C1 and C3 found floors that are arm-dependent by
+# +1.6 to +3.2 us on op-identical streams. Every C6 comparison between deliveries is therefore a paired RAW difference (span - column, pick - fastest);
+# floor-subtracted ratios in e1c6_result.txt are shown beside the raw ones and carry the same caveat.
+# A/A (same build, two invocations, interleaved): aa_c6 - c6_R4_off_P0 = -0.9 [-3.9, +2.5], includes 0 (in e1c6_result.txt).
+# Floors (raw, us): c6_R2_fl 75.41 [74.73, 77.20], c6_R4_fl 75.01 [74.54, 76.37], c6_C1_fl 68.48 [67.99, 70.65], c6_mm_fl 82.99 [82.63, 83.39];
+# _nop: c6_R2_nop 67.25, c6_R4_nop 68.15.
