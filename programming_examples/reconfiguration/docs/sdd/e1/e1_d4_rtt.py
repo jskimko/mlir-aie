@@ -195,7 +195,7 @@ def split_sets(k):
         "A  C1 split/waves: ps8 (CPR-P split 8), pw2, pw4": [by1[l] for l in ("ps8", "pw2", "pw4")],
         "B  C2b X3b awaits at fixed bytes: ps2, ps4, ps6": [by2[l] for l in ("ps2", "ps4", "ps6")],
         "C  held-out split arms only: ps8, ps2, ps4, ps6": [by1["ps8"]] + [by2[l] for l in ("ps2", "ps4", "ps6")],
-        "D  A+B (7 arms; pw2/pw4 share a C0 configuration with rtt_waves' pw arms: in-sample)": [by1[l] for l in ("ps8", "pw2", "pw4")] + [by2[l] for l in ("ps2", "ps4", "ps6")],
+        "D  A+B (6 arms; pw2/pw4 share a C0 configuration with rtt_waves' pw arms: in-sample)": [by1[l] for l in ("ps8", "pw2", "pw4")] + [by2[l] for l in ("ps2", "ps4", "ps6")],
         "E  unsplit controls (2-3 awaits): p, pg1, pcolg1 (C1), kn_p_P0, anc_off (C2b)": [by1["p"], by1["pg1"], by1["pcolg1"], by2["kn_p_P0"], by2["anc_off"]],
     }
     return sets, by1, by2
@@ -279,7 +279,7 @@ def sets_for(k):
 def alt_section(k0):
     L = ["=" * 100, "4. THE AWAITS-CARRY-THE-COST ALTERNATIVE: C0 re-profiled with rtt := a slope reading (e1_profile.py rtt_fallback), predictions on the same sets", "=" * 100,
          "Same form, same counts, same floors, same spec; only the model's rtt is a slope reading and issue_epoch is re-fitted (e1_profile's least squares, its residual now net of the larger rtt*awaits). "
-         "C0 is the training set; C1-C3, C6 are held out from it. Post-hoc reading (never registered): it is shown to say where the per-await cost goes, not to replace the form."]
+         "C0 is the training set; C1-C3, C6 are held out from it. Post-hoc reading (never registered): it is shown to say that the per-epoch cost can sit in rtt or in issue_epoch with the same total, not to replace the form."]
     alts = {"registered (rtt = X5 %.2f)" % k0["rtt"]: k0}
     for fb in ("rtt_waves", "rtt_x3b"):
         ka = reprofile(fb)
@@ -421,14 +421,15 @@ def build_verdict(ctx, alts, tab, summ):
     spn = next(n for n in reg if n.startswith("split"))
     V = ["VERDICT (flags and refutations first; every number is in the sections below)",
          "FLAG 1 (refutes 'the round trip is small, so an await is cheap'): the profiled rtt is the X5 primitive, %.2f [%.2f, %.2f] us: one near-empty transfer plus its await, at COLS=1. "
-         "The same campaigns price an await on an 8-lane chain at fixed bytes at %.2f us (C1 ps8-p, %+.1f us for %d extra awaits), %.2f (C2b ps6-kn_p_P0, %+.1f us for %d), %.2f (C0 CPR-G 2 to 12 awaits); "
-         "C2b's slope is 4.92 [4.55, 5.35]. Both hold: a lone near-empty await costs ~0, an await that closes a split chain costs ~5 to 7 us. The constant named rtt is not the quantity the paper's claim is about." % (
+         "The same campaigns measure, at fixed bytes on 8-lane chains, %.2f us per extra epoch (each extra await is one extra epoch, and the split changes awaits, epochs and lane partitioning together; per-epoch, not a pure per-await cost) (C1 ps8-p, %+.1f us for %d extra awaits), %.2f (C2b ps6-kn_p_P0, %+.1f us for %d), %.2f (C0 CPR-G 2 to 12 awaits); "
+         "C2b's slope is 4.92 [4.55, 5.35]. Both hold: a lone near-empty await costs ~0, a split-chain epoch costs ~5 to 7 us. The constant named rtt is not the quantity the paper's claim is about." % (
              k0["rtt"], *json.load(open(p("c0_constants.json")))["rtt"]["ci"], per(c1p), c1p["meas"][0], c1p["d"]["awaits"], per(c2), c2["meas"][0], c2["d"]["awaits"], per(c0)),
          "FLAG 2 (the await term is inert): epoch_issue books a_e*rtt = %.2f us per await. On the split arms the term is %.1f us where the paired contrast is %+.1f (ps8-p, +13 awaits). Dropping it moves the median error of the "
          "4 held-out split arms (ps8, ps2, ps4, ps6) from %.1f%% to %.1f%% (worst %.1f%% to %.1f%%); dropping issue takes it to %.1f%%." % (
              k0["rtt"], c1p["d"]["rtt"], c1p["meas"][0], 100 * dC["full"][0], 100 * dC["rtt"][0], 100 * dC["full"][1], 100 * dC["rtt"][1], 100 * dC["issue"][0]),
-         "FLAG 3 (the per-await cost is in issue, not rtt, and is a prediction): each critical await is one epoch, and the epoch pays (n_e - 1)*issue_epoch = %.2f us at n_e = 8 (model %+.2f us per extra await net of rtt) against measured %.2f to %.2f. "
-         "issue_epoch was fitted on MF-1's COLS sweep (2 awaits on every point), never on a split arm, so this is per-lane issue re-paid per epoch. It over-predicts the long chains: ps4 %+.1f%%, ps6 %+.1f%%, ps8 %+.1f%% (12, 16, 16 awaits). "
+         "FLAG 3 (the per-epoch cost is real; where it sits in the form is not identified): each critical await is one epoch, and the registered form charges an epoch (n_e - 1)*issue_epoch = %.2f us at n_e = 8 "
+         "(model %+.2f us per extra epoch net of rtt) against measured %.2f to %.2f. issue_epoch was fitted on MF-1's COLS sweep (2 awaits on every point) with rtt FIXED at the X5 value, so charging the per-epoch residual to issue_epoch "
+         "follows from that choice, not from the data (n_e = 8 on the split arms too; only the wave arms vary n_e). It over-predicts the long chains: ps4 %+.1f%%, ps6 %+.1f%%, ps8 %+.1f%% (12, 16, 16 awaits). "
          "BD does not absorb it: every split arm has 144 BD writes, the model's BD step is 0.00." % (
              7 * k0["issue_epoch"], summ["C2b"][2], min(per(c2), per(c1p)), per(c0), 100 * ps["ps4"]["err"], 100 * ps["ps6"]["err"], 100 * ps["ps8"]["err"]),
          "FLAG 4 (the waves have the wrong sign): pw4-p (+3 waves) measures %+.1f us (%.2f per wave; C1 X5-waves slope +1.95 [+1.20, +2.07]); the model steps %+.1f us, because fewer lanes per wave shrink (n_e - 1)*issue_epoch. pw4 is under-predicted %+.1f%%." % (
@@ -440,13 +441,13 @@ def build_verdict(ctx, alts, tab, summ):
              100 * w[c6n][0]["med"], 100 * reg[c6n][0]["med"], 100 * w[e1n][0]["med"], 100 * reg[e1n][0]["med"], 100 * w[spn][0]["med"], 100 * reg[spn][0]["med"],
              100 * w[c6n][0]["med"], 100 * w[c6n][1]["rtt"][0],
              100 * next(s for n, sn, s, d in tab if "rtt_x3b" in n and sn.startswith("C6"))["med"]),
-         "(a) on the C6 grid: awaits span only 2 to 4 (off/column 2 or 3, spans 4, spans with the drain merge 3; spread <= 2), so the X5 rtt term is -0.5 to -0.95 us there. That alone would leave the awaits little to explain: at the slope readings the same spread is worth 4.3 (waves) to 13.3 (x3b) us "
-         "of ~110 us. The drop-one is therefore a statement about the coefficient and the collinearity (flags 2, 5), not about too few awaits alone; the 27 paired span-vs-merge contrasts (one await apart) measure a median %+.2f us per await against the model's %+.2f (the merge also changes lanes and BD, so this is not a pure await contrast)." % (
+         "(a) on the C6 grid: awaits span only 2 to 4 (off/column 2 or 3, spans 4, spans with the drain merge 3; spread <= 2), so the X5 rtt term is -0.5 to -0.95 us there; at the slope readings the same spread would be worth 4.3 (waves) to 13.3 (x3b) us "
+         "of ~110 us. The drop-one is a statement about the coefficient and the collinearity (flags 2, 5). The 27 paired span-vs-merge contrasts (median %+.2f us per await measured, model %+.2f) also change lanes and BD, so they cannot rank an await-carries-cost reading against a lane-issue-carries-cost one." % (
              summ["C6"][1], summ["C6"][2]),
-         "VERDICT: (b), with (a) as the smaller part. The C6-grid drop-one says little about awaits because the registered form prices them at ~0 through rtt and prices them through issue_epoch (7.1 us per epoch) instead; the split-chain "
-         "arms, which vary awaits by 10 to 13 at fixed bytes, show the await cost is real and large (~5 us, 4.9 to 6.7 across C0/C1/C2b) and that the model only gets there through issue. What an await costs: ~5 us when it closes a chain "
-         "issued on 8 lanes, ~2 us per wave when the split partitions the lanes (C1), ~0 for a lone near-empty transfer (X5). The thesis 'bound by awaited round trips' stands on the measured split-chain contrasts (section 3c), "
-         "not on the constant rtt; section 5.6 should say the model books the per-await cost in issue, name the waves sign error, and not cite rtt = -0.24 as the round-trip cost. (c) is refuted: the round trip is not small on chains, only the X5 primitive is."]
+         "VERDICT: a per-epoch cost of ~5 to 7 us on 8-lane chains is real and form-invariant (split-chain contrasts, section 3c: 4.9 to 6.7 us per extra epoch; the waves reading, where n_e falls, ~1.8 to 2.5 us per wave). The X5 rtt (-0.24) is inert as a model constant "
+         "and must not be cited as the round-trip cost. How that per-epoch cost divides between an await and the other lanes' issue is UNRESOLVED by these data: the registered form (rtt fixed at X5) puts it all in issue_epoch, the re-profile with rtt := the waves slope "
+         "(~2.17 + 0.536 per lane, ~5.9 us per epoch) predicts the same per-epoch total, improves every held-out set, and gets the wave arms' sign right, so (a) or an (a)/(b) hybrid is at least as well supported as (b); the registered form's waves sign error argues against the pure-issue split. "
+         "The thesis 'bound by awaited round trips' is supported as bound by epochs (each closed by an await) in the split-chain contrasts, not by the constant rtt. Section 5.6 should report the per-epoch cost and the unresolved split, name the waves sign error, and not cite rtt = -0.24. (c) is refuted for chains; it holds only for the X5 primitive."]
     return V
 
 
