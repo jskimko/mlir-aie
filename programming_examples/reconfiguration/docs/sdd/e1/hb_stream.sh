@@ -26,7 +26,7 @@
 # background for the length of one campaign invocation. No run outlasts the duration (a run the previous one's
 # length says would overrun is not started, and timeout(1) cuts one that does, discarded); SIGTERM/INT/HUP end it,
 # kill its STREAM child and still write the SUMMARY. The downloaded stream.c must match the reference sha256.
-# Test hooks: HB_STREAM_BIN (a STREAM-compatible binary; skips the fetch and build), HB_BUILD_PATTERN.
+# Test hooks: HB_STREAM_BIN (a STREAM-compatible binary; skips the fetch and build), HB_BUILD_PATTERN, HB_GPU_BIN (an executable taking <duration_s> <log>, in place of hb_gpu.py).
 set -euo pipefail
 
 usage() {
@@ -81,8 +81,8 @@ med() {
 # Every way out (the duration, SIGTERM/INT/HUP, a build starting, an error) kills the STREAM child and writes the
 # SUMMARY of the runs completed so far.
 finish() {
-  [ -n "$child" ] && kill "$child" 2> /dev/null
-  [ -n "$gpuchild" ] && kill "$gpuchild" 2> /dev/null
+  [ -n "$child" ] && { kill "$child" 2> /dev/null || true; }
+  [ -n "$gpuchild" ] && { kill "$gpuchild" 2> /dev/null || true; }
   rm -f "$raw"
   if [ "$done_" = 0 ]; then
     done_=1
@@ -95,10 +95,30 @@ end=$(($(now) + dur))
 last=0
 # levels g / g2: the integrated-GPU streaming co-runner (hb_gpu.py, pinned to CPU 8, which STREAM levels 1-3 do not use),
 # alone (g) or beside STREAM level 2 (g2). Its per-2-s copy rate goes to the same log.
+gpu_dead() {  # the GPU child is gone before the duration: log an ERROR and fail (a campaign must not run silently unloaded)
+  local rc=${1:-0}
+  if [ -n "$gpuchild" ]; then wait "$gpuchild" || rc=$?; gpuchild=""; fi
+  echo "$(now) level=$level ERROR: the GPU co-runner exited (rc=$rc) before the duration" >> "$log"
+  exit 1
+}
 if [ "$gpu" = 1 ]; then
-  taskset -c 8 python3 "$(dirname "${BASH_SOURCE[0]}")/hb_gpu.py" "$dur" "$log" &
+  if [ -n "${HB_GPU_BIN:-}" ]; then gpucmd=("$HB_GPU_BIN"); else gpucmd=(python3 "$(dirname "${BASH_SOURCE[0]}")/hb_gpu.py"); fi
+  taskset -c 8 "${gpucmd[@]}" "$dur" "$log" &
   gpuchild=$!
-  if [ "$level" = g ]; then wait "$gpuchild" || true; gpuchild=""; exit 0; fi
+  if [ "$level" = g ]; then
+    grc=0
+    wait "$gpuchild" || grc=$?
+    gpuchild=""
+    # a clean exit at the full duration is the normal end; anything earlier, or a nonzero rc, is a failure
+    if [ "$grc" = 0 ] && [ "$(now)" -ge "$end" ]; then exit 0; fi
+    gpu_dead "$grc"
+  fi
+  # g2: give the GPU child until its first rate line (or death) before STREAM starts, so a failed start is seen by the caller's warm-up check
+  for _ in $(seq 1 100); do
+    kill -0 "$gpuchild" 2> /dev/null || gpu_dead
+    grep -q "level=g gpu copy=" "$log" 2> /dev/null && break
+    sleep 0.1
+  done
 fi
 rate() { awk -v f="$1:" '$1 == f { print $2 }' <<< "$2"; }
 while :; do
@@ -109,12 +129,14 @@ while :; do
     echo "$(now) level=$level STOPPED: a build started" >> "$log"
     exit 3
   fi
+  if [ "$gpu" = 1 ] && ! kill -0 "$gpuchild" 2> /dev/null; then gpu_dead; fi
   t0=$(now)
   OMP_NUM_THREADS=$thr OMP_PROC_BIND=true timeout -s TERM "$rem" taskset -c "$cpus" "$bin" > "$raw" 2>&1 &
   child=$!
   rc=0
   wait "$child" || rc=$?
   child=""
+  if [ "$gpu" = 1 ] && [ "$(now)" -lt "$end" ] && ! kill -0 "$gpuchild" 2> /dev/null; then gpu_dead; fi
   last=$(($(now) - t0))
   if [ "$rc" = 124 ]; then
     echo "$(now) level=$level run cut at the duration (discarded)" >> "$log"

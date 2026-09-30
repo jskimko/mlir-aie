@@ -114,8 +114,34 @@ class HbCond(unittest.TestCase):
         self.assertIn("HB co-runner level 1 not running", open(self.log).read())
         self.assertIn("REFUSED: a build is running", open(self.log + ".hb").read())
 
+    def _fake_gpu(self, body):
+        g = os.path.join(self.d, "fake_gpu")
+        with open(g, "w") as f:
+            f.write("#!/usr/bin/env bash\n" + body)
+        os.chmod(g, 0o755)
+        os.environ["HB_GPU_BIN"] = g
+
+    def test_gpu_levels_are_accepted_and_bracket_the_device_command(self):
+        self._fake_gpu('echo "$(date +%s) level=g gpu copy=100000.0 readwrite=200000.0" >> "$2"\nexec sleep "$1"\n')
+        for lev in ("g", "g2"):
+            r, fr = self.run_arm(f"COND=gap60+hb{lev} COLS=8")
+            self.assertEqual(r, (0, 0, "PASS"), lev)
+            self.assertIn("level=g gpu copy=100000.0", fr.at_start)
+            self.assertRegex(open(self.log + ".hb").read(), rf"level={lev} SUMMARY")
+            os.remove(self.log + ".hb")
+            self.assertEqual(subprocess.run(["pgrep", "-f", f"hb_stream.sh {lev} {lv.HB_MAX_S} {self.log}"]).returncode, 1)
+
+    def test_failing_gpu_corunner_skips_the_device_command(self):
+        self._fake_gpu('echo "no vulkan" >&2\nexit 7\n')
+        for lev in ("g", "g2"):
+            r, fr = self.run_arm(f"COND=gap60+hb{lev} COLS=8")
+            self.assertEqual(r[0], 5, lev)
+            self.assertNotIn("./test.exe", " ".join(c for c, _ in fr.calls))
+            self.assertIn("ERROR: the GPU co-runner exited (rc=7)", open(self.log + ".hb").read())
+            os.remove(self.log + ".hb")
+
     def test_bad_modifiers(self):
-        for f in ("COND=gap60+hb4 COLS=8", "COND=gap60+zz COLS=8"):
+        for f in ("COND=gap60+hb4 COLS=8", "COND=gap60+hbx COLS=8", "COND=gap60+zz COLS=8"):
             with self.assertRaises(ValueError):
                 self.run_arm(f)
 

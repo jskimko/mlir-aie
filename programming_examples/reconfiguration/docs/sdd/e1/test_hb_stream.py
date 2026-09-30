@@ -21,6 +21,14 @@ echo "Triad:          $((OMP_NUM_THREADS * 100)).25     0.1  0.1  0.1"
 sleep 0.3
 """
 
+# a fake hb_gpu.py: <duration_s> <log>; writes a rate line, then runs for the duration (or exits nonzero when FAKE_GPU_FAIL is set)
+FAKE_GPU = """#!/usr/bin/env bash
+if [ -n "$FAKE_GPU_FAIL" ]; then echo "no vulkan device" >&2; exit 7; fi
+echo "$(date +%s) level=g gpu copy=100000.0 readwrite=200000.0" >> "$2"
+echo $$ > "$FAKE_GPU_PID"
+exec sleep "$1"
+"""
+
 
 class HbStream(unittest.TestCase):
     def setUp(self):
@@ -30,7 +38,12 @@ class HbStream(unittest.TestCase):
             f.write(FAKE)
         os.chmod(self.bin, 0o755)
         self.log = os.path.join(self.d, "hb.log")
-        self.env = dict(os.environ, HB_STREAM_BIN=self.bin, TMPDIR=self.d, HB_BUILD_PATTERN="[n]o_such_build_zz")
+        self.gpu = os.path.join(self.d, "fake_gpu")
+        with open(self.gpu, "w") as f:
+            f.write(FAKE_GPU)
+        os.chmod(self.gpu, 0o755)
+        self.gpupid = os.path.join(self.d, "gpu.pid")
+        self.env = dict(os.environ, HB_GPU_BIN=self.gpu, FAKE_GPU_PID=self.gpupid, HB_STREAM_BIN=self.bin, TMPDIR=self.d, HB_BUILD_PATTERN="[n]o_such_build_zz")
 
     def run_hb(self, *args, env=None):
         return subprocess.run(["bash", HB, *args], env=env or self.env, capture_output=True, text=True)
@@ -66,6 +79,7 @@ class HbStream(unittest.TestCase):
 
     def test_bad_arguments(self):
         self.assertEqual(self.run_hb("4", "1", self.log).returncode, 2)
+        self.assertEqual(self.run_hb("gx", "1", self.log).returncode, 2)
         self.assertEqual(self.run_hb("1", "x", self.log).returncode, 2)
         self.assertEqual(self.run_hb("1", "1").returncode, 2)
 
@@ -108,6 +122,51 @@ class HbStream(unittest.TestCase):
         self.assertLess(time.time() - t, 3.0)
         self.assertIn("run cut at the duration (discarded)", self.lines()[0])
         self.assertIn("SUMMARY runs=0 triad_median=NA copy_median=NA", self.lines()[-1])
+
+    def test_g2_runs_stream_beside_the_gpu_and_term_kills_the_gpu_child(self):
+        p = subprocess.Popen(["bash", HB, "g2", "60", self.log], env=self.env)
+        time.sleep(2.0)
+        pid = int(open(self.gpupid).read())
+        os.kill(pid, 0)  # the fake GPU child is alive
+        p.send_signal(signal.SIGTERM)
+        p.wait(timeout=5)
+        time.sleep(0.3)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+        txt = "\n".join(self.lines())
+        self.assertIn("level=g gpu copy=100000.0", txt)
+        self.assertRegex(txt, r"level=g2 threads=8 cpus=4-7,12-15 ")
+        self.assertRegex(self.lines()[-1], r"level=g2 SUMMARY runs=\d+ ")
+
+    def test_g_alone_logs_the_gpu_and_term_summarizes(self):
+        p = subprocess.Popen(["bash", HB, "g", "60", self.log], env=self.env)
+        time.sleep(1.0)
+        pid = int(open(self.gpupid).read())
+        p.send_signal(signal.SIGTERM)
+        p.wait(timeout=5)
+        time.sleep(0.3)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+        self.assertIn("level=g gpu copy=", self.lines()[0])
+        self.assertRegex(self.lines()[-1], r"level=g SUMMARY ")
+
+    def test_failing_gpu_child_is_an_error_at_both_gpu_levels(self):
+        env = dict(self.env, FAKE_GPU_FAIL="1")
+        for lev in ("g", "g2"):
+            if os.path.exists(self.log):
+                os.remove(self.log)
+            r = self.run_hb(lev, "20", self.log, env=env)
+            self.assertEqual(r.returncode, 1, lev)
+            self.assertIn(f"level={lev} ERROR: the GPU co-runner exited (rc=7)", "\n".join(self.lines()))
+
+    def test_gpu_child_dying_mid_run_fails_g2(self):
+        die = os.path.join(self.d, "die_gpu")
+        with open(die, "w") as f:
+            f.write('#!/usr/bin/env bash\necho "$(date +%s) level=g gpu copy=1.0 readwrite=2.0" >> "$2"\nsleep 1.5\nexit 9\n')
+        os.chmod(die, 0o755)
+        r = self.run_hb("g2", "20", self.log, env=dict(self.env, HB_GPU_BIN=die))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ERROR: the GPU co-runner exited (rc=9)", "\n".join(self.lines()))
 
     def test_stream_source_sha256_is_checked(self):
         os.makedirs(os.path.join(self.d, "hb_stream"))
