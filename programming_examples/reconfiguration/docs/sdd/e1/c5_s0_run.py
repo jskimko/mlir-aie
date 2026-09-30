@@ -7,7 +7,9 @@
 validate before; the six defaults (validate only around the whole group); then the probe cells in NUM order 4, 8, 16, cp
 before w32 within a NUM, each through c5b_run.one (validate before, ONE run redirected, never piped or interrupted, journal
 since the start, validate after, once more on failure; twice failed = STOP, exit 2). A hang at NUM 4 fills that method's 8 and
-16 as "wedge at 4" without running them. Never builds (c5a_run.run_cell). Table: $TMPDIR/e1c5b/<tag>_cells.txt."""
+16 as "wedge at 4" without running them. Never builds (c5a_run.run_cell). Table: $TMPDIR/e1c5b/<tag>_cells.txt.
+"""
+
 import argparse, os, re, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,13 +31,21 @@ def main(lines, tag):
             log = f"{B.TMP}/{tag}_{cell}.log"
             rc, to, res = A.run_cell(rung, name, flags, log)
             k = A.classify(rc, to, res, log)
-            out.write(f"{cell}\t{rung}\t{name}\trc={rc}\ttimeouts={to}\tresult={res}\t{k}\n")
+            out.write(
+                f"{cell}\t{rung}\t{name}\trc={rc}\ttimeouts={to}\tresult={res}\t{k}\n"
+            )
             out.flush()
             if k != "PASS":
-                out.write(f"default {cell} is {k}: stop (defaults must pass before any probe)\n")
-                ok = B.health(tag, f"post_{cell}", out) or B.health(tag, f"post2_{cell}", out)
+                out.write(
+                    f"default {cell} is {k}: stop (defaults must pass before any probe)\n"
+                )
+                ok = B.health(tag, f"post_{cell}", out) or B.health(
+                    tag, f"post2_{cell}", out
+                )
                 return 2 if not ok else 1
-        if not B.health(tag, "post_defaults", out) and not B.health(tag, "post2_defaults", out):
+        if not B.health(tag, "post_defaults", out) and not B.health(
+            tag, "post2_defaults", out
+        ):
             out.write("STOP: validate FAILED twice after the defaults\n")
             return 2
         wedged = set()

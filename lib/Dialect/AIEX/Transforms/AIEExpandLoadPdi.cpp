@@ -237,7 +237,7 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
           FailureOr<bool> isEnable = isCoreEnableControlPacket(cp);
           if (failed(isEnable))
             return failure();
-          if (*isEnable &&
+          if (isEnable.value_or(false) &&
               gated.contains(
                   {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()}))
             cp->setAttr(AIE::kCtrlPktCoreGatedAttr, builder.getUnitAttr());

@@ -1348,13 +1348,11 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // Returns
 // nullptr on parse failure (mirrors getExpandLoadPdiPipeline's option-string
 // idiom).
-inline std::unique_ptr<mlir::PassManager>
-getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
-                        bool mergeEnable = false, unsigned enableWaves = 0,
-                        unsigned splitAwait = 0, unsigned mergeSync = 0,
-                        bool drainMerge = true, bool columnSeq = false,
-                        bool probeMergeTiles = false,
-                        bool probeMergeRoutingIds = false) {
+inline std::unique_ptr<mlir::PassManager> getCtrlPktToDmaPipeline(
+    mlir::MLIRContext *ctx, bool parallelShims = false,
+    bool mergeEnable = false, unsigned enableWaves = 0, unsigned splitAwait = 0,
+    unsigned mergeSync = 0, bool drainMerge = true, bool columnSeq = false,
+    bool probeMergeTiles = false, bool probeMergeRoutingIds = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string pipelineStr =
       std::string("aie-ctrl-packet-to-dma{parallel-shims=") +

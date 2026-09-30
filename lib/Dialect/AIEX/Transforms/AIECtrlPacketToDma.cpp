@@ -466,10 +466,10 @@ struct AIECtrlPacketToDmaPass
         // (contiguous same-tile packets coalesce into one linear BD), advancing
         // the shared ddrOffset. When splitAtEnable, packets at/after the first
         // core-enable go to `enable`; otherwise everything goes to `primary`.
-        auto buildGroups = [&](Operation *begin, Operation *end,
-                               bool splitAtEnable,
-                               std::vector<TileGroup> &primary,
-                               std::vector<TileGroup> &enable) -> LogicalResult {
+        auto buildGroups =
+            [&](Operation *begin, Operation *end, bool splitAtEnable,
+                std::vector<TileGroup> &primary,
+                std::vector<TileGroup> &enable) -> LogicalResult {
           bool sawEnable = false;
           for (Operation *o = begin; o != end; o = o->getNextNode()) {
             auto cp = cast<NpuControlPacketOp>(o);
