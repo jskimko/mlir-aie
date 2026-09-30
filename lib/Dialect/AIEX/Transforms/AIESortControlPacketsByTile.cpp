@@ -52,18 +52,23 @@ struct AIESortControlPacketsByTilePass
     // run is split at the first core-enable (enables stay a trailing phase);
     // teardown runs pass false (no enables, single phase).
     auto sortRun = [&](SmallVector<NpuControlPacketOp> &run,
-                       bool partitionAtEnable) {
+                       bool partitionAtEnable) -> LogicalResult {
       if (run.size() < 2)
-        return;
+        return success();
       Operation *anchor = run.front()->getPrevNode(); // original run position
       Block *blk = run.front()->getBlock();
       size_t bnd = run.size();
-      if (partitionAtEnable)
-        for (size_t i = 0; i < run.size(); ++i)
-          if (isCoreEnableControlPacket(run[i])) {
+      if (partitionAtEnable) {
+        for (size_t i = 0; i < run.size(); ++i) {
+          FailureOr<bool> isEnable = isCoreEnableControlPacket(run[i]);
+          if (failed(isEnable))
+            return failure();
+          if (*isEnable) {
             bnd = i;
             break;
           }
+        }
+      }
       std::stable_sort(run.begin(), run.begin() + bnd, byTile);
       std::stable_sort(run.begin() + bnd, run.end(), byTile);
       for (NpuControlPacketOp cp : run) {
@@ -73,6 +78,7 @@ struct AIESortControlPacketsByTilePass
           cp->moveBefore(blk, blk->begin());
         anchor = cp;
       }
+      return success();
     };
 
     for (auto seq : device.getOps<AIE::RuntimeSequenceOp>()) {
@@ -112,9 +118,11 @@ struct AIESortControlPacketsByTilePass
       // Only the first (config+enable) and last (teardown) runs are sorted.
       // A hypothetical middle run (neither) would be left un-coalesced by
       // AIECtrlPacketToDma -- a throughput miss only, still correct.
-      sortRun(runs.front(), /*partitionAtEnable=*/true); // config + enable
-      if (runs.size() >= 2)
-        sortRun(runs.back(), /*partitionAtEnable=*/false); // teardown
+      if (failed(sortRun(runs.front(), /*partitionAtEnable=*/true))) // config
+        return signalPassFailure();                                  // + enable
+      if (runs.size() >= 2 &&
+          failed(sortRun(runs.back(), /*partitionAtEnable=*/false))) // teardown
+        return signalPassFailure();
     }
   }
 };

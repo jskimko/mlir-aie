@@ -531,6 +531,12 @@ public:
   /// Register Database API - provides access to register and event information
   /// for trace configuration and low-level register access.
 
+  /// True if this target model's register database could be loaded (loads it
+  /// on first use). lookupRegister and lookupEvent return null / nullopt both
+  /// for "not in the database" and for "no database", so a caller that must
+  /// not mistake the second for the first asks this first.
+  bool hasRegisterDatabase() const { return getRegisterDatabase() != nullptr; }
+
   /// Lookup register information by name and tile.
   /// Return pointer to register info, or nullptr if not found
   const RegisterInfo *lookupRegister(llvm::StringRef name, TileID tile,

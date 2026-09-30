@@ -468,12 +468,16 @@ struct AIECtrlPacketToDmaPass
         auto buildGroups = [&](Operation *begin, Operation *end,
                                bool splitAtEnable,
                                std::vector<TileGroup> &primary,
-                               std::vector<TileGroup> &enable) {
+                               std::vector<TileGroup> &enable) -> LogicalResult {
           bool sawEnable = false;
           for (Operation *o = begin; o != end; o = o->getNextNode()) {
             auto cp = cast<NpuControlPacketOp>(o);
-            if (splitAtEnable && !sawEnable && isCoreEnableControlPacket(cp))
-              sawEnable = true;
+            if (splitAtEnable && !sawEnable) {
+              FailureOr<bool> isEnable = isCoreEnableControlPacket(cp);
+              if (failed(isEnable))
+                return failure();
+              sawEnable = *isEnable;
+            }
             std::vector<TileGroup> &cur =
                 (splitAtEnable && sawEnable) ? enable : primary;
             int col = cp.getColumnFromAddr();
@@ -528,10 +532,12 @@ struct AIECtrlPacketToDmaPass
             }
             ddrOffset += sz;
           }
+          return success();
         };
 
-        buildGroups(runStart, runEnd, /*splitAtEnable=*/true, configGroups,
-                    enableGroups);
+        if (failed(buildGroups(runStart, runEnd, /*splitAtEnable=*/true,
+                               configGroups, enableGroups)))
+          return signalPassFailure();
 
         // G1 (merge-enable): a core's enable may ride the tail of its own
         // column's config chain -- stream order within one shim's chain lands
@@ -554,7 +560,10 @@ struct AIECtrlPacketToDmaPass
           for (Operation *o = runStart; o != runEnd && why.empty();
                o = o->getNextNode()) {
             auto cp = cast<NpuControlPacketOp>(o);
-            bool isEnable = isCoreEnableControlPacket(cp);
+            FailureOr<bool> isEnableOr = isCoreEnableControlPacket(cp);
+            if (failed(isEnableOr))
+              return signalPassFailure();
+            bool isEnable = *isEnableOr;
             if (isEnable && !inEnable)
               where = o;
             inEnable |= isEnable;
@@ -1038,8 +1047,9 @@ struct AIECtrlPacketToDmaPass
           // teardownUnused is a throwaway: with splitAtEnable=false this
           // single-phase teardown never sets sawEnable, so the `enable`
           // output vector is never written.
-          buildGroups(o, end, /*splitAtEnable=*/false, teardownGroups,
-                      teardownUnused);
+          if (failed(buildGroups(o, end, /*splitAtEnable=*/false,
+                                 teardownGroups, teardownUnused)))
+            return signalPassFailure();
           emitPhase(teardownGroups, /*tailEnables=*/false);
           o = end;
         }

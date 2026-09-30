@@ -24,7 +24,15 @@ namespace xilinx::AIEX {
 //
 // This is the config/enable boundary predicate used by aie-ctrl-packet-to-dma
 // to keep the core-enables in a trailing phase behind the join barrier.
-inline bool isCoreEnableControlPacket(NpuControlPacketOp op) {
+//
+// Returns failure (after emitting an error on `op`) when the answer needs the
+// register database and it cannot be loaded: a packet that is not a write or
+// does not target a core tile is decided without it, but for a core-tile write
+// the Core_Control offset comes only from the database, and answering "not an
+// enable" without it would silently change the sort, the config/enable split,
+// the merged enable and enable-last downstream. The caller must propagate the
+// failure.
+inline mlir::FailureOr<bool> isCoreEnableControlPacket(NpuControlPacketOp op) {
   auto data = op.getData();
   if (!data || data->empty())
     return false;
@@ -33,6 +41,14 @@ inline bool isCoreEnableControlPacket(NpuControlPacketOp op) {
   int row = static_cast<int>(op.getRowFromAddr());
   if (!tm.isCoreTile(col, row))
     return false;
+  if (!tm.hasRegisterDatabase()) {
+    op.emitError(
+        "cannot classify control packets as core enables: the AIE register "
+        "database (aie_registers_aie2.json, events_database.json) was not "
+        "found; searched $MLIR_AIE_INSTALL_DIR/lib/regdb and "
+        "<directory of the running executable>/../lib/regdb");
+    return mlir::failure();
+  }
   const xilinx::AIE::RegisterInfo *ctrlReg =
       tm.lookupRegister("Core_Control", xilinx::AIE::TileID{col, row});
   if (!ctrlReg)

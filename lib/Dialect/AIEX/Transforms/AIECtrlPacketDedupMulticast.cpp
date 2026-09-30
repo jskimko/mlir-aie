@@ -254,7 +254,10 @@ struct AIECtrlPacketDedupMulticastPass
               {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()});
           if (it == slot.end())
             continue;
-          (isCoreEnableControlPacket(cp) ? ena : cfg)[it->second].push_back(cp);
+          FailureOr<bool> isEnable = isCoreEnableControlPacket(cp);
+          if (failed(isEnable))
+            return signalPassFailure();
+          (*isEnable ? ena : cfg)[it->second].push_back(cp);
         }
 
         if (failed(dedupPhase(cfg, spareId, tm, db, b)) ||

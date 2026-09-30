@@ -233,11 +233,15 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
       for (Operation *o = beforeGen ? beforeGen->getNextNode()
                                     : &loadPdiOp->getBlock()->front();
            o != loadPdiOp.getOperation(); o = o->getNextNode())
-        if (auto cp = dyn_cast<NpuControlPacketOp>(o);
-            cp && isCoreEnableControlPacket(cp) &&
-            gated.contains(
-                {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()}))
-          cp->setAttr(AIE::kCtrlPktCoreGatedAttr, builder.getUnitAttr());
+        if (auto cp = dyn_cast<NpuControlPacketOp>(o)) {
+          FailureOr<bool> isEnable = isCoreEnableControlPacket(cp);
+          if (failed(isEnable))
+            return failure();
+          if (*isEnable &&
+              gated.contains(
+                  {(int)cp.getColumnFromAddr(), (int)cp.getRowFromAddr()}))
+            cp->setAttr(AIE::kCtrlPktCoreGatedAttr, builder.getUnitAttr());
+        }
   }
 
   // Self-clear epilogue: once this config's data completes, disable the ports
