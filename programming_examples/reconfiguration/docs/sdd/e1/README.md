@@ -248,3 +248,20 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
 ## Task 12 C4 (Llama end to end), 2026-09-30
 - Builds and correctness: `c4_builds.txt`; campaigns at mlir-aie `8e9d4289b`, amd-iron-ctrlpkt `12fcfbd`. Results `e1c4_result.txt`; raw per-launch files `c4_raw/`; counts `counts/c4/`.
 - Drivers: `c4_llama.py` (20 launches x 5 arms, `--first` for sub-campaign ranges), `c4_parts.py` (split pass), `c4_analyze.py`; wrappers `c4_build_all.sh`, `c4_correct.sh`.
+
+## Task 13 records (2026-09-30): result files without an earlier row
+Findings note (vault): `1-maps/ctrl-pkt/paper-inband-reconfig-findings-2026-09-30.md`, refutations first. Every result file is one campaign or one offline table; contrasts are paired within it.
+
+| file | what it is |
+|---|---|
+| `e1c1_result.txt`, `e1c2a_result.txt`, `e1c2b_result.txt`, `e1c2b_floorgate.txt`, `e1c3_result.txt`, `e1c3_floorgate.txt` | stage B results (C1 ladder and floors, C2a regime map and MatMul, C2b knee and awaits at fixed bytes, C3 columns) with their floor gates; the arm maps and contrast specs are named in the rows above |
+| `judged_c1.txt`, `judged_c2a.txt`, `judged_c2b.txt`, `judged_c3.txt`, `predictions_profiled*.txt` | the model's prediction beside each judged campaign, and its picks (`_g` = the loaded constants) |
+| `e1c6_result.txt`, `e1c6_floorgate.txt`, `c6_arms_w5.txt`, `c6_points.py`, `test_c6_points.py`, `contrasts_c6_pick.json` | C6, span width: the paired-defined fastest set, pick accuracy and regret per point (mlir-aie `31b418a00`, read-out regenerated at `afc521774`) |
+| `e1c7a_result.txt`, `c7a_arms_w5.txt`, `contrasts_c7a.json` | C7a, the STREAM apparatus check: zero at every level |
+| `e1c7a_gpu_result.txt`, `e1c7a_gpu_remainder.txt`, `c7a_gpu_arms_w5.txt`, `c7a_gpu_remainder.py`, `contrasts_c7a_gpu.json`, `contrasts_c7a_gpu_floor.json`, `hb_gpu.py`, `hb_stream.sh`, `test_hb_stream.py` | C7a GPU escalation: raw check, floor check and the per-rep floor-subtracted remainder (hbg +4.5 [+0.5, +8.2], hbg2 unresolved) |
+| `e1c7pg_result.txt`, `c7pg_constants.json`, `c7pg_constants.txt`, `c7p_g_arms.txt`, `predictions_profiled_g.txt` | C7p_g: C0's profiling map under the GPU load; INCOMPLETE, n=18 of 20 reps (2 h cap); loaded constants, cross-session with C0 |
+| `e1c7bg_result.txt`, `e1c7bg_floorgate.txt`, `c7b_g_arms.txt`, `contrasts_c7bg_pick.json` | C7b_g: the C6 grid under the GPU load; the width-shift claim is withdrawn; pick 2 exact, 5 tie, 2 miss |
+| `c7b_L*_arms.txt`, `c7p_L*_arms.txt` | STREAM-level arm maps (level 0 = C0/C6 constants); levels 1-3 not run (C7a read zero) |
+| `offline_counts.py`, `offline_counts.txt`, `test_offline_counts.py` | X.cap, X.host, X.diff, X.ids, X.compile, X.uniq; X.diff and Llama X.cap recomputed on the C4 builds (`42aadbd7e`): 19.3% / 30.5% |
+| `orderings.py`, `test_orderings.py`, `c5a_run.py`, `test_c5a_run.py`, `e1c5a_cells.txt`, `e1c5a_supp*_cells.txt` | C5a: the 50 random orderings and the safe probe cells with the supplementary disambiguation runs |
+| `llama_offline.txt`, `llama_split.md`, `mc3_c2a.txt`, `xctx*`, `pmax_bisect.txt`, `x1_sizesweep.txt`, `t12e_refit.*` | earlier offline reconciliations and side measurements named in the vault lab notes |

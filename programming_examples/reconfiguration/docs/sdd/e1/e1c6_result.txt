@@ -1,5 +1,5 @@
 # E1 C6 result: span width (paper names: CPR-M1 = column = c6_*_col; CPR-Mw = span of width w = c6_*_w<w>; the drain merge is PROBE_S2 = c6_*_w<w>s2; "off" = CPR-G, no multicast)
-# mlir-aie commit at analysis: 32c6d24c8 (builds: campaign commit 1a850fa98, all c6 dirs verified up to date before the run, no rebuild). Seed 2106, tag e1c6.
+# mlir-aie commit at analysis: 32c6d24c8; the per-point read-out and pick tables were regenerated at afc521774 with the paired-defined fastest set (builds: campaign commit 1a850fa98, all c6 dirs verified up to date before the run, no rebuild). Seed 2106, tag e1c6.
 # Settings: 20 fresh-process reps interleaved, WARMUP=5, ITERS=30, HARNESS_PREGAP_US=60 (COND=gap60), default power mode, sentinel correctness gate,
 #   statistic = median over configurations 2..NUM of per-invocation medians (NUM=1 arms, the matmul, config 1), 95% bootstrap CIs, paired contrasts within this campaign only.
 # Arm map: docs/sdd/e1/c6_arms_w5.txt (= c6_arms.txt with only WARMUP=20 -> 5). Contrasts: contrasts_c6.json, contrasts_c6_pick.json (pick/regret, made by c6_points.py).

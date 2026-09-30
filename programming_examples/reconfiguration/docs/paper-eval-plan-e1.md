@@ -1511,6 +1511,9 @@ note).
 - **Open for the user:**
   - the go-ahead for the TDR-inducing probes (Task 12 Step 6);
   - the Llama split method, if the Task 10 spike's gate trips.
+- **Queued after E1:** X-CROSS, the crossover of CPR against CP paths down to one tile (vault
+  `1-maps/ctrl-pkt/paper-inband-reconfig-handoff-crossover.md`): a later session; the draft's intro cites it as
+  `\E{X-CROSS}`.
 
 ---
 
@@ -1606,3 +1609,31 @@ Table `tab:design-space`, `5-eval.tex` `\E{...}` markers). Use the paper's names
   contrasts.
 - P0-5 (held-out Llama ranking) stays dropped.
 - **X-CROSS** (`handoff-crossover`) is referenced by the draft's intro (`\E{X-CROSS}`) and stays queued after E1.
+
+---
+
+## Stage C executed (2026-09-30)
+
+All device work for E1 is done. Findings, refutations first, in the vault note
+`1-maps/ctrl-pkt/paper-inband-reconfig-findings-2026-09-30.md`; `$E` = `docs/sdd/e1`. Commits are local hashes; the ones
+not in the bare (`~/git/mlir-aie.git`, `ctrl-pkt-reconf-bcast-0`, `e036e02cc` when checked) are marked *unpushed*.
+
+| item | result file | commits |
+|---|---|---|
+| C6 span width | `$E/e1c6_result.txt` | `31b418a00`, read-out `afc521774` |
+| C7a HB apparatus (STREAM zero; GPU remainder) | `$E/e1c7a_result.txt`, `$E/e1c7a_gpu_result.txt`, `$E/e1c7a_gpu_remainder.txt` | `31b418a00`, `9b6088095`, `28cfafff0` |
+| C7p_g (n=18 of 20), C7b_g | `$E/e1c7pg_result.txt`, `$E/e1c7bg_result.txt` | `6f719e283`, `8229e5c4f`, `afc521774` |
+| model report (prediction sets 1a-1f) | `$E/e1_model_report.txt` | `9a8d7dd3f`, `8e9d4289b`; Llama row and section 3 opening: the records commit (*unpushed*) |
+| C4 Llama | `$E/e1c4_result.txt`, `$E/c4_raw/` | `940d8df30`, `45ccfad97`, `72ba1a130`, `33020520e` |
+| D0 push | none | bare at `18e5b6032`, then `e036e02cc` |
+| D4 round-trip term | `$E/e1_d4_rtt.txt` | `07fcdb4a9`, `8cd859f6d`; headings: the records commit (*unpushed*) |
+| D2, D1, D3 offline | `$E/d2_autopkt_leg.txt`, `$E/d1_placement.txt`, `$E/d3_single_hop.txt` | `ddf95dcbb`, `acba8d2bf`, `de8d29009`, `49371fabe`; tie marker and D3 docstring: the records commit (*unpushed*) |
+| C5a orderings and safe cells; D1 device | `$E/e1c5_table1.txt`, `$E/e1d1_device_result.txt` | `065c334a4`, `0b0cf683e` (*unpushed*) |
+| C5b TDR probes; D3 device | `$E/e1c5_table1.txt` (C5b marker), `$E/d3_device_result.txt` | `7472e4fe8`, `5e225fddc` (*unpushed*) |
+| X.diff, Llama X.cap on the C4 builds | `$E/offline_counts.txt` | `42aadbd7e` (*unpushed*) |
+
+Headlines (paper names): CPR-M8 with the drain merge is in the fastest set at 9/9 points, width 1 is not best; Llama
+per token CTE 120.87 ms, CP reset-free 113.20 (0.936), CPR-G 102.42 (0.848), CPR-M1 102.40 (0.848), naive CPR 359.0
+(bimodal by session); multicast on Llama +27 us [-89, +121] against a model saving of 148 us; per-epoch cost ~5-7 us,
+X5 rtt inert; random orderings 50/50 PASS; five TDR probes hang and recover; D2 prediction refuted, D1 no difference,
+D3 the check cannot rule out a deadlock. Remaining: final whole-branch review, then the push.

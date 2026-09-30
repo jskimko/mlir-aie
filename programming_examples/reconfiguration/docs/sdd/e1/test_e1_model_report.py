@@ -98,10 +98,12 @@ class Report(unittest.TestCase):
     def setUpClass(cls):
         cls.text, cls.picks = R.report()
 
-    def test_sections_in_order_and_llama_pending(self):
+    def test_sections_in_order_and_llama_row(self):
         idx = [self.text.index(h) for h in ("## 1a.", "## 1b.", "## 1c.", "## 1d.", "## 1e.", "## 1f.", "\n2. PICK", "\n3. FIT", "\n4. DROP-ONE-TERM")]
         self.assertEqual(idx, sorted(idx))
-        self.assertIn("pending C4", self.text)
+        self.assertNotIn("pending C4", self.text)
+        self.assertIn("the model's multicast saving CPR-G -> CPR-M1 is 148 us/token", self.text)
+        self.assertIn("The fit is the 27 of the 127", self.text)
 
     def test_pick_reads_as_c6_and_c7bg_reported_and_agrees_with_the_model(self):
         (c6, m6), (cg, mg) = self.picks["c6"], self.picks["c7bg"]

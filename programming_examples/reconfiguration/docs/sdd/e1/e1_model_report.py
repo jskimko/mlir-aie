@@ -43,6 +43,30 @@ def p(name):
     return os.path.join(HERE, name)
 
 
+def llama_sum():
+    """The model-sum numbers of e1c4_result.txt Sec. 4 (Llama, epoch_issue, C0 constants, floor excluded) and the measured
+    multicast contrast; None when the C4 result file is absent or unparsable."""
+    try:
+        t = open(p("e1c4_result.txt")).read()
+        g = float(re.search(r"ctrlpkt_parallel \| CPR-G \| control entries (\d+) \| model sum above floor ([\d.]+) ms/token", t).group(2))
+        n = int(re.search(r"ctrlpkt_parallel \| CPR-G \| control entries (\d+)", t).group(1))
+        m1 = float(re.search(r"ctrlpkt_parallel_column \| CPR-M1 \| control entries \d+ \| model sum above floor ([\d.]+) ms/token", t).group(1))
+        sv = float(re.search(r"model saving CPR-G -> CPR-M1 .*= ([\d.]+) us/token", t).group(1))
+        me = re.search(r"measured CPR-M1 - CPR-G = ([+-][\d.]+) us/token \[([+-][\d.]+), ([+-][\d.]+)\]", t)
+        return {"n": n, "g": g, "m1": m1, "save": sv, "meas": me.group(1), "lo": me.group(2), "hi": me.group(3)}
+    except (OSError, AttributeError):
+        return None
+
+
+def llama_line(ll):
+    if ll is None:
+        return "Llama summed saving: pending C4 (filled in the C4 stage)."
+    return (f"Llama summed saving (prediction row; e1c4_result.txt Sec. 4, epoch_issue, C0 constants, floor excluded, {ll['n']} control entries per token): "
+            f"CPR-G {ll['g']:.3f} ms/token, CPR-M1 {ll['m1']:.3f} ms/token; the model's multicast saving CPR-G -> CPR-M1 is {ll['save']:.0f} us/token "
+            f"against the measured CPR-M1 - CPR-G {ll['meas']} us/token [{ll['lo']}, {ll['hi']}] (n=20 launches; a saving is negative). "
+            f"The model over-predicts the Llama multicast saving; the measurement cannot distinguish the gain from zero.")
+
+
 # ---------------------------------------------------------------------------------------------------- predictions
 def in_scope(v):
     """The chained column-parallel family: ctrlpkt, shim-parallel (PARALLEL=1, or rung 17's default), not the
@@ -407,7 +431,7 @@ def report():
         sub = [r for r in held13 if family(r["v"]) == fam]
         if sub:
             L.append(fmt_stats(stats(sub), f"  all campaigns x {fam}"))
-    L += ["", "## 1f. Llama summed per-configuration saving vs the measured gain", "Llama summed saving: pending C4 (filled in the C4 stage).", ""]
+    L += ["", "## 1f. Llama summed per-configuration saving vs the measured gain", llama_line(llama_sum()), ""]
     # 2
     L += ["=" * 100, "2. PICK: the model's pick against the measured fastest (regret in us; exact / tie within CI / miss)", "=" * 100,
           "# Read-out as C6 / C7b_g reported it (c6_points.py, paired-defined fastest set: the minimum-median arm plus every arm whose paired within-campaign CI against it includes 0).",
@@ -424,7 +448,7 @@ def report():
     nsh = sum(not r["held_out"] for v in per13.values() for r in v)
     si, sh_ = stats(inm), stats(held)
     L += ["=" * 100, "3. FIT", "=" * 100,
-          f"Micro error on C1-C3 is a fit: {nsh} of the {nall} measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}), n={si['n']}; "
+          f"The fit is the {nsh} of the {nall} measured, modeled C1-C3 arms that share a C0 profiling configuration (in-sample, in scope: median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}), n={si['n']}; "
           f"floor-subtracted {100 * si['fs_med']:.1f}% / {100 * si['fs_worst']:.1f}%), the other {sh_['n']} in-scope arms are prediction set 1e (section 1e).",
           "# NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.", ""]
     # 4
@@ -442,7 +466,8 @@ def report():
     L.append("# Reading: the term whose removal raises the median error most is the one that matters (per row: " + "; ".join(f"{n}: {best}" for n, best in bests) + "). The floor is kept in every column (it is the judged campaign's own).")
     top = ["SUMMARY (headline prediction table; raw levels, |pred - meas|/meas per arm-point; floor-subtracted beside it)", "set | n | median % | worst % | floor-subtracted median % | floor-subtracted worst %"]
     top += [f"{n} | {x['n']} | {100 * x['med']:.2f} | {100 * x['worst']:.2f} | {100 * x['fs_med']:.2f} | {100 * x['fs_worst']:.2f}" for n, x in SUM]
-    top += ["1f Llama summed per-configuration saving | pending C4", "PICK: C6 exact/tie/miss = %d/%d/%d, max regret %+.1f us; C7b_g (n=18 loaded constants) = %d/%d/%d, max regret %+.1f us" % (
+    ll = llama_sum()
+    top += ["1f Llama summed per-configuration saving | " + ("pending C4" if ll is None else f"model {ll['save']:.0f} us/token multicast saving (CPR-G {ll['g']:.3f}, CPR-M1 {ll['m1']:.3f} ms/token) vs measured {ll['meas']} us [{ll['lo']}, {ll['hi']}]: over-predicts"), "PICK: C6 exact/tie/miss = %d/%d/%d, max regret %+.1f us; C7b_g (n=18 loaded constants) = %d/%d/%d, max regret %+.1f us" % (
         c6["exact"], c6["tie"], c6["miss"], m6, cg["exact"], cg["tie"], cg["miss"], mg), ""]
     L[8:8] = top
     return "\n".join(L) + "\n", {"c6": (c6, m6), "c7bg": (cg, mg)}

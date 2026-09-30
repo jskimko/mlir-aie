@@ -16,7 +16,7 @@ set | n | median % | worst % | floor-subtracted median % | floor-subtracted wors
 1d rows4: C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2) | 36 | 6.44 | 10.22 | 25.73 | 43.11
 1d cols8: C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive | 3 | 1.80 | 7.08 | 10.51 | 32.48
 1e C1-C3 Micro held-out, C0 constants | 76 | 3.52 | 15.97 | 10.60 | 35.24
-1f Llama summed per-configuration saving | pending C4
+1f Llama summed per-configuration saving | model 148 us/token multicast saving (CPR-G 8.161, CPR-M1 8.013 ms/token) vs measured +26.9 us [-89.4, +120.7]: over-predicts
 PICK: C6 exact/tie/miss = 7/2/0, max regret +0.5 us; C7b_g (n=18 loaded constants) = 2/5/2, max regret +6.5 us
 
 ====================================================================================================
@@ -242,7 +242,7 @@ HEADLINE C1-C3 Micro held-out                n= 76  median  3.52%  worst 15.97% 
   all campaigns x probe (split/waves)        n=  4  median 13.17%  worst 15.97% (ps8)  | floor-subtracted: median 23.39%  worst 27.32% (ps8)  | floors 76.8..77.9 us  signed median +13.17%
 
 ## 1f. Llama summed per-configuration saving vs the measured gain
-Llama summed saving: pending C4 (filled in the C4 stage).
+Llama summed saving (prediction row; e1c4_result.txt Sec. 4, epoch_issue, C0 constants, floor excluded, 322 control entries per token): CPR-G 8.161 ms/token, CPR-M1 8.013 ms/token; the model's multicast saving CPR-G -> CPR-M1 is 148 us/token against the measured CPR-M1 - CPR-G +26.9 us/token [-89.4, +120.7] (n=20 launches; a saving is negative). The model over-predicts the Llama multicast saving; the measurement cannot distinguish the gain from zero.
 
 ====================================================================================================
 2. PICK: the model's pick against the measured fastest (regret in us; exact / tie within CI / miss)
@@ -280,7 +280,7 @@ mm mm | CPR-M8 (w8) | agrees | CPR-M8+merge (w8s2) | {w8s2, w4s2} | miss | +5.6 
 ====================================================================================================
 3. FIT
 ====================================================================================================
-Micro error on C1-C3 is a fit: 27 of the 127 measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median 3.0%, worst 6.5% (mc_R1_off_P400), n=27; floor-subtracted 7.7% / 29.2%), the other 76 in-scope arms are prediction set 1e (section 1e).
+The fit is the 27 of the 127 measured, modeled C1-C3 arms that share a C0 profiling configuration (in-sample, in scope: median 3.0%, worst 6.5% (mc_R1_off_P400), n=27; floor-subtracted 7.7% / 29.2%), the other 76 in-scope arms are prediction set 1e (section 1e).
 # NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.
 
 ====================================================================================================

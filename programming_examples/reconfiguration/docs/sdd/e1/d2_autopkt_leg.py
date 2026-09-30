@@ -82,6 +82,12 @@ COMPAT = [
 ]
 
 
+# Designs whose two circuit legs tie on consumers (the memtile is the only consumer of either leg), so the probe changes only the
+# tie-break (larger, then the leading name), not the fan-out. Source: lab-ctrl-xcol-rule-slots "Design handoff section 3, offline"
+# (2026-09-30); fan-out differs only on Llama and ml/bottleneck.
+TIE_ON_CONSUMERS = ("matmul 2 cols", "matmul 4 cols", "matmul 8 cols", "micro 8x4, two inputs")
+
+
 def budget(phys):
     """Aggregate D.port_report over every design device: max over devices, plus the device count."""
     devs = D.design_devices(open(phys).read())
@@ -143,17 +149,17 @@ def report():
               f"\t{a['tightest']} ({a['tightest_ports']}, {a['tightest_packetized_ports']})\t{a['at_slots']}\t{a['devices']}")
     w("")
     w("## A'. Verdict per design and multicast width: does the choice move the budget?")
-    w("design\tmulticast\tfewest tight\tmost tight\tchoice differs (legs)\tmost exceeds 4")
+    w("design\tmulticast\tfewest tight\tmost tight\tchoice differs (legs)\ttie on consumers (tie-break only)\tmost exceeds 4")
     exceeds = False
     for label, mc, _dirs in CHOICE:
         f, m = verdict.get((label, mc, "fewest")), verdict.get((label, mc, "most"))
         if not f or not m:
-            w(f"{label}\t{mc}\t-\t-\t-\t-")
+            w(f"{label}\t{mc}\t-\t-\t-\t-\t-")
             continue
         differs = f["legs"] != m["legs"]
         ex = m["tightest"] > D.SLOTS
         exceeds |= ex
-        w(f"{label}\t{mc}\t{f['tightest']}\t{m['tightest']}\t{'yes' if differs else 'no'}\t{'yes' if ex else 'no'}")
+        w(f"{label}\t{mc}\t{f['tightest']}\t{m['tightest']}\t{'yes' if differs else 'no'}\t{'yes' if label in TIE_ON_CONSUMERS else 'no'}\t{'yes' if ex else 'no'}")
     w("(a build whose port would need more than 4 rules is rejected by the compiler, so an over-budget choice shows as "
       "a failed build: the rows above with no routed module)")
     pairs = [(verdict.get((l, mc, "fewest")), verdict.get((l, mc, "most"))) for l, mc, _d in CHOICE]
