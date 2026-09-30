@@ -13,10 +13,15 @@
 #     The probe build differs from its default (counts/c5_probe_diff.txt: ELF 1396672 -> 1227264 bytes for cp N16, 1572800 -> 1376192 for w32 N16), so the obligation was removed and the design still passes.
 #     Disambiguation (supplementary, not registered cells; below): (a) same cells with ITERS=8: PASS; (b) rung 18 at COLS=2 ROWS=4 (the "2x4" of the cell comment), NUM 8/16, ITERS 1 and 8: PASS;
 #     (c) POSITIVE CONTROL on rung 09 (where E3 measured it): fresh builds at this commit, cp NUM 4/8/16 = PASS / mismatch 42 / mismatch 96, w32 NUM 16 = mismatch 89, defaults PASS -- the E3 numbers reproduce exactly.
-#     Reading: the probe works and the obligation is real (rung 09), but rung 18's configurations do not exercise it: E3's mismatch was measured on rung 09 (the cell comment's "E3 2x4" is a mislabel; rung 09 is the circuit-walk fixture whose routes overlap on the shim trunk).
-#     Rung 18's route per configuration does not leave stale connects that a later configuration reads. Table 1 therefore reports circuit teardown on rung 09 (mismatch at 8 and 16) and PASS ("not exercised") on rung 18. Which rung the paper cites is the controller's call.
+#     Reading (what is established): the probe removes bytes (rung 18 8x4 write32 N4: every configuration's instruction stream loses 12288 bytes = 3072 words, 97520 -> 85232, from the emitted npu_insts_full_elf_main_config_k.bin of e1_c5_def_w32_N4 vs e1_c5_nocirc_w32_N4;
+#     cp/w32 ELF sizes above), rung 09 shows the probe bites (mismatch 42/96/89, E3 reproduced exactly), and rung 18 does not fail. NOT established: why. Whether any later rung 18 configuration reuses the connects the probe leaves unreleased was not analysed;
+#     "rung 18 does not leave stale connects a later configuration reads" is a hypothesis, not a finding. E3's mismatch was measured on rung 09 (the cell comment's "E3 2x4" is a mislabel).
+#     Ruling (controller): rung 09 IS the circuit-teardown row of Table 1 (mismatch at 8 and 16); the rung 18 cells are recorded as "not exercised" (probe removes bytes, still PASS).
 #  2. DMA reset (PROBE_NODMARESET, rung 11): expected mismatch, observed mismatch: the mode matches. The COUNT differs from E3's "24 at NUM=4": here 3 at N4, 7 at N8, 15 at N16. Both are consistent: the harness counts one mismatch per failing
-#     configuration per timed pass, every configuration after the first fails (N-1), and E3 ran the rung's default warmup/iters (8 timed passes x 3 = 24). Count is a function of the number of passes, not a change of mode.
+#     configuration per timed pass, every configuration after the first fails (N-1), and E3 recorded 24 at NUM=4 (rung 11 README line 249, `PROBE_NODMARESET`, 2/2 runs) without stating its pass count; that it was 8 passes x 3 configurations is INFERRED from 3 x 8 = 24, not from the E3 record. Count is a function of the number of passes, not a change of mode.
+#  3. Orderings correctness check: orderings.py:61-82 (check_order) verifies only that pass 0's visit order is a non-identity permutation matching the samples file. The DATA check is the rung 18 host's, on every dispatch:
+#     test.cpp:283-358, per visited config i (the permuted order of harness.h step_pass, ll.1101-1112), expected = a_in + ADD_K*i (ADD_K=11; 0x5EED5EED for columns not active) is recomputed and the whole output of every column is compared
+#     after each dispatch (`b.require(... out_map != expected -> "multi-core mismatch")`). A wrong-order or stale-config result therefore fails the run ("N mismatch(es)"); all 100 runs printed PASS. No extra check added.
 #  No other cell differs from its expectation.
 #
 # TABLE 1, SAFE CELLS
