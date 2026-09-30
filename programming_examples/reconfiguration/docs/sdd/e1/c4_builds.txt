@@ -1,0 +1,27 @@
+E1 C4 (Llama end to end, X8): builds and correctness. 2026-09-30.
+Commit: mlir-aie 8e9d4289b (install/bin/aiecc from 24332a89b, the last change under lib/ include/ tools/ python/; nothing
+built since is a build input), amd-iron-ctrlpkt 12fcfbd (branch ctrl-pkt-reconf-bcast-0-llama, clean), dummy model
+tmp/llama_run/llama-dummy (random weights).
+Builds: tmp/e1/c4/build_elf[/<method>] (timed arms) and tmp/e1/c4_do/build_elf/<method> (--data-only-entries, split pass).
+Built by c4_build_all.sh (x8_build.sh -> x8_build_only.py, AIECC_JOBS=4, one chain per run dir; a first attempt built all
+arms of one run dir in parallel and raced on the shared build/ dir, and a second overlapped stray processes from it, so
+both were set aside in tmp/e1/failed_parallel and everything rebuilt clean in one chain per run dir). Compile: expand 94 s,
+write32 110 s, CPR-G 289 s, naive 125 s, CPR-M1 ~787 s. ELF sizes are identical to the second attempt's.
+
+paper name           method                  AIECC_EXTRA_FLAGS            stamp (fused_op.elf.aiecc_options)                                                                           fused_op.elf sha256[:16]
+CTE                  expand                  ""                           --expand-load-pdis --get-scratchpad-parameters                                                                fd69b0e87d0635f9
+CP reset-free        write32                 ""                           --reconfig-method=write32 --get-scratchpad-parameters                                                         e80b2a1eed08dabc
+CPR-G                ctrlpkt_parallel        --ctrlpkt-merge-enable       --reconfig-method=ctrlpkt --ctrlpkt-parallel-shims --get-scratchpad-parameters --ctrlpkt-merge-enable         f9180b469342021e
+CPR-M1               ctrlpkt_parallel_column --ctrlpkt-merge-enable       --reconfig-method=ctrlpkt --ctrlpkt-parallel-shims --ctrlpkt-multicast=column --get-scratchpad-parameters --ctrlpkt-merge-enable  46ad37e85c59ec04
+naive CPR (#3332)    inband3332              ""                           --load-pdi-to-ctrl-pkt --get-scratchpad-parameters                                                            481569e681e44888
+split pass (c4_do): write32 (+--data-only-entries), ctrlpkt_parallel and ctrlpkt_parallel_column (+--ctrlpkt-merge-enable --data-only-entries).
+
+Correctness (c4_correct.sh: reconfig_correctness.py, one fixed decode step token id 42, stamp checked, compiled=0 on every
+launch; logits vs the expand build's own, numpy.array_equal; validate 3/3 before and after, kernel journal: 0 new lines, 0
+driver complaints; raw tmp/e1/C4c_<arm>.log, tmp/e1/c4_logits_<arm>.npy, tmp/e1/c4_correct.out):
+  expand                   rc=0  reference (128256 finite logits, argmax 80281; equal to the 2026-09-28 X8 expand logits)
+  write32                  rc=0  bit-identical to expand: True
+  ctrlpkt_parallel         rc=0  bit-identical to expand: True
+  ctrlpkt_parallel_column  rc=0  bit-identical to expand: True
+  inband3332               rc=0  bit-identical to expand: True
+All five arms pass; all are timed.

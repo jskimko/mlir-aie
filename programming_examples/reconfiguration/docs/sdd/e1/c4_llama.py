@@ -22,7 +22,7 @@ After each launch: rc 0, >= 128 tokens in the dispatch log and no compile, else 
 the kernel journal bracket the session (c_batch.sh pre/post). The per-part split (x8_parts.sh) and the logits check
 against expand (x8_correct.sh) run after it, per plan Task 12 Step 5.
 
-usage: c4_llama.py [--reps 10] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)"""
+usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)"""
 
 import argparse, os, random, statistics as st, subprocess, sys
 
@@ -89,6 +89,7 @@ def summary(med):
 def main(argv=None, runner=subprocess.run, batch=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reps", type=int, default=10)
+    ap.add_argument("--first", type=int, default=1, help="first launch index; sub-campaigns take disjoint ranges")
     ap.add_argument("--p1", action="store_true")
     ap.add_argument("--run", default=f"{T}/e1/c4")
     ap.add_argument("--tag", default="e1c4")
@@ -100,7 +101,7 @@ def main(argv=None, runner=subprocess.run, batch=None):
         out.write("STOP validate pre\n")
         return 1
     med = {}
-    for k in range(1, a.reps + 1):
+    for k in range(a.first, a.first + a.reps):
         order = list(arms)
         random.Random(2104 * 1000 + k).shuffle(order)
         for m in order:

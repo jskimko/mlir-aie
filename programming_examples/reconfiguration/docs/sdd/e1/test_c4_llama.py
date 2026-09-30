@@ -49,6 +49,13 @@ class C4(unittest.TestCase):
         self.assertEqual(len(launches), 9)
         self.assertTrue(all(c[c.index("--num-tokens") + 1] == "128" for c in launches))
 
+    def test_first_offsets_launch_range(self):
+        run, calls = fake()
+        rc = C.main(["--reps", "2", "--first", "5", "--run", tmp, "--tag", "t4"], runner=run, batch=lambda ph: True)
+        self.assertEqual(rc, 0)
+        self.assertIn("rep=6 write32", open(f"{tmp}/t4.txt").read())
+        self.assertNotIn("rep=1 ", open(f"{tmp}/t4.txt").read())
+
     def test_recompile_stops_without_rerun(self):
         run, _ = fake(compile_at="write32")
         rc = C.main(["--reps", "2", "--run", tmp, "--tag", "t2"], runner=run, batch=lambda ph: True)
