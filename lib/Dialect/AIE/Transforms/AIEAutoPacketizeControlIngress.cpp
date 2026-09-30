@@ -212,15 +212,40 @@ struct AIEAutoPacketizeControlIngressPass
   // ascending; then the same channels for the next-ranked leg, and so on. The
   // leg axis exists only where a config has a saturated column with no packet
   // leg yet (the one place the pass picks a leg); otherwise the candidates
-  // differ in K alone. `legNames` is the rank order of the first config that
-  // picks a leg.
+  // differ in K alone. A leg index counts only if it changes what some config
+  // does: indices that pick the same leg in every config that picks one (a
+  // config with fewer legs clamps to its last) are dropped, so every candidate
+  // is a distinct (K, leg choice). `legSlots` are the kept leg indices and
+  // `legNames` the rank order of the first config that picks a leg.
   struct ColumnPlan {
     SmallVector<int> kOrder;
     SmallVector<std::string> legNames;
-    int numLegs = 1;
-    size_t size() const { return kOrder.size() * numLegs; }
+    SmallVector<int> legSlots{0};
+    // The rank order of every config that picks a leg, while planning.
+    SmallVector<SmallVector<std::string>> picked;
+    size_t size() const { return kOrder.size() * legSlots.size(); }
     int channelOf(size_t rank) const { return kOrder[rank % kOrder.size()]; }
-    int legIndexOf(size_t rank) const { return rank / kOrder.size(); }
+    int legIndexOf(size_t rank) const {
+      return legSlots[rank / kOrder.size()];
+    }
+    void dedupeLegs() {
+      size_t widest = 1;
+      for (auto &names : picked)
+        widest = std::max(widest, names.size());
+      legSlots.clear();
+      SmallVector<SmallVector<std::string>> seen;
+      for (size_t i = 0; i < widest; i++) {
+        SmallVector<std::string> sig;
+        for (auto &names : picked)
+          sig.push_back(names[std::min(i, names.size() - 1)]);
+        if (llvm::find(seen, sig) != seen.end())
+          continue;
+        seen.push_back(sig);
+        legSlots.push_back(i);
+      }
+      if (legSlots.empty())
+        legSlots.push_back(0);
+    }
   };
 
   void planColumns(ModuleOp module,
@@ -249,15 +274,19 @@ struct AIEAutoPacketizeControlIngressPass
           continue;
         int numMM2S =
             tm.getNumSourceShimMuxConnections(kv.first, 0, WireBundle::DMA);
-        if (numMM2S <= 1 || picksLeg(kv.second, numMM2S) == false)
+        if (numMM2S <= 1 || !picksLeg(kv.second, numMM2S))
           continue;
         ColumnPlan &plan = it->second;
-        plan.numLegs = std::max<int>(plan.numLegs, kv.second.size());
+        SmallVector<std::string> names;
+        for (auto ofo : rankLegs(kv.second))
+          names.push_back(ofo.getSymName().str());
         if (plan.legNames.empty())
-          for (auto ofo : rankLegs(kv.second))
-            plan.legNames.push_back(ofo.getSymName().str());
+          plan.legNames = names;
+        plan.picked.push_back(std::move(names));
       }
     }
+    for (auto &kv : plans)
+      kv.second.dedupeLegs();
   }
 
   // True when the pass itself picks the packetized leg of this config's

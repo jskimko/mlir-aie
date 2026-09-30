@@ -27,16 +27,17 @@
 // single candidate, leaves the first result as the output so the next edge
 // fails with the router's own diagnostic.
 //
-// Every routing failure names every overflowing port, and each retry moves
-// EVERY column that overflowed to its next candidate at once. The retries are
-// therefore bounded by the largest candidate count of any one column (legs x
-// trunk channels; at most 2 x 2 on npu2, so at most 3 retries), not by the
-// number of columns times the candidates. That bound assumes the columns fail
-// independently: the ports a column's choice moves are its own shim slave port
-// and memory-tile South input. If two columns interact, nothing breaks: every
-// retry still advances at least one column, so the search ends within the sum
-// of the columns' candidate counts, and a column out of candidates ends it
-// with the error below.
+// The router tags every overflowing packet_rules op of a failing route (it
+// keeps routing after the first overflow and fails at the end), and each retry
+// moves EVERY column that overflowed to its next candidate at once. The
+// retries are therefore bounded by the largest candidate count of any one
+// column (legs x trunk channels; at most 2 x 2 on npu2, so at most 3 retries),
+// not by the number of columns times the candidates. That bound assumes the
+// columns fail independently: the ports a column's choice moves are its own
+// shim slave port and memory-tile South input. If two columns interact,
+// nothing breaks: every retry still advances at least one column, so the
+// search ends within the sum of the columns' candidate counts, and a column
+// out of candidates ends it with the error below.
 //
 // The route of the result that routes is kept (RoutedCache) and handed to the
 // next edge, so a build that routes the first time routes once, as it did
@@ -60,6 +61,7 @@
 
 #include "llvm/Support/xxhash.h"
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -115,7 +117,6 @@ struct Captured {
   }
 };
 
-
 // The routed module of the result RuleAwareAutoPacketize accepted, with the
 // diagnostics its routing emitted, keyed by a fingerprint of the printed text
 // of that result, for CachedRouting to hand on instead of routing the same
@@ -127,6 +128,10 @@ struct RoutedCache {
   };
   std::mutex mu;
   llvm::DenseMap<uint64_t, Entry> byFingerprint;
+  // Every route of a whole module the two edges ran: the retry's routes of a
+  // candidate set plus the routes CachedRouting ran for lack of a cached one.
+  // A build that routes once has 1.
+  std::atomic<int> routeInvocations{0};
 
   static uint64_t fingerprint(mlir::ModuleOp mod) {
     std::string text;
@@ -241,6 +246,8 @@ struct RuleAwareAutoPacketize {
       bool routes;
       {
         Captured routing(ctx);
+        if (cache)
+          cache->routeInvocations++;
         routes = mlir::succeeded(
             getRoutingPipeline(ctx, pinMode)->run(*routed));
         if (!routes)
@@ -358,6 +365,7 @@ struct CachedRouting {
   mlir::MLIRContext *ctx;
   xilinx::AIE::ControlOverlayPinMode pinMode;
   std::shared_ptr<RoutedCache> cache;
+  bool verbose = false;
 
   template <typename T>
   mlir::LogicalResult
@@ -371,9 +379,18 @@ struct CachedRouting {
         out.value = std::move(it->second.routed);
         Captured::replayDiags(ctx, it->second.diags);
         cache->byFingerprint.erase(it);
+        if (verbose)
+          llvm::errs() << "aiecc: routing: " << cache->routeInvocations.load()
+                       << " route invocation(s) of the module (1 is the "
+                          "minimum); the last one reused\n";
         return mlir::success();
       }
+      cache->routeInvocations++;
     }
+    if (verbose && cache)
+      llvm::errs() << "aiecc: routing: " << cache->routeInvocations.load()
+                   << " route invocation(s) of the module (1 is the "
+                      "minimum)\n";
     return PassPipeline{getRoutingPipeline(ctx, pinMode)}(in, out);
   }
 };

@@ -1112,7 +1112,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
 
   auto &physical = withAddresses.map<ModRef>(
       "input_physical.mlir",
-      CachedRouting{&context, reconfigPinMode, routedCache});
+      CachedRouting{&context, reconfigPinMode, routedCache,
+                    verbose.getValue()});
 
   // Split every core once, then filter into compile / pre-baked subviews.
   auto &allCores =

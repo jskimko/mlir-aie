@@ -1092,6 +1092,10 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
     }
   }
 
+  // A slave port whose rules overflow its slots is reported and tagged, and
+  // the route keeps going so every overflowing port is tagged and reported in
+  // one run; the route fails after the last tile.
+  bool ruleOverflow = false;
   for (auto map : tiles) {
     Operation *tileOp = map.second;
     TileOp tile = cast<TileOp>(map.second);
@@ -1256,7 +1260,8 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
           packetrules->emitOpError("slave port packet rules exceed the ")
               << slotLimit << "-slot limit (" << existingSlots << " + "
               << cover.size() << ").";
-          return failure();
+          ruleOverflow = true;
+          return success();
         }
 
         // Catch a false match against rules already on the port (the sibling
@@ -1292,6 +1297,8 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
         return failure();
     }
   }
+  if (ruleOverflow)
+    return failure();
 
   // Add support for shimDMA
   // From shimDMA to BLI: 1) shimDMA 0 --> North 3
