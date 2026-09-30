@@ -27,6 +27,7 @@ x8_build_only.py, x8_ident.py, x8_core_elf.py, x8_core_sect.py.
    2 ElementwiseMul, RMSNorm, StridedCopy, Repeat, Softmax, Transpose, ElementwiseAdd, SiLU; 10 classes).  12
    designs / 178 configs per token is rung 20's decode union (20-decode-union), not llama; no fold of llama's 19
    to 12 exists in these artifacts.
+   [SUPERSEDED by Fix round 1 below (322/322 split): the 290/322 figure is the pre-fix pass.]
    Split coverage: --data-only-entries on write32 splits 290/322 entries (1194 instances: 322 entries + 290 each of
    _cfg/_data/_clr + init + nop).  The 32 unsplit are the two scratchpad-parameter designs: their entry opens with
    aiex.npu.create_scratchpad before the load_pdi preamble, outside the pass's `load_pdi* config+ data config*`

@@ -12,9 +12,12 @@ PROBE_COLSEQ) are outside the form and never counted.
 Sections: 1 PREDICTION (a C6 span grid, b MatMul, c C7b_g under load with the loaded constants, d held-out axes re-profiled
 from a subset of C0, e Llama), 2 PICK (read as C6 / C7b_g reported it, c6_points.py's paired-defined fastest set), 3 FIT,
 4 drop-one-term. The prediction is model_fit.py predict-profiled's (epoch_issue): above-floor terms plus the judged
-campaign's own per-geometry floor; error = |predicted - measured| / measured on raw levels. Floors are arm-dependent (+1.6 to
-+3.2 us in C1/C3), so every number is also shown floor-subtracted ((meas - floor) as the denominator, the above-floor
-prediction as the numerator), raw first. No paired delta is computed here, and none across campaigns."""
+campaign's own per-geometry floor; error = |predicted - measured| / measured on raw levels.
+FRAMING: the raw error adds the judged campaign's MEASURED floor, which is most of the level (the SUMMARY's last column
+gives the floor's share of the measured level: set medians 63-81%), and the model does not predict the floor (it takes it from the
+judged campaign). The floor-subtracted error ((meas - floor) as the denominator, the above-floor prediction as the
+numerator), 2-4x larger than the raw one, is therefore the model's own error and leads the headline; the raw error stands
+beside it. Floors are arm-dependent (+1.6 to +3.2 us in C1/C3). No paired delta is computed here, and none across campaigns."""
 import argparse
 import json
 import os
@@ -126,7 +129,9 @@ def stats(rows):
     fl = [r["floor"] for r in rows]
     return {"n": len(rows), "med": st.median(e), "worst": max(e), "worst_label": w["label"], "fs_med": st.median(f),
             "fs_worst": max(f), "fs_worst_label": wf["label"], "floor_lo": min(fl), "floor_hi": max(fl),
-            "signed_med": st.median(r["err"] for r in rows)}
+            "signed_med": st.median(r["err"] for r in rows),
+            "share_med": st.median(r["floor"] / r["meas"] for r in rows),
+            "share_lo": min(r["floor"] / r["meas"] for r in rows), "share_hi": max(r["floor"] / r["meas"] for r in rows)}
 
 
 def fmt_stats(s, name=""):
@@ -339,7 +344,7 @@ def pick_text(ro, rows, title):
 def report():
     L = ["# E1 Task 12 stage C3: the model report (prediction error and pick accuracy). Offline; committed data only; made by e1_model_report.py.",
          "# Form: epoch_issue (lab note lab-ctrl-mcast-cost-model). Prediction = model_fit.py predict-profiled: above-floor terms + the judged campaign's own per-geometry floor.",
-         "# Error = |predicted - measured| / measured, per arm-point, median and worst over the set, on raw levels; the floor-subtracted figure ((meas - floor) as denominator) sits beside it, raw first.",
+         "# Error = |predicted - measured| / measured, per arm-point, median and worst over the set. FRAMING: the raw error adds the judged campaign's MEASURED floor (set medians 63-81% of the measured level, SUMMARY last column), which the model takes from the campaign rather than predicts; the floor-subtracted error ((meas - floor) as denominator) is the model's own error, 2-4x larger, and leads the SUMMARY with the raw error beside it. The per-set lines below print raw first, floor-subtracted after '|'.",
          "# FLOOR CAVEAT: floors are arm-dependent (+1.6 to +3.2 us in C1/C3, e1c6_floorgate.txt), and the model's floor is one per judged geometry; a floor-subtracted percentage divides by a smaller number, so it reads larger.",
          "# Held-out = the arm shares no configuration with a C0 profiling arm (profile_judge_overlap.txt); a shared arm is in-sample and is marked '*', outside every headline.",
          "# Scope: the chained column-parallel family only (CPR-P, CPR-G, CPR-M1, CPR-Mw). Out of scope and never counted: CTE and CP reset-free (fused_cp), RTE, the serial CPR steps (PARALLEL=0 user/sser, PROBE_COLSEQ pcs), warm/bw.",
@@ -448,8 +453,8 @@ def report():
     nsh = sum(not r["held_out"] for v in per13.values() for r in v)
     si, sh_ = stats(inm), stats(held)
     L += ["=" * 100, "3. FIT", "=" * 100,
-          f"The fit is the {nsh} of the {nall} measured, modeled C1-C3 arms that share a C0 profiling configuration (in-sample, in scope: median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}), n={si['n']}; "
-          f"floor-subtracted {100 * si['fs_med']:.1f}% / {100 * si['fs_worst']:.1f}%), the other {sh_['n']} in-scope arms are prediction set 1e (section 1e).",
+          f"The fit is the {nsh} of the {nall} measured, modeled C1-C3 arms that share a C0 profiling configuration (in-sample, in scope: floor-subtracted median {100 * si['fs_med']:.1f}%, worst {100 * si['fs_worst']:.1f}%; raw median {100 * si['med']:.1f}%, worst {100 * si['worst']:.1f}% ({si['worst_label']}); n={si['n']}); "
+          f"the other {sh_['n']} in-scope arms are prediction set 1e (section 1e), and the remaining {nall - si['n'] - sh_['n']} of the {nall} are out of scope (never counted).",
           "# NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.", ""]
     # 4
     L += ["=" * 100, "4. DROP-ONE-TERM on the prediction set (median / worst |err| % with one term's constants zeroed; the floor stays; each row is the arm set of 1a/1b/1c/1e)", "=" * 100]
@@ -464,8 +469,8 @@ def report():
             bests.append((name, max(("rtt", "lane", "issue", "bd"), key=lambda t: d[t][0])))
             L.append(f"{name} | {len(rr)} | " + " | ".join(f"{100 * d[t][0]:.1f}/{100 * d[t][1]:.1f}" for t in ("full", "rtt", "lane", "issue", "bd")))
     L.append("# Reading: the term whose removal raises the median error most is the one that matters (per row: " + "; ".join(f"{n}: {best}" for n, best in bests) + "). The floor is kept in every column (it is the judged campaign's own).")
-    top = ["SUMMARY (headline prediction table; raw levels, |pred - meas|/meas per arm-point; floor-subtracted beside it)", "set | n | median % | worst % | floor-subtracted median % | floor-subtracted worst %"]
-    top += [f"{n} | {x['n']} | {100 * x['med']:.2f} | {100 * x['worst']:.2f} | {100 * x['fs_med']:.2f} | {100 * x['fs_worst']:.2f}" for n, x in SUM]
+    top = ["SUMMARY (headline prediction table; per arm-point, floor-subtracted |pred - (meas - floor)|/(meas - floor) = the model's own error, first; raw |pred - meas|/meas beside it)", "set | n | floor-subtracted median % | floor-subtracted worst % | raw median % | raw worst % | floor share of measured level, median (range)"]
+    top += [f"{n} | {x['n']} | {100 * x['fs_med']:.2f} | {100 * x['fs_worst']:.2f} | {100 * x['med']:.2f} | {100 * x['worst']:.2f} | {100 * x['share_med']:.0f}% (range {100 * x['share_lo']:.0f}-{100 * x['share_hi']:.0f}%)" for n, x in SUM]
     ll = llama_sum()
     top += ["1f Llama summed per-configuration saving | " + ("pending C4" if ll is None else f"model {ll['save']:.0f} us/token multicast saving (CPR-G {ll['g']:.3f}, CPR-M1 {ll['m1']:.3f} ms/token) vs measured {ll['meas']} us [{ll['lo']}, {ll['hi']}]: over-predicts"), "PICK: C6 exact/tie/miss = %d/%d/%d, max regret %+.1f us; C7b_g (n=18 loaded constants) = %d/%d/%d, max regret %+.1f us" % (
         c6["exact"], c6["tie"], c6["miss"], m6, cg["exact"], cg["tie"], cg["miss"], mg), ""]

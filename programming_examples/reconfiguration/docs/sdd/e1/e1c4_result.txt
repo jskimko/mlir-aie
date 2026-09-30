@@ -88,7 +88,7 @@ inband3332 | naive CPR (#3332) | 359.04 | +245.94 [+228.53, +254.60]
 (write32's standalone sum_data is 116.64 ms against its 113.20 ms token: the standalone sums include a dispatch
  per part that the runlist pipelines, so absolute compute = sum_data is an upper bound and 'token - sum_data' is not a host time; only differences are read.)
 
-naive CPR (#3332) splits by session, not by launch: the low mode (per-launch medians < 300 ms) occurs only in reps 1-10 (sub-campaign e1c4a): reps [2, 6, 7, 9, 10] at 242.7 ms; e1c4a's other 5 launches are high. All 10 launches of reps 11-20 (e1c4b) are high: median 367.6 ms (range 340.3-372.1). CTE and write32 are flat across the two sessions.
+naive CPR (#3332) splits by session, not by launch: the low mode (per-launch medians < 300 ms) occurs only in reps 1-10 (sub-campaign e1c4a): reps [2, 6, 7, 9, 10] at 242.7 ms; e1c4a's other 5 launches are high. All 10 launches of reps 11-20 (e1c4b) are high: median 367.6 ms (range 340.3-372.1). CTE session medians 120.8 and 120.9 ms (flat: 0.0% apart, tolerance 5%). write32 session medians 113.2 and 113.2 ms (flat: 0.0% apart, tolerance 5%).
 ratio vs CTE by session: reps 1-10 median 2.44 (range 1.99-3.05); reps 11-20 median 3.04 (range 2.82-3.08); pooled 20 (Sec. 2) 2.97. The pooled CI treats launches from two sessions as exchangeable and is not
 a session-free interval; the cause of the time dependence is not established. Every launch is slower than CTE (20/20), so the ranking is unaffected.
 
