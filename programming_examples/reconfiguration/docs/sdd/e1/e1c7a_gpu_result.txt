@@ -1,0 +1,72 @@
+# E1 C7a result, GPU escalation: the integrated-GPU streaming copy (hbg = GPU alone; hbg2 = GPU beside STREAM level 2). Paper names: width 1 = CPR-M1 = column.
+# mlir-aie commit at analysis: this commit's parent 31b418a00 + the co-runner tooling in this commit (hb_gpu.py, hb_stream.sh levels g/g2, lv_campaign.py accepts hbg/hbg2); builds from 1a850fa98, 13 arm dirs verified fresh, no rebuild. Seed 2108, tag e1c7a_gpu.
+# Settings: 20 fresh-process reps interleaved, WARMUP=5, ITERS=30, HARNESS_PREGAP_US=60 (COND=gap60+hb<L>+pin0,16), default power mode, sentinel gate; median over configs 2..8, 95% bootstrap CIs, paired contrasts within this campaign (hb0 re-run here so the baseline is in-campaign).
+# Co-runner: hb_gpu.py, Vulkan (RADV GFX1151, "Radeon 8060S") back-to-back vkCmdCopyBuffer between two 512 MiB device buffers, one host thread pinned to CPU 8, started before and stopped after each test.exe (HB_WARM_S 3 s), like the STREAM levels.
+#   achieved (median of 2 s windows, .hb logs): hbg copy 115.1 GB/s (read+write 230), hbg2 copy 107.7 GB/s; STREAM triad beside it collapses to ~10 GB/s (a 12 s manual run: 9.9 GB/s vs 116 alone), so the GPU wins the DRAM.
+#   ROCm 5.7 (libamdhip64.so.5) cannot see this GPU ("unrecognized id"), so Vulkan is the route.
+# Arm map: docs/sdd/e1/c7a_gpu_arms_w5.txt; contrasts contrasts_c7a_gpu.json, contrasts_c7a_gpu_floor.json.
+# Raw output: /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/cp_e1c7a_gpu.txt (+ .hb logs). Tally: 13 labels x 20 = 260 runs, all pass=20 fail=0. validate PASSED before and after. Kernel journal (NPU/driver/amdgpu lines) empty.
+# CHECK (paired, raw): hbg +8.2 [+5.4, +11.0]; hbg2 +8.2 [+4.1, +9.9]. NONZERO: the apparatus check passes under the GPU co-runner. C8-C1 gap: L0 +30.6 [+29.6, +32.4], hbg +38.3 [+34.0, +41.4], hbg2 +38.8 [+34.9, +40.4].
+# The load itself: hbg C1 +19.8 [+18.1, +24.2], C8 +27.1 [+25.2, +28.2]; hbg2 C1 +19.9, C8 +27.4.
+# FLOOR CAVEAT (floors are arm-dependent and load-dependent): the run-only floors (DATA_ENTRY=1, no control payload) also rise under GPU load and by more at COLS 8: floor load hbg C1 +5.3 [+4.9, +11.0], C8 +10.5 [+9.2, +14.3];
+#   floor check hbg +4.3 [+0.2, +6.8] (raw check +8.2 [+5.4, +11.0]); hbg2 floor check +1.3 [-5.5, +6.6] (raw +8.2 [+4.1, +9.9]). So part of the raw check at hbg is not the control-packet delivery; the floor-subtracted remainder is about +4 (difference of medians, no CI computed) and the raw number stands beside it.
+# DECISION: nonzero -> the brief's stop rule: STOP after C7a; C7p/C7b (constants per level, predicted best widths, timed grids) are later items. They need GPU levels added to the c7p/c7b maps (they list STREAM levels 0-3 only).
+#
+# e1c7a_gpu: per-level median of per-invocation medians (configs 2..NUM), us
+hb0_C1                       n= 20 median     99.18 [99.03,103.50]
+hb0_C8                       n= 20 median    130.71 [129.71,133.29]
+hb0_C1_fl                    n= 20 median     68.35 [68.14,68.87]
+hb0_C8_fl                    n= 20 median     77.19 [74.48,78.75]
+aa_hb0_C8                    n= 20 median    130.15 [129.73,134.55]
+hbg_C1                       n= 20 median    120.90 [118.68,124.87]
+hbg_C8                       n= 20 median    156.99 [156.44,163.11]
+hbg_C1_fl                    n= 20 median     74.00 [73.22,80.35]
+hbg_C8_fl                    n= 20 median     87.33 [84.52,90.84]
+hbg2_C1                      n= 20 median    119.88 [118.88,125.60]
+hbg2_C8                      n= 20 median    158.03 [157.50,163.14]
+hbg2_C1_fl                   n= 20 median     76.00 [74.26,124.31]
+hbg2_C8_fl                   n= 20 median     86.73 [85.39,92.97]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+A/A aa_hb0_C8 - hb0_C8       n= 20     +0.1 [-1.2, +1.2]
+L0 C8-C1                     n= 20    +30.6 [+29.6, +32.4]
+Lg C8-C1                     n= 20    +38.3 [+34.0, +41.4]
+Lg2 C8-C1                    n= 20    +38.8 [+34.9, +40.4]
+load Lg C1                   n= 20    +19.8 [+18.1, +24.2]
+load Lg C8                   n= 20    +27.1 [+25.2, +28.2]
+load Lg2 C1                  n= 20    +19.9 [+19.6, +26.4]
+load Lg2 C8                  n= 20    +27.4 [+26.1, +29.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+check Lg                     n= 20     +8.2 [+5.4, +11.0]
+check Lg2                    n= 20     +8.2 [+4.1, +9.9]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0
+# ---- floor check contrasts (contrasts_c7a_gpu_floor.json) ----
+# e1c7a_gpu: per-level median of per-invocation medians (configs 2..NUM), us
+hb0_C1_fl                    n= 20 median     68.35 [68.14,68.87]
+hb0_C8_fl                    n= 20 median     77.19 [74.48,78.75]
+hbg_C1_fl                    n= 20 median     74.00 [73.22,80.35]
+hbg_C8_fl                    n= 20 median     87.33 [84.52,90.84]
+hbg2_C1_fl                   n= 20 median     76.00 [74.26,124.31]
+hbg2_C8_fl                   n= 20 median     86.73 [85.39,92.97]
+hb0_C1                       n= 20 median     99.18 [99.03,103.50]
+hb0_C8                       n= 20 median    130.71 [129.71,133.29]
+hbg_C1                       n= 20 median    120.90 [118.68,124.87]
+hbg_C8                       n= 20 median    156.99 [156.44,163.11]
+hbg2_C1                      n= 20 median    119.88 [118.88,125.60]
+hbg2_C8                      n= 20 median    158.03 [157.50,163.14]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+floor load Lg C1             n= 20     +5.3 [+4.9, +11.0]
+floor load Lg C8             n= 20    +10.5 [+9.2, +14.3]
+floor load Lg2 C1            n= 20     +7.7 [+5.7, +55.8]
+floor load Lg2 C8            n= 20    +11.3 [+7.8, +17.5]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+floor check Lg               n= 20     +4.3 [+0.2, +6.8]
+raw check Lg                 n= 20     +8.2 [+5.4, +11.0]
+floor check Lg2              n= 20     +1.3 [-5.5, +6.6]
+raw check Lg2                n= 20     +8.2 [+4.1, +9.9]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

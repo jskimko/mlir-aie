@@ -1,0 +1,50 @@
+# E1 C7a result: HB apparatus check with the STREAM co-runner (width 1 = CPR-M1 = column, PAD = P_max, ROWS=4, COLS 1 vs 8, STREAM levels 0-3)
+# mlir-aie commit at analysis: 31b418a00 (builds: campaign commit 1a850fa98, all 17 arm dirs verified fresh before the run, no rebuild). Seed 2107, tag e1c7a.
+# Settings: 20 fresh-process reps interleaved, WARMUP=5, ITERS=30, HARNESS_PREGAP_US=60 (COND=gap60+hb<L>+pin0,16), default power mode, sentinel gate; median over configs 2..8, 95% bootstrap CIs, paired contrasts within this campaign only.
+# Arm map: docs/sdd/e1/c7a_arms_w5.txt (= c7a_arms.txt with only WARMUP 20 -> 5). Contrasts: contrasts_c7a.json.
+# Raw output: /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/cp_e1c7a.txt (per-rep logs, .samples, and .hb STREAM bandwidth logs alongside).
+# Tally: 17 labels x 20 = 340 runs, all pass=20 fail=0. xrt-smi validate PASSED before and after. Kernel journal (NPU/driver lines) empty.
+# STREAM achieved triad (median of per-run bests, GB/s, from the .hb logs): L1 62.1 (n=160), L2 116.6 (n=320), L3 101.2 (n=294). Heaviest by bandwidth = L2 (116.6), then L3.
+# CHECK (paired; (hbL_C8 - hbL_C1) - (hb0_C8 - hb0_C1)): L1 +1.1 [-1.4, +6.1], L2 +1.0 [-1.9, +6.6], L3 +1.6 [-5.2, +8.6]. ALL include 0: the STREAM apparatus reads ZERO at its heaviest level (and every level).
+# The STREAM load itself is real (load L1 C8 +4.4 [+2.2, +7.2], L1 C1 +3.3, L2 C8 +9.3, L2 C1 +2.4, L3 C8 +14.6, L3 C1 +12.9 us) but does not depend on COLS within the CI.
+# DECISION (brief): zero at STREAM's heaviest level -> escalate to the integrated-GPU co-runner: e1c7a_gpu_result.txt (nonzero).
+# A/A aa_hb0_C8 - hb0_C8 -0.3 [-3.1, +2.5]. Floors: hb<L>_C<c>_fl below; the floors rise under load too (see the GPU file for the floor check).
+#
+# e1c7a: per-level median of per-invocation medians (configs 2..NUM), us
+hb0_C1                       n= 20 median    100.46 [99.24,103.25]
+hb0_C8                       n= 20 median    131.30 [129.88,133.69]
+hb1_C1                       n= 20 median    102.67 [102.08,103.52]
+hb1_C8                       n= 20 median    134.20 [133.44,137.79]
+hb2_C1                       n= 20 median    101.62 [100.51,114.42]
+hb2_C8                       n= 20 median    140.62 [133.99,144.95]
+hb3_C1                       n= 20 median    114.39 [105.26,120.66]
+hb3_C8                       n= 20 median    148.79 [138.05,150.75]
+hb0_C1_fl                    n= 20 median     68.42 [68.09,69.27]
+hb0_C8_fl                    n= 20 median     78.56 [76.16,79.16]
+hb1_C1_fl                    n= 20 median     72.92 [71.68,78.98]
+hb1_C8_fl                    n= 20 median     83.01 [82.88,93.33]
+hb2_C1_fl                    n= 20 median     74.44 [70.36,79.36]
+hb2_C8_fl                    n= 20 median     83.05 [82.39,86.16]
+hb3_C1_fl                    n= 20 median     86.95 [76.07,93.37]
+hb3_C8_fl                    n= 20 median     96.70 [87.73,101.07]
+aa_hb0_C8                    n= 20 median    129.95 [129.74,133.29]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+A/A aa_hb0_C8 - hb0_C8       n= 20     -0.3 [-3.1, +2.5]
+L0 C8-C1                     n= 20    +30.6 [+28.6, +32.7]
+L1 C8-C1                     n= 20    +31.7 [+30.2, +32.3]
+L2 C8-C1                     n= 20    +32.1 [+30.8, +34.3]
+L3 C8-C1                     n= 20    +34.5 [+26.2, +37.4]
+load L1 C8                   n= 20     +4.4 [+2.2, +7.2]
+load L1 C1                   n= 20     +3.3 [+0.8, +4.6]
+load L2 C8                   n= 20     +9.3 [+3.5, +12.4]
+load L2 C1                   n= 20     +2.4 [+0.5, +10.6]
+load L3 C8                   n= 20    +14.6 [+8.2, +20.0]
+load L3 C1                   n= 20    +12.9 [+5.7, +18.9]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+check L1                     n= 20     +1.1 [-1.4, +6.1]
+check L2                     n= 20     +1.0 [-1.9, +6.6]
+check L3                     n= 20     +1.6 [-5.2, +8.6]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

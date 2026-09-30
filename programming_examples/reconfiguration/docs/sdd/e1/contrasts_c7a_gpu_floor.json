@@ -1,0 +1,69 @@
+{
+ "notes": "C7a GPU: the same check on the run-only floors (DATA=1, DATA_ENTRY=1: no control payload), and check minus floor check (floor-subtracted check, raw is contrasts_c7a_gpu.json)",
+ "levels": [
+  "hb0_C1_fl",
+  "hb0_C8_fl",
+  "hbg_C1_fl",
+  "hbg_C8_fl",
+  "hbg2_C1_fl",
+  "hbg2_C8_fl",
+  "hb0_C1",
+  "hb0_C8",
+  "hbg_C1",
+  "hbg_C8",
+  "hbg2_C1",
+  "hbg2_C8"
+ ],
+ "diff": [
+  [
+   "floor load Lg C1",
+   "hbg_C1_fl",
+   "hb0_C1_fl"
+  ],
+  [
+   "floor load Lg C8",
+   "hbg_C8_fl",
+   "hb0_C8_fl"
+  ],
+  [
+   "floor load Lg2 C1",
+   "hbg2_C1_fl",
+   "hb0_C1_fl"
+  ],
+  [
+   "floor load Lg2 C8",
+   "hbg2_C8_fl",
+   "hb0_C8_fl"
+  ]
+ ],
+ "interaction": [
+  [
+   "floor check Lg",
+   "hb0_C1_fl",
+   "hb0_C8_fl",
+   "hbg_C1_fl",
+   "hbg_C8_fl"
+  ],
+  [
+   "raw check Lg",
+   "hb0_C1",
+   "hb0_C8",
+   "hbg_C1",
+   "hbg_C8"
+  ],
+  [
+   "floor check Lg2",
+   "hb0_C1_fl",
+   "hb0_C8_fl",
+   "hbg2_C1_fl",
+   "hbg2_C8_fl"
+  ],
+  [
+   "raw check Lg2",
+   "hb0_C1",
+   "hb0_C8",
+   "hbg2_C1",
+   "hbg2_C8"
+  ]
+ ]
+}

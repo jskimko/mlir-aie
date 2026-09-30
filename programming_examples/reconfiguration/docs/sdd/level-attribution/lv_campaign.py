@@ -10,7 +10,7 @@
 #   gapG  HARNESS_PREGAP_US=G: the host busy-waits G us before each timed start() (longer device idle gap).
 #   tick / <cond>+tick  a ticker (tmp/ticker.c: 25 us sleeps, 1 ns slack) on every CPU: no C2/C3 entries.
 #   pinN  the test.exe command runs under `taskset -c N` (the host thread pinned; kernel workers unaffected).
-#   <cond>+hbL  (E1 C7, HB) the host-memory co-runner: e1/hb_stream.sh at level L (0-3) is started just before the
+#   <cond>+hbL  (E1 C7, HB) the host-memory co-runner: e1/hb_stream.sh at level L (0-3, or g / g2: the integrated-GPU streaming copy alone / beside STREAM level 2) is started just before the
 #         test.exe command (after make's no-build check, so never during a build), given HB_WARM_S (default 3 s) to
 #         reach streaming, and stopped (SIGTERM, then waited) right after test.exe exits. Its per-run bandwidth goes
 #         to <log>.hb. If it is not running when test.exe would start (it refused: a build runs), test.exe is not
@@ -133,8 +133,8 @@ def run_arm(rung, name, flags, log, smp, runner=subprocess.run):
     hb = pin = None
     for m in parts[1:]:
         if m.startswith("hb"):
-            if m[2:] not in ("0", "1", "2", "3"):
-                raise ValueError(f"COND modifier {m}: hb level must be 0-3")
+            if m[2:] not in ("0", "1", "2", "3", "g", "g2"):
+                raise ValueError(f"COND modifier {m}: hb level must be 0-3, g or g2")
             hb = m[2:]
         elif m.startswith("pin"):
             pin = m[3:]

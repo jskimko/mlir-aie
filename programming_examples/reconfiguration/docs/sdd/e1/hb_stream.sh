@@ -30,12 +30,14 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: hb_stream.sh <level 0-3> <duration_s> <log>" >&2
+  echo "usage: hb_stream.sh <level 0-3|g|g2> <duration_s> <log>" >&2
   exit 2
 }
 [ $# -eq 3 ] || usage
 level=$1 dur=$2 log=$3
-case "$level" in 0) thr=0 cpus="" ;; 1) thr=4 cpus=12-15 ;; 2) thr=8 cpus=4-7,12-15 ;; 3) thr=16 cpus=1-15,24 ;; *) usage ;; esac
+gpu=0
+case "$level" in 0) thr=0 cpus="" ;; 1) thr=4 cpus=12-15 ;; 2) thr=8 cpus=4-7,12-15 ;; 3) thr=16 cpus=1-15,24 ;;
+  g) thr=0 cpus="" gpu=1 ;; g2) thr=8 cpus=4-7,12-15 gpu=1 ;; *) usage ;; esac
 [[ "$dur" =~ ^[0-9]+$ ]] || usage
 
 pat=${HB_BUILD_PATTERN:-'[a]iecc|[c]lang |[x]chesscc|bin/[o]pt |bin/[l]lc |[c]c1 |[c]c1plus|[c]make|[n]inja'}
@@ -54,7 +56,7 @@ if [ "$level" = 0 ]; then
 fi
 
 bin=${HB_STREAM_BIN:-}
-if [ -z "$bin" ]; then
+if [ -z "$bin" ] && [ "$level" != g ]; then
   d="${TMPDIR:?TMPDIR must be the workspace tmp}/hb_stream"
   mkdir -p "$d"
   [ -s "$d/stream.c" ] || curl -fsSL https://www.cs.virginia.edu/stream/FTP/Code/stream.c -o "$d/stream.c"
@@ -69,7 +71,7 @@ if [ -z "$bin" ]; then
   fi
 fi
 
-child="" done_=0
+child="" gpuchild="" done_=0
 raw=$(mktemp "${TMPDIR:?}/hb_stream_raw.XXXXXX")
 triads=() copies=()
 med() {
@@ -80,6 +82,7 @@ med() {
 # SUMMARY of the runs completed so far.
 finish() {
   [ -n "$child" ] && kill "$child" 2> /dev/null
+  [ -n "$gpuchild" ] && kill "$gpuchild" 2> /dev/null
   rm -f "$raw"
   if [ "$done_" = 0 ]; then
     done_=1
@@ -90,6 +93,13 @@ trap finish EXIT
 trap 'exit 0' TERM INT HUP
 end=$(($(now) + dur))
 last=0
+# levels g / g2: the integrated-GPU streaming co-runner (hb_gpu.py, pinned to CPU 8, which STREAM levels 1-3 do not use),
+# alone (g) or beside STREAM level 2 (g2). Its per-2-s copy rate goes to the same log.
+if [ "$gpu" = 1 ]; then
+  taskset -c 8 python3 "$(dirname "${BASH_SOURCE[0]}")/hb_gpu.py" "$dur" "$log" &
+  gpuchild=$!
+  if [ "$level" = g ]; then wait "$gpuchild" || true; gpuchild=""; exit 0; fi
+fi
 rate() { awk -v f="$1:" '$1 == f { print $2 }' <<< "$2"; }
 while :; do
   rem=$((end - $(now)))

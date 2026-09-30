@@ -1,0 +1,76 @@
+{
+ "notes": "C7a GPU escalation: check Lg / Lg2 = (hbX_C8 - hbX_C1) - (hb0_C8 - hb0_C1), paired within e1c7a_gpu. Zero (CI includes 0) at the GPU levels -> stop HB. STOP RULE as contrasts_c7a.json.",
+ "levels": [
+  "hb0_C1",
+  "hb0_C8",
+  "hb0_C1_fl",
+  "hb0_C8_fl",
+  "aa_hb0_C8",
+  "hbg_C1",
+  "hbg_C8",
+  "hbg_C1_fl",
+  "hbg_C8_fl",
+  "hbg2_C1",
+  "hbg2_C8",
+  "hbg2_C1_fl",
+  "hbg2_C8_fl"
+ ],
+ "diff": [
+  [
+   "A/A aa_hb0_C8 - hb0_C8",
+   "aa_hb0_C8",
+   "hb0_C8"
+  ],
+  [
+   "L0 C8-C1",
+   "hb0_C8",
+   "hb0_C1"
+  ],
+  [
+   "Lg C8-C1",
+   "hbg_C8",
+   "hbg_C1"
+  ],
+  [
+   "Lg2 C8-C1",
+   "hbg2_C8",
+   "hbg2_C1"
+  ],
+  [
+   "load Lg C1",
+   "hbg_C1",
+   "hb0_C1"
+  ],
+  [
+   "load Lg C8",
+   "hbg_C8",
+   "hb0_C8"
+  ],
+  [
+   "load Lg2 C1",
+   "hbg2_C1",
+   "hb0_C1"
+  ],
+  [
+   "load Lg2 C8",
+   "hbg2_C8",
+   "hb0_C8"
+  ]
+ ],
+ "interaction": [
+  [
+   "check Lg",
+   "hb0_C1",
+   "hb0_C8",
+   "hbg_C1",
+   "hbg_C8"
+  ],
+  [
+   "check Lg2",
+   "hb0_C1",
+   "hb0_C8",
+   "hbg2_C1",
+   "hbg2_C8"
+  ]
+ ]
+}
