@@ -9,8 +9,12 @@ A launch that fails (rc, compile, logits differ, short dispatch log) stops the s
 usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR]"""
 import argparse, os, random, subprocess, sys
 
-T = os.environ.get("TMPDIR", "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp")
-IRON = "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt/iron/applications/llama_3.2_1b"
+HERE = os.path.dirname(os.path.abspath(__file__))
+T = os.environ["TMPDIR"]
+IRON = os.environ.get(
+    "IRON_LLAMA",
+    os.path.join(T, "..", "amd-iron-ctrlpkt", "iron", "applications", "llama_3.2_1b"),
+)  # amd-iron-ctrlpkt 12fcfbd
 ARMS = {"write32": "--data-only-entries", "ctrlpkt_parallel": "--ctrlpkt-merge-enable --data-only-entries",
         "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable --data-only-entries"}
 TOKENS = 32
@@ -42,7 +46,7 @@ def main(argv=None, runner=subprocess.run, batch=None):
     ap.add_argument("--tag", default="e1c4p")
     ap.add_argument("--run", default=f"{T}/e1/c4_do")
     a = ap.parse_args(argv)
-    batch = batch or (lambda ph: runner(["bash", f"{T}/c_batch.sh", ph, a.tag]).returncode == 0)
+    batch = batch or (lambda ph: runner(["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]).returncode == 0)
     out = open(f"{T}/{a.tag}.txt", "w")
     if not batch("pre"):
         out.write("STOP validate pre\n")

@@ -1,10 +1,15 @@
 #!/bin/bash
 # C4 correctness: one launch per arm from e1/c4 (stamp-checked, no recompile), logits vs the expand build's own.
 # usage: c4_correct.sh <arm...> (expand first). Validate + journal bracket. Never piped.
-T=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp
+# Workspace: TMPDIR must be the workspace tmp dir (it holds env.sh, llama_env.sh, x8_build_only.py, c_llama_stamp.py,
+# which are workspace-local and untracked). S is this script's directory (the tracked siblings). IRON_LLAMA is the
+# amd-iron-ctrlpkt llama_3.2_1b dir (commit 12fcfbd, branch ctrl-pkt-reconf-bcast-0-llama); default: beside the workspace.
+T=${TMPDIR:?export TMPDIR=<workspace>/tmp}
+S=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+IRON_LLAMA=${IRON_LLAMA:-$T/../amd-iron-ctrlpkt/iron/applications/llama_3.2_1b}
 source $T/env.sh >/dev/null 2>&1; source $T/llama_env.sh >/dev/null 2>&1; cd $T/e1/c4
-Rl=/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt/iron/applications/llama_3.2_1b
-bash $T/c_batch.sh pre C4c || { echo "PRE FAILED"; exit 1; }
+Rl=$IRON_LLAMA
+bash $S/c_batch.sh pre C4c || { echo "PRE FAILED"; exit 1; }
 for m in "$@"; do
   case $m in ctrlpkt_parallel|ctrlpkt_parallel_column) export AIECC_EXTRA_FLAGS=--ctrlpkt-merge-enable;; *) export AIECC_EXTRA_FLAGS="";; esac
   if [ $m = expand ]; then d=build_elf; a=(); else d=build_elf/$m; a=(--reconfig-method $m); fi
@@ -14,4 +19,4 @@ for m in "$@"; do
   [ $rc = 0 ] || continue
   [ $m = expand ] || python3 -c "import numpy as n; print('$m bit-identical to expand:', n.array_equal(n.load('$T/e1/c4_logits_expand.npy'), n.load('$T/e1/c4_logits_$m.npy')))"
 done
-bash $T/c_batch.sh post C4c; echo "post=$?"
+bash $S/c_batch.sh post C4c; echo "post=$?"

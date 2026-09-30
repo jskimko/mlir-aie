@@ -248,6 +248,8 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
 ## Task 12 C4 (Llama end to end), 2026-09-30
 - Builds and correctness: `c4_builds.txt`; campaigns at mlir-aie `8e9d4289b`, amd-iron-ctrlpkt `12fcfbd`. Results `e1c4_result.txt`; raw per-launch files `c4_raw/`; counts `counts/c4/`.
 - Drivers: `c4_llama.py` (20 launches x 5 arms, `--first` for sub-campaign ranges), `c4_parts.py` (split pass), `c4_analyze.py`; wrappers `c4_build_all.sh`, `c4_correct.sh`.
+- Helper scripts the C4 tools call, tracked beside them: `x8_build.sh` (build-only Llama fused decode ELF), `c_batch.sh` (validate plus kernel-journal bracket), `x8_parts.sh` (per-part dispatch and logits check). They need `TMPDIR` set to the workspace tmp dir, where the untracked workspace helpers `env.sh`, `llama_env.sh`, `x8_build_only.py` and `c_llama_stamp.py` live; `IRON_LLAMA` overrides the default `$TMPDIR/../amd-iron-ctrlpkt/iron/applications/llama_3.2_1b`.
+- **The Llama arms need amd-iron-ctrlpkt commit `12fcfbd`** (branch `ctrl-pkt-reconf-bcast-0-llama`, in `~/git/amd-iron.git`): the IRON checkout that carries `--reconfig-method`, `IRON_RECONFIG_PARTS` and `reconfig_correctness.py`. Without it `c4_llama.py`, `c4_parts.py`, `c4_correct.sh` and `x8_parts.sh` do not run.
 
 ## Task 13 records (2026-09-30): result files without an earlier row
 Findings note (vault): `1-maps/ctrl-pkt/paper-inband-reconfig-findings-2026-09-30.md`, refutations first. Every result file is one campaign or one offline table; contrasts are paired within it.
