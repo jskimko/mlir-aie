@@ -15,11 +15,11 @@ build used (checked against its fused_op.elf.aiecc_options stamp before every la
   inband3332               ""                           #3332 (P1-6, --p1)
   ctrlpkt_parallel_column  "--ctrlpkt-merge-enable"     CPR + within-column multicast (P1-6, --p1)
 Build them first at the campaign commit (no build during the session), e.g.
-  AIECC_EXTRA_FLAGS="<flags>" bash $TMPDIR/x8_build.sh $RUN <method|expand> c4_<arm>
+  AIECC_EXTRA_FLAGS="<flags>" bash programming_examples/reconfiguration/docs/sdd/e1/x8_build.sh $RUN <method|expand> c4_<arm>
 and check each against Task 10's build (arm_counts.py --unique; x8_ident.py) before the session.
 
 After each launch: rc 0, >= 128 tokens in the dispatch log and no compile, else STOP with no re-run. Validate and
-the kernel journal bracket the session (c_batch.sh pre/post). The per-part split (x8_parts.sh) and the logits check
+the kernel journal bracket the session (c_batch.sh pre/post, tracked beside this file). The per-part split (x8_parts.sh) and the logits check
 against expand (x8_correct.sh) run after it, per plan Task 12 Step 5.
 
 usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
@@ -27,14 +27,17 @@ usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (de
 
 import argparse, os, random, statistics as st, subprocess, sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(
-    0,
-    "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/19-ctrl-multicast-bench/tools",
+    0, os.path.join(HERE, "..", "..", "..", "19-ctrl-multicast-bench", "tools")
 )
 import lat_stats as L
 
-T = os.environ.get("TMPDIR", "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp")
-IRON = "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/amd-iron-ctrlpkt/iron/applications/llama_3.2_1b"
+T = os.environ["TMPDIR"]
+IRON = os.environ.get(
+    "IRON_LLAMA",
+    os.path.join(T, "..", "amd-iron-ctrlpkt", "iron", "applications", "llama_3.2_1b"),
+)  # amd-iron-ctrlpkt 12fcfbd
 CORE = {"expand": "", "write32": "", "ctrlpkt_parallel": "--ctrlpkt-merge-enable"}
 P1 = {"inband3332": "", "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable"}
 TOKENS, DISCARD = 128, 8
@@ -127,7 +130,10 @@ def main(argv=None, runner=subprocess.run, batch=None):
     a = ap.parse_args(argv)
     arms = dict(CORE, **(P1 if a.p1 else {}))
     batch = batch or (
-        lambda ph: runner(["bash", f"{T}/c_batch.sh", ph, a.tag]).returncode == 0
+        lambda ph: runner(
+            ["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]
+        ).returncode
+        == 0
     )
     out = open(f"{T}/{a.tag}.txt", "w")
     if not batch("pre"):

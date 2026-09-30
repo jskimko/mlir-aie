@@ -1,22 +1,22 @@
 # E1 Task 12 stage C3: the model report (prediction error and pick accuracy). Offline; committed data only; made by e1_model_report.py.
 # Form: epoch_issue (lab note lab-ctrl-mcast-cost-model). Prediction = model_fit.py predict-profiled: above-floor terms + the judged campaign's own per-geometry floor.
-# Error = |predicted - measured| / measured, per arm-point, median and worst over the set, on raw levels; the floor-subtracted figure ((meas - floor) as denominator) sits beside it, raw first.
+# Error = |predicted - measured| / measured, per arm-point, median and worst over the set. FRAMING: the raw error adds the judged campaign's MEASURED floor (set medians 63-81% of the measured level, SUMMARY last column), which the model takes from the campaign rather than predicts; the floor-subtracted error ((meas - floor) as denominator) is the model's own error, 2-4x larger, and leads the SUMMARY with the raw error beside it. The per-set lines below print raw first, floor-subtracted after '|'.
 # FLOOR CAVEAT: floors are arm-dependent (+1.6 to +3.2 us in C1/C3, e1c6_floorgate.txt), and the model's floor is one per judged geometry; a floor-subtracted percentage divides by a smaller number, so it reads larger.
 # Held-out = the arm shares no configuration with a C0 profiling arm (profile_judge_overlap.txt); a shared arm is in-sample and is marked '*', outside every headline.
 # Scope: the chained column-parallel family only (CPR-P, CPR-G, CPR-M1, CPR-Mw). Out of scope and never counted: CTE and CP reset-free (fused_cp), RTE, the serial CPR steps (PARALLEL=0 user/sser, PROBE_COLSEQ pcs), warm/bw.
 # Paper names: CPR-P = p; CPR-G = off (pg1); CPR-M1 = column; CPR-Mw = span of width w (w2/w4/w8), '+merge' = the drain merge (PROBE_S2, E1 label s2). No paired delta across campaigns anywhere below.
 
-SUMMARY (headline prediction table; raw levels, |pred - meas|/meas per arm-point; floor-subtracted beside it)
-set | n | median % | worst % | floor-subtracted median % | floor-subtracted worst %
-1a C6 Micro span grid, held-out arms | 60 | 4.02 | 6.62 | 11.51 | 26.22
-1b MatMul C2a MC-2 | 6 | 2.68 | 4.54 | 11.98 | 14.55
-1b MatMul C6 point | 8 | 1.39 | 4.16 | 4.55 | 12.72
-1c C7b_g Micro, held-out arms (loaded const.) | 60 | 2.41 | 8.46 | 6.63 | 28.25
-1c C7b_g MatMul (loaded const.) | 8 | 2.60 | 5.68 | 8.76 | 18.30
-1d rows4: C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2) | 36 | 6.44 | 10.22 | 25.73 | 43.11
-1d cols8: C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive | 3 | 1.80 | 7.08 | 10.51 | 32.48
-1e C1-C3 Micro held-out, C0 constants | 76 | 3.52 | 15.97 | 10.60 | 35.24
-1f Llama summed per-configuration saving | pending C4
+SUMMARY (headline prediction table; per arm-point, floor-subtracted |pred - (meas - floor)|/(meas - floor) = the model's own error, first; raw |pred - meas|/meas beside it)
+set | n | floor-subtracted median % | floor-subtracted worst % | raw median % | raw worst % | floor share of measured level, median (range)
+1a C6 Micro span grid, held-out arms | 60 | 11.51 | 26.22 | 4.02 | 6.62 | 65% (range 50-75%)
+1b MatMul C2a MC-2 | 6 | 11.98 | 14.55 | 2.68 | 4.54 | 76% (range 63-81%)
+1b MatMul C6 point | 8 | 4.55 | 12.72 | 1.39 | 4.16 | 68% (range 62-70%)
+1c C7b_g Micro, held-out arms (loaded const.) | 60 | 6.63 | 28.25 | 2.41 | 8.46 | 63% (range 47-71%)
+1c C7b_g MatMul (loaded const.) | 8 | 8.76 | 18.30 | 2.60 | 5.68 | 69% (range 63-71%)
+1d rows4: C2a ROWS 1/2 points; LEAK: bd carried from C0, fitted on ROWS 1/2 data (bdlo_R1/bdlo_R2) | 36 | 25.73 | 43.11 | 6.44 | 10.22 | 75% (range 51-78%)
+1d cols8: C3 CPR-G COLS 1/2/4; leak: X5 rtt is a COLS=1 primitive | 3 | 10.51 | 32.48 | 1.80 | 7.08 | 81% (range 78-83%)
+1e C1-C3 Micro held-out, C0 constants | 76 | 10.60 | 35.24 | 3.52 | 15.97 | 66% (range 37-84%)
+1f Llama summed per-configuration saving | model 148 us/token multicast saving (CPR-G 8.161, CPR-M1 8.013 ms/token) vs measured +26.9 us [-89.4, +120.7]: over-predicts
 PICK: C6 exact/tie/miss = 7/2/0, max regret +0.5 us; C7b_g (n=18 loaded constants) = 2/5/2, max regret +6.5 us
 
 ====================================================================================================
@@ -242,7 +242,7 @@ HEADLINE C1-C3 Micro held-out                n= 76  median  3.52%  worst 15.97% 
   all campaigns x probe (split/waves)        n=  4  median 13.17%  worst 15.97% (ps8)  | floor-subtracted: median 23.39%  worst 27.32% (ps8)  | floors 76.8..77.9 us  signed median +13.17%
 
 ## 1f. Llama summed per-configuration saving vs the measured gain
-Llama summed saving: pending C4 (filled in the C4 stage).
+Llama summed saving (prediction row; e1c4_result.txt Sec. 4, epoch_issue, C0 constants, floor excluded, 322 control entries per token): CPR-G 8.161 ms/token, CPR-M1 8.013 ms/token; the model's multicast saving CPR-G -> CPR-M1 is 148 us/token against the measured CPR-M1 - CPR-G +26.9 us/token [-89.4, +120.7] (n=20 launches; a saving is negative). The model over-predicts the Llama multicast saving; the measurement cannot distinguish the gain from zero.
 
 ====================================================================================================
 2. PICK: the model's pick against the measured fastest (regret in us; exact / tie within CI / miss)
@@ -280,7 +280,7 @@ mm mm | CPR-M8 (w8) | agrees | CPR-M8+merge (w8s2) | {w8s2, w4s2} | miss | +5.6 
 ====================================================================================================
 3. FIT
 ====================================================================================================
-Micro error on C1-C3 is a fit: 27 of the 127 measured, modeled C1-C3 arms share a C0 profiling configuration (in-sample, in scope: median 3.0%, worst 6.5% (mc_R1_off_P400), n=27; floor-subtracted 7.7% / 29.2%), the other 76 in-scope arms are prediction set 1e (section 1e).
+The fit is the 27 of the 127 measured, modeled C1-C3 arms that share a C0 profiling configuration (in-sample, in scope: floor-subtracted median 7.7%, worst 29.2%; raw median 3.0%, worst 6.5% (mc_R1_off_P400); n=27); the other 76 in-scope arms are prediction set 1e (section 1e), and the remaining 24 of the 127 are out of scope (never counted).
 # NOTE: the plan text's '95 of 104 judged arms share a C0 profiling configuration' does not reproduce from the committed files: profile_judge_overlap.txt has 104 rows over ALL judged maps (41 in C1-C3, incl. floor/A-A/write32 rows the model does not predict); of the measured, modeled arms it is the minority that is shared.
 
 ====================================================================================================

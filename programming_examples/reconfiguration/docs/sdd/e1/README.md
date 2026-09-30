@@ -67,6 +67,7 @@ predictions (plan Task 11). The device campaigns are plan Task 12.
 | `d1_placement.py`, `d1_placement.txt` | D1: no overlay, adapt and blind pinning per design (Micro rows 1/2/4, Micro two-input, matmul 2/4/8 columns, Llama): hops and circuit segments changed, rule budget, control reach; the designs where adapt and blind route data differently are the device candidates (knob `PIN=blind`, rungs 17, 18, 20) |
 | `d3_single_hop.py`, `d3_single_hop.txt` | D3: the conservative wormhole check on the bare shim-to-core packet leg (`--ctrlpkt-probe-no-relay`, `PROBE_NORELAY=1`) against the relayed leg, rung 18 `TWO_INPUTS=1` at 2/4/8 columns, both schedules and multicast modes, with a positive control |
 | `c5a_run.py` | C5a driver: the 50 random orderings (`orderings`) and the safe C5 cells (`cells <lines-file>`), never building (`make -o ../common/common.mk -o Makefile`), one device command at a time, output redirected. `e1c5_table1.txt`: Table 1 safe rows (expected beside observed, mismatch-vs-expected first), raw parsed tables `counts/e1c5a_*cells.txt`, `counts/e1c5a_orderings.txt` |
+| `c5b_run.py`, `d3_device_result.txt` | C5b driver: the wedge-prone C5 cells (validate before and after each, journal captured, a wedge at count 4 fills 8/16 as "wedge at 4") and D3's bare-leg device probe (2 and 4 columns, both schedules). `e1c5_table1.txt` carries the C5b rows; `counts/e1c5b_cells.txt`, `counts/e1c5b_d3_cells.txt` |
 | `d1_arms.txt`, `contrasts_d1.json`, `e1d1_device_result.txt` | D1 device check: adapt vs blind placement on the whole-array matmul at 4 and 8 columns (CPR-G dispatch and data-only floor, A/A), campaign `e1d1` (seed 2118), paired contrasts, prediction beside result |
 | `mc3_place.py` | MC-3 placement (run after C2a's knee fit); unit test `test_mc3_place.py` |
 | `e1_analyze.py` | analysis; this task added `slope`, `slope_diff` and `first_excl0` contrasts, and the labels a contrasts file lists under `num1` (NUM=1: `warm_N1`, rung 17) read config 1. Any other file with no config ≥ 2 is warned about, never silently read. Unit test `test_e1_analyze.py` |
@@ -247,3 +248,22 @@ Plan: `docs/paper-eval-plan-e1.md`, "Revision 4" and Task 11c. Registered before
 ## Task 12 C4 (Llama end to end), 2026-09-30
 - Builds and correctness: `c4_builds.txt`; campaigns at mlir-aie `8e9d4289b`, amd-iron-ctrlpkt `12fcfbd`. Results `e1c4_result.txt`; raw per-launch files `c4_raw/`; counts `counts/c4/`.
 - Drivers: `c4_llama.py` (20 launches x 5 arms, `--first` for sub-campaign ranges), `c4_parts.py` (split pass), `c4_analyze.py`; wrappers `c4_build_all.sh`, `c4_correct.sh`.
+- Helper scripts the C4 tools call, tracked beside them: `x8_build.sh` (build-only Llama fused decode ELF), `c_batch.sh` (validate plus kernel-journal bracket), `x8_parts.sh` (per-part dispatch and logits check). They need `TMPDIR` set to the workspace tmp dir, where the untracked workspace helpers `env.sh`, `llama_env.sh`, `x8_build_only.py` and `c_llama_stamp.py` live; `IRON_LLAMA` overrides the default `$TMPDIR/../amd-iron-ctrlpkt/iron/applications/llama_3.2_1b`.
+- **The Llama arms need amd-iron-ctrlpkt commit `12fcfbd`** (branch `ctrl-pkt-reconf-bcast-0-llama`, in `~/git/amd-iron.git`): the IRON checkout that carries `--reconfig-method`, `IRON_RECONFIG_PARTS` and `reconfig_correctness.py`. Without it `c4_llama.py`, `c4_parts.py`, `c4_correct.sh` and `x8_parts.sh` do not run.
+
+## Task 13 records (2026-09-30): result files without an earlier row
+Findings note (vault): `1-maps/ctrl-pkt/paper-inband-reconfig-findings-2026-09-30.md`, refutations first. Every result file is one campaign or one offline table; contrasts are paired within it.
+
+| file | what it is |
+|---|---|
+| `e1c1_result.txt`, `e1c2a_result.txt`, `e1c2b_result.txt`, `e1c2b_floorgate.txt`, `e1c3_result.txt`, `e1c3_floorgate.txt` | stage B results (C1 ladder and floors, C2a regime map and MatMul, C2b knee and awaits at fixed bytes, C3 columns) with their floor gates; the arm maps and contrast specs are named in the rows above |
+| `judged_c1.txt`, `judged_c2a.txt`, `judged_c2b.txt`, `judged_c3.txt`, `predictions_profiled*.txt` | the model's prediction beside each judged campaign, and its picks (`_g` = the loaded constants) |
+| `e1c6_result.txt`, `e1c6_floorgate.txt`, `c6_arms_w5.txt`, `c6_points.py`, `test_c6_points.py`, `contrasts_c6_pick.json` | C6, span width: the paired-defined fastest set, pick accuracy and regret per point (mlir-aie `31b418a00`, read-out regenerated at `afc521774`) |
+| `e1c7a_result.txt`, `c7a_arms_w5.txt`, `contrasts_c7a.json` | C7a, the STREAM apparatus check: zero at every level |
+| `e1c7a_gpu_result.txt`, `e1c7a_gpu_remainder.txt`, `c7a_gpu_arms_w5.txt`, `c7a_gpu_remainder.py`, `contrasts_c7a_gpu.json`, `contrasts_c7a_gpu_floor.json`, `hb_gpu.py`, `hb_stream.sh`, `test_hb_stream.py` | C7a GPU escalation: raw check, floor check and the per-rep floor-subtracted remainder (hbg +4.5 [+0.5, +8.2], hbg2 unresolved) |
+| `e1c7pg_result.txt`, `c7pg_constants.json`, `c7pg_constants.txt`, `c7p_g_arms.txt`, `predictions_profiled_g.txt` | C7p_g: C0's profiling map under the GPU load; INCOMPLETE, n=18 of 20 reps (2 h cap); loaded constants, cross-session with C0 |
+| `e1c7bg_result.txt`, `e1c7bg_floorgate.txt`, `c7b_g_arms.txt`, `contrasts_c7bg_pick.json` | C7b_g: the C6 grid under the GPU load; the width-shift claim is withdrawn; pick 2 exact, 5 tie, 2 miss |
+| `c7b_L*_arms.txt`, `c7p_L*_arms.txt` | STREAM-level arm maps (level 0 = C0/C6 constants); levels 1-3 not run (C7a read zero) |
+| `offline_counts.py`, `offline_counts.txt`, `test_offline_counts.py` | X.cap, X.host, X.diff, X.ids, X.compile, X.uniq; X.diff and Llama X.cap recomputed on the C4 builds (`42aadbd7e`): 19.3% / 30.5% |
+| `orderings.py`, `test_orderings.py`, `c5a_run.py`, `test_c5a_run.py`, `e1c5a_cells.txt`, `e1c5a_supp*_cells.txt` | C5a: the 50 random orderings and the safe probe cells with the supplementary disambiguation runs |
+| `llama_offline.txt`, `llama_split.md`, `mc3_c2a.txt`, `xctx*`, `pmax_bisect.txt`, `x1_sizesweep.txt`, `t12e_refit.*` | earlier offline reconciliations and side measurements named in the vault lab notes |

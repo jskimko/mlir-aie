@@ -34,7 +34,7 @@ The model's rtt is the X5 value (the -0.24). The two slope readings are 9x to 28
 2. WHICH AWAIT TERM epoch_issue USES, AND HOW MANY CRITICAL AWAITS THE C6 GRID SPANS
 ====================================================================================================
 The chosen form (model_fit.form_epoch_issue): T = floor + bd*bd_writes + sum_e [ a_e*rtt + max((n_e - 1)*issue_epoch, lane_rate*w_e) ], a_e = the epoch's critical awaits (counts: epoch_crit_awaits), n_e = lanes streaming in it, w_e = the busiest lane's words. rtt is the X5 value, -0.238 us; the slope readings (rtt_waves, rtt_x3b) never enter.
-Every epoch ends in one drain, so on these arms a_e = 1 and (critical awaits) = (epochs): the await count is ALSO the number of (n_e - 1)*issue_epoch terms, 7.11 us each at n_e = 8 (issue_epoch 1.016). The rtt term is small; the await-shaped cost is in issue_epoch.
+Every epoch ends in one drain, so on these arms a_e = 1 and (critical awaits) = (epochs): the await count is ALSO the number of (n_e - 1)*issue_epoch terms, 7.11 us each at n_e = 8 (issue_epoch 1.016). The rtt term is small. In the registered form (rtt fixed at the X5 value) the per-epoch cost is booked in issue_epoch; whether it is an await cost or a lane-issue cost is not identified by these data.
 
 C6 grid (64 Micro arms + 8 MatMul; counts/c6_counts.txt): critical awaits per arm type (all points), drains = every await
 arm type (paper name) | critical awaits (values over the points) | drains | epochs
@@ -59,7 +59,7 @@ bd | 20.05 | 15.73..27.63 | -0.30
 Reading: the model's rtt term is a function of the awaits alone and is -0.95 us at 4 awaits; the issue term also grows with the awaits (one (n_e - 1)*issue_epoch per epoch, r = +0.55 here), and the BD and lane terms move with the arm type at the same time. Drop-one on the 60 held-out C6 Micro arms: full 4.0% -> drop rtt 3.7%, drop issue 12.6%, drop bd 20.3% median.
 
 ====================================================================================================
-3. ARMS THAT VARY THE AWAITS: model error with and without the await term, and where the per-await cost goes
+3. ARMS THAT VARY THE AWAITS: model error with and without the await term, and where the per-epoch cost goes
 ====================================================================================================
 3a. per-arm: label | critical awaits | epochs | BD writes | measured us | predicted us | error | model rtt term | model issue term | model lane term | model bd term (us above the floor)
 C1  p (CPR-P) (in-sample) | 3 | 3 | 144 | 120.7 | 123.0 | +1.9% | -0.71 | 21.34 | 0.00 | 27.63
@@ -85,7 +85,7 @@ E  unsplit controls (2-3 awaits): p, pg1, pcolg1 (C1), kn_p_P0, anc_off (C2b) | 
 # pcs (PARALLEL=1 PROBE_COLSEQ=1: 24 critical awaits, column-sequential) is outside the form (report scope): C1 measured 169.0 us, predicted 113.4 us (-32.9%); shown for the direction only.
 
 3c. measured paired contrast beside the model's term-by-term step for the same two arms (raw per-rep files; 'n/a' = absent)
-campaign | contrast (a - b) | d awaits | d epochs | measured paired diff [95% CI] | model d total | model d rtt | model d issue (max-bound) | model d lane | model d bd | model us/await | measured us/await
+campaign | contrast (a - b) | d awaits | d epochs | measured paired diff [95% CI] | model d total | model d rtt | model d issue (max-bound) | model d lane | model d bd | model us/epoch | measured us/epoch
 C1 | p - pg1 | +1 | +1 |   +4.6 [+2.0, +5.5] n=40 | +6.9 | -0.24 | +7.11 | +0.00 | +0.00 | +6.88 | +4.59 [+2.04, +5.46]
 C1 | pw2 - p | +1 | +1 |   +2.5 [+0.4, +3.9] n=40 | -1.3 | -0.24 | -1.02 | +0.00 | +0.00 | -1.25 | +2.49 [+0.44, +3.92]
 C1 | pw4 - p | +3 | +3 |   +5.3 [+4.0, +6.4] n=40 | -3.8 | -0.71 | -3.05 | +0.00 | +0.00 | -1.25 | +1.76 [+1.33, +2.14]
@@ -152,7 +152,7 @@ ps2 (CPR-P split 2) | +3.5% | -0.5% | +4.1%
 ps4 (CPR-P split 4) | +11.7% | +4.9% | +11.8%
 ps6 (CPR-P split 6) | +14.6% | +6.5% | +14.4%
 
-5. PER-AWAIT SUMMARY: median over the contrasts of a group, us per critical await: measured paired | model (all terms)
+5. PER-EPOCH SUMMARY: median over the contrasts of a group, us per extra epoch (each extra epoch is one extra critical await; the contrasts change awaits, epochs and lanes together): measured paired | model (all terms)
 C1 | 4 contrasts | measured +3.54 | model +2.81
 C2b | 3 contrasts | measured +5.19 | model +6.88
 C6 | 27 contrasts | measured +6.45 | model +2.81

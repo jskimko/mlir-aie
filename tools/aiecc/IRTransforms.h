@@ -1276,10 +1276,12 @@ getApplyReconfigMethodPipeline(mlir::MLIRContext *ctx) {
   return pm;
 }
 
-// --data-only-entries: partition each expanded reconfiguring runtime sequence
-// on the aiex.entry_device-marked device into `<name>_cfg` / `<name>_data` /
-// `<name>_clr` siblings. Runs on the expanded module, before control-packet DMA
-// lowering; a no-op without the marker.
+// --data-only-entries: partition each reconfiguring runtime sequence (one
+// holding a load_pdi or control_packet) of the host device into `<name>_cfg` /
+// `<name>_data` / `<name>_clr` siblings and add an empty `nop` sequence. The
+// host is the aiex.entry_device-marked device, or every device holding a
+// load_pdi when no device is marked. Runs on the expanded module, before
+// control-packet DMA lowering.
 inline std::unique_ptr<mlir::PassManager>
 getSplitDataEntriesPipeline(mlir::MLIRContext *ctx) {
   namespace X = xilinx::AIEX;

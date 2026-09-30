@@ -14,7 +14,7 @@ for. Per build (COLS 2, 4, 8; both delivery schedules, PARALLEL=1 shim-parallel 
 Per build, from the routed module: the data packet flows by destination (memtile, core) and the memtile relay
 allocations, then 19-ctrl-multicast-bench/tools/wormhole.py over the .prj: the worms of each epoch (control worms, the
 always-in-flight packet DATA flows, completion-token legs) against the (switchbox, arbiter) resources they hold, a
-cycle closed by a control worm is a finding. The check is sound and conservative (it ignores acquisition order).
+cycle closed by a control worm is a finding. The check finds a cycle or none: it is conservative (it ignores acquisition order), and a result of no cycle does not rule out a deadlock.
 """
 
 import argparse

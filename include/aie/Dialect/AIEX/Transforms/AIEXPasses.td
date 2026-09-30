@@ -831,26 +831,42 @@ def AIEApplyReconfigMethod
 
 def AIESplitDataEntries
     : Pass<"aiex-split-data-entries", "mlir::ModuleOp"> {
-  let summary = "Partition each expanded reconfiguring entry into "
-                "`<name>_cfg`, `<name>_data` and `<name>_clr` siblings";
+  let summary = "Partition each reconfiguring entry into `<name>_cfg`, "
+                "`<name>_data` and `<name>_clr` siblings";
   let description = [{
-    On the `aiex.entry_device`-marked host device, partition every runtime
-    sequence that holds an `aiex.npu.load_pdi` or an `aiex.control_packet`,
-    after load_pdi expansion and self-clear insertion, into three sibling
-    runtime sequences (the original is kept):
-      * `<name>_cfg`: the leading control-packet run after any leading
-        load_pdi ops (the expanded configuration);
-      * `<name>_data`: every op between that run and the trailing
-        control-packet run (the data path), holding no control_packet,
-        load_pdi, npu.write32, npu.blockwrite or npu.maskwrite32 at any
-        depth;
-      * `<name>_clr`: the trailing control-packet run (the self-clear
-        teardown).
-    The siblings carry no load_pdi. A sequence without that shape (an empty
-    part, or one of those ops inside the data part) is left
-    unsplit with a warning naming it. aiecc runs it under
-    `--data-only-entries`, before control-packet DMA lowering. A no-op if no
-    device carries the marker.
+    Partition every runtime sequence that holds an `aiex.npu.load_pdi` or an
+    `aiex.control_packet` (a reconfiguring entry) into sibling runtime
+    sequences beside it; the original is kept. A configuration op is an
+    `aiex.control_packet`, `aiex.npu.write32`, `aiex.npu.maskwrite32` or
+    `aiex.npu.blockwrite`, so the in-band (control packets) and out-of-band
+    (register writes) deliveries both split. A memory-effect-free,
+    region-free value producer (a constant, `memref.get_global`, a buffer
+    view) runs nothing: it does not end a run and is cloned into every part
+    that uses it.
+
+    The entry shape is `preamble config+ data config*`, plus a trailing
+    `load_pdi*` in the plain flow. The preamble is any run of `load_pdi` and
+    `npu.create_scratchpad` ops and floating producers.
+      * `<name>_cfg`: the leading configuration run. It always keeps the
+        preamble's `npu.create_scratchpad` (it is not cloned into `_data`);
+      * `<name>_data`: every op between the runs (the data path), holding no
+        configuration op or load_pdi at any depth;
+      * `<name>_clr`: the trailing configuration run and, in the plain flow,
+        any trailing load_pdis (the self-clear teardown). It is omitted when
+        empty.
+
+    The host device depends on the marker. If a device carries
+    `aiex.entry_device`, only that device is split (the fold flow, after
+    load_pdi expansion and self-clear insertion) and the preamble's load_pdi
+    ops are dropped from the parts. If no device carries it (the plain
+    flow), every device with a sequence holding a load_pdi is split, the
+    preamble joins `_cfg` and trailing load_pdis join `_clr`. A sequence
+    without the shape (no leading configuration run, no data-path op, a
+    configuration op or load_pdi inside the data part, or an SSA value shared
+    across parts) is left unsplit with a warning naming it. Each host device
+    also gains one `nop` runtime sequence with no arguments and no ops (the
+    empty-dispatch floor). aiecc runs the pass under `--data-only-entries`,
+    before control-packet DMA lowering.
   }];
 
   let constructor = "xilinx::AIEX::createAIESplitDataEntriesPass()";

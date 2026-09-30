@@ -1,0 +1,12 @@
+validate pre_d3_c2_bare_ps1: PASSED
+d3_c2_bare_ps1	18	d3_r18_c2_bare_ps1	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_d3_c2_bare_ps1: PASSED
+validate pre_d3_c2_bare_ps0: PASSED
+d3_c2_bare_ps0	18	d3_r18_c2_bare_ps0	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_d3_c2_bare_ps0: PASSED
+validate pre_d3_c4_bare_ps1: PASSED
+d3_c4_bare_ps1	18	d3_r18_c4_bare_ps1	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_d3_c4_bare_ps1: PASSED
+validate pre_d3_c4_bare_ps0: PASSED
+d3_c4_bare_ps0	18	d3_r18_c4_bare_ps0	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_d3_c4_bare_ps0: PASSED

@@ -29,19 +29,19 @@ llama decode	off	fewest	ok	A_L3L1 x4 (cols 0-3); B_L3L1 x4 (cols 4-7); in1 x5 (c
 llama decode	off	most	ok	A_L3L1 x4 (cols 0-3); B_L3L1 x4 (cols 4-7); in x1 (cols 0); in0 x1 (cols 0); in1 x5 (cols 0-3); in2 x5 (cols 1,4-7); in4 x1 (cols 2); in6 x1 (cols 3); of_in1s_L3L2 x1 (cols 0)	3	4	4 (9, 1)	1	19
 
 ## A'. Verdict per design and multicast width: does the choice move the budget?
-design	multicast	fewest tight	most tight	choice differs (legs)	most exceeds 4
-matmul 2 cols	off	4	4	yes	no
-matmul 2 cols	column	4	4	yes	no
-matmul 4 cols	off	3	3	yes	no
-matmul 4 cols	column	3	3	yes	no
-matmul 8 cols	off	3	3	yes	no
-matmul 8 cols	column	4	4	yes	no
-micro 8x4, two inputs	off	3	3	yes	no
-micro 8x4, two inputs	column	4	4	yes	no
-ml/bottleneck (1 col; the record's case)	off	3	3	yes	no
-ml/bottleneck (1 col; the record's case)	column	3	3	yes	no
-llama decode	column	3	4	yes	no
-llama decode	off	3	4	yes	no
+design	multicast	fewest tight	most tight	choice differs (legs)	tie on consumers (tie-break only)	most exceeds 4
+matmul 2 cols	off	4	4	yes	yes	no
+matmul 2 cols	column	4	4	yes	yes	no
+matmul 4 cols	off	3	3	yes	yes	no
+matmul 4 cols	column	3	3	yes	yes	no
+matmul 8 cols	off	3	3	yes	yes	no
+matmul 8 cols	column	4	4	yes	yes	no
+micro 8x4, two inputs	off	3	3	yes	yes	no
+micro 8x4, two inputs	column	4	4	yes	yes	no
+ml/bottleneck (1 col; the record's case)	off	3	3	yes	no	no
+ml/bottleneck (1 col; the record's case)	column	3	3	yes	no	no
+llama decode	column	3	4	yes	no	no
+llama decode	off	3	4	yes	no	no
 (a build whose port would need more than 4 rules is rejected by the compiler, so an over-budget choice shows as a failed build: the rows above with no routed module)
 prediction: the fewest-consumer choice never exceeds 4 and the most-consumer choice exceeds 4 on at least one design; refuted if both fit everywhere.  result: fewest max 4, most max 4 over 12 design/multicast rows; the most choice raises the tightest port in 2 rows and lowers it in 0; every build routed, so the prediction is refuted
 

@@ -247,7 +247,7 @@ def c6_section(k0):
         "a_e = the epoch's critical awaits (counts: epoch_crit_awaits), n_e = lanes streaming in it, w_e = the busiest lane's words. rtt is the X5 value, "
         "%.3f us; the slope readings (rtt_waves, rtt_x3b) never enter." % k0["rtt"],
         "Every epoch ends in one drain, so on these arms a_e = 1 and (critical awaits) = (epochs): the await count is ALSO the number of "
-        "(n_e - 1)*issue_epoch terms, %.2f us each at n_e = 8 (issue_epoch %.3f). The rtt term is small; the await-shaped cost is in issue_epoch."
+        "(n_e - 1)*issue_epoch terms, %.2f us each at n_e = 8 (issue_epoch %.3f). The rtt term is small. In the registered form (rtt fixed at the X5 value) the per-epoch cost is booked in issue_epoch; whether it is an await cost or a lane-issue cost is not identified by these data."
         % (7 * k0["issue_epoch"], k0["issue_epoch"]),
         "",
         "C6 grid (64 Micro arms + 8 MatMul; counts/c6_counts.txt): critical awaits per arm type (all points), drains = every await",
@@ -393,7 +393,7 @@ def contrast_table(k, spec, agg=True):
     measured us per await."""
     L = [
         "campaign | contrast (a - b) | d awaits | d epochs | measured paired diff [95% CI] | model d total | model d rtt | model d issue (max-bound) | "
-        "model d lane | model d bd | model us/await | measured us/await"
+        "model d lane | model d bd | model us/epoch | measured us/epoch"
     ]
     res = []
     for camp, name, ra, rb, tag in spec:
@@ -549,7 +549,7 @@ def report():
     # 3
     L += [
         "=" * 100,
-        "3. ARMS THAT VARY THE AWAITS: model error with and without the await term, and where the per-await cost goes",
+        "3. ARMS THAT VARY THE AWAITS: model error with and without the await term, and where the per-epoch cost goes",
         "=" * 100,
     ]
     ss, by1, by2 = split_sets(k0)
@@ -625,7 +625,7 @@ def main():
     L.append("")
     summ = per_await_summary(ctx["cres"])
     L += [
-        "5. PER-AWAIT SUMMARY: median over the contrasts of a group, us per critical await: measured paired | model (all terms)"
+        "5. PER-EPOCH SUMMARY: median over the contrasts of a group, us per extra epoch (each extra epoch is one extra critical await; the contrasts change awaits, epochs and lanes together): measured paired | model (all terms)"
     ]
     for g, (n, m, d) in summ.items():
         L.append(

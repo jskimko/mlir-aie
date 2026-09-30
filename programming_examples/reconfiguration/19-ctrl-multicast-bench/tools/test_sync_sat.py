@@ -1345,7 +1345,7 @@ def llama(arm):
     )
     p = f"{d}/{arm}/fused_op_fused.mlir.d"
     if not os.path.isdir(p):
-        raise AssertionError(f"llama build missing: {p} (set XCOL_LLAMA)")
+        raise unittest.SkipTest(f"llama build missing: {p} (set XCOL_LLAMA)")
     return p
 
 

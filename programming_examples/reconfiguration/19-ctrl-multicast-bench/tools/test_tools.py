@@ -4,8 +4,9 @@
 #
 # Tests for the offline control-multicast instruments. Unit tests use
 # synthetic inputs; artifact tests read built fixtures named by XCOL_FIXTURES
-# (the rung 19 bench dir) and XCOL_R17 (the rung 17 dir), and FAIL -- never
-# skip -- when those are unset.   python3 -m unittest test_tools -v
+# (the rung 19 bench dir), XCOL_R17 (the rung 17 dir) and XCOL_R16, and call
+# aie-opt (the `aie` toolchain, on PATH); a test SKIPS, with the reason, when
+# one of those is absent.   python3 -m unittest test_tools -v
 import glob
 import os
 import re
@@ -21,6 +22,19 @@ import regmap
 import sbx_model
 import sync_model
 import wormhole
+
+# The planted / real-build tests run aie-opt (deliver.reference); skip when the
+# `aie` toolchain is not on PATH.
+_reference = deliver.reference
+
+
+def _reference_or_skip(*a, **k):
+    if shutil.which("aie-opt") is None:
+        raise unittest.SkipTest("aie-opt (the aie toolchain) is not on PATH")
+    return _reference(*a, **k)
+
+
+deliver.reference = _reference_or_skip
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -55,7 +69,7 @@ class Order(unittest.TestCase):
 def fixture(name):
     d = os.environ.get("XCOL_FIXTURES")
     if not d:
-        raise AssertionError("set XCOL_FIXTURES to the rung 19 bench dir")
+        raise unittest.SkipTest("set XCOL_FIXTURES to the rung 19 bench dir")
     hits = glob.glob(f"{d}/build_t0d_{name}/*.prj")
     if len(hits) != 1:
         raise AssertionError(f"fixture build_t0d_{name}: {hits}")
@@ -65,7 +79,7 @@ def fixture(name):
 def r17(mode):
     d = os.environ.get("XCOL_R17")
     if not d:
-        raise AssertionError("set XCOL_R17 to the rung 17 dir")
+        raise unittest.SkipTest("set XCOL_R17 to the rung 17 dir")
     return f"{d}/build_t0d_r17{mode}/overlay_1_ctrlpkt.prj"
 
 
@@ -85,7 +99,7 @@ def r17c(name):
     """The single .prj of rung 17 build dir `name` (XCOL_R17)."""
     d = os.environ.get("XCOL_R17")
     if not d:
-        raise AssertionError("set XCOL_R17 to the rung 17 dir")
+        raise unittest.SkipTest("set XCOL_R17 to the rung 17 dir")
     hits = glob.glob(f"{d}/{name}/*.prj")
     if len(hits) != 1:
         raise AssertionError(f"rung 17 build {name}: {hits}")
@@ -96,7 +110,7 @@ def built(name):
     """The single .prj of rung 19 build dir `name` (XCOL_FIXTURES): the ledger's read-only d1_/g1_ arms."""
     d = os.environ.get("XCOL_FIXTURES")
     if not d:
-        raise AssertionError("set XCOL_FIXTURES to the rung 19 bench dir")
+        raise unittest.SkipTest("set XCOL_FIXTURES to the rung 19 bench dir")
     hits = glob.glob(f"{d}/{name}/*.prj")
     if len(hits) != 1:
         raise AssertionError(f"build {name}: {hits}")
@@ -109,7 +123,7 @@ def r16():
     if not d:
         r = os.environ.get("XCOL_R17")
         if not r:
-            raise AssertionError("set XCOL_R16 (or XCOL_R17) to locate rung 16")
+            raise unittest.SkipTest("set XCOL_R16 (or XCOL_R17) to locate rung 16")
         d = f"{os.path.dirname(os.path.abspath(r))}/16-shared-shim-channel"
     prj = f"{d}/build/overlay_1_ctrlpkt.prj"
     if not os.path.isdir(prj):
@@ -1952,6 +1966,10 @@ class R18Prim(unittest.TestCase):
     GEN = os.path.join(HERE, "..", "..", "18-reconfig-scaling", "gen.py")
 
     def gen(self, *args):
+        try:
+            import aie.iron  # noqa: F401  (gen.py imports it)
+        except ImportError as e:
+            raise unittest.SkipTest(f"the `aie` python module is not importable: {e}")
         return subprocess.run(
             ["python3", self.GEN, "--i", "3", "--n", "1", "--dev", "npu2", *args],
             capture_output=True,

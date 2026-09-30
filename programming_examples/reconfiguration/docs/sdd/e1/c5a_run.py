@@ -8,7 +8,7 @@
                                                 cell, in file order; a hang stops the run (validate after)
 
 No build ever happens: the build dirs were made at the campaign commit, and common.mk / the rung Makefiles were
-touched afterwards only by the D2/D3 probe knobs (default off). `make -o ../common/common.mk -o Makefile` treats
+touched afterwards only by the D2/D3 probe knobs (default off). `make -o force-genflags -o force-aiecc-flags -o ../common/common.mk -o Makefile` treats
 those two as old, so the no-build pre-check stays quiet on a fresh dir and reports NOTRUN (== '==>') on a stale one.
 The device command is `cd <builddir> && ./test.exe ...` from `make -n ... run`, redirected to a file, never piped
 or interrupted. Outcome: PASS | mismatch <N> | hang (timeout / no completed check) | NOTRUN.
@@ -41,7 +41,8 @@ TMP = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1c5a"
 
 def oldmk(cmd):
     return (
-        "make -o ../common/common.mk -o Makefile " + cmd[5:]
+        "make -o force-genflags -o force-aiecc-flags -o ../common/common.mk -o Makefile "
+        + cmd[5:]
         if cmd.startswith("make ")
         else cmd
     )

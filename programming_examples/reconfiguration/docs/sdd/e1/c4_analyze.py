@@ -36,6 +36,12 @@ ARMS = [
 ]
 NAME = dict(ARMS)
 DISCARD = 8
+# Section 1 narrative on the naive-CPR low mode: sessions are the reps up to SESSION_SPLIT (sub-campaign e1c4a) and
+# the rest (e1c4b); a launch is low-mode when its per-launch median is under LOW_MODE_US; an arm is flat across
+# sessions when its session medians differ by under FLAT_TOL (a fraction).
+SESSION_SPLIT = 10
+LOW_MODE_US = 300e3
+FLAT_TOL = 0.05
 
 
 def med_ci(v):
@@ -54,7 +60,7 @@ def read_latency(tags):
             if arm not in NAME:
                 continue
             dd = [float(x) for x in open(p).read().split()]
-            assert len(dd) >= 127, f"{p}: {len(dd)} dispatches, expected 127"
+            assert len(dd) == 127, f"{p}: {len(dd)} dispatches, expected 127"
             assert k not in out[arm], f"launch {arm} rep{k} in two tags"
             out[arm][k] = dd[DISCARD:]
     return out
@@ -240,32 +246,68 @@ def parts_report(P, per, lines):
         lines.append("")
     if "inband3332" in per:
         v = sorted(per["inband3332"].items())
-        lo = [(k, x) for k, x in v if x < 300e3]
-        first = [x for k, x in v if k <= 10]
-        second = [x for k, x in v if k > 10]
-        r2 = [
-            per["inband3332"][k] / per["expand"][k]
-            for k in sorted(per["inband3332"])
-            if k > 10
-        ]
+        lo = [(k, x) for k, x in v if x < LOW_MODE_US]
+        first = [x for k, x in v if k <= SESSION_SPLIT]
+        second = [x for k, x in v if k > SESSION_SPLIT]
         r1 = [
             per["inband3332"][k] / per["expand"][k]
             for k in sorted(per["inband3332"])
-            if k <= 10
+            if k <= SESSION_SPLIT
         ]
-        lines.append(
-            "naive CPR (#3332) splits by session, not by launch: the low mode (per-launch medians < 300 ms) occurs only in reps 1-10 "
-            f"(sub-campaign e1c4a): reps {[k for k, _ in lo]} at {st.median([x for _, x in lo]) / 1e3:.1f} ms; "
-            f"e1c4a's other {len(first) - len(lo)} launches are high. All {len(second)} launches of reps 11-20 (e1c4b) are high: median {st.median(second) / 1e3:.1f} ms "
-            f"(range {min(second) / 1e3:.1f}-{max(second) / 1e3:.1f}). CTE and write32 are flat across the two sessions."
-        )
-        lines.append(
-            f"ratio vs CTE by session: reps 1-10 median {st.median(r1):.2f} (range {min(r1):.2f}-{max(r1):.2f}); reps 11-20 median {st.median(r2):.2f} "
-            f"(range {min(r2):.2f}-{max(r2):.2f}); pooled 20 (Sec. 2) {st.median(r1 + r2):.2f}. The pooled CI treats launches from two sessions as exchangeable and is not"
-        )
-        lines.append(
-            "a session-free interval; the cause of the time dependence is not established. Every launch is slower than CTE (20/20), so the ranking is unaffected."
-        )
+        r2 = [
+            per["inband3332"][k] / per["expand"][k]
+            for k in sorted(per["inband3332"])
+            if k > SESSION_SPLIT
+        ]
+        lo_first = [(k, x) for k, x in lo if k <= SESSION_SPLIT]
+        s1 = f"reps 1-{SESSION_SPLIT}"
+        s2 = f"reps {SESSION_SPLIT + 1}-{SESSION_SPLIT + len(second)}"
+        txt = []
+        if lo and len(lo) == len(lo_first):
+            txt.append(
+                f"naive CPR (#3332) splits by session, not by launch: the low mode (per-launch medians < {LOW_MODE_US / 1e3:.0f} ms) "
+                f"occurs only in {s1} (sub-campaign e1c4a): reps {[k for k, _ in lo]} at {st.median([x for _, x in lo]) / 1e3:.1f} ms; "
+                f"e1c4a's other {len(first) - len(lo)} launches are high."
+            )
+        elif lo:
+            txt.append(
+                f"naive CPR (#3332) low mode (per-launch medians < {LOW_MODE_US / 1e3:.0f} ms) in reps {[k for k, _ in lo]} "
+                f"at {st.median([x for _, x in lo]) / 1e3:.1f} ms; it is not confined to {s1}."
+            )
+        else:
+            txt.append(
+                f"naive CPR (#3332): no launch has a per-launch median < {LOW_MODE_US / 1e3:.0f} ms (no low mode)."
+            )
+        if second and not any(k > SESSION_SPLIT for k, _ in lo):
+            txt.append(
+                f"All {len(second)} launches of {s2} (e1c4b) are high: median {st.median(second) / 1e3:.1f} ms "
+                f"(range {min(second) / 1e3:.1f}-{max(second) / 1e3:.1f})."
+            )
+        for arm, nm in (("expand", "CTE"), ("write32", "write32")):
+            if arm in per:
+                a1 = [x for k, x in per[arm].items() if k <= SESSION_SPLIT]
+                a2 = [x for k, x in per[arm].items() if k > SESSION_SPLIT]
+                if a1 and a2:
+                    dev = abs(st.median(a2) / st.median(a1) - 1)
+                    txt.append(
+                        f"{nm} session medians {st.median(a1) / 1e3:.1f} and {st.median(a2) / 1e3:.1f} ms "
+                        f"({'flat' if dev < FLAT_TOL else 'not flat'}: {dev * 100:.1f}% apart, tolerance {FLAT_TOL * 100:.0f}%)."
+                    )
+        lines.append(" ".join(txt))
+        if r1 and r2:
+            lines.append(
+                f"ratio vs CTE by session: {s1} median {st.median(r1):.2f} (range {min(r1):.2f}-{max(r1):.2f}); {s2} median {st.median(r2):.2f} "
+                f"(range {min(r2):.2f}-{max(r2):.2f}); pooled {len(r1 + r2)} (Sec. 2) {st.median(r1 + r2):.2f}. The pooled CI treats launches from two sessions as exchangeable and is not"
+            )
+            slower = sum(1 for r in r1 + r2 if r > 1)
+            lines.append(
+                "a session-free interval; the cause of the time dependence is not established. "
+                + (
+                    f"Every launch is slower than CTE ({slower}/{len(r1 + r2)}), so the ranking is unaffected."
+                    if slower == len(r1 + r2)
+                    else f"{slower} of {len(r1 + r2)} launches are slower than CTE."
+                )
+            )
         lines.append("")
 
 
