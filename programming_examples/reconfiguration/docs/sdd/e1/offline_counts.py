@@ -57,9 +57,16 @@ CAP_BUILDS = [
     ("rung 17 matmul, off", f"{R17}/e1_r17cp_fl"),
     ("rung 17 matmul, column", f"{R17}/b0_r17_c2_column_ps1"),
     ("rung 17 matmul, span", f"{R17}/b0_r17_c2_span_ps1"),
-    ("llama, ctrlpkt parallel", f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel"),
-    ("llama, ctrlpkt parallel column", f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel_column"),
+    ("llama, ctrlpkt parallel", f"{TMP}/e1/c4_dump_ctrlpkt_parallel/build_elf/ctrlpkt_parallel"),
+    ("llama, ctrlpkt parallel column", f"{TMP}/e1/c4_dump_ctrlpkt_parallel_column/build_elf/ctrlpkt_parallel_column"),
+    # Task 10's builds, superseded by the C4 builds above (mlir-aie 8e9d4289b); kept beside them
+    ("llama, ctrlpkt parallel (Task 10 build, superseded)", f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel"),
+    ("llama, ctrlpkt parallel column (Task 10 build, superseded)",
+     f"{TMP}/llama_run/build_elf_c0/ctrlpkt_parallel_column"),
 ]
+# X.diff llama: the C4 write32 --data-only-entries build (mlir-aie 8e9d4289b); override with --llama-diff-dir
+LLAMA_DIFF = f"{TMP}/e1/c4_do/build_elf/write32/fused_op_fused.mlir.d"
+LLAMA_DIFF_OLD = f"{TMP}/x8/run_do/build_elf/write32/fused_op_fused.mlir.d"  # Task 10, superseded
 PAYLOAD_BUILDS = [
     ("write32", "e1_w32"), ("fused_bw (blockwrites, one context)", "e1_fbw"),
     ("fused_cp (ctrlpkt, one context)", "e1_fcp"), ("ctrlpkt shim-parallel", "e1_p"),
@@ -236,7 +243,7 @@ def measure_compile():
 
 
 # ---- report ----
-def report():
+def report(llama_diff=LLAMA_DIFF):
     import arm_counts
 
     head = subprocess.run(["git", "log", "-1", "--format=%h %cd", "--date=short"], cwd=R, capture_output=True,
@@ -270,14 +277,15 @@ def report():
     L.append("\n## X.diff -- configuration words a register-state diff between consecutive configurations drops")
     L.append("set\tconfigs\twords\tdropped vs previous payload\tdropped vs register state\tLOAD_PDIs/cycle\tsource")
     r18 = sorted(glob.glob(f"{R18}/e1_w32_fl/*.prj"))
-    llama = f"{TMP}/x8/run_do/build_elf/write32/fused_op_fused.mlir.d"
     sets = []
     if r18:
         sets.append(("rung 18 8x4 PAD 0 (8 add-K configs, differ only in core programs)", r18[0],
                      lambda f: int(re.search(r"config_(\d+)_cfg", f).group(1))))
-    if os.path.isdir(llama):
-        sets.append(("llama decode token (322 configure blocks, token order)", llama,
-                     lambda f: int(re.search(r"_(\d+)_cfg\.bin$", f).group(1))))
+    lkey = lambda f: int(re.search(r"_(\d+)_cfg\.bin$", f).group(1))  # noqa: E731
+    if os.path.isdir(llama_diff):
+        sets.append(("llama decode token (322 configure blocks, token order)", llama_diff, lkey))
+    if llama_diff == LLAMA_DIFF and os.path.isdir(LLAMA_DIFF_OLD):
+        sets.append(("llama decode token (Task 10 build, superseded)", LLAMA_DIFF_OLD, lkey))
     for lab, d, key in sets:
         fs = cfg_bins(d, key)
         r = reg_diff([txn_decode.decode_file(f) for f in fs])
@@ -354,11 +362,13 @@ def driver_lines():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=os.path.join(HERE, "offline_counts.txt"))
+    ap.add_argument("--llama-diff-dir", default=LLAMA_DIFF,
+                    help="the llama write32 --data-only-entries fused_op_fused.mlir.d for X.diff (default: the C4 build)")
     ap.add_argument("--measure-compile", action="store_true")
     a = ap.parse_args()
     if a.measure_compile:
         measure_compile()
     else:
-        t = report()
+        t = report(a.llama_diff_dir)
         open(a.out, "w").write(t)
         print(t, end="")

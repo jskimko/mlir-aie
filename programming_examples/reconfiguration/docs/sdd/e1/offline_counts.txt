@@ -1,4 +1,4 @@
-# E1 offline counts (offline_counts.py), mlir-aie 948f45564 2026-09-29, generated 2026-09-29 01:35
+# E1 offline counts (offline_counts.py), mlir-aie 5e225fddc 2026-09-30, generated 2026-09-30 04:29
 
 ## X.cap -- overlay capacity (budgets: packet ids 32 = 0-31; rule slots 4 per slave port; control shim channels 2 MM2S per column)
 build	designs	pkt_ids(max id)	shim_ch(max/col)	ov_rules_max_port	tightest port per design (min/median/max)	designs with a full port	source
@@ -8,8 +8,10 @@ rung 18 8x4, span w=2	8	10/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/8	18-reconfig-scalin
 rung 17 matmul, off	1	6/32 (31)	8 (1/2)	3/4	4/4/4 of 4	1/1	17-whole-array-matmul/e1_r17cp_fl/overlay_1_ctrlpkt.prj/input_physical.mlir
 rung 17 matmul, column	1	8/32 (31)	8 (1/2)	4/4	4/4/4 of 4	1/1	17-whole-array-matmul/b0_r17_c2_column_ps1/overlay_1_ctrlpkt.prj/input_physical.mlir
 rung 17 matmul, span	1	7/32 (31)	8 (1/2)	4/4	4/4/4 of 4	1/1	17-whole-array-matmul/b0_r17_c2_span_ps1/overlay_1_ctrlpkt.prj/input_physical.mlir
-llama, ctrlpkt parallel	19	6/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel/fused_op_fused.mlir.d/input_physical.mlir
-llama, ctrlpkt parallel column	19	8/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel_column/fused_op_fused.mlir.d/input_physical.mlir
+llama, ctrlpkt parallel	19	6/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/c4_dump_ctrlpkt_parallel/build_elf/ctrlpkt_parallel/fused_op_fused.mlir.d/input_physical.mlir
+llama, ctrlpkt parallel column	19	8/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/c4_dump_ctrlpkt_parallel_column/build_elf/ctrlpkt_parallel_column/fused_op_fused.mlir.d/input_physical.mlir
+llama, ctrlpkt parallel (Task 10 build, superseded)	19	6/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel/fused_op_fused.mlir.d/input_physical.mlir
+llama, ctrlpkt parallel column (Task 10 build, superseded)	19	8/32 (31)	8 (1/2)	3/4	3/3/3 of 4	0/19	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/llama_run/build_elf_c0/ctrlpkt_parallel_column/fused_op_fused.mlir.d/input_physical.mlir
 designs per overlay: each design is routed alone around the pinned overlay, so the overlay itself sets no count; the count per family is what the campaign folds (above), and a design's headroom is its tightest port.
 
 ## X.host -- host change, amd-iron branch switching llama from blockwrites to CPR (Task 10)
@@ -18,7 +20,8 @@ designs per overlay: each design is routed alone around the pinned overlay, so t
 ## X.diff -- configuration words a register-state diff between consecutive configurations drops
 set	configs	words	dropped vs previous payload	dropped vs register state	LOAD_PDIs/cycle	source
 rung 18 8x4 PAD 0 (8 add-K configs, differ only in core programs)	8	64064	58592 (91.5%)	56544 (88.3%)	0	18-reconfig-scaling/e1_w32_fl/overlay_8_write32_n16_data.prj
-llama decode token (322 configure blocks, token order)	322	756706	145870 (19.3%)	230700 (30.5%)	0	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/x8/run_do/build_elf/write32/fused_op_fused.mlir.d
+llama decode token (322 configure blocks, token order)	322	756706	145870 (19.3%)	230700 (30.5%)	0	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/c4_do/build_elf/write32/fused_op_fused.mlir.d
+llama decode token (Task 10 build, superseded)	322	756706	145870 (19.3%)	230700 (30.5%)	0	/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/x8/run_do/build_elf/write32/fused_op_fused.mlir.d
 
 ## X.ids -- the one-shim packet-id limit (rung 19 README, T14 offline)
 So one shim sources 4 cores across 4 columns and 6 cores across 3 columns, but not 5 across 6: the column-wise ids of the occupied columns and the packet flows use up the id space before the core count reaches the paper's 32. This is the one-shim ceiling on this design, well below the draft's estimate of about 25 usable ids.

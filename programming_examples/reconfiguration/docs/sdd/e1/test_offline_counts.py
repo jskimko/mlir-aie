@@ -97,6 +97,19 @@ class Diff(unittest.TestCase):
         self.assertEqual(r["loadpdis"], 2)
 
 
+class LlamaBuilds(unittest.TestCase):
+    def test_defaults_point_at_c4_builds_and_keep_old_rows(self):
+        self.assertIn("/e1/c4_do/build_elf/write32/", O.LLAMA_DIFF)
+        self.assertIn("/x8/run_do/", O.LLAMA_DIFF_OLD)
+        cap = dict(O.CAP_BUILDS)
+        self.assertIn("c4_dump_ctrlpkt_parallel/", cap["llama, ctrlpkt parallel"])
+        self.assertIn("superseded", [k for k in cap if "Task 10" in k][0])
+
+    def test_report_accepts_a_diff_dir(self):
+        import inspect
+        self.assertEqual(inspect.signature(O.report).parameters["llama_diff"].default, O.LLAMA_DIFF)
+
+
 class Records(unittest.TestCase):
     def test_host_diff(self):
         t = ("HOST DIFF  git diff ...\n   total:  11 files changed, 1158 insertions(+), 101 deletions(-)\n"
