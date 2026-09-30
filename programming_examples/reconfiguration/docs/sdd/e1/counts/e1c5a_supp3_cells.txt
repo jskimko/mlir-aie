@@ -1,0 +1,6 @@
+r09_def_cp_N16	09	build	rc=0	timeouts=0	result=PASS	PASS
+r09_nocirc_cp_N4	09	build	rc=0	timeouts=0	result=PASS	PASS
+r09_nocirc_cp_N8	09	build	rc=1	timeouts=0	result=FAIL	mismatch 42
+r09_nocirc_cp_N16	09	build	rc=1	timeouts=0	result=FAIL	mismatch 96
+r09_def_w32_N16	09	build	rc=0	timeouts=0	result=PASS	PASS
+r09_nocirc_w32_N16	09	build	rc=1	timeouts=0	result=FAIL	mismatch 89

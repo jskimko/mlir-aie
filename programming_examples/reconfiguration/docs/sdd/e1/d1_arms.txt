@@ -1,0 +1,14 @@
+# D1 device check (design handoff section 4): adapt (default) against blind (PIN=blind) pinned-overlay placement, rung 17 whole-array matmul at 4 and 8 columns,
+# CPR-G delivery (ctrlpkt, shim-parallel, merged enables, no multicast) and its DATA=1 data-only floor (DATA_ENTRY=1). _aa = A/A: a second fresh build of the adapt arm.
+# Campaign: lv_campaign.py d1_arms.txt 20 2118 e1d1 --tally --validate. Builds: fresh BUILDDIRs e1_d1_*, compiler build/bin/aiecc (the one the D1 offline builds dd_r17_* used).
+# Format: <rung> <label>@<builddir> COND=gap60 <knobs> WARMUP=5 ITERS=30
+17 d1_c4_adapt@e1_d1_c4_adapt COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off WARMUP=5 ITERS=30
+17 d1_c4_adapt_fl@e1_d1_c4_adapt_fl COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+17 d1_c4_blind@e1_d1_c4_blind COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off PIN=blind WARMUP=5 ITERS=30
+17 d1_c4_blind_fl@e1_d1_c4_blind_fl COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off PIN=blind DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+17 d1_c4_aa@e1_d1_c4_aa COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off WARMUP=5 ITERS=30
+17 d1_c8_adapt@e1_d1_c8_adapt COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off WARMUP=5 ITERS=30
+17 d1_c8_adapt_fl@e1_d1_c8_adapt_fl COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+17 d1_c8_blind@e1_d1_c8_blind COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off PIN=blind WARMUP=5 ITERS=30
+17 d1_c8_blind_fl@e1_d1_c8_blind_fl COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off PIN=blind DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+17 d1_c8_aa@e1_d1_c8_aa COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 CTRL_MCAST=off WARMUP=5 ITERS=30

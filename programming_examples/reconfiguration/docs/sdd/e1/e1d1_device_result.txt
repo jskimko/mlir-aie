@@ -1,0 +1,71 @@
+# E1 D1 device check (design handoff section 4, "Device (only where the routes differ)"): adapt (default) against blind (--ctrlpkt-pinned-overlay=blind) placement of the pinned overlay,
+# whole-array matmul (rung 17, NUM=1, config 1) at 4 and 8 columns, CPR-G delivery (paper name CPR-G = ctrlpkt, shim-parallel, merged enables, no multicast).
+# mlir-aie commit at run and analysis: 49371fabe. Offline counterpart: d1_placement.txt (de8d29009).
+# Builds: 10 fresh BUILDDIRs 17-whole-array-matmul/e1_d1_c{4,8}_{adapt,blind}{,_fl} and e1_d1_c{4,8}_aa, built 2026-09-30 03:5x with build/bin/aiecc (mtime 2026-09-30 02:39, the compiler the D1 offline builds dd_r17_* used via tmp/d_env.sh; it is
+#   NOT the install/bin compiler of the 1a850fa98 campaigns, so nothing here is compared with C1-C7 numbers). Each dir built rc=0; offline gates (gate_one.sh suite: sync_sat, deliver, wormhole, reach, g1_order) all
+#   green/SAFE/PASS on the 10 dirs; the g1_order "bad" on the four _fl dirs is the known DATA=1 sequence_data pattern (bad_excluding_data_parts=1), tmp/e1c5a/d1_gates.txt. adapt vs blind ELFs: COLS=4 115592 vs 115736 bytes; COLS=8 both 219816 bytes.
+# Arm map: d1_arms.txt (10 labels; `_fl` = the arm's DATA=1 build timed with DATA_ENTRY=1, the data-only dispatch = "kernel time"; `_aa` = A/A, a second fresh build of the adapt flags).
+# Campaign: lv_campaign.py d1_arms.txt 20 2118 e1d1 --tally --validate, 2026-09-30 03:55-03:57. Settings: 20 fresh-process reps interleaved, WARMUP=5, ITERS=30, HARNESS_PREGAP_US=60 (COND=gap60), default power mode (no --pmode),
+#   sentinel correctness gate, statistic = median of per-invocation medians (NUM=1: config 1), 95% bootstrap CIs, paired contrasts within this campaign only (contrasts_d1.json, e1_analyze.py e1d1 contrasts_d1.json).
+# Tally: 10 labels x 20 = 200 runs, all pass=20 fail=0. xrt-smi validate PASSED before and after (cp_e1d1.txt.validate_{pre,post}.log). Kernel journal (NPU/driver lines) empty.
+# Raw: $TMPDIR/cp_e1d1.txt (+ per-rep logs and .samples cp_e1d1_<label>_rep<k>_r1.*); parsed: below (= tmp/e1c5a/d1_analysis.txt).
+#
+# PREDICTION (handoff): kernel time unchanged under both modes; reconfiguration time differs by less than the CI.   RESULT: CONFIRMED at both column counts. Every paired blind - adapt contrast has a CI that includes 0,
+#   the A/A contrasts (same flags, two builds) are the same size, and the bound on any difference is a few us (about 4% of the CPR-G dispatch); nothing here shows a difference. This is "no difference detected within a CI of roughly
+#   +-3 us", not proof of equality.
+# Offline prediction beside it: hops changed adapt / blind: matmul 4 cols 82 / 85, 8 cols 136 / 116 (d1_placement.txt): the two designs point in opposite directions and the device shows no time difference in either.
+#
+# TABLE (us; median of per-invocation medians over 20 reps, [95% bootstrap CI]); raw beside floor-subtracted (reconfiguration = CPR-G dispatch minus the same build's data-only floor)
+# design        mode    CPR-G dispatch (raw)    data-only floor (kernel time)   floor-subtracted reconfiguration (median of per-rep differences)
+# matmul 4 col  adapt   112.06 [106.82,112.68]  78.90 [78.48,80.93]             +28.9 [+27.8, +34.1]
+# matmul 4 col  blind   109.60 [106.84,111.85]  79.55 [78.56,83.67]             +28.9 [+28.0, +31.5]
+# matmul 4 col  A/A     109.30 [107.04,111.17]  (no floor arm)
+# matmul 8 col  adapt   133.49 [133.19,135.85]  83.94 [82.89,85.69]             +49.9 [+48.7, +52.6]
+# matmul 8 col  blind   134.75 [133.57,136.82]  84.13 [82.54,85.54]             +49.8 [+48.6, +52.0]
+# matmul 8 col  A/A     135.69 [133.58,137.77]  (no floor arm)
+#
+# PAIRED CONTRASTS (blind - adapt unless stated; median of per-rep differences [95% bootstrap CI]; n=20)
+#   contrast                                                    COLS 4                 COLS 8
+#   kernel time (data-only floor arms)                          +0.3 [-0.5, +1.2]      -0.3 [-1.3, +1.4]
+#   CPR-G dispatch, raw                                         -1.0 [-4.5, +1.6]      -0.5 [-1.7, +2.4]
+#   reconfiguration, floor-subtracted ((blind-fl)-(adapt-fl))   +0.5 [-5.1, +1.6]      -0.0 [-1.0, +2.4]
+#   A/A (aa - adapt, CPR-G raw)                                 -0.3 [-1.8, +0.3]      +1.3 [-1.3, +3.0]
+# FLOORS ARM-DEPENDENT? Not by placement: the blind - adapt floor contrast includes 0 at both column counts (row 1; earlier campaigns found floors arm-dependent across deliveries, +1.6 to +3.2 us, not across placements).
+#   So raw and floor-subtracted contrasts agree (all include 0). Medians of differences are not additive, so the floor-subtracted median (+0.5 at COLS 4) need not equal raw minus floor medians.
+# Caveats: matmul only (Llama, Micro not run: scope ruling); COLS 4 and 8 only. The COLS 4 adapt raw level has a wide CI ([106.82,112.68]) with its median at the upper end: the paired contrasts, not the level CIs, carry the comparison.
+#   Empty-dispatch (`_nop`) floors were not run: "floor" here is the data-only dispatch, as in C6. Occupancy fixed by HARNESS_PREGAP_US=60.
+#
+# WHAT THE PAPER DOES (design handoff section 4, three outcomes): the outcome is "no difference". Fewer hops changed on device time: NO (adapt changes fewer hops at 4 columns, blind at 8; neither changes any timing) -> section 3 does not keep "least
+#   disturbance" as a measured property; it states the placement as a default and says that on the whole-array matmul at 4 and 8 columns the adapt and blind placements differ in the hops they change (82/85 and 136/116) but not in kernel time or
+#   CPR-G reconfiguration time (each within the paired CI, about +-3 us of a ~110-135 us dispatch). "More programs fit": NO (both modes build every design offline, d1_placement.txt).
+#
+# ---- parsed analysis (e1_analyze.py e1d1 contrasts_d1.json) ----
+# e1d1: per-level median of per-invocation medians (configs 2..NUM), us
+d1_c4_adapt                  n= 20 median    112.06 [106.82,112.68]
+d1_c4_adapt_fl               n= 20 median     78.90 [78.48,80.93]
+d1_c4_blind                  n= 20 median    109.60 [106.84,111.85]
+d1_c4_blind_fl               n= 20 median     79.55 [78.56,83.67]
+d1_c4_aa                     n= 20 median    109.30 [107.04,111.17]
+d1_c8_adapt                  n= 20 median    133.49 [133.19,135.85]
+d1_c8_adapt_fl               n= 20 median     83.94 [82.89,85.69]
+d1_c8_blind                  n= 20 median    134.75 [133.57,136.82]
+d1_c8_blind_fl               n= 20 median     84.13 [82.54,85.54]
+d1_c8_aa                     n= 20 median    135.69 [133.58,137.77]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+C4 kernel time blind-adapt (floor arms, data-only dispatch) n= 20     +0.3 [-0.5, +1.2]
+C4 CPR-G dispatch blind-adapt (raw) n= 20     -1.0 [-4.5, +1.6]
+C4 A/A aa-adapt              n= 20     -0.3 [-1.8, +0.3]
+C4 adapt CPR-G minus its floor n= 20    +28.9 [+27.8, +34.1]
+C4 blind CPR-G minus its floor n= 20    +28.9 [+28.0, +31.5]
+C8 kernel time blind-adapt (floor arms, data-only dispatch) n= 20     -0.3 [-1.3, +1.4]
+C8 CPR-G dispatch blind-adapt (raw) n= 20     -0.5 [-1.7, +2.4]
+C8 A/A aa-adapt              n= 20     +1.3 [-1.3, +3.0]
+C8 adapt CPR-G minus its floor n= 20    +49.9 [+48.7, +52.6]
+C8 blind CPR-G minus its floor n= 20    +49.8 [+48.6, +52.0]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+C4 reconfiguration blind-adapt (floor-subtracted) n= 20     +0.5 [-5.1, +1.6]
+C8 reconfiguration blind-adapt (floor-subtracted) n= 20     -0.0 [-1.0, +2.4]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

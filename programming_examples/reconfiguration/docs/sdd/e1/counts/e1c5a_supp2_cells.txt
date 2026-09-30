@@ -1,0 +1,10 @@
+c5s_def_cp_N16_I1	18	e1_c5s_def_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_cp_N8_I1	18	e1_c5s_nocirc_cp_N8	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_cp_N16_I1	18	e1_c5s_nocirc_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_def_w32_N16_I1	18	e1_c5s_def_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_w32_N16_I1	18	e1_c5s_nocirc_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_def_cp_N16_I8	18	e1_c5s_def_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_cp_N8_I8	18	e1_c5s_nocirc_cp_N8	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_cp_N16_I8	18	e1_c5s_nocirc_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_def_w32_N16_I8	18	e1_c5s_def_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5s_nocirc_w32_N16_I8	18	e1_c5s_nocirc_w32_N16	rc=0	timeouts=0	result=PASS	PASS

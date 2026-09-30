@@ -1,0 +1,36 @@
+c5_r11def_cp_N4	11	e1_c5_r11def_cp_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_r11def_cp_N8	11	e1_c5_r11def_cp_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_r11def_cp_N16	11	e1_c5_r11def_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nodma_cp_N4	11	e1_c5_nodma_cp_N4	rc=1	timeouts=0	result=FAIL	mismatch 3
+c5_nodma_cp_N8	11	e1_c5_nodma_cp_N8	rc=1	timeouts=0	result=FAIL	mismatch 7
+c5_nodma_cp_N16	11	e1_c5_nodma_cp_N16	rc=1	timeouts=0	result=FAIL	mismatch 15
+c5_r11def_w32_N4	11	e1_c5_r11def_w32_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_r11def_w32_N8	11	e1_c5_r11def_w32_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_r11def_w32_N16	11	e1_c5_r11def_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nodma_w32_N4	11	e1_c5_nodma_w32_N4	rc=1	timeouts=0	result=FAIL	mismatch 3
+c5_nodma_w32_N8	11	e1_c5_nodma_w32_N8	rc=1	timeouts=0	result=FAIL	mismatch 7
+c5_nodma_w32_N16	11	e1_c5_nodma_w32_N16	rc=1	timeouts=0	result=FAIL	mismatch 15
+c5_def_cp_N4	18	e1_c5_def_cp_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_def_cp_N8	18	e1_pg1	rc=0	timeouts=0	result=PASS	PASS
+c5_def_cp_N16	18	e1_c5_def_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_cp_N4	18	e1_c5_nocirc_cp_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_cp_N8	18	e1_c5_nocirc_cp_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_cp_N16	18	e1_c5_nocirc_cp_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_def_w32_N4	18	e1_c5_def_w32_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_def_w32_N8	18	e1_w32	rc=0	timeouts=0	result=PASS	PASS
+c5_def_w32_N16	18	e1_c5_def_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_w32_N4	18	e1_c5_nocirc_w32_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_w32_N8	18	e1_c5_nocirc_w32_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_nocirc_w32_N16	18	e1_c5_nocirc_w32_N16	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_cp_I4	17	e1_c5_r17def_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_cp_I8	17	e1_c5_r17def_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_cp_I16	17	e1_c5_r17def_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_noport_cp_I4	17	e1_c5_noport_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_noport_cp_I8	17	e1_c5_noport_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_noport_cp_I16	17	e1_c5_noport_cp	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_w32_I4	17	e1_c5_r17def_w32	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_w32_I8	17	e1_c5_r17def_w32	rc=0	timeouts=0	result=PASS	PASS
+c5_r17def_w32_I16	17	e1_c5_r17def_w32	rc=0	timeouts=0	result=PASS	PASS
+c5_r19def_N4	19	e1_c5_r19def_N4	rc=0	timeouts=0	result=PASS	PASS
+c5_r19def_N8	19	e1_c5_r19def_N8	rc=0	timeouts=0	result=PASS	PASS
+c5_r19def_N16	19	e1_c5_r19def_N16	rc=0	timeouts=0	result=PASS	PASS
