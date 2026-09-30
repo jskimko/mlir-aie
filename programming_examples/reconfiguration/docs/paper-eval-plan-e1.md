@@ -1572,6 +1572,11 @@ Table `tab:design-space`, `5-eval.tex` `\E{...}` markers). Use the paper's names
      regret, at every C6 (and C7) point, MatMul included.
    - Scope: only the chained column-parallel family (CPR-P, CPR-G, CPR-M); CTE, CP reset-free, RTE and the serial CPR
      steps are outside its form and never count toward its error.
+   - **Paper use (user, 2026-09-29): prediction is the result; fit is at most one sentence.** Headline = prediction
+     error and pick accuracy/regret on C6 span widths (per point: off, w1, w2, w4, w8), MatMul, and the Llama sum.
+   - **Extra held-out axes from existing data (no new runs):** re-profile with constants from 4-row points only and
+     predict C2a's 1- and 2-row points; re-profile from 8 columns only and predict C3's 1/2/4-column CPR-G points.
+     Report these as prediction.
 4. **C4, Llama** (`§eval-e2e`; P0-4, P1-6).
    - Rebuild the Llama arms at the campaign commit first: CTE (`expand`), CP reset-free (`write32`), CPR-G
      (`ctrlpkt_parallel` + merge enable), CPR-M1 (`ctrlpkt_parallel_column`) and naive CPR (`inband3332`).
