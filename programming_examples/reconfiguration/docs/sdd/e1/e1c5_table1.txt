@@ -1,4 +1,4 @@
-# E1 C5a (Table 1, safe rows): random orderings and the safe probe cells. Wedge-prone cells (unfold, merged tiles, merged ids, pinning-off, no-auto-packetize) are stage C5b and are NOT here.
+# E1 C5a + C5b (Table 1; C5b wedge rows appended at the end, session 2026-09-30 04:20). C5a header follows. (Table 1, safe rows): random orderings and the safe probe cells. Wedge-prone cells (unfold, merged tiles, merged ids, pinning-off, no-auto-packetize) are stage C5b and are NOT here.
 # Paper names: CPR = ctrlpkt transport (rung 18 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1); CP reset-free = write32 transport ("cp" in cell names = CPR, "w32" = write32).
 # mlir-aie commit at run and analysis: 49371fabe. Builds: campaign commit 1a850fa98, install/bin/aiecc (22:25 2026-09-28), all 38 lines checked fresh without building (`make -n -o force-genflags
 #   -o force-aiecc-flags -o ../common/common.mk -o Makefile ...` prints no build step; .aiecc/.genflags stamps compared on rungs 17-19). common.mk and the rung Makefiles were edited after the builds
@@ -68,3 +68,29 @@ c5_r19def_N16      (same)                               19  16   PASS        PAS
 # (b) rung 18 COLS=2 ROWS=4 (fresh builds e1_c5s_*, install compiler), NUM 8/16, ITERS=1 and ITERS=8: def_cp_N16, nocirc_cp_N8, nocirc_cp_N16, def_w32_N16, nocirc_w32_N16 all PASS (10 runs).   raw e1c5a_supp2_cells.txt
 # (c) rung 09 positive control (build/ dir of rung 09, make clean between arms as the E3 script did; rung 09 ignores BUILDDIR beyond build/, so the first parallel attempt at fresh dirs was discarded), rung default WARMUP=1 ITERS=6:
 #     def_cp_N16 PASS; nocirc_cp_N4 PASS; nocirc_cp_N8 mismatch 42; nocirc_cp_N16 mismatch 96; def_w32_N16 PASS; nocirc_w32_N16 mismatch 89.   raw e1c5a_supp3_cells.txt
+#
+# ==== STAGE C5b: wedge-prone cells (user-approved 2026-09-29), session 2026-09-30 04:20:00-04:20:45, mlir-aie 065c334a4 + c5b_run.py ====
+# Driver docs/sdd/e1/c5b_run.py (never builds; validate before, ONE run redirected and never piped or interrupted, kernel journal since run start, validate after). Raw: $TMPDIR/e1c5b/ (cells table,
+#   per-cell log, journal, validate logs); copies counts/e1c5b_cells.txt, counts/e1c5b_d3_cells.txt. All 15 cell builds checked fresh without building. `xrt-smi validate --run gemm` PASSED before and after EVERY wedge (5/5, no retry needed).
+# MISMATCH-VS-EXPECTED: NONE. All five wedge probes wedged at their first count (4), as expected; the other counts are "wedge at 4", not run (protocol). The compile-time reject cell rejects as expected.
+# Journal signature of every wedge (identical, kernel journal, amdxdna 0000:c6:00.1): `aie2_tdr_detect: TDR timeout detected`, then `aie2_log_health_report: Firmware timeout state capture` (Version 2.0, Report size 0x230, Context ID 15,
+#   DPU PC 0xffffffff, TXN OP ID 0xffffffff, Context PC 0x28b060ad, fatal error type/exception/PC/module 0x0, Timed out sub command ID 0). 14 matching NPU lines per wedge. Harness side: "1 timeout(s); incomplete timed iter(s); stopped: a dispatch did not complete".
+# Outcome vocabulary: PASS | mismatch <N> | hang (TDR) | reject.
+# cell (paper name)                                  rung  count   expected           observed
+c5_unfold_cp_N4    CPR, one shim BD per tile instead of folded mask  18  4   wedge (TDR)  hang: TDR 04:20:07, harness 1 timeout, first dispatch never completes
+c5_unfold_cp_N8/N16  (same)                          18  8/16    wedge              wedge at 4 (not run)
+c5_mtiles_cp_N4    CPR, one tile per BD (no merge)   18  4       wedge (TDR)        hang: TDR 04:20:16, harness 1 timeout, first dispatch never completes
+c5_mtiles_cp_N8/N16  (same)                          18  8/16    wedge              wedge at 4 (not run)
+c5_mergeids_N4     CPR, merged routing ids (rung 19 FANOUT=4 CTRL_MCAST=column)  19  4   TDR, 0/4 rows (E3)   hang: TDR 04:20:24; harness: config 1 delivered=0/4, poison=4 (transport-incomplete), dispatch=TIMEOUT; exit rc=2, no timeout counter line
+c5_mergeids_N8/N16 (same)                            19  8/16    wedge              wedge at 4 (not run)
+c5_pinoff_cp_I4    CPR, control overlay pinning off (PIN=off)  17  4 dispatches  TDR (E3: control never arrives)  hang: TDR 04:20:32, harness 1 timeout, first dispatch never completes
+c5_pinoff_cp_I8/I16 (same)                           17  8/16    wedge              wedge at 4 (not run)
+c5_noautopkt_cp_I4 CPR, no auto-packetization (data as circuit into TileControl)  17  4 dispatches  TDR expected (Task 6)  hang: TDR 04:20:41, harness 1 timeout, first dispatch never completes
+c5_noautopkt_cp_I8/I16 (same)                        17  8/16    wedge              wedge at 4 (not run)
+c5 AUTOPKT=0 (compile-time)  rung 17 `make wall BUILDDIR=e1_c5_autopkt0 COLS=2 METHOD=ctrlpkt` (auto-packetize off)   -   compile   reject (shim-MM2S wall)   reject: "whole_array hit the wall with the expected shim-MM2S diagnostic" (log $TMPDIR/e1c5b/autopkt0_wall.log; needs the ironenv: without it gen.py fails on `import aie`)
+c5_r19def_N4/N8/N16  rung 19 defaults for the mergeids probe: run in C5a (3 x PASS, table above); not re-run
+# ROW NOTES (controller ruling applied)
+#  - Circuit-teardown row (PROBE_NOCIRCUIT): cite rung 09, not rung 18. C5a showed rung 18 does not exercise the obligation (rung 18 PASS x6, "not exercised"); rung 09 reproduces E3 exactly (ctrlpkt N4/N8/N16 = PASS/42/96, write32 N16 = 89, defaults PASS).
+#    The registered rung 18 cells stay in the table as "not exercised"; the cell comment's "E3 2x4" is a mislabel.
+#  - Wedge probes: one counted event per probe (wedge at the first count); the counts 8 and 16 are not run and are not evidence.
+# Tally C5 total (C5a + C5b): 36 safe cells run + 5 wedge cells run (5 hang) + 10 "wedge at 4" not run + 1 reject + 3 N/A; every wedge recovered with `xrt-smi validate --run gemm` PASSED.
