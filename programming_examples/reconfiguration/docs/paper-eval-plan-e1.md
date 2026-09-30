@@ -1562,10 +1562,16 @@ Table `tab:design-space`, `5-eval.tex` `\E{...}` markers). Use the paper's names
    C0's model picks w8 + drain merge by 3-6 us, inside a 7-13 us residual band, so C6 decides.
 2. **C7a, HB apparatus check** (`§eval-span` setup): width 1, PAD = P_max, COLS 1 vs 8, per STREAM level. Run the
    C7p/C7b grids only if the check is nonzero, escalating to the integrated GPU before concluding zero.
-3. **Model selection** (`§eval-model`, P1-4/P0-8): the pick against the measured fastest at every C6 (and C7) point,
-   with accuracy and regret. Error figure = train/test split: constants from C0, error on C1-C3 and C6. The model has
-   no serial or naive-CPR delivery term, so report its error for the CPR-P/G/M family separately (C2a held out: 3.6%
-   median, 9.5% worst).
+3. **Model: fit vs prediction** (`§eval-model`, P1-4/P0-8). User clarification, 2026-09-29: Micro configurations in
+   C1-C3 largely ARE C0's profiling configurations (95 of 104 judged arms share one), so Micro error is a **fit**,
+   reported as such.
+   - **Prediction error** counts only on data the profiling never saw: MatMul (C2a MC-2, C6 MatMul points), the Llama
+     summed per-configuration saving against the measured gain (C4), and C6's span widths 2/4/8 (no span arm was
+     profiled).
+   - The model's purpose is picking the delivery: report the pick against the measured fastest, with accuracy and
+     regret, at every C6 (and C7) point, MatMul included.
+   - Scope: only the chained column-parallel family (CPR-P, CPR-G, CPR-M); CTE, CP reset-free, RTE and the serial CPR
+     steps are outside its form and never count toward its error.
 4. **C4, Llama** (`§eval-e2e`; P0-4, P1-6).
    - Rebuild the Llama arms at the campaign commit first: CTE (`expand`), CP reset-free (`write32`), CPR-G
      (`ctrlpkt_parallel` + merge enable), CPR-M1 (`ctrlpkt_parallel_column`) and naive CPR (`inband3332`).
