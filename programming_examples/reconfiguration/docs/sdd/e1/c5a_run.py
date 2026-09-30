@@ -28,6 +28,7 @@ import campaign  # noqa: E402
 import orderings  # noqa: E402
 
 RD = {
+    "04": "04-switch-reconfig",
     "09": "09-circuit-reconfig",
     "11": "11-memtile-dma-reconfig",
     "17": "17-whole-array-matmul",

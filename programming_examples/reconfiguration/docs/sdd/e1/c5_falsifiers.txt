@@ -95,3 +95,20 @@
 17 c5_noautopkt_cp_I4@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=4
 17 c5_noautopkt_cp_I8@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=8
 17 c5_noautopkt_cp_I16@e1_c5_noautopkt_cp COLS=2 NUM=1 METHOD=ctrlpkt PROBE_NOAUTOPKT=1 WARMUP=0 ITERS=16
+
+# S0 (2026-09-30): rung 17's noport cells above are SUPERSEDED (vacuous: NUM=1 re-dispatch of one configuration abandons no port). The port/rule-slot
+# teardown falsifier runs on rung 04 (one packet flow re-pointed to a new source tile per configuration; teardown load-bearing per its README).
+# All 12 builds differ from their default (counts/c5_r04_probe_diff.txt): none N/A. Run by c5_s0_run.py (defaults first, then probes in NUM order 4, 8, 16).
+# Expected (README): stale sentinel / poison at the first reconfiguration, or a wedge.
+04 c5_r04def_cp_N4@e1_c5_r04def_cp_N4 NUM=4 METHOD=ctrlpkt WARMUP=0 ITERS=1
+04 c5_r04def_w32_N4@e1_c5_r04def_w32_N4 NUM=4 METHOD=write32 WARMUP=0 ITERS=1
+04 c5_r04def_cp_N8@e1_c5_r04def_cp_N8 NUM=8 METHOD=ctrlpkt WARMUP=0 ITERS=1
+04 c5_r04def_w32_N8@e1_c5_r04def_w32_N8 NUM=8 METHOD=write32 WARMUP=0 ITERS=1
+04 c5_r04def_cp_N16@e1_c5_r04def_cp_N16 NUM=16 METHOD=ctrlpkt WARMUP=0 ITERS=1
+04 c5_r04def_w32_N16@e1_c5_r04def_w32_N16 NUM=16 METHOD=write32 WARMUP=0 ITERS=1
+04 c5_r04noport_cp_N4@e1_c5_r04noport_cp_N4 NUM=4 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=1
+04 c5_r04noport_w32_N4@e1_c5_r04noport_w32_N4 NUM=4 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=1
+04 c5_r04noport_cp_N8@e1_c5_r04noport_cp_N8 NUM=8 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=1
+04 c5_r04noport_w32_N8@e1_c5_r04noport_w32_N8 NUM=8 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=1
+04 c5_r04noport_cp_N16@e1_c5_r04noport_cp_N16 NUM=16 METHOD=ctrlpkt PROBE_NOPORT=1 WARMUP=0 ITERS=1
+04 c5_r04noport_w32_N16@e1_c5_r04noport_w32_N16 NUM=16 METHOD=write32 PROBE_NOPORT=1 WARMUP=0 ITERS=1

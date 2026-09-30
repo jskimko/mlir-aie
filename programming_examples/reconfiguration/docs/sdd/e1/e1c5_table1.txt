@@ -105,3 +105,25 @@ c5_r19def_N4/N8/N16  rung 19 defaults for the mergeids probe: run in C5a (3 x PA
 #    wedges 2-5 each start about 8 s after the previous TDR; the rung 19 defaults were not re-run (deviation from the brief's order; C5a's 3 PASS are build-validity controls from an earlier session only); rung 17 pinoff and noautopkt had no interleaved rung 17 default.
 #    So a wedge could in principle be inherited from the previous TDR; each first-count hang is one event.
 # Tally C5 total (C5a + C5b): 36 safe cells run + 5 wedge cells run (5 hang) + 10 "wedge at 4" not run + 1 reject + 3 N/A; every wedge recovered with `xrt-smi validate --run gemm` PASSED.
+#
+# ==== S0 (2026-09-30): PORT / RULE-SLOT TEARDOWN ON RUNG 04 (supersedes the rung 17 c5_noport rows above) ====
+# The rung 17 c5_noport_{cp,w32}_I{4,8,16} rows above are SUPERSEDED: VACUOUS (NUM=1, the same configuration re-dispatched, so no port is ever abandoned); they stay as recorded, withdrawn as evidence.
+# Rung 04 (one packet flow re-pointed to a new source tile per configuration; sentinel 10+i; output poisoned per dispatch) abandons a port at every reconfiguration. Builds: e1_c5_r04{def,noport}_{cp,w32}_N{4,8,16}
+#   (rung 04 Makefile now honours BUILDDIR; install/bin/aiecc after S00; Peano from ironenv). Vacuity gate counts/c5_r04_probe_diff.txt (c5_r04_probe_diff.py): all six probe builds DIFFER from their default (none N/A); the probe drops
+#   36 clear writes per configuration at NUM=4 (144 total), 832 at NUM=8, 3584 at NUM=16, identical for ctrlpkt and write32. Paper names: CPR = ctrlpkt (cp), CP reset-free = write32 (w32).
+# Run: c5_s0_run.py, WARMUP=0 ITERS=1 (one pass of NUM configurations, as the other C5 cells), default power mode, validate before/after every probe cell (all PASSED, no retry), raw $TMPDIR/e1c5b/s0_*, copy counts/e1c5_s0_cells.txt.
+# MISMATCH-VS-EXPECTED: NONE. Expected (README): stale sentinel/poison at the first reconfiguration or a wedge. Observed: every probe cell fails; configs 1-3 pass and config 4 is the first failure in all six.
+# The harness counts a timed-out dispatch as a mismatch, so "mismatch N" below = FAIL configs + 1 if a timeout occurred.
+# cell                  paper name                            rung count expected              observed
+c5_r04def_cp_N4/N8/N16    CPR default, rung 04                04  4/8/16  PASS                   PASS x3
+c5_r04def_w32_N4/N8/N16   CP reset-free default, rung 04      04  4/8/16  PASS                   PASS x3
+c5_r04noport_cp_N4        CPR, no port/rule-slot teardown     04  4       mismatch or wedge      mismatch 1 (K1-3 ok, K4 FAIL)
+c5_r04noport_w32_N4       CP reset-free, no port teardown     04  4       mismatch or wedge      mismatch 1 (K1-3 ok, K4 FAIL)
+c5_r04noport_cp_N8        CPR, no port/rule-slot teardown     04  8       mismatch or wedge      mismatch 5 (K1-3 ok, K4-K8 FAIL)
+c5_r04noport_w32_N8       CP reset-free, no port teardown     04  8       mismatch or wedge      hang: K4, K5 FAIL, K6 timeout, TDR 13:48:30 (harness: 3 mismatch(es), 1 timeout; K7, K8 not run)
+c5_r04noport_cp_N16       CPR, no port/rule-slot teardown     04  16      mismatch or wedge      hang: K4 FAIL, K5 timeout, TDR 13:48:38 (harness: 2 mismatch(es), 1 timeout)
+c5_r04noport_w32_N16      CP reset-free, no port teardown     04  16      mismatch or wedge      hang: K4, K5 FAIL, K6 timeout, TDR 13:48:47 (harness: 3 mismatch(es), 1 timeout)
+# No wedge at NUM=4 for either method, so the 8 and 16 cells ran (none filled as "wedge at 4"). Journal (each hang, 14 NPU lines): aie2_tdr_detect TDR timeout; aie2_log_health_report Context ID 15, DPU PC 0xffffffff, TXN OP ID 0xffffffff,
+#   Context PC 0x28b060ad, fatal fields 0x0 -- the same generic firmware-timeout capture as C5b (confirms a TDR, no per-probe field). `xrt-smi validate --run gemm` PASSED before the defaults, after the defaults, and before and after every probe cell.
+# The harness logs the failing configuration index and the count, not stale-sentinel vs poison, so that split is not recorded.
+# Tally S0: 6 default cells PASS; 6 probe cells all fail (3 mismatch-only, 3 mismatch + TDR hang); the port/rule-slot teardown is load-bearing on rung 04 for both transports.
