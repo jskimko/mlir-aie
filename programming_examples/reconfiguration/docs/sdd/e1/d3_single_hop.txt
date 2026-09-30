@@ -1,0 +1,33 @@
+# D3 single-hop segment: the conservative wormhole check on a bare shim -> core packet leg and on the relayed leg (d3_single_hop.py); rung 18 TWO_INPUTS=1, ROWS=4, NUM=2, fresh BUILDDIRs d3_r18_c<cols>_<relay|bare>_ps<schedule>
+legs to memtile = packetized shim -> memtile legs (the relayed leg's packet segment); legs to core = packetized shim -> core legs (the bare leg); wormhole = wormhole.py over the build's .prj, every entry and epoch
+cols	multicast	schedule	leg	build	packet legs to memtile	packet legs to core	wormhole	first findings
+2	off	shim-parallel	relay	ok	2	0	SAFE (0 cycle findings)	
+2	off	shim-parallel	bare	ok	0	2	SAFE (0 cycle findings)	
+2	off	serial	relay	ok	2	0	SAFE (0 cycle findings)	
+2	off	serial	bare	ok	0	2	SAFE (0 cycle findings)	
+2	column	shim-parallel	relay	ok	2	0	SAFE (0 cycle findings)	
+2	column	shim-parallel	bare	ok	0	2	SAFE (0 cycle findings)	
+2	span	shim-parallel	relay	ok	2	0	SAFE (0 cycle findings)	
+2	span	shim-parallel	bare	ok	0	2	SAFE (0 cycle findings)	
+4	off	shim-parallel	relay	ok	4	0	SAFE (0 cycle findings)	
+4	off	shim-parallel	bare	ok	0	4	SAFE (0 cycle findings)	
+4	off	serial	relay	ok	4	0	SAFE (0 cycle findings)	
+4	off	serial	bare	ok	0	4	SAFE (0 cycle findings)	
+4	column	shim-parallel	relay	ok	4	0	SAFE (0 cycle findings)	
+4	column	shim-parallel	bare	ok	0	4	SAFE (0 cycle findings)	
+4	span	shim-parallel	relay	ok	4	0	SAFE (0 cycle findings)	
+4	span	shim-parallel	bare	ok	0	4	SAFE (0 cycle findings)	
+8	off	shim-parallel	relay	ok	8	0	SAFE (0 cycle findings)	
+8	off	shim-parallel	bare	ok	0	8	SAFE (0 cycle findings)	
+8	off	serial	relay	ok	8	0	SAFE (0 cycle findings)	
+8	off	serial	bare	ok	0	8	SAFE (0 cycle findings)	
+8	column	shim-parallel	relay	ok	8	0	SAFE (0 cycle findings)	
+8	column	shim-parallel	bare	ok	0	8	SAFE (0 cycle findings)	
+8	span	shim-parallel	relay	ok	8	0	SAFE (0 cycle findings)	
+8	span	shim-parallel	bare	ok	0	8	SAFE (0 cycle findings)	
+
+positive control (the check does flag a cycle when one is there): the PROBE_S2 span build, whose merged epoch 0 holds the prefix multicast and the rest chains together (E1 README, wormhole red on the 27 PROBE_S2 dirs)
+build	wormhole
+18-reconfig-scaling/s2p_r18_span_ps1	UNSAFE (216 cycle findings shown; UNSAFE (216 findings))
+
+device probe (not run in this dispatch): make -C 18-reconfig-scaling run ROWS=4 COLS=<2|4> NUM=2 METHOD=ctrlpkt PARALLEL=<1|0> MERGE_ENABLE=1 TWO_INPUTS=1 PROBE_NORELAY=1 BUILDDIR=d3_r18_c<cols>_bare_ps<schedule>; health check before and after; stop after the first wedge
