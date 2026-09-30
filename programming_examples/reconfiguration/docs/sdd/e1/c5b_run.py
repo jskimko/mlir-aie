@@ -16,8 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import c5a_run as A  # noqa: E402
 campaign = A.campaign
-# force-genflags / force-aiecc-flags are always-remade stamps: treat them as old as C5a's staleness check did
-A.oldmk = lambda cmd: ("make -o force-genflags -o force-aiecc-flags -o ../common/common.mk -o Makefile " + cmd[5:]) if cmd.startswith("make ") else cmd
 
 TMP = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1c5b"
 GROUPS = ["unfold_cp", "mtiles_cp", "mergeids", "pinoff_cp", "noautopkt_cp"]

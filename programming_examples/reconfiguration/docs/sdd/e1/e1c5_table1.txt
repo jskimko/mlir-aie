@@ -1,4 +1,4 @@
-# E1 C5a + C5b (Table 1; C5b wedge rows appended at the end, session 2026-09-30 04:20). C5a header follows. (Table 1, safe rows): random orderings and the safe probe cells. Wedge-prone cells (unfold, merged tiles, merged ids, pinning-off, no-auto-packetize) are stage C5b and are NOT here.
+# E1 C5 Table 1: stage C5a (safe rows: random orderings and the safe probe cells) then stage C5b (wedge-prone cells, appended at the end, session 2026-09-30 04:20). Header lines below are C5a's; the C5b header is at the C5b marker.
 # Paper names: CPR = ctrlpkt transport (rung 18 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1); CP reset-free = write32 transport ("cp" in cell names = CPR, "w32" = write32).
 # mlir-aie commit at run and analysis: 49371fabe. Builds: campaign commit 1a850fa98, install/bin/aiecc (22:25 2026-09-28), all 38 lines checked fresh without building (`make -n -o force-genflags
 #   -o force-aiecc-flags -o ../common/common.mk -o Makefile ...` prints no build step; .aiecc/.genflags stamps compared on rungs 17-19). common.mk and the rung Makefiles were edited after the builds
@@ -98,4 +98,10 @@ c5_r19def_N4/N8/N16  rung 19 defaults for the mergeids probe: run in C5a (3 x PA
 #  - Circuit-teardown row (PROBE_NOCIRCUIT): cite rung 09, not rung 18. C5a showed rung 18 does not exercise the obligation (rung 18 PASS x6, "not exercised"); rung 09 reproduces E3 exactly (ctrlpkt N4/N8/N16 = PASS/42/96, write32 N16 = 89, defaults PASS).
 #    The registered rung 18 cells stay in the table as "not exercised"; the cell comment's "E3 2x4" is a mislabel.
 #  - Wedge probes: one counted event per probe (wedge at the first count); the counts 8 and 16 are not run and are not evidence.
+# WHAT THE C5b JOURNAL SIGNATURE SHOWS (limit stated plainly): the five signatures are identical (Context ID 15, DPU PC 0xffffffff, TXN OP ID 0xffffffff, Context PC 0x28b060ad, fatal fields 0x0): a generic firmware-timeout capture with no per-probe field.
+#    It confirms a TDR timeout, nothing more. The evidence supports "each probe build hangs and the TDR recovers", NOT "each probe's removed obligation causes its hang". Per-probe causation rests on the design argument, E3 (separate sessions) and the offline evidence.
+#    Only merged ids has independent evidence in this session (harness: delivered 0/4, poison 4, dispatch timeout).
+# RESIDUAL-STATE CONTROL IS THIN (no new device runs, controller ruling): `xrt-smi validate` between wedges is a different kernel/context, not a same-resource control; no default cell of the same build family ran between wedges;
+#    wedges 2-5 each start about 8 s after the previous TDR; the rung 19 defaults were not re-run (deviation from the brief's order; C5a's 3 PASS are build-validity controls from an earlier session only); rung 17 pinoff and noautopkt had no interleaved rung 17 default.
+#    So a wedge could in principle be inherited from the previous TDR; each first-count hang is one event.
 # Tally C5 total (C5a + C5b): 36 safe cells run + 5 wedge cells run (5 hang) + 10 "wedge at 4" not run + 1 reject + 3 N/A; every wedge recovered with `xrt-smi validate --run gemm` PASSED.

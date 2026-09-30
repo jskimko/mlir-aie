@@ -9,6 +9,7 @@ cols  schedule         build                 result                 validate pre
 2     serial (0)       d3_r18_c2_bare_ps0    PASS (0 timeouts)      PASSED / PASSED     none
 4     shim-parallel(1) d3_r18_c4_bare_ps1    PASS (0 timeouts)      PASSED / PASSED     none
 4     serial (0)       d3_r18_c4_bare_ps0    PASS (0 timeouts)      PASSED / PASSED     none
+# Each cell is ONE run at NUM=2, so PASS means only: no timeout, no TDR, results correct in that run.
 # Outcome: NO WEDGE on any of the four cells (no TDR, no timeout, results PASS; raw counts/e1c5b_d3_cells.txt, $TMPDIR/e1c5b/e1c5b_c*_d3_*.log).
 # What the paper does: no wedge, so the device does not confirm the hazard, and the offline wormhole check flagged nothing either. The paper does not claim the bare leg is safe: "the check cannot rule out a deadlock"
 #   (one run per cell, 2 and 4 columns, NUM=2 only; absence of failure is not proof; section 3 keeps "can deadlock" only where section 5.2 has evidence -- the C5 wedge probes, not this one).

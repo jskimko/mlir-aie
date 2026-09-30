@@ -6,7 +6,7 @@ import os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c5a_run as C
 
-assert C.oldmk("make BUILDDIR=x all") == "make -o ../common/common.mk -o Makefile BUILDDIR=x all"
+assert C.oldmk("make BUILDDIR=x all") == "make -o force-genflags -o force-aiecc-flags -o ../common/common.mk -o Makefile BUILDDIR=x all"
 assert C.oldmk("./test.exe 1") == "./test.exe 1"
 with tempfile.TemporaryDirectory() as d:
     def log(s):
