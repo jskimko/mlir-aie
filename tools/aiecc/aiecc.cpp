@@ -37,6 +37,7 @@
 #include "Graph.h"
 #include "IRTransforms.h"
 #include "Items.h"
+#include "RuleAwareAutoPacketize.h"
 #include "SidecarFiles.h"
 #include "Tools.h"
 #include "Utils.h"
@@ -1043,6 +1044,9 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   const bool ctrlpktMergeEnableFlag = ctrlpktMergeEnable.getValue() &&
                                       reconfigMethod == ReconfigMethod::Ctrlpkt;
 
+  // The route of the module the auto-packetize retry accepts, for the
+  // input_physical edge to reuse.
+  auto routedCache = std::make_shared<RoutedCache>();
   auto &withAddresses =
       input
           .map<ModRef>("placed.mlir",
@@ -1052,7 +1056,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
           .map<ModRef>("traced.mlir", PassPipeline{getTracePipeline(&context)})
           .map<ModRef>(
               "input_with_addresses.mlir",
-              PassPipeline{
+              RuleAwareAutoPacketize{
                   &context,
                   [scheme = allocScheme.getValue(),
                    dyn = dynamicObjFifos.getValue(),
@@ -1080,13 +1084,22 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    noAutoPkt = ctrlpktProbeNoAutoPacketize.getValue(),
                    autoPktMost = ctrlpktProbeAutoPacketizeMost.getValue(),
                    noRelay = ctrlpktProbeNoRelay.getValue()](
-                      mlir::MLIRContext *ctx, mlir::ModuleOp mod) {
+                      mlir::MLIRContext *ctx, mlir::ModuleOp mod,
+                      const llvm::DenseMap<int, int> &ranks,
+                      xilinx::AIE::AutoPacketizeCandidateTable *table) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
                         skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc,
                         spanGroups, mergeEnable, noAutoPkt, autoPktMost,
-                        noRelay);
-                  }});
+                        noRelay, ranks, table);
+                  },
+                  reconfigPinMode,
+                  // The router-driven retry of the auto-packetize choices runs
+                  // where the pass does: the ctrlpkt overlay flow with
+                  // auto-packetization on.
+                  (ctrlPktOverlay.getValue() || loadPdiToCtrlPkt.getValue()) &&
+                      doAutoPacketizeControlIngress,
+                  routedCache, verbose.getValue()});
 
   // Scratchpad run-time parameters sidecar file
   auto &paramsFile = withAddresses.map<std::string>(
@@ -1099,7 +1112,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
 
   auto &physical = withAddresses.map<ModRef>(
       "input_physical.mlir",
-      PassPipeline{getRoutingPipeline(&context, reconfigPinMode)});
+      CachedRouting{&context, reconfigPinMode, routedCache});
 
   // Split every core once, then filter into compile / pre-baked subviews.
   auto &allCores =

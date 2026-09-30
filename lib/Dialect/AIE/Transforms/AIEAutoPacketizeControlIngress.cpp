@@ -157,6 +157,118 @@ struct AIEAutoPacketizeControlIngressPass
     return -1;
   }
 
+  // The column's shim-ingress legs of one config, sorted by symbol name (the
+  // order every leg decision below relies on), keyed by column.
+  static void collectIngress(
+      DeviceOp device,
+      llvm::MapVector<int, SmallVector<ObjectFifoCreateOp>> &ingressByCol) {
+    for (auto ofo : device.getOps<ObjectFifoCreateOp>()) {
+      TileOp prod = ofo.getProducerTileOp();
+      if (!prod.isShimNOCorPLTile())
+        continue; // only shim ingress competes for MM2S.
+      ingressByCol[prod.colIndex()].push_back(ofo);
+    }
+    for (auto &kv : ingressByCol)
+      llvm::sort(kv.second, [](ObjectFifoCreateOp a, ObjectFifoCreateOp b) {
+        return a.getSymName() < b.getSymName();
+      });
+  }
+
+  // The circuit legs of a saturated column in rank order, best first: the
+  // FEWEST fan-out (fewest shim slave-port destinations), then the smallest
+  // trafficProxy, then the TRAILING symbol name. The D2 probe reverses each
+  // key: the MOST fan-out, then the LARGEST trafficProxy, then the LEADING
+  // name. Entry 0 is the leg the pass packetizes by default.
+  SmallVector<ObjectFifoCreateOp>
+  rankLegs(ArrayRef<ObjectFifoCreateOp> fifos) const {
+    struct Key {
+      ObjectFifoCreateOp ofo;
+      StringRef name;
+      int fan;
+      int64_t tp;
+    };
+    SmallVector<Key> keys;
+    for (auto ofo : fifos)
+      keys.push_back({ofo, ofo.getSymName(), ingressFanOut(ofo),
+                      ingressTrafficProxy(ofo)});
+    bool most = clProbeMostFanout;
+    llvm::stable_sort(keys, [most](const Key &a, const Key &b) {
+      if (a.fan != b.fan)
+        return most ? a.fan > b.fan : a.fan < b.fan;
+      if (a.tp != b.tp)
+        return most ? a.tp > b.tp : a.tp < b.tp;
+      return most ? a.name < b.name : a.name > b.name;
+    });
+    SmallVector<ObjectFifoCreateOp> ranked;
+    for (auto &k : keys)
+      ranked.push_back(k.ofo);
+    return ranked;
+  }
+
+  // The candidates of one column, in the order the router-driven retry in
+  // aiecc tries them: candidate 0 is the pass's own choice (the union trunk
+  // channel K0 and the best-ranked leg). The next ones keep that leg and move
+  // the trunk to each other channel not reserved by manual shim_mux routing,
+  // ascending; then the same channels for the next-ranked leg, and so on. The
+  // leg axis exists only where a config has a saturated column with no packet
+  // leg yet (the one place the pass picks a leg); otherwise the candidates
+  // differ in K alone. `legNames` is the rank order of the first config that
+  // picks a leg.
+  struct ColumnPlan {
+    SmallVector<int> kOrder;
+    SmallVector<std::string> legNames;
+    int numLegs = 1;
+    size_t size() const { return kOrder.size() * numLegs; }
+    int channelOf(size_t rank) const { return kOrder[rank % kOrder.size()]; }
+    int legIndexOf(size_t rank) const { return rank / kOrder.size(); }
+  };
+
+  void planColumns(ModuleOp module,
+                   const llvm::MapVector<int, ColumnUnion> &unionByCol,
+                   llvm::MapVector<int, ColumnPlan> &plans) const {
+    for (auto &kv : unionByCol) {
+      ColumnPlan plan;
+      int k0 = chooseUnionTrunkChan(kv.second);
+      if (k0 < 0)
+        continue; // reported by the caller.
+      plan.kOrder.push_back(k0);
+      for (int c = 0; c < kv.second.numMM2S; c++)
+        if (c != k0 && !kv.second.shimMuxBlocked.count(c))
+          plan.kOrder.push_back(c);
+      plans[kv.first] = std::move(plan);
+    }
+    for (DeviceOp device : module.getOps<DeviceOp>()) {
+      const auto &tm = device.getTargetModel();
+      if (tm.getTargetArch() == AIEArch::AIE1)
+        continue;
+      llvm::MapVector<int, SmallVector<ObjectFifoCreateOp>> ingressByCol;
+      collectIngress(device, ingressByCol);
+      for (auto &kv : ingressByCol) {
+        auto it = plans.find(kv.first);
+        if (it == plans.end())
+          continue;
+        int numMM2S =
+            tm.getNumSourceShimMuxConnections(kv.first, 0, WireBundle::DMA);
+        if (numMM2S <= 1 || picksLeg(kv.second, numMM2S) == false)
+          continue;
+        ColumnPlan &plan = it->second;
+        plan.numLegs = std::max<int>(plan.numLegs, kv.second.size());
+        if (plan.legNames.empty())
+          for (auto ofo : rankLegs(kv.second))
+            plan.legNames.push_back(ofo.getSymName().str());
+      }
+    }
+  }
+
+  // True when the pass itself picks the packetized leg of this config's
+  // column: no leg is a packet leg yet and the column is saturated.
+  static bool picksLeg(ArrayRef<ObjectFifoCreateOp> fifos, int numMM2S) {
+    for (auto ofo : fifos)
+      if (ofo.getPacket())
+        return false;
+    return (int)fifos.size() >= numMM2S;
+  }
+
   // Confine the packet segment of a packetized shim-ingress leg to the
   // contested shim hop by synthesizing a local memtile relay. A single-hop shim
   // -> core packet leg rides the resident control overlay's switchbox arbiters
@@ -248,8 +360,42 @@ struct AIEAutoPacketizeControlIngressPass
     });
   }
 
+  // The per-column candidate choice: --candidate-ranks over the ranks a caller
+  // handed to the factory (aiecc's router-driven retry). Rank 0 everywhere is
+  // the pass's own choice.
+  llvm::DenseMap<int, int> ranks;
+  void configure(const llvm::DenseMap<int, int> &r, bool probeMost,
+                 bool probeNoRelayLeg, AutoPacketizeCandidateTable *table) {
+    ranks = r;
+    clProbeMostFanout = probeMost;
+    clProbeNoRelay = probeNoRelayLeg;
+    candidateTable = table;
+  }
+  // Where the candidate table of the module goes when a caller asked for it.
+  AutoPacketizeCandidateTable *candidateTable = nullptr;
+
+  LogicalResult parseRanks() {
+    SmallVector<StringRef> entries;
+    StringRef(clCandidateRanks).split(entries, ',', -1, /*KeepEmpty=*/false);
+    for (StringRef entry : entries) {
+      auto [colStr, rankStr] = entry.split(':');
+      int col, rank;
+      if (colStr.trim().getAsInteger(10, col) ||
+          rankStr.trim().getAsInteger(10, rank) || rank < 0) {
+        getOperation()->emitError()
+            << "candidate-ranks entry '" << entry
+            << "' is not <column>:<rank> with a non-negative rank";
+        return failure();
+      }
+      ranks[col] = rank;
+    }
+    return success();
+  }
+
   void runOnOperation() override {
     ModuleOp module = getOperation();
+    if (failed(parseRanks()))
+      return signalPassFailure();
 
     // Module-level pre-pass: pick one control trunk channel K per column that
     // is consistent across every config, and stamp it on each covered column's
@@ -262,11 +408,15 @@ struct AIEAutoPacketizeControlIngressPass
     // The union-chosen control trunk channel K per covered column, consumed by
     // the per-config conform decision below.
     llvm::MapVector<int, int> trunkByCol;
+    // The candidates of every covered column and the one chosen for it.
+    llvm::MapVector<int, ColumnPlan> plans;
+    planColumns(module, unionByCol, plans);
+    llvm::MapVector<int, size_t> chosenRank;
     for (auto &kv : unionByCol) {
       int col = kv.first;
       ColumnUnion &view = kv.second;
-      int K = chooseUnionTrunkChan(view);
-      if (K < 0) {
+      auto planIt = plans.find(col);
+      if (planIt == plans.end()) {
         Operation *reporter =
             view.devices.empty()
                 ? static_cast<Operation *>(module)
@@ -279,6 +429,19 @@ struct AIEAutoPacketizeControlIngressPass
                "control trunk channel can be shared across all configs";
         return signalPassFailure();
       }
+      const ColumnPlan &plan = planIt->second;
+      size_t rank = 0;
+      if (auto r = ranks.find(col); r != ranks.end())
+        rank = r->second;
+      if (rank >= plan.size()) {
+        view.devices.front()->emitError()
+            << "candidate rank " << rank << " for column " << col
+            << " is out of range: the column has " << plan.size()
+            << " candidate(s)";
+        return signalPassFailure();
+      }
+      chosenRank[col] = rank;
+      int K = plan.channelOf(rank);
       trunkByCol[col] = K;
       IntegerAttr kAttr = builder.getI32IntegerAttr(K);
       for (DeviceOp device : module.getOps<DeviceOp>()) {
@@ -290,6 +453,18 @@ struct AIEAutoPacketizeControlIngressPass
             tile->setAttr(kCtrlPktShimChanAttr, kAttr);
       }
     }
+    if (candidateTable)
+      for (auto &kv : plans) {
+        auto &cands = (*candidateTable)[kv.first];
+        cands.clear();
+        for (size_t r = 0; r < kv.second.size(); r++) {
+          std::string leg;
+          if (!kv.second.legNames.empty())
+            leg = kv.second.legNames[std::min<size_t>(
+                kv.second.legIndexOf(r), kv.second.legNames.size() - 1)];
+          cands.push_back({kv.second.channelOf(r), std::move(leg)});
+        }
+      }
 
     for (DeviceOp device : module.getOps<DeviceOp>()) {
       const auto &tm = device.getTargetModel();
@@ -299,12 +474,7 @@ struct AIEAutoPacketizeControlIngressPass
       // Every shim-ingress leg, per column, packet and circuit alike -- the
       // conform decision below picks which single leg K carries.
       llvm::MapVector<int, SmallVector<ObjectFifoCreateOp>> ingressByCol;
-      for (auto ofo : device.getOps<ObjectFifoCreateOp>()) {
-        TileOp prod = ofo.getProducerTileOp();
-        if (!prod.isShimNOCorPLTile())
-          continue; // only shim ingress competes for MM2S.
-        ingressByCol[prod.colIndex()].push_back(ofo);
-      }
+      collectIngress(device, ingressByCol);
 
       for (auto &kv : ingressByCol) {
         int col = kv.first;
@@ -321,12 +491,6 @@ struct AIEAutoPacketizeControlIngressPass
           continue; // a shim with <=1 MM2S can't host both a data leg and
                     // control anyway (unreachable today: AIE2 shim DMA
                     // reports numMM2S == 2).
-
-        // Deterministic order by symbol name; the least-disruptive tie-break
-        // below relies on it to pick the same leg across configs.
-        llvm::sort(fifos, [](ObjectFifoCreateOp a, ObjectFifoCreateOp b) {
-          return a.getSymName() < b.getSymName();
-        });
 
         // Conform this config to the union trunk K. K carries at
         // most one leg, and only a PACKET leg -- so control ingress can
@@ -347,28 +511,12 @@ struct AIEAutoPacketizeControlIngressPass
             trunk = ofo;
             break;
           }
-        if (!trunk && (int)fifos.size() >= numMM2S) {
-          int bestFan = 0;
-          int64_t bestTp = 0;
-          for (auto ofo : fifos) {
-            int fan = ingressFanOut(ofo);
-            int64_t tp = ingressTrafficProxy(ofo);
-            // fifos is name-ascending, so `<=` on the trafficProxy tie keeps
-            // the trailing symbol name; fewest fan-out wins first, then
-            // smallest trafficProxy.
-            // D2 probe (default off): the MOST fan-out wins first, then the
-            // LARGEST trafficProxy, then the LEADING name (strict `>`, so a
-            // full tie flips to the other leg than the default's trailing one).
-            bool better =
-                clProbeMostFanout
-                    ? (fan > bestFan || (fan == bestFan && tp > bestTp))
-                    : (fan < bestFan || (fan == bestFan && tp <= bestTp));
-            if (!trunk || better) {
-              trunk = ofo;
-              bestFan = fan;
-              bestTp = tp;
-            }
-          }
+        if (!trunk && picksLeg(fifos, numMM2S)) {
+          // Rank order (see rankLegs); the chosen candidate's leg index picks
+          // the leg, clamped for a config with fewer legs than the widest.
+          SmallVector<ObjectFifoCreateOp> ranked = rankLegs(fifos);
+          size_t legIdx = plans[col].legIndexOf(chosenRank[col]);
+          trunk = ranked[std::min(legIdx, ranked.size() - 1)];
           trunk.setPacket(true);
           trunk.emitWarning()
               << "auto-packetized objectFifo '" << trunk.getSymName()
@@ -419,4 +567,13 @@ struct AIEAutoPacketizeControlIngressPass
 std::unique_ptr<OperationPass<ModuleOp>>
 xilinx::AIE::createAIEAutoPacketizeControlIngressPass() {
   return std::make_unique<AIEAutoPacketizeControlIngressPass>();
+}
+
+std::unique_ptr<OperationPass<ModuleOp>>
+xilinx::AIE::createAIEAutoPacketizeControlIngressPass(
+    const llvm::DenseMap<int, int> &ranks, bool probeMostFanout,
+    bool probeNoRelay, AutoPacketizeCandidateTable *table) {
+  auto pass = std::make_unique<AIEAutoPacketizeControlIngressPass>();
+  pass->configure(ranks, probeMostFanout, probeNoRelay, table);
+  return pass;
 }

@@ -17,6 +17,10 @@
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/Pass/Pass.h"
 
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/SmallVector.h"
+
 namespace xilinx::AIE {
 
 /// Discardable attribute set by `--aie-objectfifo-lower-cores` on `scf.for`
@@ -25,6 +29,12 @@ namespace xilinx::AIE {
 /// loop) consumed by the `AIEObjectFifoUnroll` pass.
 inline constexpr llvm::StringLiteral kObjectFifoUnrollHintAttrName =
     "aie.unroll_hint";
+
+/// Discardable attribute `aie-create-pathfinder-flows` sets on the
+/// `aie.packet_rules` op whose slave port needs more rules than the switchbox
+/// has slots, just before it fails: a dictionary {existing, needed, limit}.
+inline constexpr llvm::StringLiteral kRuleOverflowAttrName =
+    "aie.rule_overflow";
 
 #define GEN_PASS_DECL
 #define GEN_PASS_DEF_AIEROUTEPATHFINDERFLOWS
@@ -80,6 +90,27 @@ std::unique_ptr<mlir::OperationPass<DeviceOp>>
 createAIEObjectFifoErasePoolsPass();
 std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
 createAIEAutoPacketizeControlIngressPass();
+
+/// One candidate of a shim column's control-trunk choice (see the pass's
+/// `candidate-ranks` option): the trunk channel K and the circuit leg
+/// packetized onto it ("" when the column picks no leg).
+struct AutoPacketizeCandidate {
+  int channel;
+  std::string leg;
+};
+/// The ordered candidates per shim column; entry 0 is the pass's own choice.
+using AutoPacketizeCandidateTable =
+    llvm::MapVector<int, llvm::SmallVector<AutoPacketizeCandidate>>;
+
+/// The auto-packetize pass with the candidate of each column chosen by
+/// `ranks` (column -> rank into its candidate list; absent = 0, the pass's own
+/// choice), the two D2/D3 probes, and, when `table` is non-null, the candidate
+/// table of the module written to it. Byte-identical to the plain pass when
+/// `ranks` is empty.
+std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
+createAIEAutoPacketizeControlIngressPass(
+    const llvm::DenseMap<int, int> &ranks, bool probeMostFanout,
+    bool probeNoRelay, AutoPacketizeCandidateTable *table);
 std::unique_ptr<mlir::OperationPass<DeviceOp>> createAIELowerCascadeFlowsPass();
 std::unique_ptr<mlir::OperationPass<DeviceOp>>
 createAIEAssignBufferDescriptorIDsPass();

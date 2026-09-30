@@ -487,6 +487,13 @@ def AIEAutoPacketizeControlIngress
     sets the `packet` attribute on the minimal set of those objectFifos so at least
     one MM2S channel stays a shareable (packet) allocation control can time-share.
     Opt-in; run before objectFifo lowering and only in the ctrl-pkt-overlay flow.
+
+    The pass makes two choices per shim column, both before routing and blind
+    to the switchbox rule budget: the control trunk channel K and, when the
+    column is saturated, which circuit leg is packetized onto K. The
+    `candidate-ranks` option selects another candidate per column; aiecc's
+    router-driven retry uses it when the router reports a packet-rule
+    overflow.
   }];
   let constructor = "xilinx::AIE::createAIEAutoPacketizeControlIngressPass()";
   let options = [
@@ -504,6 +511,16 @@ def AIEAutoPacketizeControlIngress
            "confining its packet segment to the shim hop with a memtile relay "
            "(no relay fifo and no link are synthesized). aiecc's "
            "--ctrlpkt-probe-no-relay.">,
+    Option<"clCandidateRanks", "candidate-ranks", "std::string",
+           /*default=*/"\"\"",
+           "Comma-separated <column>:<rank> entries choosing, per shim column, "
+           "which candidate of the column's ordered candidate list the pass "
+           "applies. Rank 0 (the default for every column) is the pass's own "
+           "choice: the union trunk channel K and, where the column is "
+           "saturated, the best-ranked leg. The next ranks keep that leg and "
+           "move K to each other channel free of manual shim_mux routing, "
+           "then repeat for the next-ranked leg. aiecc's router-driven retry "
+           "sets it when the router reports a packet-rule overflow.">,
   ];
   let dependentDialects = ["xilinx::AIE::AIEDialect"];
 }

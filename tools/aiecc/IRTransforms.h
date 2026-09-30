@@ -781,7 +781,10 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool dmaFenceSharedMem = false, llvm::StringRef ctrlpktMulticast = "off",
     int ctrlpktSpanSrcCol = -1, llvm::StringRef ctrlpktSpanGroups = "",
     bool ctrlpktMergeEnable = false, bool probeNoAutoPacketize = false,
-    bool probeAutoPacketizeMost = false, bool probeNoRelay = false) {
+    bool probeAutoPacketizeMost = false, bool probeNoRelay = false,
+    const llvm::DenseMap<int, int> &autoPacketizeRanks =
+        llvm::DenseMap<int, int>(),
+    xilinx::AIE::AutoPacketizeCandidateTable *autoPacketizeTable = nullptr) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -814,20 +817,12 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
   // doAutoPacketizeControlIngress, from the default-on --ctrlpkt-auto-packetize
   // bool); this call site is the pipeline's single add point.
   if (ctrlPktOverlay && autoPacketizeControlIngress) {
-    if (probeAutoPacketizeMost || probeNoRelay) {
-      // D2 / D3 ablation probes (default off: the plain addPass below is the
-      // unchanged path).
-      if (mlir::failed(mlir::parsePassPipeline(
-              llvm::formatv("aie-auto-packetize-control-ingress{{{0}{1}}",
-                            probeAutoPacketizeMost ? " probe-most-fanout=true"
-                                                   : "",
-                            probeNoRelay ? " probe-no-relay=true" : "")
-                  .str(),
-              *pm)))
-        return nullptr;
-    } else {
-      pm->addPass(createAIEAutoPacketizeControlIngressPass());
-    }
+    // The candidate of each column (`autoPacketizeRanks`, empty = the pass's
+    // own choice) and the D2 / D3 ablation probes (default off) go to the pass
+    // directly; `autoPacketizeTable` receives the module's candidate table.
+    pm->addPass(createAIEAutoPacketizeControlIngressPass(
+        autoPacketizeRanks, probeAutoPacketizeMost, probeNoRelay,
+        autoPacketizeTable));
   }
   // objectFIFO lowering runs first (device-nested). The stateful transform
   // always emits the dynamic (runtime) buffer addressing and lock bookkeeping.

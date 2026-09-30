@@ -1241,6 +1241,18 @@ AIEPathfinderPass::runOnPacketFlow(DeviceOp device, OpBuilder &builder,
           existingSlots++;
         }
         if (existingSlots + cover.size() > slotLimit) {
+          // The structured form of this failure, for a caller that retries the
+          // upstream choices (aiecc's rule-aware auto-packetization): the rule
+          // counts on the op that reports it. Set on the failure path only.
+          packetrules->setAttr(
+              kRuleOverflowAttrName,
+              builder.getDictionaryAttr(
+                  {builder.getNamedAttr(
+                       "existing", builder.getI32IntegerAttr(existingSlots)),
+                   builder.getNamedAttr(
+                       "needed", builder.getI32IntegerAttr(cover.size())),
+                   builder.getNamedAttr(
+                       "limit", builder.getI32IntegerAttr(slotLimit))}));
           packetrules->emitOpError("slave port packet rules exceed the ")
               << slotLimit << "-slot limit (" << existingSlots << " + "
               << cover.size() << ").";
