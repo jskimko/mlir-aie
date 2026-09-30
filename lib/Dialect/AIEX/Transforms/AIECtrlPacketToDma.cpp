@@ -454,8 +454,9 @@ struct AIECtrlPacketToDmaPass
           // their column's config BDs in configGroups; the split-await probe
           // keeps them on the column's last config sub-chain.
           bool enable = false;
-          // Tile-local word addresses this BD's packets write (the S2 probe's
-          // disjointness test between a rest chain and the prefixes).
+          // Tile-local word addresses this BD's packets write (the drain
+          // merge's disjointness test between a rest chain and the prefixes;
+          // filled only under drain-merge).
           std::set<uint32_t> addrs;
         };
         std::vector<TileGroup> configGroups, enableGroups;
@@ -525,7 +526,7 @@ struct AIECtrlPacketToDmaPass
             else
               cur.push_back({col, row, src, ddrOffset, sz, shimChan, allocName,
                              mcastId, xcolPrefix, splitAtEnable && sawEnable});
-            if (clMergePostPrefix) {
+            if (clDrainMerge) {
               uint32_t base = cp.getAddress() & 0xFFFFF;
               for (int64_t i = 0; i < sz - 2; ++i)
                 cur.back().addrs.insert(base + 4 * static_cast<uint32_t>(i));
@@ -829,12 +830,15 @@ struct AIECtrlPacketToDmaPass
           // can each hold one and wait for the other. Disjoint trees exclude
           // that between the prefixes; a longer cycle through other worms
           // (data, completion-token legs) is excluded per build by the
-          // offline wormhole check, not here. A tree is the tile set of the
-          // spare flow's pinned route from the source shim; a source with no
-          // decodable route is delivered on its own. Sources are packed
-          // first-fit in ascending column order; each batch is one
-          // push-all/await-all. Rest chains that no prefix orders are pushed
-          // with the first batch (below).
+          // offline check of the emitted phase (the order-aware deps.py; the
+          // order-blind wormhole.py does not gate a merged phase), not here. A
+          // tree is the tile set of the spare flow's pinned route from the
+          // source shim; a source with no decodable route is delivered on its
+          // own. Sources are packed first-fit in ascending column order; each
+          // batch is one push-all/await-all. Rest chains that no prefix
+          // orders are pushed with the first batch, and under drain-merge (the
+          // default) so are the ones that would wait, when no write is shared
+          // (below).
           auto treeOf = [&](int srcCol,
                             int spare) -> std::optional<std::set<TileID>> {
             for (auto flow : device.getOps<AIE::PacketFlowOp>()) {
@@ -917,13 +921,17 @@ struct AIECtrlPacketToDmaPass
               treeCols.insert(t.col);
           }
           std::set<int> dependentCols;
-          // S2 probe (merge-post-prefix): a rest chain that would wait rides
-          // the first batch instead when its writes commute with every
-          // prefix's: no shared address (all or nothing per phase, so a partial
-          // merge removes no epoch). Whether a prefix switch write can misroute
-          // a rest packet in flight is the offline gate's question.
+          // Drain merge (drain-merge, default on): a rest chain that would
+          // wait rides the first batch instead when its writes commute with
+          // every base's: no shared address (all or nothing per phase, so a
+          // partial merge removes no drain). A base switch write still in
+          // flight cannot misroute a rest packet: the control overlay is
+          // pinned (fixed demand in the router) and no configuration changes
+          // an overlay field, which CPR as a whole relies on; value order is
+          // this address check, deadlock freedom the order-aware deps.py
+          // check of the emitted phase.
           bool mergeRest = false;
-          if (clMergePostPrefix) {
+          if (clDrainMerge) {
             // A prefix reaches the members of its multicast group: the tiles
             // stamped with its spare id whose prefix leaves from its source
             // column (as AIECtrlPacketDedupMulticast recovers the groups). A
@@ -959,8 +967,8 @@ struct AIECtrlPacketToDmaPass
             });
             if (!mergeRest)
               device.emitRemark()
-                  << "merge-post-prefix: a rest chain writes an address a "
-                     "prefix writes; the phase keeps its post-prefix epoch";
+                  << "drain-merge: a rest chain writes an address a prefix "
+                     "writes; the phase keeps its drain";
           }
           for (auto &g : rest)
             if (!mergeRest &&

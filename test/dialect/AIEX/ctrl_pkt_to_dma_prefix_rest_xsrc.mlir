@@ -5,7 +5,11 @@
 //
 //===----------------------------------------------------------------------===//
 
-// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" | FileCheck %s
+// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true drain-merge=false" | FileCheck %s
+
+// drain-merge=false: these inputs have no shared write, so by default the rest
+// chain would ride the prefix batch (ctrl_pkt_to_dma_drain_merge.mlir); the
+// ablation keeps the drain, which this file pins.
 
 // A span group's prefix (group 22 from column 2, pinned tree in columns 2-3)
 // and one rest packet for (4,2), cross-sourced from column 1, in the same

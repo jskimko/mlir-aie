@@ -1340,16 +1340,19 @@ getPerDeviceDmaLoweringPipeline(mlir::MLIRContext *ctx,
 // supported option), appended only when > 1, so the default pipeline string is
 // unchanged. `mergeSync` threads --ctrlpkt-probe-merge-sync into `merge-sync`
 // (V1 probe, not a supported option), appended only when nonzero;
-// `mergePostPrefix` threads --ctrlpkt-probe-merge-post-prefix (S2 probe),
-// appended only when set; `columnSeq` threads --ctrlpkt-probe-column-seq
-// (T12 probe), appended only when set. Returns
+// `drainMerge` (default true, the pass option's default) carries the drain
+// merge: aiecc passes false for --ctrlpkt-no-drain-merge and for every path
+// that is not --reconfig-method=ctrlpkt, and `drain-merge=false` is appended
+// only then, so a pipeline with no drain-merge option merges. `columnSeq`
+// threads --ctrlpkt-probe-column-seq (T12 probe), appended only when set.
+// Returns
 // nullptr on parse failure (mirrors getExpandLoadPdiPipeline's option-string
 // idiom).
 inline std::unique_ptr<mlir::PassManager>
 getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
                         bool mergeEnable = false, unsigned enableWaves = 0,
                         unsigned splitAwait = 0, unsigned mergeSync = 0,
-                        bool mergePostPrefix = false, bool columnSeq = false,
+                        bool drainMerge = true, bool columnSeq = false,
                         bool probeMergeTiles = false,
                         bool probeMergeRoutingIds = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -1364,8 +1367,8 @@ getCtrlPktToDmaPipeline(mlir::MLIRContext *ctx, bool parallelShims = false,
     pipelineStr += " split-await=" + std::to_string(splitAwait);
   if (mergeSync)
     pipelineStr += " merge-sync=" + std::to_string(mergeSync);
-  if (mergePostPrefix)
-    pipelineStr += " merge-post-prefix=true";
+  if (!drainMerge)
+    pipelineStr += " drain-merge=false";
   if (columnSeq)
     pipelineStr += " column-seq=true";
   if (probeMergeTiles)

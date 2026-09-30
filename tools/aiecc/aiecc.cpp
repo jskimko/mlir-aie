@@ -1447,8 +1447,11 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeSplitAwait.getValue() : 0;
   unsigned mergeSyncFlag =
       method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeMergeSync.getValue() : 0;
-  bool mergePostPrefixFlag = method == ReconfigMethod::Ctrlpkt &&
-                             ctrlpktProbeMergePostPrefix.getValue();
+  // Drain merge: on under --reconfig-method=ctrlpkt unless
+  // --ctrlpkt-no-drain-merge; every other path (bare upstream
+  // --load-pdi-to-ctrl-pkt included) keeps it off, as before.
+  bool drainMergeFlag = method == ReconfigMethod::Ctrlpkt &&
+                        !ctrlpktNoDrainMerge.getValue();
   bool columnSeqFlag =
       method == ReconfigMethod::Ctrlpkt && ctrlpktProbeColumnSeq.getValue();
   // E3 falsifier probe: applies wherever self-clear runs (ctrlpkt, write32).
@@ -1503,7 +1506,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                              PassPipeline{getCtrlPktToDmaPipeline(
                                  &context, parallelShimsFlag, mergeEnableFlag,
                                  enableWavesFlag, splitAwaitFlag, mergeSyncFlag,
-                                 mergePostPrefixFlag, columnSeqFlag,
+                                 drainMergeFlag, columnSeqFlag,
                                  mergeTilesFlag, mergeIdsFlag)})
                 .map<ModRef>("ctrlpkt_npu_lowered.mlir",
                              PassPipeline{getPerDeviceDmaLoweringPipeline(

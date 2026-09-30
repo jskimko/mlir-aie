@@ -787,10 +787,13 @@ fan-out and payload" again.)
 
 ## S2: span's post-prefix epoch merged (2026-09-27, npu2)
 
-`PROBE_S2=1` (aiecc `--ctrlpkt-probe-merge-post-prefix`, pass option `merge-post-prefix`) pushes span's dependent rest
-chains with the first prefix batch. The compiler merges a phase only if no rest chain writes an address that a prefix
-reaching the same tile writes (the prefix's multicast group members). Otherwise the phase keeps its epoch, with a
-remark. Per configuration, epochs go from 4 to 3. Default off is unchanged.
+The drain merge pushes span's dependent rest chains with the first prefix batch. It was measured here as the probe
+`PROBE_S2=1` (then aiecc `--ctrlpkt-probe-merge-post-prefix`, pass option `merge-post-prefix`). It is now the default
+under `--reconfig-method=ctrlpkt` (pass option `drain-merge`, default true): `PROBE_S2=1` is a no-op kept for old build
+recipes, and `NO_DRAIN_MERGE=1` (aiecc `--ctrlpkt-no-drain-merge`) keeps every drain, which reproduces the S2-off
+builds below. The compiler merges a phase only if no rest chain writes an address that a prefix reaching the same tile
+writes (the prefix's multicast group members). Otherwise the phase keeps its epoch, with a remark. Per configuration,
+epochs go from 4 to 3. The measurements below are of the probe, before it became the default.
 
 **Offline gate.**
 - **`deps.py` (new, spec S2 step 1).** An order-aware resource-dependency check: an edge from each (switchbox, arbiter)

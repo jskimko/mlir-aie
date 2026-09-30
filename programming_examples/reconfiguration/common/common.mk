@@ -191,10 +191,12 @@ endif
 ifneq ($(filter-out 0,$(PROBE_MSYNC)),)
 aiecc_flags += --ctrlpkt-probe-merge-sync=$(PROBE_MSYNC)
 endif
-# S2 probe (not a supported option): PROBE_S2=1 pushes span's dependent rest
-# chains with the first prefix batch (no post-prefix epoch). Fresh BUILDDIR.
-ifeq ($(PROBE_S2),1)
-aiecc_flags += --ctrlpkt-probe-merge-post-prefix
+# Drain merge (span's residual chains ride the first base batch, no drain) is the
+# default under ctrlpkt. NO_DRAIN_MERGE=1 keeps every drain (aiecc
+# --ctrlpkt-no-drain-merge), the ablation. PROBE_S2=1 is a no-op kept so old build
+# recipes still parse; it adds no flag. Fresh BUILDDIR per setting.
+ifeq ($(NO_DRAIN_MERGE),1)
+aiecc_flags += --ctrlpkt-no-drain-merge
 endif
 
 # Echo suffixes; a rung overrides these before the include if its knobs differ.

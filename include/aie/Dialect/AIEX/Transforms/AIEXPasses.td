@@ -417,14 +417,24 @@ def AIECtrlPacketToDma : Pass<"aie-ctrl-packet-to-dma", "AIE::DeviceOp"> {
            "as 1, then one single-column sync for every column of a run but "
            "its first, which hangs if the merged sync consumed one token per "
            "column.">,
-    Option<"clMergePostPrefix", "merge-post-prefix", "bool",
-           /*default=*/"false",
-           "S2 probe, not a supported option: in a phase with a cross-column "
-           "prefix, push the rest chains that would wait for the prefix "
-           "batches (dependent source columns) with the first prefix batch "
-           "instead, so span's post-prefix epoch disappears. Whether a rest "
-           "packet can be misrouted by a prefix switch write still in flight "
-           "is the offline gate's question, not this pass's.">,
+    Option<"clDrainMerge", "drain-merge", "bool",
+           /*default=*/"true",
+           "Under span, a group's base (the writes common to every tile of a "
+           "multicast group) leaves from one source shim and each member's "
+           "residual from its own column's shim. Order holds only within one "
+           "shim stream, so a phase with a cross-column base pushes the base "
+           "batches, drains them, then pushes the residual chains. With "
+           "drain-merge (the default) the residual chains that would wait "
+           "ride the first base batch instead, removing the drain, when no "
+           "waiting residual writes an address a base writes on the same tile "
+           "(the tile itself or any member of the base's multicast group). "
+           "The check is all or nothing per phase: on any conflict the phase "
+           "keeps its drain and the pass emits a remark. A base switch write "
+           "still in flight cannot misroute a residual packet because the "
+           "control overlay is pinned (fixed demand in the router) and no "
+           "configuration changes an overlay field. false keeps every drain "
+           "(the ablation). Phases without a cross-column base have no drain "
+           "and are unaffected.">,
     Option<"clProbeMergeTiles", "probe-merge-tiles", "bool",
            /*default=*/"false",
            "E3 falsifier probe, not a supported option: let one BD (or serial "

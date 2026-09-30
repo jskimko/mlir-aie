@@ -5,7 +5,11 @@
 //
 //===----------------------------------------------------------------------===//
 
-// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true" | FileCheck %s
+// RUN: aie-opt %s -aie-ctrl-packet-to-dma="parallel-shims=true drain-merge=false" | FileCheck %s
+
+// drain-merge=false: these inputs have no shared write, so by default the rest
+// chain would ride the prefix batch (ctrl_pkt_to_dma_drain_merge.mlir); the
+// ablation keeps the drain, which this file pins.
 
 // As ctrl_pkt_to_dma_prefix_rest_free.mlir, but the prefix flow has no pinned
 // route: the tree is unknown, so the rest chain from column 2 waits for the

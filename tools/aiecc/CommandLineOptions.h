@@ -573,15 +573,24 @@ inline cl::opt<unsigned> ctrlpktProbeMergeSync(
              "merge-sync)"),
     cl::init(0), cl::Hidden);
 
-// S2 probe (not a supported option): hidden, opt-in, ctrlpkt-gated. Pushes
-// span's dependent rest chains with the first prefix batch -- see
-// aie-ctrl-packet-to-dma's `merge-post-prefix`.
-inline cl::opt<bool> ctrlpktProbeMergePostPrefix(
-    "ctrlpkt-probe-merge-post-prefix",
-    cl::desc("S2 probe, not a supported option: push span's dependent rest "
-             "chains with the first prefix batch (aie-ctrl-packet-to-dma "
-             "merge-post-prefix)"),
-    cl::init(false), cl::Hidden);
+// Ablation switch for the drain merge, which is on by default under
+// --reconfig-method=ctrlpkt and off on every other path (a no-op there). Under
+// span, a multicast group's base leaves from one source shim and each member's
+// residual from its own column's shim, so a phase with a cross-column base
+// would drain the base batches before pushing the residual chains. The merge
+// pushes those residual chains with the first base batch instead, removing the
+// drain, when no waiting residual writes an address a base writes on the same
+// tile (the tile or any member of the base's multicast group); on any conflict
+// the phase keeps its drain and the pass emits a remark. A base switch write
+// still in flight cannot misroute a residual: the control overlay is pinned
+// (fixed demand in the router) and no configuration changes an overlay field.
+// This flag keeps every drain (aie-ctrl-packet-to-dma `drain-merge=false`).
+inline cl::opt<bool> ctrlpktNoDrainMerge(
+    "ctrlpkt-no-drain-merge",
+    cl::desc("Keep the drain between span's base batches and the residual "
+             "chains (disable the drain merge, on by default under "
+             "--reconfig-method=ctrlpkt)"),
+    cl::init(false));
 
 // Data-path-only entries: each reconfiguring runtime sequence (one holding a
 // load_pdi or a control_packet) of the host device is partitioned into
