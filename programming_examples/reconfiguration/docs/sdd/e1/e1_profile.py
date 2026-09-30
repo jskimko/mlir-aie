@@ -36,6 +36,11 @@ names the arms (labels of the campaign) behind each constant:
                                     between the breakpoints lane_rate*w_e/(n_e - 1) every arm is linear in ie, so each
                                     segment is a one-parameter least squares clamped to the segment, and the best segment
                                     wins. Needs "rtt", "knee" and "bd".
+  "fixed":     {name: {"value", "ci", "n", "source"}, ...}
+                                    constants taken as given (carried from another constants file), placed in the output
+                                    before the spec is read; a name the spec also profiles is overwritten by the profiled
+                                    value. Used by the held-out re-profiles (e1_model_report.py), where a constant that
+                                    the restricted data cannot identify (BD separated from issue) is carried and named.
   "floor":     label, or {geom: label, ..., "<rung>:default": label}   the dispatch floor (_fl), geom
                                     "<rung>:R<ROWS>C<COLS>" (model_fit.geom_key); predict-profiled never takes one
                                     rung's default for another rung
@@ -210,7 +215,7 @@ def knee(d, spec, bd=None):
 
 def profile(tag, spec, tmp, base=".", rtt_fallback=None):
     d = ea.Data(tmp, tag, spec.get("num1", []))
-    out = {}
+    out = {n: dict(c) for n, c in spec.get("fixed", {}).items()}
     if "rtt" in spec:
         out["rtt"] = diff(d, *spec["rtt"])
     for key, what in (("rtt_waves", "PROBE_WAVES"), ("rtt_x3b", "critical awaits")):

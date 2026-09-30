@@ -136,6 +136,18 @@ class RttFallback(unittest.TestCase):
         self.assertNotIn("rtt_x5", k3)
 
 
+class FixedConstants(unittest.TestCase):
+    def test_fixed_is_carried_and_profiled_value_wins(self):
+        tmp = campaign(LEVELS, reset_label="w32")
+        fx = {"value": 0.5, "ci": [0.4, 0.6], "n": 7, "source": "carried"}
+        k = P.profile(TAG, {"fixed": {"bd": fx, "K": fx}, "reset": "w32"}, tmp)
+        self.assertEqual(k["bd"], fx)  # no bd in the spec: carried as given
+        self.assertIsNot(k["bd"], fx)
+        self.assertIn("reset", k)
+        k2 = P.profile(TAG, {"fixed": {"bd": fx}, "bd": SPEC["bd"]}, tmp)
+        self.assertAlmostEqual(k2["bd"]["value"], 0.2, delta=0.01)  # a spec-profiled constant overwrites it
+
+
 # MF-1: the epoch form at COLS 1/2/4/8, issue_epoch 1.2, rtt 6, lane rate 0.01, bd 0.2, floor 60
 IE = 1.2
 
