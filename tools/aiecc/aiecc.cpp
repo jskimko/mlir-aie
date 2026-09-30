@@ -1465,8 +1465,10 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         }}))
           : npuMaterialized;
 
-  // --data-only-entries: each expanded reconfiguring entry of the marked host
-  // gains `<name>_cfg` / `<name>_data` / `<name>_clr` siblings here, after
+  // --data-only-entries: each reconfiguring entry of the host device (the
+  // marked one, or every load_pdi-holding device when nothing is marked) gains
+  // `<name>_cfg` / `<name>_data` / `<name>_clr` siblings (`_clr` only when the
+  // trailing run is non-empty) plus one empty `nop` sequence here, after
   // load_pdi expansion and self-clear insertion and before control-packet DMA
   // lowering, so `<name>_data` carries the data path alone. Every consumer of
   // the expanded module (DMA lowering and the per-sequence control-packet

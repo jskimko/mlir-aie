@@ -583,14 +583,18 @@ inline cl::opt<bool> ctrlpktProbeMergePostPrefix(
              "merge-post-prefix)"),
     cl::init(false), cl::Hidden);
 
-// Data-path-only entries: on the aiex.entry_device-marked host, each expanded
-// reconfiguring runtime sequence is partitioned into `<name>_cfg` (its
-// configuration control packets), `<name>_data` (its data path, no control
-// packets) and `<name>_clr` (its self-clear teardown) siblings
-// (aiex-split-data-entries, run after load_pdi expansion and before
-// control-packet DMA lowering), so the ELF carries `main:<name>_data` beside
-// each config entry: the floor instrument. Off by default; unset, the pipeline
-// is unchanged.
+// Data-path-only entries: each reconfiguring runtime sequence (one holding a
+// load_pdi or a control_packet) of the host device is partitioned into
+// `<name>_cfg` (its leading configuration run: control packets or register
+// writes, plus any create_scratchpad), `<name>_data` (its data path, no
+// configuration op or load_pdi) and `<name>_clr` (its trailing configuration
+// run; omitted when empty) siblings, and the host gains an empty `nop`
+// sequence (aiex-split-data-entries, run after load_pdi expansion and before
+// control-packet DMA lowering). The host is the aiex.entry_device-marked
+// device, or, with no marker in the module (the plain flow), every device
+// holding a load_pdi. The ELF then carries `main:<name>_data` beside each
+// config entry: the floor instrument. Off by default; unset, the pipeline is
+// unchanged.
 inline cl::opt<bool> dataOnlyEntries(
     "data-only-entries",
     cl::desc("partition each reconfiguring entry into <entry>_cfg, "
@@ -611,7 +615,7 @@ inline cl::opt<bool> dataOnlyEntries(
 // the same transport as its arm (control packets in-band, direct writes OOB).
 // Each of the three teardowns is independently demand-scoped: a no-op for a
 // config that uses none of that resource class. Applied unconditionally
-// (aiecc.cpp: selfClear = ctrlPkt || resetFree) whenever one of those arms is
+// (aiecc.cpp: selfClear = method == Ctrlpkt || resetFree) whenever one of those arms is
 // active -- there is no CLI flag to gate it; running a resident-overlay
 // method without teardown is incorrect behavior, not a supported mode.
 
