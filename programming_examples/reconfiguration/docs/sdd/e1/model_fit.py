@@ -442,6 +442,7 @@ def profile_x(r):
         "cols": sum(1 for v in r["lanes"].values() if v["ctrl_words"] > 0),
         "bd_writes": r["bd_writes"],
         "epochs": ep,
+        "ctrl_bytes": r.get("ctrl_bytes"),
     }
 
 

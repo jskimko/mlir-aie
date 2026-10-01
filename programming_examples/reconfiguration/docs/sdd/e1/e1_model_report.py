@@ -802,7 +802,7 @@ def report():
         "",
     ]
     L[8:8] = top
-    return "\n".join(L) + "\n", {"c6": (c6, m6), "c7bg": (cg, mg)}
+    return "\n".join(l.rstrip() for l in L) + "\n", {"c6": (c6, m6), "c7bg": (cg, mg)}
 
 
 # ---------------------------------------------------------------------------------------------------- profile (needs the raw C0 campaign)
