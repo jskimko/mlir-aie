@@ -50,9 +50,10 @@ std::optional<uint32_t> constOf(Value v) {
   return std::nullopt;
 }
 
-// Whether any write32 / maskwrite32 / blockwrite of the device writes `addr`.
-bool writtenByDevice(AIE::DeviceOp device, uint32_t addr) {
-  bool written = false;
+// The first write32 / maskwrite32 / blockwrite of the device that writes
+// `addr`, or null.
+Operation *writtenByDevice(AIE::DeviceOp device, uint32_t addr) {
+  Operation *written = nullptr;
   device.walk([&](Operation *o) {
     std::optional<uint32_t> a;
     if (auto w = dyn_cast<NpuWrite32Op>(o))
@@ -62,11 +63,12 @@ bool writtenByDevice(AIE::DeviceOp device, uint32_t addr) {
     else if (auto bw = dyn_cast<NpuBlockWriteOp>(o)) {
       uint32_t s = bw.getAddress();
       auto words = bw.getDataWords();
-      if (words && addr >= s && addr < s + 4 * words.getNumElements())
-        written = true;
+      if (!written && words && addr >= s &&
+          addr < s + 4 * words.getNumElements())
+        written = o;
     }
-    if (a && *a == addr)
-      written = true;
+    if (!written && a && *a == addr)
+      written = o;
   });
   return written;
 }
@@ -104,7 +106,9 @@ struct AIECpProbeCommandsPass
       for (auto seq : device.getOps<AIE::RuntimeSequenceOp>())
         if (seq.getSymName().ends_with("_cfg"))
           cfgs.push_back(seq);
-      // check every part against the unmodified device first, then add
+      // check every part against the unmodified device first (the guards
+      // run only then: the apply round sees earlier parts' additions), then
+      // add
       for (bool apply : {false, true})
         for (auto seq : cfgs)
           if (failed(rewrite(device, seq, bdSrc, patchSrc, apply)))
@@ -138,10 +142,12 @@ struct AIECpProbeCommandsPass
         addr = (colOf(addr) << 25) | kShimMm2s1Ctrl;
         value = 0;
         // the target must be a register nothing in the device writes
-        if (writtenByDevice(device, addr))
-          return seq.emitError()
-                 << "cp-probe-commands: maskshim target " << addr
-                 << " is written by the design";
+        if (Operation *w = apply ? nullptr : writtenByDevice(device, addr)) {
+          auto d = seq.emitError() << "cp-probe-commands: maskshim target "
+                                   << addr << " is written by the design";
+          d.attachNote(w->getLoc()) << "written here: " << *w;
+          return d;
+        }
       }
       if (!apply)
         return success();
@@ -203,9 +209,12 @@ struct AIECpProbeCommandsPass
              << "cp-probe-commands: no shim BD blockwrite with an address "
                 "patch in the device";
     uint32_t bd = (colOf(bdSrc.getAddress()) << 25) | kShimBd15;
-    if (writtenByDevice(device, bd))
-      return seq.emitError()
-             << "cp-probe-commands: shim BD 15 is written by the design";
+    if (Operation *w = apply ? nullptr : writtenByDevice(device, bd)) {
+      auto d = seq.emitError()
+               << "cp-probe-commands: shim BD 15 is written by the design";
+      d.attachNote(w->getLoc()) << "written here: " << *w;
+      return d;
+    }
     uint32_t patchWord = patchSrc.getAddr() - bdSrc.getAddress();
     auto type = cast<MemRefType>(bdSrc.getData().getType());
     auto global = bdSrc.getData().getDefiningOp<memref::GetGlobalOp>();

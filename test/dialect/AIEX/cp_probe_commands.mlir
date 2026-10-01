@@ -38,6 +38,9 @@
 // SHIM-LABEL: aie.runtime_sequence @config_1_cfg(
 // SHIM:         arith.constant 119320 : i32
 // SHIM:         aiex.npu.maskwrite32
+// SHIM-LABEL: aie.runtime_sequence @config_2_cfg(
+// SHIM:         arith.constant 119320 : i32
+// SHIM:         aiex.npu.maskwrite32
 
 // BW:         memref.global "private" constant @cp_probe_bw_config_1_cfg_3 : memref<3xi32> = dense<[1, 2, 3]>
 // BW-LABEL:   aie.runtime_sequence @config_1_cfg(
@@ -52,6 +55,9 @@
 // PATCH-LABEL: aie.runtime_sequence @config_1_cfg(
 // PATCH:       aiex.npu.blockwrite(%{{.*}}) {address = 119264 : ui32} : memref<8xi32>
 // PATCH:       aiex.npu.address_patch(%{{.*}} : i32) {addr = 119268 : ui32, arg_idx = 0 : i32}
+// PATCH-LABEL: aie.runtime_sequence @config_2_cfg(
+// PATCH:       aiex.npu.blockwrite(%{{.*}}) {address = 119264 : ui32} : memref<8xi32>
+// PATCH:       aiex.npu.address_patch
 
 // OFF-LABEL: aie.runtime_sequence @config_1_cfg(
 // OFF-NOT:     aiex.npu.maskwrite32
@@ -71,6 +77,13 @@ module {
       %g = memref.get_global @bw0 : memref<8xi32>
       aiex.npu.blockwrite(%g) {address = 2215936 : ui32} : memref<8xi32>
     }
+    aie.runtime_sequence @config_2_cfg(%arg0: memref<4xi32>) {
+      %a = arith.constant 2355204 : i32
+      %v = arith.constant 7 : i32
+      aiex.npu.write32(%a, %v) : i32, i32
+      %g = memref.get_global @bw0 : memref<8xi32>
+      aiex.npu.blockwrite(%g) {address = 2215936 : ui32} : memref<8xi32>
+    }
     aie.runtime_sequence @config_1_data(%arg0: memref<4xi32>) {
       %g = memref.get_global @bw0 : memref<8xi32>
       aiex.npu.blockwrite(%g) {address = 118784 : ui32} : memref<8xi32>
@@ -79,3 +92,4 @@ module {
     }
   }
 }
+
