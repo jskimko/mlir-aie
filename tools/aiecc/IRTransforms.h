@@ -1205,7 +1205,8 @@ inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
     bool selfClear = false, bool withReset = false, bool parallelShims = false,
     llvm::StringRef ctrlpktMulticast = "off", bool sortTiles = false,
     bool probeNoDmaReset = false, bool probeNoCircuitTeardown = false,
-    bool probeUnfoldedMaskWrite = false, bool probeNoPortTeardown = false) {
+    bool probeUnfoldedMaskWrite = false, bool probeNoPortTeardown = false,
+    bool probeNoEmptyLoad = false) {
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   std::string expandPipeline =
       std::string("aie-expand-load-pdi{ctrl-pkt=") +
@@ -1216,7 +1217,8 @@ inline std::unique_ptr<mlir::PassManager> getExpandLoadPdiPipeline(
       (probeNoDmaReset ? " probe-no-dma-reset=true" : "") +
       (probeNoCircuitTeardown ? " probe-no-circuit-teardown=true" : "") +
       (probeUnfoldedMaskWrite ? " probe-unfolded-maskwrite=true" : "") +
-      (probeNoPortTeardown ? " probe-no-port-teardown=true" : "") + "}";
+      (probeNoPortTeardown ? " probe-no-port-teardown=true" : "") +
+      (probeNoEmptyLoad ? " probe-no-empty-load=true" : "") + "}";
   if (mlir::failed(mlir::parsePassPipeline(expandPipeline, *pm)))
     return nullptr;
   // Only the control-packet transport needs the control-packet legalization;

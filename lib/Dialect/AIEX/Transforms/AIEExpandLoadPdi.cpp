@@ -112,7 +112,7 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
                  AIEX::ExpandMode defaultMode, bool resetFree, bool selfClear,
                  bool withReset, unsigned loadPdisInBlock, bool probeNoDmaReset,
                  bool probeNoCircuitTeardown, bool probeUnfoldedMaskWrite,
-                 bool probeNoPortTeardown) {
+                 bool probeNoPortTeardown, bool probeNoEmptyLoad) {
   OpBuilder builder(loadPdiOp);
   // The three self-clear teardowns (switch, circuit, DMA) are no longer
   // independently selectable: self-clear (now unconditional for
@@ -152,7 +152,7 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
   // the firmware resets the partition on context teardown, so there is no
   // @empty reset to (re-)establish at the start of a config. with-reset
   // restores the reset behavior (preload @empty, like plain write32).
-  bool skipPreload = resetFree && !withReset;
+  bool skipPreload = (resetFree && !withReset) || probeNoEmptyLoad;
 
   FlatSymbolRefAttr preloadRef;
   if (useOverlay) {
@@ -403,7 +403,7 @@ struct AIEExpandLoadPdiPass
       auto deviceRefAttr = loadPdiOp.getDeviceRefAttr();
       if (!deviceRefAttr)
         continue;
-      if (clResetFree || loadPdiOp.getExpandMode().value_or(defaultMode) !=
+      if (clResetFree || clProbeNoEmptyLoad || loadPdiOp.getExpandMode().value_or(defaultMode) !=
                              AIEX::ExpandMode::write32)
         continue;
       auto seq = loadPdiOp->getParentOfType<AIE::RuntimeSequenceOp>();
@@ -433,7 +433,8 @@ struct AIEExpandLoadPdiPass
               loadPdiOp, module, idx, defaultMode, clResetFree, clSelfClear,
               clWithReset, loadPdisPerBlock[loadPdiOp->getBlock()],
               clProbeNoDmaReset, clProbeNoCircuitTeardown,
-              clProbeUnfoldedMaskWrite, clProbeNoPortTeardown))) {
+              clProbeUnfoldedMaskWrite, clProbeNoPortTeardown,
+              clProbeNoEmptyLoad))) {
         signalPassFailure();
         return;
       }

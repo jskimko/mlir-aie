@@ -7,6 +7,10 @@
 # f1_rstream_C*_fl = main:nop (DATA=1 EMPTY_ENTRY=1, run on the cte _fl build, no rebuild): the empty-dispatch floor. rstream has no data path, so no
 #   _data floor exists for it; nop is the only dispatch floor that applies (flagged, never subtracted).
 # cte / w32 (+ _fl) are F1a's arms, rebuilt fresh as e1_f1r_* (the rung's Makefile/test.cpp/harness changed, so F1a's builds are no longer current).
+# ctenr = fused_bw with NO_EMPTY_LOAD=1 (aiecc --expand-probe-no-empty-load): CTE's configuration writes kept, NO empty-image load (neither leading nor
+#   trailing); cte - ctenr = the reset CTE pays on a configured partition (cross-check of f1_rstream, which resets a partition holding nothing).
+#   Timing-only (--no-output-check); the partition is never reset, so a wrong result is expected and does not void the timing. Correctness is
+#   reported from a separate checked run (NO_OUTPUT_CHECK=0), not from the campaign.
 # Run: lv_campaign.py e1f1ar_arms_w5.txt 20 2106 e1f1ar --tally --validate  (ITERS=30 WARMUP=5, gap60)
 
 18 f1_cte_C1@e1_f1r_cte_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw WARMUP=5 ITERS=30
@@ -33,3 +37,7 @@
 18 f1_rstream_C4_fl@e1_f1r_cte_C4_fl COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
 18 f1_rstream_C8@e1_f1r_rstream_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30
 18 f1_rstream_C8_fl@e1_f1r_cte_C8_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 f1_ctenr_C1@e1_f1r_ctenr_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw NO_EMPTY_LOAD=1 WARMUP=5 ITERS=30
+18 f1_ctenr_C2@e1_f1r_ctenr_C2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw NO_EMPTY_LOAD=1 WARMUP=5 ITERS=30
+18 f1_ctenr_C4@e1_f1r_ctenr_C4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw NO_EMPTY_LOAD=1 WARMUP=5 ITERS=30
+18 f1_ctenr_C8@e1_f1r_ctenr_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=fused_bw NO_EMPTY_LOAD=1 WARMUP=5 ITERS=30

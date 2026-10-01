@@ -1,5 +1,5 @@
 {
- "notes": "F1a-r (Figure 1 panel a dashed line, X5). PREDICTION (written before the campaign): the in-stream reset (f1_rstream_C*: one real empty-image load + one firmware-skipped load per configuration) is flat over COLS and lies between S1 (25 us at C8) and f1_cte_C8 - f1_cte_C8_fl (~263 us), below the cold 185 us (f1_reset_C*). Refuted if it exceeds CTE at any COLS or grows with COLS. rstream is timing-only (no output check).",
+ "notes": "F1a-r (Figure 1 panel a dashed line, X5). PREDICTION (written before the campaign): the in-stream reset (f1_rstream_C*: one real empty-image load + one firmware-skipped load per configuration) is flat over COLS and lies between S1 (25 us at C8) and f1_cte_C8 - f1_cte_C8_fl (~263 us), below the cold 185 us (f1_reset_C*). Refuted if it exceeds CTE at any COLS or grows with COLS. rstream is timing-only (no output check). CROSS-CHECK: cte-ctenr C* (the reset CTE pays on a configured partition, if ctenr's writes equal CTE's) against rstream C*; interaction lines = (rstream - nop floor) - (cte - ctenr), CI including 0 = agree. rstream is flat over COLS by construction (partition fixed at 8 columns, nothing configured).",
  "levels": [
   "f1_rstream_C1",
   "f1_cte_C1",
@@ -28,7 +28,11 @@
   "f1_w32_C4_fl",
   "f1_rstream_C8_fl",
   "f1_cte_C8_fl",
-  "f1_w32_C8_fl"
+  "f1_w32_C8_fl",
+  "f1_ctenr_C1",
+  "f1_ctenr_C2",
+  "f1_ctenr_C4",
+  "f1_ctenr_C8"
  ],
  "init_dispatch": {
   "f1_reset_C1": "f1_w32_C1",
@@ -111,6 +115,41 @@
    "rstream-reset(cold) C8",
    "f1_rstream_C8",
    "f1_reset_C8"
+  ],
+  [
+   "cte-ctenr C1",
+   "f1_cte_C1",
+   "f1_ctenr_C1"
+  ],
+  [
+   "cte-ctenr C2",
+   "f1_cte_C2",
+   "f1_ctenr_C2"
+  ],
+  [
+   "cte-ctenr C4",
+   "f1_cte_C4",
+   "f1_ctenr_C4"
+  ],
+  [
+   "cte-ctenr C8",
+   "f1_cte_C8",
+   "f1_ctenr_C8"
+  ],
+  [
+   "ctenr C1-C8",
+   "f1_ctenr_C1",
+   "f1_ctenr_C8"
+  ],
+  [
+   "ctenr C2-C8",
+   "f1_ctenr_C2",
+   "f1_ctenr_C8"
+  ],
+  [
+   "ctenr C4-C8",
+   "f1_ctenr_C4",
+   "f1_ctenr_C8"
   ]
  ],
  "ratio": [
@@ -173,6 +212,36 @@
     "f1_cte_C4",
     "f1_cte_C8"
    ]
+  ]
+ ],
+ "interaction": [
+  [
+   "(rstream-nop)-(cte-ctenr) C1",
+   "f1_ctenr_C1",
+   "f1_cte_C1",
+   "f1_rstream_C1_fl",
+   "f1_rstream_C1"
+  ],
+  [
+   "(rstream-nop)-(cte-ctenr) C2",
+   "f1_ctenr_C2",
+   "f1_cte_C2",
+   "f1_rstream_C2_fl",
+   "f1_rstream_C2"
+  ],
+  [
+   "(rstream-nop)-(cte-ctenr) C4",
+   "f1_ctenr_C4",
+   "f1_cte_C4",
+   "f1_rstream_C4_fl",
+   "f1_rstream_C4"
+  ],
+  [
+   "(rstream-nop)-(cte-ctenr) C8",
+   "f1_ctenr_C8",
+   "f1_cte_C8",
+   "f1_rstream_C8_fl",
+   "f1_rstream_C8"
   ]
  ]
 }

@@ -759,6 +759,14 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "rule-slot disables) and keep the rest of self-clear, circuit "
               "disables included, to show it is load-bearing (stale packet "
               "ports and rule slots accrue on the resident switchboxes).">,
+       Option<"clProbeNoEmptyLoad", "probe-no-empty-load", "bool",
+              /*default=*/"false",
+              "E1 F1a-r measurement probe, not a supported option: under "
+              "write32 delivery emit no @empty reset load_pdi, neither the "
+              "per-config preload nor the trailing opposite-parity append, "
+              "keeping the configuration writes. The partition is then never "
+              "reset between configurations (the result need not be correct); "
+              "CTE minus this arm is the reset CTE pays.">,
        Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
               /*default=*/"false",
               "E3 falsifier probe, not a supported option: lower every masked "

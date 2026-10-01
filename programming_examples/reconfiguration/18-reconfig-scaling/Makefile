@@ -44,6 +44,13 @@ BUILDDIR ?= build
 #            opposite-parity load (the real reset). Writes nothing, computes
 #            nothing: the host skips the output check (--no-output-check), the
 #            arm is TIMING-ONLY. Tag _rst. Unset: every build is unchanged.
+#   NO_EMPTY_LOAD 0 | 1  -- fused_bw only (E1 F1a-r cross-check, "CTE-NR"): aiecc
+#            --expand-probe-no-empty-load, so the expansion emits NO empty-image
+#            load (neither the per-config leading one nor the trailing append) and
+#            keeps CTE's configuration writes; CTE minus this arm = the reset CTE
+#            pays. The partition is never reset, so the result need not be
+#            correct: TIMING-ONLY (--no-output-check). Tag _nel. Excludes RESET_ONLY.
+#            Unset: every build is unchanged.
 #   PRIM     (unset) | rtt  -- rtt: the round-trip primitive (E1 X5), gen.py --prim rtt,
 #            a one-element shim -> memtile -> shim loopback with no core; needs COLS=1,
 #            PAD=0; NELEM=1, the host checks out == in (--expect-identity 1); tag _rtt.
@@ -205,7 +212,26 @@ ifneq ($(METHOD),fused_bw)
 $(error RESET_ONLY=1 needs METHOD=fused_bw)
 endif
 endif
-reset_tag  := $(if $(reset_on),_rst)
+# NO_EMPTY_LOAD -- see the header; one aiecc probe flag, nothing else changes.
+NO_EMPTY_LOAD ?= 0
+nel_on     := $(filter 1,$(strip $(NO_EMPTY_LOAD)))
+ifneq ($(strip $(NO_EMPTY_LOAD)),0)
+ifneq ($(strip $(NO_EMPTY_LOAD)),1)
+$(error NO_EMPTY_LOAD must be 0 or 1 (got '$(NO_EMPTY_LOAD)'))
+endif
+ifneq ($(METHOD),fused_bw)
+$(error NO_EMPTY_LOAD=1 needs METHOD=fused_bw)
+endif
+ifneq ($(reset_on),)
+$(error NO_EMPTY_LOAD=1 and RESET_ONLY=1 are exclusive)
+endif
+endif
+# NO_OUTPUT_CHECK -- run knob, default 1 under RESET_ONLY / NO_EMPTY_LOAD (the
+# timing-only arms), else 0 (no flag). NO_EMPTY_LOAD=1 NO_OUTPUT_CHECK=0 runs the
+# NR arm WITH the output check, to report whether it computes correctly.
+NO_OUTPUT_CHECK ?= $(if $(reset_on)$(nel_on),1,0)
+nel_flag   := $(if $(nel_on),--expand-probe-no-empty-load)
+reset_tag  := $(if $(reset_on),_rst)$(if $(nel_on),_nel)
 union_mlir := fused_union$(if $(reset_on),_rst).mlir
 data_flag  := $(if $(data_on),--data-only-entries)
 data_tag   := $(if $(data_on),_data)
@@ -275,7 +301,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)$(if $(reset_on), --no-output-check 1)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)$(if $(filter 1,$(NO_OUTPUT_CHECK)), --no-output-check 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
@@ -310,7 +336,7 @@ $(BUILDDIR)/fused_union_rst.mlir: $(BUILDDIR)/fused_union.mlir reset_only_union.
 	$(Q)python3 reset_only_union.py $< > $@
 $(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/$(union_mlir)
 	@echo "==>  aiecc    $@  ($(METHOD) ROWS=$(ROWS) COLS=$(COLS), plain $(fused_flag))"
-	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag)) \
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag) $(nel_flag)) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(union_mlir)
 else
