@@ -8,7 +8,7 @@
 #
 # READING FOR THE PAPER
 #  - Every in-band CPR arm is near flat against every CP path: raw slope pg1 4.67, pcolg1 4.62, pm8 4.64 us/col against CTE 31.6, CTE-T 38.5, naive CPR 74.8, RTE 284.7 (and ctenr 24.8). Floor slopes are ~1.1-1.4 us/col in every arm, so the floor-subtracted CPR slopes are ~3.2-3.9.
-#  - At C8, CPR-M1 113.3 us: CTE 393.5 (3.5x raw), CTE-T 366.5 (3.2x), naive CPR 930.7 (8.2x), RTE 2382.9 (21x). At C1 CPR-M1 82.8 against CTE-T 98.0 (+13.5 [+12.6, +14.7]): CPR is ahead of every path at every COLS.
+#  - At C8, CPR-M1 113.3 us: CTE 393.5 (3.5x raw), CTE-T 366.5 (3.2x), naive CPR 930.7 (8.2x), RTE 2382.8 (21x). At C1 CPR-M1 82.8 against CTE-T 98.0 (+13.5 [+12.6, +14.7]): CPR is ahead of every path at every COLS.
 #  - Multicast does not separate from CPR-G at ROWS=4 PAD=0 (pcolg1-pg1 -1.0..+0.1 at C1/C2, -1.2 and -1.6 at C4/C8 with CIs just below 0): the Micro point is below the multicast knee, as C1/C2a showed. The headline arm choice (CPR-M1) stands on 'best or tied': here it is tied with CPR-G and CPR-M8 within ~2 us at every COLS.
 #  - The model (epoch_issue, C0 constants) predicts the CPR arms within -2.8..+4.3 us above the floor at every COLS (MODEL vs MEASURED below); it under-predicts at C1 by ~2-3 us and over-predicts at C4 by 1-4 us.
 #

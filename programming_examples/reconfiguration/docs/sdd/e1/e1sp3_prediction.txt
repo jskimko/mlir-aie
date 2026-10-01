@@ -1,0 +1,22 @@
+# SP3 prediction (written before the campaign; sp3_predict.py). Above-floor us per configuration.
+# CP constants: c_word = 0.00435 us/word, c_op = 0.0691 us/op (C2b write32 PAD sweep and P0); reset = 77.7 us (F1a-r rstream - nop, C1/C2/C4/C8: 78.1, 76.9, 80.0, 77.2); words-only drop test: c_word_only = 0.02796 us/word
+# CPR: epoch_issue, C0 constants (c0_constants.json).
+
+point | CTE-T w32 (ops / words) | CTE cte (ops / words / empty loads) | CPR-G pg1 | CPR-M1 pcolg1 | CPR-M1 - CTE-T | CPR-M1 - CTE | words-only: w32 / cte
+R1 P0 | 8.9 (110 / 300) | 84.8 (86 / 276 / 2) | 9.8 | 9.8 | +0.9 | -75.0 | 8.4 / 85.4
+R1 P400 | 10.7 (111 / 700) | 86.6 (87 / 676 / 2) | 9.8 | 9.8 | -0.9 | -76.8 | 19.6 / 96.6
+R1 P1600 | 15.9 (111 / 1900) | 91.8 (87 / 1876 / 2) | 9.8 | 9.8 | -6.2 | -82.1 | 53.1 / 130.1
+R2 P0 | 15.6 (191 / 560) | 90.4 (151 / 520 / 2) | 10.4 | 10.4 | -5.3 | -80.0 | 15.7 / 92.2
+R2 P400 | 19.3 (193 / 1360) | 94.0 (153 / 1320 / 2) | 10.4 | 10.4 | -8.9 | -83.6 | 38.0 / 114.6
+R2 P1600 | 29.7 (193 / 3760) | 104.4 (153 / 3720 / 2) | 10.4 | 10.4 | -19.3 | -94.0 | 105.1 / 181.7
+R4 P0 | 30.9 (377 / 1104) | 102.3 (293 / 1020 / 2) | 11.6 | 11.3 | -19.6 | -91.1 | 30.9 / 106.2
+R4 P400 | 38.1 (381 / 2704) | 109.6 (297 / 2620 / 2) | 11.6 | 11.3 | -26.8 | -98.3 | 75.6 / 150.9
+R4 P1600 | 59.0 (381 / 7504) | 130.4 (297 / 7420 / 2) | 14.0 | 11.3 | -47.7 | -119.2 | 209.8 / 285.1
+
+# PREDICTED CROSSOVER CPR-M1 vs CTE-T (sign of the above-floor difference; < 0 = CPR-M1 faster)
+ROWS=1: at PAD 0 CTE-T faster (+0.9); sign change at PAD 190 words per core
+ROWS=2: at PAD 0 CPR-M1 faster (-5.3); no sign change over PAD 0..1600 or past it
+ROWS=4: at PAD 0 CPR-M1 faster (-19.6); no sign change over PAD 0..1600 or past it
+PAD=0: sign change at ROWS 1.14 (tiles in one column)
+PAD=400: no sign change over ROWS 1..4 (R1 -0.9, R2 -8.9, R4 -26.8)
+PAD=1600: no sign change over ROWS 1..4 (R1 -6.2, R2 -19.3, R4 -47.7)

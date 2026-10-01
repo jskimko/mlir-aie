@@ -56,3 +56,30 @@ Each section is committed before its campaign runs; the commit's timestamp is th
   slopes (flagged), every arm minus pcolg1 per COLS, raw and floor-subtracted ratios to pcolg1 at C8, the reset
   cte − ctenr per COLS (Figure 1(a)'s reset line), the multicast savings pcolg1 − pg1 and pm8 − pg1 per COLS, pm8 −
   pcolg1 per COLS, the floor gate (each arm's _fl − pcolg1_fl per COLS), the A/A, counts per arm per COLS (above).
+
+## SP3 (item 3): the crossover below one column (`e1sp3_arms_w5.txt`, `contrasts_sp3.json`, `e1sp3_prediction.txt`)
+
+- **Shape.** Rung 18 Micro, COLS=1, ROWS ∈ {1, 2, 4}, PAD ∈ {0, 400, 1600} words per core, NUM=8, partition held at 8
+  columns. **One tile** = ROWS=1: one core tile with its memory tile and shim, the smallest configuration rung 18 emits
+  (every design has a shim-to-memtile-to-core path). Arms CTE-T (`w32`), CTE (`cte`), CPR-G (`pg1`), CPR-M1 (`pcolg1`);
+  CPR-M8 omitted (degenerate at one column); a DATA=1 floor per arm per point; A/A `aa_pcolg1_R1_P0`. E1 protocol:
+  `lv_campaign.py e1sp3_arms_w5.txt 20 2108 e1sp3 --tally --validate`.
+- **Builds.** 72 fresh dirs `e1_sp3_*` at mlir-aie `3ffb6c9a3` (build inputs identical to `e001884a6`: only docs/sdd and
+  formatting changed): 72/72 rc=0. Offline (`counts/sp3_gates.txt`): sync_sat 36/36 (+ parts 18/18), deliver 36/36,
+  wormhole 36/36, reach 36/36 on the ctrlpkt dirs; g1_order red only on `config_<i>_data` parts (18, 0 others).
+- **The registered claim (the handoff's).** "Fastest everywhere" is **refuted** if CTE-T's paired advantage over CPR-M1
+  holds at any point: `SP3 pcolg1-w32 R<r>_P<p>` with its CI above 0. A refutation is a result (the claim then reads
+  "from <crossover> upward").
+- **The model's prediction** (`sp3_predict.py`, committed with this section; above-floor µs):
+  - CPR arms: epoch_issue, C0 constants. CP arms: T = floor + reset + c_op·(W+MW+BW ops) + c_word·(CP write words),
+    reset 0 for CTE-T. c_word = 0.00435 µs/word (C2b write32 PAD sweep: PAD adds blockwrite data words only), c_op =
+    0.0691 µs/op (C2b's P0 net of floor and words), reset = 77.7 µs (F1a-r rstream − nop). None of these campaigns runs
+    an SP3 configuration. Check against SP1 (same configuration as R4 P0, measured above own floor): CTE-T 30.9 pred /
+    29.8 meas, CTE 102.3 / 104.3, CPR-M1 11.3 / 13.4.
+  - Predicted CPR-M1 − CTE-T: R1 +0.9 / −0.9 / −6.2; R2 −5.3 / −8.9 / −19.3; R4 −19.6 / −26.8 / −47.7 µs (PAD 0 /
+    400 / 1600). **Predicted crossover: one tile at PAD ≈ 190 words per core**; CTE-T faster below it (by < 1 µs at
+    PAD 0), CPR-M1 faster at every other point. CPR-M1 − CTE −75 to −119 µs everywhere (the reset dominates).
+  - Known bias, stated now: in SP1 the model read CPR ~2-3 µs low at one column (C1: −2.1 to −2.8), so the measured
+    crossover is expected at or above the predicted one (CTE-T ahead at R1 P0 by ~3 µs, possibly at R1 P400).
+  - Drop test (words-only CP form, c_word_only = 0.0280 µs/word from the same P0 point) is printed beside; it moves
+    the crossover to R1 between P0 and P400 for CTE-T and is reported, not registered.

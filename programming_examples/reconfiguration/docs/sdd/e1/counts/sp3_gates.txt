@@ -1,0 +1,270 @@
+e1_sp3_cte_R1_P0 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R1_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R1_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R1_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R1_P400 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R1_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P0 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P400 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R2_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P0 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P400 counts model6_json rc=0 table rc=0
+e1_sp3_cte_R4_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0/overlay_8_ctrlpkt_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0/overlay_8_ctrlpkt_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0/overlay_8_ctrlpkt_mcast.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R1_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0_fl/overlay_8_ctrlpkt_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0_fl/overlay_8_ctrlpkt_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P0_fl/overlay_8_ctrlpkt_mcast_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R1_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600_mcast.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R1_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_mcast_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R1_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400/overlay_8_ctrlpkt_pad_core_400_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400/overlay_8_ctrlpkt_pad_core_400_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400/overlay_8_ctrlpkt_pad_core_400_mcast.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R1_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R1_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R1_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R1_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R1_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_mcast_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pcolg1_R1_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R2_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0/overlay_8_ctrlpkt_n8_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0/overlay_8_ctrlpkt_n8_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0/overlay_8_ctrlpkt_n8_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R2_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0_fl/overlay_8_ctrlpkt_n8_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0_fl/overlay_8_ctrlpkt_n8_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P0_fl/overlay_8_ctrlpkt_n8_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R2_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R2_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R2_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R2_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R2_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R2_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R2_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R2_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R2_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R4_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R4_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0_fl/overlay_8_ctrlpkt_n16_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0_fl/overlay_8_ctrlpkt_n16_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P0_fl/overlay_8_ctrlpkt_n16_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R4_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R4_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pcolg1_R4_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16_mcast.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16_mcast.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16_mcast.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pcolg1_R4_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pcolg1_R4_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pcolg1_R4_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_mcast_data.prj: PASS (0 problems)
+e1_sp3_pcolg1_R4_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_mcast_data.prj: SAFE (0 findings)
+e1_sp3_pcolg1_R4_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pcolg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_mcast_data.prj: PASS (570 flows, 0 mismatched)
+e1_sp3_pcolg1_R4_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R1_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0/overlay_8_ctrlpkt.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0/overlay_8_ctrlpkt.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0/overlay_8_ctrlpkt.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R1_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0_fl/overlay_8_ctrlpkt_data.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0_fl/overlay_8_ctrlpkt_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P0_fl/overlay_8_ctrlpkt_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R1_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600/overlay_8_ctrlpkt_pad_core_1600.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R1_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_data.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R1_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400/overlay_8_ctrlpkt_pad_core_400.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400/overlay_8_ctrlpkt_pad_core_400.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400/overlay_8_ctrlpkt_pad_core_400.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R1_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R1_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R1_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_data.prj: PASS (0 problems)
+e1_sp3_pg1_R1_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R1_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R1_P400_fl/overlay_8_ctrlpkt_pad_core_400_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R1_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R2_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0/overlay_8_ctrlpkt_n8.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0/overlay_8_ctrlpkt_n8.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0/overlay_8_ctrlpkt_n8.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R2_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0_fl/overlay_8_ctrlpkt_n8_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P0_fl/overlay_8_ctrlpkt_n8_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R2_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600/overlay_8_ctrlpkt_pad_core_1600_n8.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R2_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_data.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n8_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R2_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400/overlay_8_ctrlpkt_pad_core_400_n8.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R2_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R2_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R2_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_data.prj: PASS (0 problems)
+e1_sp3_pg1_R2_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R2_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R2_P400_fl/overlay_8_ctrlpkt_pad_core_400_n8_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R2_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R4_P0 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P0 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P0 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0/overlay_8_ctrlpkt_n16.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P0 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0/overlay_8_ctrlpkt_n16.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P0 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0/overlay_8_ctrlpkt_n16.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P0 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R4_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P0_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P0_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P0_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P0_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0_fl/overlay_8_ctrlpkt_n16_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P0_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P0_fl/overlay_8_ctrlpkt_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P0_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R4_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P1600 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P1600 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P1600 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P1600 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600/overlay_8_ctrlpkt_pad_core_1600_n16.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P1600 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R4_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P1600_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P1600_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P1600_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_data.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P1600_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P1600_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P1600_fl/overlay_8_ctrlpkt_pad_core_1600_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P1600_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_pg1_R4_P400 counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P400 sync_sat rc=0 sync_sat: GREEN entries=8 findings=0 tokenless_data=8 tokenless_data_unclosed=8 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P400 deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P400 wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P400 reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400/overlay_8_ctrlpkt_pad_core_400_n16.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P400 order rc=0 bad_excluding_data_parts=0 SUMMARY entries_with_data=8 bad=0
+e1_sp3_pg1_R4_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_pg1_R4_P400_fl sync_sat rc=0 sync_sat: GREEN entries=33 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P400_fl sync_sat_parts rc=0 sync_sat: GREEN entries=32 findings=0 tokenless_data=16 tokenless_data_unclosed=16 tokenless_ctrl_ordered=0 unknown_words=0 overlap=0
+e1_sp3_pg1_R4_P400_fl deliver rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_data.prj: PASS (0 problems)
+e1_sp3_pg1_R4_P400_fl wormhole rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_data.prj: SAFE (0 findings)
+e1_sp3_pg1_R4_P400_fl reach rc=0 18-reconfig-scaling/e1_sp3_pg1_R4_P400_fl/overlay_8_ctrlpkt_pad_core_400_n16_data.prj: PASS (560 flows, 0 mismatched)
+e1_sp3_pg1_R4_P400_fl order rc=1 bad_excluding_data_parts=0 SUMMARY entries_with_data=16 bad=8
+e1_sp3_w32_R1_P0 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R1_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R1_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R1_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R1_P400 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R1_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P0 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P400 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R2_P400_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P0 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P0_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P1600 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P1600_fl counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P400 counts model6_json rc=0 table rc=0
+e1_sp3_w32_R4_P400_fl counts model6_json rc=0 table rc=0

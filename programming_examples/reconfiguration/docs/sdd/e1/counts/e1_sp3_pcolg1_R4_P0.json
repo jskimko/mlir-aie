@@ -1,0 +1,813 @@
+{
+ "pairs": [
+  [
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj"
+  ]
+ ],
+ "sha256": {
+  "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf": "a79612b153dc4a0826a9f1a56043052e058ddf09a68b107e139982504c263dfb"
+ },
+ "rows": [
+  {
+   "W": 0,
+   "BW": 0,
+   "MW": 0,
+   "SYNC": 0,
+   "PATCH": 0,
+   "LOADPDI": 1,
+   "other": 0,
+   "pushes": 0,
+   "bd_writes": 0,
+   "cp_write_bytes": 0,
+   "empty": 0,
+   "loadpdi_bytes": 4224,
+   "entry": "init",
+   "kind": "init",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "loadpdi_devices": [
+    "ctrl_pkt_overlay"
+   ],
+   "txn": "npu_insts_full_elf_main_init.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json"
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_1",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_1.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_2",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_2.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_3",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_3.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_4",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_4.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_5",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_5.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_6",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_6.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_7",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_7.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  },
+  {
+   "W": 11,
+   "BW": 23,
+   "MW": 10,
+   "SYNC": 10,
+   "PATCH": 23,
+   "LOADPDI": 0,
+   "other": 0,
+   "pushes": 11,
+   "bd_writes": 23,
+   "cp_write_bytes": 820,
+   "empty": 0,
+   "loadpdi_bytes": 0,
+   "entry": "config_8",
+   "kind": "entry",
+   "elf": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.elf",
+   "ctrl_pushes": 9,
+   "ctrl_awaits": 9,
+   "crit_awaits": 2,
+   "enable_awaits": 0,
+   "transfers": 21,
+   "epochs": 2,
+   "enable_epochs": 0,
+   "busiest_words_sum": 1243,
+   "max_lane_words": 1243,
+   "ctrl_bytes": 5056,
+   "loadpdi_devices": [],
+   "txn": "npu_insts_full_elf_main_config_8.bin",
+   "prj": "/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/mlir-aie/programming_examples/reconfiguration/18-reconfig-scaling/e1_sp3_pcolg1_R4_P0/overlay_8_ctrlpkt_n16_mcast.prj",
+   "config": "ctrl_pkt_overlay_config.json",
+   "busiest_words": [
+    991,
+    252
+   ],
+   "epoch_awaits": [
+    8,
+    1
+   ],
+   "epoch_crit_awaits": [
+    1,
+    1
+   ],
+   "epoch_lanes": [
+    8,
+    1
+   ],
+   "epoch_enable": [
+    false,
+    false
+   ],
+   "lanes": {
+    "0": {
+     "ctrl_awaits": 2,
+     "ctrl_words": 1243
+    },
+    "1": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "2": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "3": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "4": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "5": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "6": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    },
+    "7": {
+     "ctrl_awaits": 1,
+     "ctrl_words": 3
+    }
+   }
+  }
+ ],
+ "total": {
+  "entry": "TOTAL",
+  "W": 88,
+  "BW": 184,
+  "MW": 80,
+  "SYNC": 80,
+  "PATCH": 184,
+  "LOADPDI": 0,
+  "other": 0,
+  "pushes": 88,
+  "bd_writes": 184,
+  "cp_write_bytes": 6560,
+  "empty": 0,
+  "loadpdi_bytes": 0,
+  "ctrl_pushes": 72,
+  "ctrl_awaits": 72,
+  "crit_awaits": 16,
+  "enable_awaits": 0,
+  "transfers": 168,
+  "epochs": 16,
+  "enable_epochs": 0,
+  "busiest_words_sum": 9944,
+  "max_lane_words": 9944,
+  "ctrl_bytes": 40448
+ },
+ "summary": {
+  "elfs": 1,
+  "entries": 8,
+  "ctrl_entries": 8,
+  "enable_entries": 0
+ },
+ "MODEL6": {
+  "config_1": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_2": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_3": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_4": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_5": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_6": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_7": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  },
+  "config_8": {
+   "awaits_crit": 2,
+   "epochs": 2,
+   "transfers": 21,
+   "total_words": 1264,
+   "lane_words": 1243,
+   "resets": 0
+  }
+ }
+}

@@ -488,6 +488,7 @@ def main():
         L.append(
             f"SERIAL SET serial_fit LOO n={len(loo)} fs median {100*st.median(loo):.2f}% worst {100*max(loo):.2f}%  (await cost refitted without the scored arm)"
         )
+    L = [l.rstrip() for l in L]
     open(o.out, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 

@@ -1,0 +1,533 @@
+{
+ "notes": "SP3 (spine item 3): the crossover below one column. REGISTERED (handoff): 'fastest everywhere' is refuted if CTE-T's paired advantage over CPR-M1 ('SP3 pcolg1-w32 R*_P*' > 0 with the CI above 0, i.e. CTE-T faster) holds at any point; that is a result, not a failure. The model's per-point prediction and crossover are in e1sp3_prediction.txt (sp3_predict.py). Paired raw differences are the claim; floor-subtracted ones (each arm's own _fl) beside them.",
+ "levels": [
+  "sp3_w32_R1_P0",
+  "sp3_w32_R1_P0_fl",
+  "sp3_cte_R1_P0",
+  "sp3_cte_R1_P0_fl",
+  "sp3_pg1_R1_P0",
+  "sp3_pg1_R1_P0_fl",
+  "sp3_pcolg1_R1_P0",
+  "sp3_pcolg1_R1_P0_fl",
+  "sp3_w32_R1_P400",
+  "sp3_w32_R1_P400_fl",
+  "sp3_cte_R1_P400",
+  "sp3_cte_R1_P400_fl",
+  "sp3_pg1_R1_P400",
+  "sp3_pg1_R1_P400_fl",
+  "sp3_pcolg1_R1_P400",
+  "sp3_pcolg1_R1_P400_fl",
+  "sp3_w32_R1_P1600",
+  "sp3_w32_R1_P1600_fl",
+  "sp3_cte_R1_P1600",
+  "sp3_cte_R1_P1600_fl",
+  "sp3_pg1_R1_P1600",
+  "sp3_pg1_R1_P1600_fl",
+  "sp3_pcolg1_R1_P1600",
+  "sp3_pcolg1_R1_P1600_fl",
+  "sp3_w32_R2_P0",
+  "sp3_w32_R2_P0_fl",
+  "sp3_cte_R2_P0",
+  "sp3_cte_R2_P0_fl",
+  "sp3_pg1_R2_P0",
+  "sp3_pg1_R2_P0_fl",
+  "sp3_pcolg1_R2_P0",
+  "sp3_pcolg1_R2_P0_fl",
+  "sp3_w32_R2_P400",
+  "sp3_w32_R2_P400_fl",
+  "sp3_cte_R2_P400",
+  "sp3_cte_R2_P400_fl",
+  "sp3_pg1_R2_P400",
+  "sp3_pg1_R2_P400_fl",
+  "sp3_pcolg1_R2_P400",
+  "sp3_pcolg1_R2_P400_fl",
+  "sp3_w32_R2_P1600",
+  "sp3_w32_R2_P1600_fl",
+  "sp3_cte_R2_P1600",
+  "sp3_cte_R2_P1600_fl",
+  "sp3_pg1_R2_P1600",
+  "sp3_pg1_R2_P1600_fl",
+  "sp3_pcolg1_R2_P1600",
+  "sp3_pcolg1_R2_P1600_fl",
+  "sp3_w32_R4_P0",
+  "sp3_w32_R4_P0_fl",
+  "sp3_cte_R4_P0",
+  "sp3_cte_R4_P0_fl",
+  "sp3_pg1_R4_P0",
+  "sp3_pg1_R4_P0_fl",
+  "sp3_pcolg1_R4_P0",
+  "sp3_pcolg1_R4_P0_fl",
+  "sp3_w32_R4_P400",
+  "sp3_w32_R4_P400_fl",
+  "sp3_cte_R4_P400",
+  "sp3_cte_R4_P400_fl",
+  "sp3_pg1_R4_P400",
+  "sp3_pg1_R4_P400_fl",
+  "sp3_pcolg1_R4_P400",
+  "sp3_pcolg1_R4_P400_fl",
+  "sp3_w32_R4_P1600",
+  "sp3_w32_R4_P1600_fl",
+  "sp3_cte_R4_P1600",
+  "sp3_cte_R4_P1600_fl",
+  "sp3_pg1_R4_P1600",
+  "sp3_pg1_R4_P1600_fl",
+  "sp3_pcolg1_R4_P1600",
+  "sp3_pcolg1_R4_P1600_fl",
+  "aa_pcolg1_R1_P0"
+ ],
+ "diff": [
+  [
+   "SP3 pcolg1-w32 R1_P0",
+   "sp3_pcolg1_R1_P0",
+   "sp3_w32_R1_P0"
+  ],
+  [
+   "SP3 pcolg1-w32 R1_P400",
+   "sp3_pcolg1_R1_P400",
+   "sp3_w32_R1_P400"
+  ],
+  [
+   "SP3 pcolg1-w32 R1_P1600",
+   "sp3_pcolg1_R1_P1600",
+   "sp3_w32_R1_P1600"
+  ],
+  [
+   "SP3 pcolg1-w32 R2_P0",
+   "sp3_pcolg1_R2_P0",
+   "sp3_w32_R2_P0"
+  ],
+  [
+   "SP3 pcolg1-w32 R2_P400",
+   "sp3_pcolg1_R2_P400",
+   "sp3_w32_R2_P400"
+  ],
+  [
+   "SP3 pcolg1-w32 R2_P1600",
+   "sp3_pcolg1_R2_P1600",
+   "sp3_w32_R2_P1600"
+  ],
+  [
+   "SP3 pcolg1-w32 R4_P0",
+   "sp3_pcolg1_R4_P0",
+   "sp3_w32_R4_P0"
+  ],
+  [
+   "SP3 pcolg1-w32 R4_P400",
+   "sp3_pcolg1_R4_P400",
+   "sp3_w32_R4_P400"
+  ],
+  [
+   "SP3 pcolg1-w32 R4_P1600",
+   "sp3_pcolg1_R4_P1600",
+   "sp3_w32_R4_P1600"
+  ],
+  [
+   "SP3 pcolg1-cte R1_P0",
+   "sp3_pcolg1_R1_P0",
+   "sp3_cte_R1_P0"
+  ],
+  [
+   "SP3 pcolg1-cte R1_P400",
+   "sp3_pcolg1_R1_P400",
+   "sp3_cte_R1_P400"
+  ],
+  [
+   "SP3 pcolg1-cte R1_P1600",
+   "sp3_pcolg1_R1_P1600",
+   "sp3_cte_R1_P1600"
+  ],
+  [
+   "SP3 pcolg1-cte R2_P0",
+   "sp3_pcolg1_R2_P0",
+   "sp3_cte_R2_P0"
+  ],
+  [
+   "SP3 pcolg1-cte R2_P400",
+   "sp3_pcolg1_R2_P400",
+   "sp3_cte_R2_P400"
+  ],
+  [
+   "SP3 pcolg1-cte R2_P1600",
+   "sp3_pcolg1_R2_P1600",
+   "sp3_cte_R2_P1600"
+  ],
+  [
+   "SP3 pcolg1-cte R4_P0",
+   "sp3_pcolg1_R4_P0",
+   "sp3_cte_R4_P0"
+  ],
+  [
+   "SP3 pcolg1-cte R4_P400",
+   "sp3_pcolg1_R4_P400",
+   "sp3_cte_R4_P400"
+  ],
+  [
+   "SP3 pcolg1-cte R4_P1600",
+   "sp3_pcolg1_R4_P1600",
+   "sp3_cte_R4_P1600"
+  ],
+  [
+   "SP3 pg1-w32 R1_P0",
+   "sp3_pg1_R1_P0",
+   "sp3_w32_R1_P0"
+  ],
+  [
+   "SP3 pg1-w32 R1_P400",
+   "sp3_pg1_R1_P400",
+   "sp3_w32_R1_P400"
+  ],
+  [
+   "SP3 pg1-w32 R1_P1600",
+   "sp3_pg1_R1_P1600",
+   "sp3_w32_R1_P1600"
+  ],
+  [
+   "SP3 pg1-w32 R2_P0",
+   "sp3_pg1_R2_P0",
+   "sp3_w32_R2_P0"
+  ],
+  [
+   "SP3 pg1-w32 R2_P400",
+   "sp3_pg1_R2_P400",
+   "sp3_w32_R2_P400"
+  ],
+  [
+   "SP3 pg1-w32 R2_P1600",
+   "sp3_pg1_R2_P1600",
+   "sp3_w32_R2_P1600"
+  ],
+  [
+   "SP3 pg1-w32 R4_P0",
+   "sp3_pg1_R4_P0",
+   "sp3_w32_R4_P0"
+  ],
+  [
+   "SP3 pg1-w32 R4_P400",
+   "sp3_pg1_R4_P400",
+   "sp3_w32_R4_P400"
+  ],
+  [
+   "SP3 pg1-w32 R4_P1600",
+   "sp3_pg1_R4_P1600",
+   "sp3_w32_R4_P1600"
+  ],
+  [
+   "SP3 pcolg1-pg1 R1_P0",
+   "sp3_pcolg1_R1_P0",
+   "sp3_pg1_R1_P0"
+  ],
+  [
+   "SP3 pcolg1-pg1 R1_P400",
+   "sp3_pcolg1_R1_P400",
+   "sp3_pg1_R1_P400"
+  ],
+  [
+   "SP3 pcolg1-pg1 R1_P1600",
+   "sp3_pcolg1_R1_P1600",
+   "sp3_pg1_R1_P1600"
+  ],
+  [
+   "SP3 pcolg1-pg1 R2_P0",
+   "sp3_pcolg1_R2_P0",
+   "sp3_pg1_R2_P0"
+  ],
+  [
+   "SP3 pcolg1-pg1 R2_P400",
+   "sp3_pcolg1_R2_P400",
+   "sp3_pg1_R2_P400"
+  ],
+  [
+   "SP3 pcolg1-pg1 R2_P1600",
+   "sp3_pcolg1_R2_P1600",
+   "sp3_pg1_R2_P1600"
+  ],
+  [
+   "SP3 pcolg1-pg1 R4_P0",
+   "sp3_pcolg1_R4_P0",
+   "sp3_pg1_R4_P0"
+  ],
+  [
+   "SP3 pcolg1-pg1 R4_P400",
+   "sp3_pcolg1_R4_P400",
+   "sp3_pg1_R4_P400"
+  ],
+  [
+   "SP3 pcolg1-pg1 R4_P1600",
+   "sp3_pcolg1_R4_P1600",
+   "sp3_pg1_R4_P1600"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R1_P0",
+   "sp3_pcolg1_R1_P0_fl",
+   "sp3_w32_R1_P0_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R1_P400",
+   "sp3_pcolg1_R1_P400_fl",
+   "sp3_w32_R1_P400_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R1_P1600",
+   "sp3_pcolg1_R1_P1600_fl",
+   "sp3_w32_R1_P1600_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R2_P0",
+   "sp3_pcolg1_R2_P0_fl",
+   "sp3_w32_R2_P0_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R2_P400",
+   "sp3_pcolg1_R2_P400_fl",
+   "sp3_w32_R2_P400_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R2_P1600",
+   "sp3_pcolg1_R2_P1600_fl",
+   "sp3_w32_R2_P1600_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R4_P0",
+   "sp3_pcolg1_R4_P0_fl",
+   "sp3_w32_R4_P0_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R4_P400",
+   "sp3_pcolg1_R4_P400_fl",
+   "sp3_w32_R4_P400_fl"
+  ],
+  [
+   "SP3 floor pcolg1_fl-w32_fl R4_P1600",
+   "sp3_pcolg1_R4_P1600_fl",
+   "sp3_w32_R4_P1600_fl"
+  ],
+  [
+   "SP3 A/A aa-pcolg1 R1_P0",
+   "aa_pcolg1_R1_P0",
+   "sp3_pcolg1_R1_P0"
+  ]
+ ],
+ "interaction": [
+  [
+   "SP3 floor-subtracted pcolg1-w32 R1_P0",
+   "sp3_w32_R1_P0_fl",
+   "sp3_w32_R1_P0",
+   "sp3_pcolg1_R1_P0_fl",
+   "sp3_pcolg1_R1_P0"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R1_P400",
+   "sp3_w32_R1_P400_fl",
+   "sp3_w32_R1_P400",
+   "sp3_pcolg1_R1_P400_fl",
+   "sp3_pcolg1_R1_P400"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R1_P1600",
+   "sp3_w32_R1_P1600_fl",
+   "sp3_w32_R1_P1600",
+   "sp3_pcolg1_R1_P1600_fl",
+   "sp3_pcolg1_R1_P1600"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R2_P0",
+   "sp3_w32_R2_P0_fl",
+   "sp3_w32_R2_P0",
+   "sp3_pcolg1_R2_P0_fl",
+   "sp3_pcolg1_R2_P0"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R2_P400",
+   "sp3_w32_R2_P400_fl",
+   "sp3_w32_R2_P400",
+   "sp3_pcolg1_R2_P400_fl",
+   "sp3_pcolg1_R2_P400"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R2_P1600",
+   "sp3_w32_R2_P1600_fl",
+   "sp3_w32_R2_P1600",
+   "sp3_pcolg1_R2_P1600_fl",
+   "sp3_pcolg1_R2_P1600"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R4_P0",
+   "sp3_w32_R4_P0_fl",
+   "sp3_w32_R4_P0",
+   "sp3_pcolg1_R4_P0_fl",
+   "sp3_pcolg1_R4_P0"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R4_P400",
+   "sp3_w32_R4_P400_fl",
+   "sp3_w32_R4_P400",
+   "sp3_pcolg1_R4_P400_fl",
+   "sp3_pcolg1_R4_P400"
+  ],
+  [
+   "SP3 floor-subtracted pcolg1-w32 R4_P1600",
+   "sp3_w32_R4_P1600_fl",
+   "sp3_w32_R4_P1600",
+   "sp3_pcolg1_R4_P1600_fl",
+   "sp3_pcolg1_R4_P1600"
+  ]
+ ],
+ "slope": [
+  [
+   "SP3 w32 R1 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_w32_R1_P0",
+    "sp3_w32_R1_P400",
+    "sp3_w32_R1_P1600"
+   ]
+  ],
+  [
+   "SP3 w32 R2 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_w32_R2_P0",
+    "sp3_w32_R2_P400",
+    "sp3_w32_R2_P1600"
+   ]
+  ],
+  [
+   "SP3 w32 R4 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_w32_R4_P0",
+    "sp3_w32_R4_P400",
+    "sp3_w32_R4_P1600"
+   ]
+  ],
+  [
+   "SP3 cte R1 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_cte_R1_P0",
+    "sp3_cte_R1_P400",
+    "sp3_cte_R1_P1600"
+   ]
+  ],
+  [
+   "SP3 cte R2 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_cte_R2_P0",
+    "sp3_cte_R2_P400",
+    "sp3_cte_R2_P1600"
+   ]
+  ],
+  [
+   "SP3 cte R4 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_cte_R4_P0",
+    "sp3_cte_R4_P400",
+    "sp3_cte_R4_P1600"
+   ]
+  ],
+  [
+   "SP3 pg1 R1 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pg1_R1_P0",
+    "sp3_pg1_R1_P400",
+    "sp3_pg1_R1_P1600"
+   ]
+  ],
+  [
+   "SP3 pg1 R2 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pg1_R2_P0",
+    "sp3_pg1_R2_P400",
+    "sp3_pg1_R2_P1600"
+   ]
+  ],
+  [
+   "SP3 pg1 R4 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pg1_R4_P0",
+    "sp3_pg1_R4_P400",
+    "sp3_pg1_R4_P1600"
+   ]
+  ],
+  [
+   "SP3 pcolg1 R1 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pcolg1_R1_P0",
+    "sp3_pcolg1_R1_P400",
+    "sp3_pcolg1_R1_P1600"
+   ]
+  ],
+  [
+   "SP3 pcolg1 R2 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pcolg1_R2_P0",
+    "sp3_pcolg1_R2_P400",
+    "sp3_pcolg1_R2_P1600"
+   ]
+  ],
+  [
+   "SP3 pcolg1 R4 us per PAD word",
+   [
+    0,
+    400,
+    1600
+   ],
+   [
+    "sp3_pcolg1_R4_P0",
+    "sp3_pcolg1_R4_P400",
+    "sp3_pcolg1_R4_P1600"
+   ]
+  ]
+ ]
+}
