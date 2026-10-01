@@ -80,9 +80,7 @@ class E1Analyze(unittest.TestCase):
         for k, v in ((1, 190), (2, 210)):
             with open(f"{self.tmp}/cp_t_w_rep{k}_r1.log", "w") as f:
                 f.write(f"METRICS nums=8 init_dispatch_us={v} result=PASS\n")
-        out = A.run(
-            "t", {"levels": ["r"], "init_dispatch": {"r": "w"}}, self.tmp
-        )
+        out = A.run("t", {"levels": ["r"], "init_dispatch": {"r": "w"}}, self.tmp)
         self.assertIn("median    200.00", out)
 
 

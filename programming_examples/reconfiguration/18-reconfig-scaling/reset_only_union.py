@@ -16,6 +16,7 @@ own empty loads and nothing else.
 
 usage: reset_only_union.py <fused_union.mlir>   (writes the module to stdout)
 """
+
 import re
 import sys
 

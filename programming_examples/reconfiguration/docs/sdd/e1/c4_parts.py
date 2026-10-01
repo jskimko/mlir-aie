@@ -21,7 +21,9 @@ ARMS = {
     "ctrlpkt_parallel": "--ctrlpkt-merge-enable --data-only-entries",
     "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable --data-only-entries",
 }
-SPAN = {"ctrlpkt_parallel_span": "--ctrlpkt-merge-enable --data-only-entries"}  # S2: CPR-M8 (--span)
+SPAN = {
+    "ctrlpkt_parallel_span": "--ctrlpkt-merge-enable --data-only-entries"
+}  # S2: CPR-M8 (--span)
 TOKENS = 32
 
 
@@ -80,7 +82,9 @@ def main(argv=None, runner=subprocess.run, batch=None):
     ap.add_argument("--first", type=int, default=1)
     ap.add_argument("--tag", default="e1c4p")
     ap.add_argument("--run", default=f"{T}/e1/c4_do")
-    ap.add_argument("--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)")
+    ap.add_argument(
+        "--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)"
+    )
     a = ap.parse_args(argv)
     arms = dict(ARMS, **(SPAN if a.span else {}))
     batch = batch or (

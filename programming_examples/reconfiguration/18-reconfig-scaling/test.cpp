@@ -39,7 +39,8 @@
 //     when the entry has a teardown); union model, a DATA=1 build
 //     E          1 = time main:nop (no args, no ops: the empty dispatch), no
 //     output check; union model, a DATA=1 build
-//   --no-output-check 1: time the dispatch and skip the output check (RESET_ONLY=1,
+//   --no-output-check 1: time the dispatch and skip the output check
+//   (RESET_ONLY=1,
 //     a build that writes nothing); the arm is timing-only
 //   --expect-identity 1: the oracle is out == in (PRIM=rtt, a core-less
 //     one-element loopback), not in + 11*i

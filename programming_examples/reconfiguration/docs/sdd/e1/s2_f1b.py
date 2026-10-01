@@ -15,7 +15,9 @@ Measured arms (a parts pass exists: write32, CPR-G, CPR-M1, CPR-M8), launch/pass
   Also printed: the same sums uncorrected (raw standalone).
 Derived arms (no part timing: expand = CTE, inband3332 = naive CPR, loadpdi_union = RTE; their core ELFs equal write32's, llama_split.md R1):
   compute_k = write32's compute_k, rest_k = write32's rest_k, reconf_k = token_k - compute_k - rest_k
-  (reconfiguration + whatever host cost the one-dispatch form adds beyond the runlist's; labelled derived)."""
+  (reconfiguration + whatever host cost the one-dispatch form adds beyond the runlist's; labelled derived).
+"""
+
 import argparse, glob, os, re, statistics as st, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,7 +34,12 @@ LABEL = {
     "ctrlpkt_parallel_column": "cprm1",
     "ctrlpkt_parallel_span": "cprm8",
 }
-MEASURED = ["write32", "ctrlpkt_parallel", "ctrlpkt_parallel_column", "ctrlpkt_parallel_span"]
+MEASURED = [
+    "write32",
+    "ctrlpkt_parallel",
+    "ctrlpkt_parallel_column",
+    "ctrlpkt_parallel_span",
+]
 DERIVED = ["expand", "inband3332", "loadpdi_union"]
 
 
@@ -65,13 +72,17 @@ def fmt(label, v_ms, n=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--tags", nargs="+", default=["s2a", "s2b"])
     ap.add_argument("--ptag", default="s2p")
     ap.add_argument("--out")
     a = ap.parse_args()
     lat = A.read_latency(a.tags)
-    tok = {arm: {k: st.median(v) / 1e3 for k, v in d.items()} for arm, d in lat.items()}  # ms
+    tok = {
+        arm: {k: st.median(v) / 1e3 for k, v in d.items()} for arm, d in lat.items()
+    }  # ms
     P = read_pass(a.ptag)
     comp, rec, rest, raw = {}, {}, {}, {}
     for arm in MEASURED:
@@ -86,7 +97,11 @@ def main():
             r = (sum(x - f for x in q["cfgclr"]) + sum(x - f for x in q["init"])) / 1e3
             comp[arm][k], rec[arm][k] = c, r
             rest[arm][k] = tok[arm][k] - c - r
-            raw[arm][k] = (sum(q["data"]) / 1e3, (sum(q["cfgclr"]) + sum(q["init"])) / 1e3, f * 1e-3 * 1e3)
+            raw[arm][k] = (
+                sum(q["data"]) / 1e3,
+                (sum(q["cfgclr"]) + sum(q["init"])) / 1e3,
+                f * 1e-3 * 1e3,
+            )
     if "write32" in comp:
         for arm in DERIVED:
             if arm not in tok:
@@ -97,7 +112,8 @@ def main():
             rec[arm] = {k: tok[arm][k] - comp[arm][k] - rest[arm][k] for k in ks}
     lines = [
         "F1b: Llama 3.2 1B decode token split, ms per token (median over launches/passes, 95% bootstrap CI over launches).",
-        "method per arm: " + "; ".join(
+        "method per arm: "
+        + "; ".join(
             f"{LABEL[x]}={'measured (parts pass, nop-floor-corrected)' if x in MEASURED else 'derived (write32 compute and rest)'}"
             for x in MEASURED + DERIVED
         ),
@@ -108,13 +124,24 @@ def main():
             continue
         ks = sorted(comp[arm])
         t = {k: tok[arm][k] for k in ks}
-        for nm, d in (("token", t), ("reconf", rec[arm]), ("compute", comp[arm]), ("rest", rest[arm])):
+        for nm, d in (
+            ("token", t),
+            ("reconf", rec[arm]),
+            ("compute", comp[arm]),
+            ("rest", rest[arm]),
+        ):
             lines.append(fmt(f"f1b_{LABEL[arm]}_{nm}", [d[k] for k in ks]))
         # plot form: rest is unresolved (|rest| <= ~6 ms), so rest := 0 and reconf := token - compute (compute is write32's for derived arms)
-        lines.append(fmt(f"f1b_{LABEL[arm]}_reconf_plot", [t[k] - comp[arm][k] for k in ks]))
-        lines.append(f"f1b_{LABEL[arm]}_rest_plot n= {len(ks)} median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms")
+        lines.append(
+            fmt(f"f1b_{LABEL[arm]}_reconf_plot", [t[k] - comp[arm][k] for k in ks])
+        )
+        lines.append(
+            f"f1b_{LABEL[arm]}_rest_plot n= {len(ks)} median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms"
+        )
     lines.append("")
-    lines.append("raw standalone sums (not floor-corrected), ms: arm | sum_data | sum_cfgclr+init | median nop floor (us)")
+    lines.append(
+        "raw standalone sums (not floor-corrected), ms: arm | sum_data | sum_cfgclr+init | median nop floor (us)"
+    )
     for arm in MEASURED:
         if arm in raw:
             ks = sorted(raw[arm])
@@ -127,8 +154,16 @@ def main():
         lo = [x for k, x in v if x < A.LOW_MODE_US / 1e3]
         hi = [x for k, x in v if x >= A.LOW_MODE_US / 1e3]
         lines.append("")
-        lines.append(f"naive CPR modes (per-launch token median, ms): low (<300) n={len(lo)}" + (f" median {st.median(lo):.1f}" if lo else "") + f"; high n={len(hi)}" + (f" median {st.median(hi):.1f}" if hi else ""))
-        lines.append("naive CPR per-launch medians by rep: " + " ".join(f"{k}:{x:.0f}" for k, x in v))
+        lines.append(
+            f"naive CPR modes (per-launch token median, ms): low (<300) n={len(lo)}"
+            + (f" median {st.median(lo):.1f}" if lo else "")
+            + f"; high n={len(hi)}"
+            + (f" median {st.median(hi):.1f}" if hi else "")
+        )
+        lines.append(
+            "naive CPR per-launch medians by rep: "
+            + " ".join(f"{k}:{x:.0f}" for k, x in v)
+        )
     text = "\n".join(lines) + "\n"
     if a.out:
         open(a.out, "w").write(text)

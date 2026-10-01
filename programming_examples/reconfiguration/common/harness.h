@@ -227,9 +227,10 @@ struct Config {
                        // part (aiecc --data-only-entries) instead of the entry
   int empty_entry = 0; // --empty-entry: time `main:nop` (no args, no ops; aiecc
                        // --data-only-entries): the empty-dispatch floor
-  int no_output_check = 0; // --no-output-check: time the dispatch, skip the output
-                           // check (rung 18 RESET_ONLY: the arm writes nothing, so
-                           // there is no output to validate; timing-only)
+  int no_output_check =
+      0; // --no-output-check: time the dispatch, skip the output
+         // check (rung 18 RESET_ONLY: the arm writes nothing, so
+         // there is no output to validate; timing-only)
   int expect_identity = 0; // --expect-identity: the oracle is out == in (rung
                            // 18 PRIM=rtt, a loopback that computes nothing)
 };

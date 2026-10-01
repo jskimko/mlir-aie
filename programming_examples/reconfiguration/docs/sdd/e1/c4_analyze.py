@@ -183,7 +183,12 @@ def parts_report(P, per, lines):
     lines.append(
         "arm | paper name | passes | sum_data | sum_rc | init | token (passes) | residual | parts logits == normal"
     )
-    for a in ("write32", "ctrlpkt_parallel", "ctrlpkt_parallel_column", "ctrlpkt_parallel_span"):
+    for a in (
+        "write32",
+        "ctrlpkt_parallel",
+        "ctrlpkt_parallel_column",
+        "ctrlpkt_parallel_span",
+    ):
         if a not in P:
             continue
         v = P[a].values()

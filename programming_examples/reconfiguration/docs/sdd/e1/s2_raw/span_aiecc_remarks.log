@@ -3,397 +3,397 @@ aiecc: (2/47) placed.mlir (1 inputs) took 68 ms
 aiecc: (3/47) traced.mlir (1 inputs) took 54 ms
 aiecc: auto-packetize: candidate set routes; rejected routes so far 0 (extra routes 0)
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:11:5: warning: auto-packetized objectFifo 'in2_weights_0' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @in2_weights_0(%logical_shim_noc_1, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @in2_weights_0(%logical_shim_noc_1, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:11:5: note: see current operation: aie.objectfifo @in2_weights_0(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:11:5: note: see current operation: aie.objectfifo @in2_weights_0(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:113:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:113:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:113:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:115:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:115:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:115:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:117:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:117:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:117:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:119:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:119:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:119:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:121:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:121:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:121:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:123:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:123:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:123:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:125:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:125:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:125:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:127:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:127:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:127:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:614:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:614:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:614:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:616:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:616:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:616:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:618:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:618:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:618:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:620:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:620:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:620:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:622:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:622:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:622:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:624:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:624:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:624:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:626:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:626:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:626:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:628:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:628:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:628:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1087:5: warning: auto-packetized objectFifo 'lut_0' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @lut_0(%logical_shim_noc_0, {%logical_core}, 2 : i32) : !aie.objectfifo<memref<1x64xbf16>>  
+    aie.objectfifo @lut_0(%logical_shim_noc_0, {%logical_core}, 2 : i32) : !aie.objectfifo<memref<1x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1087:5: note: see current operation: aie.objectfifo @lut_0(%shim_noc_tile_0_0, {%tile_0_2}, 2 : i32) {packet} : !aie.objectfifo<memref<1x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1087:5: note: see current operation: aie.objectfifo @lut_0(%shim_noc_tile_0_0, {%tile_0_2}, 2 : i32) {packet} : !aie.objectfifo<memref<1x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1144:5: warning: auto-packetized objectFifo 'lut_0' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @lut_0(%logical_shim_noc_0, {%logical_core}, 2 : i32) : !aie.objectfifo<memref<1x64xbf16>>  
+    aie.objectfifo @lut_0(%logical_shim_noc_0, {%logical_core}, 2 : i32) : !aie.objectfifo<memref<1x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1144:5: note: see current operation: aie.objectfifo @lut_0(%shim_noc_tile_0_0, {%tile_0_2}, 2 : i32) {packet} : !aie.objectfifo<memref<1x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1144:5: note: see current operation: aie.objectfifo @lut_0(%shim_noc_tile_0_0, {%tile_0_2}, 2 : i32) {packet} : !aie.objectfifo<memref<1x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1276:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1276:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1276:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1278:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1278:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1278:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1280:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1280:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1280:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1282:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1282:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1282:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1284:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1284:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1284:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1286:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1286:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1286:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1288:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1288:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1288:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1290:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<64xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1290:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1290:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<64xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1777:5: warning: auto-packetized objectFifo 'in1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1777:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1777:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1779:5: warning: auto-packetized objectFifo 'in1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1779:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1779:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1781:5: warning: auto-packetized objectFifo 'in1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1781:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1781:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1783:5: warning: auto-packetized objectFifo 'in1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1783:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1783:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1785:5: warning: auto-packetized objectFifo 'in2_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1785:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1785:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1787:5: warning: auto-packetized objectFifo 'in2_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1787:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1787:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1789:5: warning: auto-packetized objectFifo 'in2_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1789:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1789:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1791:5: warning: auto-packetized objectFifo 'in2_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1791:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:1791:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2188:5: warning: auto-packetized objectFifo 'of_in1s_L3L2_1_0' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @of_in1s_L3L2_1_0(%logical_shim_noc_2, {%logical_mem_1 dimensionsFromStream [<size = 32, stride = 8>, <size = 8, stride = 256>, <size = 4, stride = 2048>, <size = 8, stride = 1>]}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>  
+    aie.objectfifo @of_in1s_L3L2_1_0(%logical_shim_noc_2, {%logical_mem_1 dimensionsFromStream [<size = 32, stride = 8>, <size = 8, stride = 256>, <size = 4, stride = 2048>, <size = 8, stride = 1>]}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2188:5: note: see current operation: aie.objectfifo @of_in1s_L3L2_1_0(%shim_noc_tile_0_0, {%mem_tile_0_1 dimensionsFromStream [<size = 32, stride = 8>, <size = 8, stride = 256>, <size = 4, stride = 2048>, <size = 8, stride = 1>]}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2188:5: note: see current operation: aie.objectfifo @of_in1s_L3L2_1_0(%shim_noc_tile_0_0, {%mem_tile_0_1 dimensionsFromStream [<size = 32, stride = 8>, <size = 8, stride = 256>, <size = 4, stride = 2048>, <size = 8, stride = 1>]}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2312:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2312:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2312:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2314:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2314:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2314:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2316:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2316:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2316:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2318:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2318:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2318:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2320:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2320:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2320:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2322:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2322:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2322:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2324:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2324:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2324:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2326:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2326:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2326:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2813:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2813:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2813:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2815:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2815:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2815:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2817:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2817:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2817:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2819:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2819:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2819:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2821:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2821:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2821:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2823:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2823:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2823:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2825:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2825:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2825:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2827:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2827:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2827:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3314:5: warning: auto-packetized objectFifo 'in1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3314:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3314:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3316:5: warning: auto-packetized objectFifo 'in1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3316:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3316:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3318:5: warning: auto-packetized objectFifo 'in1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3318:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3318:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3320:5: warning: auto-packetized objectFifo 'in1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3320:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3320:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3322:5: warning: auto-packetized objectFifo 'in2_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3322:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3322:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3324:5: warning: auto-packetized objectFifo 'in2_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3324:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3324:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3326:5: warning: auto-packetized objectFifo 'in2_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3326:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3326:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3328:5: warning: auto-packetized objectFifo 'in2_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>  
+    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<256xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3328:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3328:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<256xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3695:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3695:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3695:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3697:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3697:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3697:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3699:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3699:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3699:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3701:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3701:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3701:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3703:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3703:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3703:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3705:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3705:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3705:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3707:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3707:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3707:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3709:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3709:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:3709:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4188:5: warning: auto-packetized objectFifo 'in1_0' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @in1_0(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in1_0(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4188:5: note: see current operation: aie.objectfifo @in1_0(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4188:5: note: see current operation: aie.objectfifo @in1_0(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4190:5: warning: auto-packetized objectFifo 'in3_0' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @in3_0(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in3_0(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4190:5: note: see current operation: aie.objectfifo @in3_0(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4190:5: note: see current operation: aie.objectfifo @in3_0(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4192:5: warning: auto-packetized objectFifo 'in5_0' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @in5_0(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in5_0(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4192:5: note: see current operation: aie.objectfifo @in5_0(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4192:5: note: see current operation: aie.objectfifo @in5_0(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4194:5: warning: auto-packetized objectFifo 'in7_0' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @in7_0(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in7_0(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4194:5: note: see current operation: aie.objectfifo @in7_0(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4194:5: note: see current operation: aie.objectfifo @in7_0(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4497:5: warning: auto-packetized objectFifo 'in1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4497:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4497:5: note: see current operation: aie.objectfifo @in1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4499:5: warning: auto-packetized objectFifo 'in1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4499:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4499:5: note: see current operation: aie.objectfifo @in1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4501:5: warning: auto-packetized objectFifo 'in1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4501:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4501:5: note: see current operation: aie.objectfifo @in1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4503:5: warning: auto-packetized objectFifo 'in1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4503:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4503:5: note: see current operation: aie.objectfifo @in1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4505:5: warning: auto-packetized objectFifo 'in2_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in2_1(%logical_shim_noc_15, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4505:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4505:5: note: see current operation: aie.objectfifo @in2_1(%shim_noc_tile_4_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4507:5: warning: auto-packetized objectFifo 'in2_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in2_3(%logical_shim_noc_17, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4507:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4507:5: note: see current operation: aie.objectfifo @in2_3(%shim_noc_tile_5_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4509:5: warning: auto-packetized objectFifo 'in2_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in2_5(%logical_shim_noc_19, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4509:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4509:5: note: see current operation: aie.objectfifo @in2_5(%shim_noc_tile_6_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4511:5: warning: auto-packetized objectFifo 'in2_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>  
+    aie.objectfifo @in2_7(%logical_shim_noc_21, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1024xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4511:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4511:5: note: see current operation: aie.objectfifo @in2_7(%shim_noc_tile_7_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1024xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4878:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4878:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4878:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4880:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4880:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4880:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4882:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4882:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4882:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4884:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<1x8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4884:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4884:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<1x8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4886:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4886:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4886:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4888:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4888:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4888:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4890:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4890:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4890:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4892:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<8192xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4892:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:4892:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<8192xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5379:5: warning: auto-packetized objectFifo 'A_L3L1_1' on column 0 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 0 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_1(%logical_shim_noc_7, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5379:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5379:5: note: see current operation: aie.objectfifo @A_L3L1_1(%shim_noc_tile_0_0, {%tile_0_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5381:5: warning: auto-packetized objectFifo 'A_L3L1_3' on column 1 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 1 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_3(%logical_shim_noc_9, {%logical_core_2}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5381:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5381:5: note: see current operation: aie.objectfifo @A_L3L1_3(%shim_noc_tile_1_0, {%tile_0_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5383:5: warning: auto-packetized objectFifo 'A_L3L1_5' on column 2 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 2 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_5(%logical_shim_noc_11, {%logical_core_4}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5383:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5383:5: note: see current operation: aie.objectfifo @A_L3L1_5(%shim_noc_tile_2_0, {%tile_1_3}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5385:5: warning: auto-packetized objectFifo 'A_L3L1_7' on column 3 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 3 leave no free channel for the control overlay)
-    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>  
+    aie.objectfifo @A_L3L1_7(%logical_shim_noc_13, {%logical_core_6}, 2 : i32) : !aie.objectfifo<memref<4x2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5385:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5385:5: note: see current operation: aie.objectfifo @A_L3L1_7(%shim_noc_tile_3_0, {%tile_1_5}, 2 : i32) {packet} : !aie.objectfifo<memref<4x2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5387:5: warning: auto-packetized objectFifo 'B_L3L1_1' on column 4 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 4 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_1(%logical_shim_noc_15, {%logical_core_0}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5387:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5387:5: note: see current operation: aie.objectfifo @B_L3L1_1(%shim_noc_tile_4_0, {%tile_0_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5389:5: warning: auto-packetized objectFifo 'B_L3L1_3' on column 5 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 5 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_3(%logical_shim_noc_17, {%logical_core_2}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5389:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5389:5: note: see current operation: aie.objectfifo @B_L3L1_3(%shim_noc_tile_5_0, {%tile_0_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5391:5: warning: auto-packetized objectFifo 'B_L3L1_5' on column 6 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 6 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_5(%logical_shim_noc_19, {%logical_core_4}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5391:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5391:5: note: see current operation: aie.objectfifo @B_L3L1_5(%shim_noc_tile_6_0, {%tile_1_3}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5393:5: warning: auto-packetized objectFifo 'B_L3L1_7' on column 7 from circuit -> packet for resident control coexistence (2 circuit shim-ingress legs on column 7 leave no free channel for the control overlay)
-    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @B_L3L1_7(%logical_shim_noc_21, {%logical_core_6}, 1 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5393:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:5393:5: note: see current operation: aie.objectfifo @B_L3L1_7(%shim_noc_tile_7_0, {%tile_1_5}, 1 : i32) {packet} : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:12:5: warning: objectfifo 'out1_0_0' uses a cross-tile core-to-core lock-only shared-memory path with no write-completion barrier and may read stale data. Pass --dma-fence-shared-mem or set via_DMA on this fifo to carry it via DMA for correctness.
-    aie.objectfifo @out1_0_0(%logical_core, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+    aie.objectfifo @out1_0_0(%logical_core, {%logical_core_0}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>
     ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:12:5: note: see current operation: aie.objectfifo @out1_0_0(%tile_0_2, {%tile_0_3}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>  
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:12:5: note: see current operation: aie.objectfifo @out1_0_0(%tile_0_2, {%tile_0_3}, 2 : i32) : !aie.objectfifo<memref<2048xbf16>>
 /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2133:10: remark: ctrl-pkt merge-enable: core (0, 2) not proved gated: an unmodelled runtime-sequence op: aiex.npu.create_scratchpad
     %1 = aie.core(%logical_core) {
          ^
-/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2133:10: note: see current operation: 
+/home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/config_union.mlir:2133:10: note: see current operation:
 %core_0_2 = aie.core(%tile_0_2) {
   %c1_i32 = arith.constant 1 : i32
   %c0_i32 = arith.constant 0 : i32
@@ -411,7 +411,7 @@ aiecc: auto-packetize: candidate set routes; rejected routes so far 0 (extra rou
     %3:2 = scf.for %arg3 = %c0 to %c32 step %c1 iter_args(%arg4 = %arg1, %arg5 = %arg2) -> (i32, i32) {
       aie.use_lock(%in1_0_0_cons_cons_lock_0, AcquireGreaterEqual, %c1_i32)
       %4 = arith.index_cast %arg4 : i32 to index
-      %5 = scf.index_switch %4 -> memref<2048xbf16> 
+      %5 = scf.index_switch %4 -> memref<2048xbf16>
       case 0 {
         scf.yield %in1_0_0_cons_buff_0 : memref<2048xbf16>
       }
@@ -423,7 +423,7 @@ aiecc: auto-packetize: candidate set routes; rejected routes so far 0 (extra rou
       }
       aie.use_lock(%out_0_0_prod_lock_0, AcquireGreaterEqual, %c1_i32)
       %6 = arith.index_cast %arg5 : i32 to index
-      %7 = scf.index_switch %6 -> memref<2048xbf16> 
+      %7 = scf.index_switch %6 -> memref<2048xbf16>
       case 0 {
         scf.yield %out_0_0_buff_0 : memref<2048xbf16>
       }
@@ -1635,28 +1635,28 @@ aiecc: (41/47) cdo_{0} (22 inputs) took 16 ms
 aiecc: (42/47) npu_program_full_elf_{0}.bin (342 inputs) took 373 ms
 aiecc: (43/47) bif_{0}.bif (44 inputs) took 0 ms
 aiecc: (44/47) npu_insts_full_elf_{0}.bin (342 inputs) took 1 ms
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
-[WARNING]: default set as dl9 
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
+[WARNING]: default set as dl9
 aiecc: (45/47) {0}.pdi (22 inputs) took 8 ms
 aiecc: (46/47) ctrl_pkt_overlay_config.json (1030 inputs) took 23 ms
 aiecc: exec: /opt/xilinx/xrt/bin/aiebu-asm -t aie2_config -j /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span.d/ctrl_pkt_overlay_config.json -o /home/kimko/aie2p-gmk/ctrl-pkt-reconf-bcast-0/tmp/e1/s2_remarks/span_remarks.elf
