@@ -1,0 +1,50 @@
+{
+ "notes": "H5: MatMul _data time with the pinned overlay + auto-packetization (CPR-G build) vs without (write32 build), rung 17 NUM=1. Registered: equal within a few us; refuted if cp - w32 > 0 with CI excluding 0.",
+ "levels": [
+  "h5_w32_c4",
+  "h5_cp_c4",
+  "h5_w32_c8",
+  "h5_cp_c8",
+  "aa_h5_cp_c8"
+ ],
+ "num1": [
+  "h5_w32_c4",
+  "h5_cp_c4",
+  "h5_w32_c8",
+  "h5_cp_c8",
+  "aa_h5_cp_c8"
+ ],
+ "diff": [
+  [
+   "H5 cp-w32 c4",
+   "h5_cp_c4",
+   "h5_w32_c4"
+  ],
+  [
+   "H5 cp-w32 c8",
+   "h5_cp_c8",
+   "h5_w32_c8"
+  ],
+  [
+   "H5 A/A cp c8",
+   "aa_h5_cp_c8",
+   "h5_cp_c8"
+  ]
+ ],
+ "ratio": [
+  [
+   "H5 cp/w32 c4",
+   "h5_cp_c4",
+   "h5_w32_c4",
+   "h5_w32_c4",
+   "h5_w32_c4"
+  ],
+  [
+   "H5 cp/w32 c8",
+   "h5_cp_c8",
+   "h5_w32_c8",
+   "h5_w32_c8",
+   "h5_w32_c8"
+  ]
+ ]
+}

@@ -1,0 +1,10 @@
+# H5 (spine handoff 5, overlay cost on MatMul): the kernel (`_data`) time of whole-array MatMul (rung 17, NUM=1) at 4 and 8 columns with the pinned
+# control overlay and auto-packetization (CPR-G build: ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1) against without (CTE-T build: write32, no overlay,
+# no auto-packetization), same core programs. Both run-only: DATA=1 DATA_ENTRY=1 times main:config_1_data (as C1's r17 floors, WARMUP=20).
+# Registered (spine handoff): equal within a few us; REFUTED if the overlay build's kernel time is slower with a CI excluding 0.
+# Run: lv_campaign.py e1h5_arms_w5.txt 20 2119 e1h5 --tally --validate  (ITERS=30, gap60)
+17 h5_w32_c4@e1_h5_w32_c4 COND=gap60 COLS=4 NUM=1 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=20 ITERS=30
+17 h5_cp_c4@e1_h5_cp_c4 COND=gap60 COLS=4 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1 WARMUP=20 ITERS=30
+17 h5_w32_c8@e1_h5_w32_c8 COND=gap60 COLS=8 NUM=1 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=20 ITERS=30
+17 h5_cp_c8@e1_h5_cp_c8 COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1 WARMUP=20 ITERS=30
+17 aa_h5_cp_c8@e1_h5_cp_c8 COND=gap60 COLS=8 NUM=1 METHOD=ctrlpkt PARALLEL_SHIMS=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1 WARMUP=20 ITERS=30
