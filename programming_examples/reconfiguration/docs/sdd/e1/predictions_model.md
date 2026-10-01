@@ -41,3 +41,20 @@ Each section is committed before its campaign; the commit's timestamp is the reg
   predicts 0). Scored by the paper session on configs 2..8 against the arm's measured level minus its floor's level; never
   refitted.
 - Run: `lv_campaign.py e1t1_arms_w5.txt 20 2112 e1t1 --tally --validate`; clocks before and after.
+
+## H4 (final handoff): Llama per transition (`c4_parts.py --h4`; predictions `model_process/h4/`)
+
+- **Arms:** CTE (amd-iron-ctrlpkt `fused_bw`, `c11ad39`: the loadpdi fold's union module split per configure block and built plainly with
+  `--expand-load-pdis`), CTE-T (write32), CPR-G (ctrlpkt_parallel), CPR-M1 (ctrlpkt_parallel_column), CPR-M8 (ctrlpkt_parallel_span), every one
+  built fresh at mlir-aie `a0a9ac14a`'s installed toolchain with `--data-only-entries --get=npu_materialized.mlir,input_physical.mlir`
+  (`h4_build_all.sh`; run dir `tmp/e1/h4_do`). The dummy model's 322 entries over 19 configurations; each launch runs 32 normal tokens, then one
+  token part by part (every entry's `_cfg` / `_data` / `_clr` standalone, in schedule order; logits bit-identical to a normal token, else STOP),
+  then main:nop 64 times. 20 launches per arm, arms interleaved (seed 2111*1000 + k); validate and the kernel journal bracket the session.
+- **Measurand (paper session's request):** per part, its dispatch minus the launch's nop median; `_cfg` and `_clr` reported separately and summed,
+  `_data - nop` as the run-only reference; per-token sums against F1b's non-compute (CTE 21.6, CTE-T 14.6, CPR-G 4.5, CPR-M1 4.7, CPR-M8 4.2 ms).
+  Splitting removes any overlap the fused token had (one dispatch per part). Analysis: `h4_analyze.py`.
+- **Prediction (frozen v5, paper vault `0fc49ed` + reader fix `2a82b7e`):** `h4_register.sh <v5 dir> model_process/h4` = predict5.py
+  constants_v5_frozen.json per arm over the split pass's dispatch order (`[init,] e_cfg, e_data, e_clr, ..., nop`, `--cycle`), per dispatch above
+  main:nop; plus the fused token's entries in token order (`e1h4_prediction_fused_<arm>.txt`). Registered sums per token (cfg + clr, A / B, ms):
+  CTE 39.2 / 38.6, CTE-T 18.8 / 12.8, CPR-G 6.5 / 6.7, CPR-M1 6.3 / 6.5; CPR-M8 in its file. Scored by the paper session; never refitted.
+- Run: `c4_parts.py --h4 --reps 20 --tag e1h4`; clocks before and after.
