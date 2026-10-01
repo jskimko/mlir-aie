@@ -17,6 +17,11 @@
 #  4. perf and turbo report the SAME idle clocks (1267 / 1800) yet differ: turbo is ~16 us faster on CPR-M1 (gap60 95.6 vs 112.0) and ~17 us on
 #     M0 k0 (51.4 vs 68.7); perf is within ~1-2 us of default on every CPR / M0 / floor arm. clk_meta reads the idle operating point, so the
 #     under-load clock is not observed; the perf/turbo difference is unattributed.
+#     CORRECTION (same day): the driver (aie2_pm.c, lab-ctrl-model-process § Clocks) sets performance = max DPM level with clock gating ON,
+#     turbo = max level with clock gating OFF, default = clock ramping within the allowed range. So perf vs turbo differs in clock gating at the
+#     same clock, which fits a fixed per-dispatch saving (k0 -17 us, CPR-M1 -16 us; CTE-T only -10..-15 us at gap 0/200). That perf matches
+#     default within 1-2 us implies default ramps to (near) max under load; inferred from latency, not observed (clk_meta reads the idle point).
+#     Hypothesis, untested: CTE-T's default-only extra gap-60 cost is the clock ramp after an idle drop, which a pinned mode avoids.
 #
 # READING
 #  - What pinning removes is the CP path's EXTRA gap-60 cost: CTE-T gap60-0 is +51.4 [+40.2, +62.8] in default (e1gap this morning: +65.3) but
