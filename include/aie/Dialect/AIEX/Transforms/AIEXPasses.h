@@ -80,6 +80,8 @@ std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
 createAIESplitDataEntriesPass();
 std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
 createAIECtrlPktProbePhasePrimitivePass();
+std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>
+createAIECpProbeCommandsPass();
 std::unique_ptr<mlir::OperationPass<AIE::DeviceOp>>
 createAIEXInlineTraceConfigPass();
 std::unique_ptr<mlir::OperationPass<mlir::ModuleOp>>

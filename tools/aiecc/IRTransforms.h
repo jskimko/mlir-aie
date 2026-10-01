@@ -1135,7 +1135,8 @@ splitLoweredCores(const Item<OpInModule<xilinx::AIE::DeviceOp>> &devItem,
 // DMA→NPU lowering. Expects runtime sequences to already be materialized
 // (getMaterializeRuntimeSeqPipeline).
 inline std::unique_ptr<mlir::PassManager>
-getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
+getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx,
+                          llvm::StringRef cpProbe = "") {
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   auto &dpm = pm->nest<xilinx::AIE::DeviceOp>();
@@ -1164,6 +1165,18 @@ getNpuDmaLoweringPipeline(mlir::MLIRContext *ctx) {
   dpm.addPass(X::createAIEDmaToNpuPass());
   dpm.addPass(X::createAIELowerSetLockPass());
   dpm.addPass(X::createAIELowerCoreResetPass());
+  // The M5/M5c measurement probe ("<kind>:<count>[:<words>]", see
+  // aie-cp-probe-commands) runs on the lowered sequences.
+  if (!cpProbe.empty()) {
+    llvm::SmallVector<llvm::StringRef, 3> f;
+    cpProbe.split(f, ':');
+    std::string pipelineStr = "aie-cp-probe-commands{kind=" + f[0].str() +
+                              " count=" + (f.size() > 1 ? f[1] : "0").str() +
+                              (f.size() > 2 ? " words=" + f[2].str() : "") +
+                              "}";
+    if (mlir::failed(mlir::parsePassPipeline(pipelineStr, *pm)))
+      return nullptr;
+  }
   return pm;
 }
 

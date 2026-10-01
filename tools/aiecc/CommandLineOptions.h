@@ -521,6 +521,18 @@ inline cl::opt<int> ctrlpktProbePhasePrimitive(
              "--data-only-entries)"),
     cl::init(-1), cl::Hidden);
 
+// Model-handoff M5/M5c probe (not a supported option): hidden, opt-in, gated
+// on --data-only-entries and a non-ctrlpkt method (the CP-path parts). Adds
+// <count> CP commands of one kind to every `_cfg` part after DMA lowering --
+// see aie-cp-probe-commands. Format "<kind>:<count>[:<words>]"; empty (default)
+// leaves every part unchanged.
+inline cl::opt<std::string> cpProbeCommands(
+    "cp-probe-commands",
+    cl::desc("M5/M5c measurement probe, not a supported option: "
+             "<kind>:<count>[:<words>] adds CP commands to each _cfg part "
+             "(aie-cp-probe-commands; needs --data-only-entries)"),
+    cl::init(""), cl::Hidden);
+
 // T12 measurement probe (not a supported option): hidden, opt-in,
 // ctrlpkt-gated like the M0/T4 probes. Delivers every phase's column chains
 // one column at a time (column-sequential chained delivery) -- see

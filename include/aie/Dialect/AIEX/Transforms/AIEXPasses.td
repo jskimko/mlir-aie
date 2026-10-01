@@ -928,6 +928,45 @@ def AIECtrlPktProbePhasePrimitive
   ];
 }
 
+def AIECpProbeCommands : Pass<"aie-cp-probe-commands", "mlir::ModuleOp"> {
+  let summary = "M5/M5c measurement probe: add CP commands of one kind to each "
+                "`_cfg` part";
+  let description = [{
+    Measurement probe, not a supported option (the model handoff's M5 and
+    M5c). Runs after DMA lowering. In every runtime sequence named
+    `<name>_cfg` (the parts of `aiex-split-data-entries`) it adds `count`
+    commands of one `kind`, each leaving the array as the configuration
+    leaves it:
+      write     write32 copies of the part's first write to a core tile's
+                STREAM_SWITCH_MASTER_CONFIG_DMA0 (same value), right after it;
+      mask      the same register and value as maskwrite32, mask 0xFFFFFFFF;
+      maskshim  maskwrite32 of 0 (its reset value) to DMA_MM2S_1_CTRL of that
+                column's shim tile, which nothing in the device writes;
+      bw        blockwrite copies of the first `words` words of the part's
+                first blockwrite of at least `words` words, right after it;
+      bd        the data path's first shim BD (the blockwrite an address patch
+                follows) written to shim BD 15 of its column, never pushed, at
+                the part's end; BD 15 must be unwritten by the device;
+      bdpatch   as bd, each followed by that BD's host-address patch.
+    An empty `kind` (default) changes nothing.
+  }];
+  let constructor = "xilinx::AIEX::createAIECpProbeCommandsPass()";
+  let options = [
+    Option<"clKind", "kind", "std::string", /*default=*/"\"\"",
+           "write | mask | maskshim | bw | bd | bdpatch; empty changes nothing.">,
+    Option<"clCount", "count", "int", /*default=*/"0",
+           "Commands added to each _cfg part.">,
+    Option<"clWords", "words", "int", /*default=*/"4",
+           "kind=bw: words per added blockwrite.">,
+  ];
+  let dependentDialects = [
+    "xilinx::AIE::AIEDialect",
+    "xilinx::AIEX::AIEXDialect",
+    "mlir::arith::ArithDialect",
+    "mlir::memref::MemRefDialect",
+  ];
+}
+
 def AIEXInlineTraceConfig : Pass<"aie-inline-trace-config", "AIE::DeviceOp"> {
   let summary = "Inline trace configuration and generate NPU writes";
   let description = [{

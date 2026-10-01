@@ -1519,7 +1519,10 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                                  &context, ctrlIdRepeatsFlag)})
           : npuDataEntries.map<ModRef>(
                 "npu_dma_lowered.mlir",
-                PassPipeline{getNpuDmaLoweringPipeline(&context)});
+                PassPipeline{getNpuDmaLoweringPipeline(
+                    &context, dataOnlyEntries.getValue()
+                                  ? llvm::StringRef(cpProbeCommands.getValue())
+                                  : llvm::StringRef())});
 
   // Assign PDI ids on every flow, then (on the fold only) synthesize the shared
   // reconfig `init` and normalize each per-config load_pdi re-arm. The

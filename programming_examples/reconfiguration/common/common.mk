@@ -143,6 +143,14 @@ endif
 ifneq ($(strip $(PROBE_PHASES)),)
 aiecc_flags += --ctrlpkt-probe-phase-primitive=$(PROBE_PHASES)
 endif
+# Model-handoff M5/M5c probe (not a supported option): PROBE_CP=<kind>:<count>[:<words>]
+# adds <count> CP commands of one kind to each _cfg part after DMA lowering
+# (aiecc --cp-probe-commands; kinds write | mask | maskshim | bw | bd | bdpatch,
+# see aie-cp-probe-commands; needs DATA=1 and a non-ctrlpkt method). Unset adds
+# no flag. Fresh BUILDDIR per setting.
+ifneq ($(strip $(PROBE_CP)),)
+aiecc_flags += --cp-probe-commands=$(PROBE_CP)
+endif
 # T12 probe (not a supported option): PROBE_COLSEQ=1 delivers every phase's
 # column chains one column at a time (column-sequential chained delivery, the
 # paper's C3 split). Fresh BUILDDIR.

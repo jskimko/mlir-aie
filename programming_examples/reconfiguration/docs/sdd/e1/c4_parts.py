@@ -8,7 +8,8 @@ the two tokens' logits must be bit-identical. Raw per-launch output: $TMPDIR/<ta
 A launch that fails (rc, compile, logits differ, short dispatch log) stops the session with no re-run.
 H4 (final handoff, Llama per transition): --h4 runs every split arm -- write32 (CTE-T), fused_bw (CTE),
 ctrlpkt_parallel (CPR-G), ctrlpkt_parallel_column (CPR-M1), ctrlpkt_parallel_span (CPR-M8) -- from one run dir
-(default $TMPDIR/e1/s2_do), seed 2111*1000 + k.
+(default $TMPDIR/e1/h4_do, built by h4_build_all.sh with --dump-intermediates so the measured build carries its
+per-entry command streams), seed 2111*1000 + k.
 usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR] [--span | --h4]"""
 
 import argparse, os, random, subprocess, sys
@@ -27,8 +28,15 @@ ARMS = {
 SPAN = {
     "ctrlpkt_parallel_span": "--ctrlpkt-merge-enable --data-only-entries"
 }  # S2: CPR-M8 (--span)
-# H4: CTE (amd-iron fused_bw: the union module built plainly with --expand-load-pdis)
-FUSED = {"fused_bw": "--data-only-entries"}
+# H4: every split arm, built with --dump-intermediates; CTE = amd-iron fused_bw (the split union module built
+# plainly with --expand-load-pdis)
+H4 = {
+    "write32": "--data-only-entries --dump-intermediates",
+    "fused_bw": "--data-only-entries --dump-intermediates",
+    "ctrlpkt_parallel": "--ctrlpkt-merge-enable --data-only-entries --dump-intermediates",
+    "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable --data-only-entries --dump-intermediates",
+    "ctrlpkt_parallel_span": "--ctrlpkt-merge-enable --data-only-entries --dump-intermediates",
+}
 TOKENS = 32
 
 
@@ -93,13 +101,13 @@ def main(argv=None, runner=subprocess.run, batch=None):
     ap.add_argument(
         "--h4",
         action="store_true",
-        help="H4: every split arm incl. CPR-M8 and CTE (fused_bw); run dir s2_do unless --run",
+        help="H4: every split arm incl. CPR-M8 and CTE (fused_bw); run dir h4_do unless --run",
     )
     a = ap.parse_args(argv)
-    arms = dict(ARMS, **(SPAN if a.span or a.h4 else {}), **(FUSED if a.h4 else {}))
+    arms = H4 if a.h4 else dict(ARMS, **(SPAN if a.span else {}))
     seed = 2111 if a.h4 else 2105
     if a.h4 and a.run == f"{T}/e1/c4_do":
-        a.run = f"{T}/e1/s2_do"
+        a.run = f"{T}/e1/h4_do"
     batch = batch or (
         lambda ph: runner(
             ["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]
