@@ -22,7 +22,7 @@ After each launch: rc 0, >= 128 tokens in the dispatch log and no compile, else 
 the kernel journal bracket the session (c_batch.sh pre/post, tracked beside this file). The per-part split (x8_parts.sh) and the logits check
 against expand (x8_correct.sh) run after it, per plan Task 12 Step 5.
 
-usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--span] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
+usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--span] [--pk] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
 """
 
 import argparse, os, random, statistics as st, subprocess, sys
@@ -45,6 +45,9 @@ SPAN = {"ctrlpkt_parallel_span": "--ctrlpkt-merge-enable"}
 RTE = {
     "loadpdi_union": ""
 }  # F1b: runtime expansion in one context (native load_pdi folded into the union ELF), --rte
+# packaging A/B (paper session 2026-10-01): identical native load_pdi content, static main:sequence
+# (SequenceFullELFCallable) vs the union runlist (SequenceUnionRunlistCallable); --pk runs only these two
+PK = {"loadpdi": "", "loadpdi_union": ""}
 TOKENS, DISCARD = 128, 8
 # (name, a, b): paired a - b and a / b
 CONTRASTS = [
@@ -57,6 +60,7 @@ CONTRASTS = [
     ("span - CPR", "ctrlpkt_parallel_span", "ctrlpkt_parallel"),
     ("span - column", "ctrlpkt_parallel_span", "ctrlpkt_parallel_column"),
     ("loadpdi_union - expand", "loadpdi_union", "expand"),
+    ("loadpdi_union - loadpdi (packaging)", "loadpdi_union", "loadpdi"),
 ]
 
 
@@ -137,14 +141,23 @@ def main(argv=None, runner=subprocess.run, batch=None):
     ap.add_argument(
         "--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)"
     )
+    ap.add_argument(
+        "--pk",
+        action="store_true",
+        help="only loadpdi vs loadpdi_union (packaging A/B)",
+    )
     ap.add_argument("--run", default=f"{T}/e1/c4")
     ap.add_argument("--tag", default="e1c4")
     a = ap.parse_args(argv)
-    arms = dict(
-        CORE,
-        **(P1 if a.p1 else {}),
-        **(SPAN if a.span else {}),
-        **(RTE if a.rte else {}),
+    arms = (
+        PK
+        if a.pk
+        else dict(
+            CORE,
+            **(P1 if a.p1 else {}),
+            **(SPAN if a.span else {}),
+            **(RTE if a.rte else {}),
+        )
     )
     batch = batch or (
         lambda ph: runner(

@@ -1,0 +1,6 @@
+# Cold-context arm (paper session 2026-10-01, for §2.2; replaces the pre-E1 ~80 ms reference): rung 18 METHOD=cold (whole-context: N separate
+# full ELFs, a fresh hw context per configuration), Micro ROWS=4 NUM=8 PAD=0 at COLS 1 and 8 (partition 8), gap 60, default power mode.
+# No floor (cold refuses DATA=1). ITERS=10 WARMUP=2: each switch costs ~80 ms.
+# Run: run_campaign.sh e1cold_arms_w5.txt 10 2141 e1cold
+18 cold_C1@e1_cold_C1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 METHOD=cold WARMUP=2 ITERS=10
+18 cold_C8@e1_cold_C8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=cold WARMUP=2 ITERS=10
