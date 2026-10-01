@@ -1,0 +1,200 @@
+# SP1 result (spine item 1, C1 headline figure / Figure 1(a)): every reconfiguration path against columns reconfigured, ONE campaign. Rung 18 Micro, ROWS=4, NUM=8, PAD=0, partition held at 8 columns, COLS 1/2/4/8; us per reconfiguration, raw unless marked.
+# Campaign: lv_campaign.py e1sp1_arms_w5.txt 20 2107 e1sp1 --tally --validate (registered 3927e6490); 20 fresh-process reps interleaved over 57 labels (56 builds), gap60, WARMUP=5, ITERS=30, default power mode. Sentinel/tally 1140/1140 PASS, 0 timeouts (ctenr is timing-only: its PASS = the dispatch completed). xrt-smi validate pre and post PASSED. Host idle (ps at start, during, end: only the campaign's own test.exe and interactive sessions). Builds fresh at e001884a6 (toolchain rebuilt there), 56/56 rc=0; offline gates in counts/sp1_gates.txt.
+#
+# REFUTATIONS FIRST
+#  1. The registered claim (CPR-M1 has the lowest per-column slope of every arm) is REFUTED on ONE leg: 'SP1 claim pm8-pcolg1 slope' +0.004 [-0.222, +0.524] includes 0. CPR-M8 and CPR-M1 scale identically here (4.64 vs 4.62 us/col raw); the CPR-G leg holds, barely: 'SP1 claim pg1-pcolg1 slope' +0.182 [+0.012, +0.632]. Every CP and RTE leg holds by a wide margin (+20 to +280 us/col).
+#  2. The model's registered expectation that CPR-M8 scales BETTER than CPR-M1 (predicted slopes 3.47 vs 3.87 us/col above the floor) is also refuted: the measured floor-subtracted slopes are 3.41 [3.03, 3.89] (pm8) and 3.21 [2.91, 3.83] (pcolg1), and pm8 is the slower of the two at C2 (+1.6 [+0.0, +2.1]) and C4 (+3.4 [+1.8, +3.9]; its floor is +1.6 [+0.7, +2.3] higher there).
+#  3. The C8 reset read from this campaign, cte - ctenr = +124.9 [+114.2, +129.4], is NOT F1a-r's flat ~78: CTE at C8 is bimodal per invocation (MODES below: 3 reps at ~341, 17 at ~394) and ctenr is not. In CTE's low mode the reset is 73.6 us at C8 (74.4 at C4), in line with C1/C2/C4 here (81.9, 74.9, 75.3) and F1a-r (75-80). The reset line for Figure 1(a) should be read with this caveat (or from F1a-r).
+#
+# READING FOR THE PAPER
+#  - Every in-band CPR arm is near flat against every CP path: raw slope pg1 4.67, pcolg1 4.62, pm8 4.64 us/col against CTE 31.6, CTE-T 38.5, naive CPR 74.8, RTE 284.7 (and ctenr 24.8). Floor slopes are ~1.1-1.4 us/col in every arm, so the floor-subtracted CPR slopes are ~3.2-3.9.
+#  - At C8, CPR-M1 113.3 us: CTE 393.5 (3.5x raw), CTE-T 366.5 (3.2x), naive CPR 930.7 (8.2x), RTE 2382.9 (21x). At C1 CPR-M1 82.8 against CTE-T 98.0 (+13.5 [+12.6, +14.7]): CPR is ahead of every path at every COLS.
+#  - Multicast does not separate from CPR-G at ROWS=4 PAD=0 (pcolg1-pg1 -1.0..+0.1 at C1/C2, -1.2 and -1.6 at C4/C8 with CIs just below 0): the Micro point is below the multicast knee, as C1/C2a showed. The headline arm choice (CPR-M1) stands on 'best or tied': here it is tied with CPR-G and CPR-M8 within ~2 us at every COLS.
+#  - The model (epoch_issue, C0 constants) predicts the CPR arms within -2.8..+4.3 us above the floor at every COLS (MODEL vs MEASURED below); it under-predicts at C1 by ~2-3 us and over-predicts at C4 by 1-4 us.
+#
+# CP-PATH BIMODALITY (unattributed). Per-invocation levels of the CP-write paths at C4/C8 fall into two states ~50 us apart: cte_C8 (341 / 394), w32_C4 (196 / 248), and w32_C8 (~322 x 6 reps, ~370 x 12, two reps at 345/347 between them; the largest-gap rule below misses it). cte_C4, ctenr at every COLS, rte, fcp and every CPR arm are unimodal. The state is per invocation (fresh process), and its occupancy differs between sessions, which accounts for the cross-session spread of these levels (CTE C8: F1a 332.5, C3 357.9 [345.2, 378.8], F1a-r 346.3, here 393.5; CTE-T C8: 306.9 / 324.6 [320.0, 354.8] / 319.0 / 366.5). It changes no claim above (both states are far above every CPR arm, and the CP slopes exceed 20 us/col in either state). Its cause is not investigated here.
+#
+# MODES (per-invocation level, us; split at the midpoint of the largest gap when the gap exceeds 20 us): arm | low mode n, median | high mode n, median | gap
+sp1_cte_C8 | 3, 340.8 | 17, 394.3 | 53.4
+sp1_w32_C4 | 13, 195.8 | 7, 248.2 | 52.4
+# (arms not listed: unimodal by this rule)
+# reset in the low mode: cte low-mode median - ctenr median, C4/C8
+reset(low mode) C4 74.4
+reset(low mode) C8 73.6
+# MODEL vs MEASURED above the arm's own floor (epoch_issue, C0 constants; registered in predictions_spine.md): label | pred | meas - own _fl | error us
+sp1_pg1_C1 | 11.6 | 14.2 | -2.5
+sp1_pg1_C2 | 15.7 | 15.7 | -0.0
+sp1_pg1_C4 | 24.3 | 19.9 | +4.3
+sp1_pg1_C8 | 41.4 | 39.3 | +2.1
+sp1_pcolg1_C1 | 11.3 | 13.4 | -2.1
+sp1_pcolg1_C2 | 14.9 | 15.6 | -0.7
+sp1_pcolg1_C4 | 22.7 | 19.2 | +3.6
+sp1_pcolg1_C8 | 38.3 | 37.0 | +1.3
+sp1_pm8_C1 | 11.3 | 14.1 | -2.8
+sp1_pm8_C2 | 14.3 | 16.5 | -2.2
+sp1_pm8_C4 | 21.3 | 20.3 | +1.1
+sp1_pm8_C8 | 35.4 | 36.8 | -1.4
+
+# e1sp1: per-level median of per-invocation medians (configs 2..NUM), us
+sp1_cte_C1                   n= 20 median    173.49 [171.19,175.34]
+sp1_cte_C1_fl                n= 20 median     69.17 [69.00,69.48]
+sp1_w32_C1                   n= 20 median     97.98 [95.93,100.04]
+sp1_w32_C1_fl                n= 20 median     68.15 [67.93,68.41]
+sp1_rte_C1                   n= 20 median    396.71 [394.09,398.47]
+sp1_fcp_C1                   n= 20 median    409.17 [408.71,412.53]
+sp1_fcp_C1_fl                n= 20 median     70.23 [69.94,73.14]
+sp1_pg1_C1                   n= 20 median     82.58 [82.20,85.47]
+sp1_pg1_C1_fl                n= 20 median     68.42 [68.22,69.37]
+sp1_pcolg1_C1                n= 20 median     82.80 [81.93,86.53]
+sp1_pcolg1_C1_fl             n= 20 median     69.44 [68.34,72.66]
+sp1_pm8_C1                   n= 20 median     82.36 [82.08,84.44]
+sp1_pm8_C1_fl                n= 20 median     68.28 [68.13,68.64]
+sp1_ctenr_C1                 n= 20 median     90.94 [90.63,91.08]
+sp1_cte_C2                   n= 20 median    195.54 [195.00,197.71]
+sp1_cte_C2_fl                n= 20 median     69.07 [68.63,71.93]
+sp1_w32_C2                   n= 20 median    130.97 [130.83,134.41]
+sp1_w32_C2_fl                n= 20 median     68.37 [68.03,68.98]
+sp1_rte_C2                   n= 20 median    676.28 [674.33,678.70]
+sp1_fcp_C2                   n= 20 median    479.93 [479.04,482.16]
+sp1_fcp_C2_fl                n= 20 median     69.60 [69.34,73.92]
+sp1_pg1_C2                   n= 20 median     83.19 [82.93,86.28]
+sp1_pg1_C2_fl                n= 20 median     67.46 [67.13,67.73]
+sp1_pcolg1_C2                n= 20 median     83.09 [82.77,86.26]
+sp1_pcolg1_C2_fl             n= 20 median     67.49 [67.15,68.00]
+sp1_pm8_C2                   n= 20 median     85.14 [84.76,85.40]
+sp1_pm8_C2_fl                n= 20 median     68.59 [68.09,68.73]
+sp1_ctenr_C2                 n= 20 median    120.28 [119.83,122.15]
+sp1_cte_C4                   n= 20 median    247.83 [247.44,250.62]
+sp1_cte_C4_fl                n= 20 median     71.60 [71.25,72.48]
+sp1_w32_C4                   n= 20 median    200.33 [195.64,240.07]
+sp1_w32_C4_fl                n= 20 median     70.20 [70.05,70.68]
+sp1_rte_C4                   n= 20 median   1262.87 [1259.00,1268.43]
+sp1_fcp_C4                   n= 20 median    642.85 [633.64,646.12]
+sp1_fcp_C4_fl                n= 20 median     72.80 [72.43,75.89]
+sp1_pg1_C4                   n= 20 median     89.66 [89.22,93.57]
+sp1_pg1_C4_fl                n= 20 median     69.72 [69.02,72.11]
+sp1_pcolg1_C4                n= 20 median     88.78 [88.54,90.53]
+sp1_pcolg1_C4_fl             n= 20 median     69.60 [69.18,69.97]
+sp1_pm8_C4                   n= 20 median     91.53 [91.34,92.43]
+sp1_pm8_C4_fl                n= 20 median     71.25 [70.73,71.85]
+sp1_ctenr_C4                 n= 20 median    173.41 [172.47,175.11]
+sp1_cte_C8                   n= 20 median    393.46 [388.40,395.55]
+sp1_cte_C8_fl                n= 20 median     78.40 [78.03,79.06]
+sp1_w32_C8                   n= 20 median    366.53 [336.06,369.18]
+sp1_w32_C8_fl                n= 20 median     77.46 [77.15,78.38]
+sp1_rte_C8                   n= 20 median   2382.85 [2378.46,2389.72]
+sp1_fcp_C8                   n= 20 median    930.73 [929.53,942.73]
+sp1_fcp_C8_fl                n= 20 median     77.88 [77.62,78.29]
+sp1_pg1_C8                   n= 20 median    114.51 [113.62,118.03]
+sp1_pg1_C8_fl                n= 20 median     75.22 [74.67,78.13]
+sp1_pcolg1_C8                n= 20 median    113.31 [112.74,115.95]
+sp1_pcolg1_C8_fl             n= 20 median     76.30 [74.58,78.82]
+sp1_pm8_C8                   n= 20 median    113.97 [112.92,117.26]
+sp1_pm8_C8_fl                n= 20 median     77.15 [76.75,78.58]
+sp1_ctenr_C8                 n= 20 median    267.29 [264.32,268.66]
+aa_pcolg1_C8                 n= 20 median    114.23 [113.27,116.70]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+SP1 cte-pcolg1 C1            n= 20    +88.6 [+87.2, +91.2]
+SP1 cte-pcolg1 C2            n= 20   +112.0 [+110.6, +114.0]
+SP1 cte-pcolg1 C4            n= 20   +158.7 [+158.2, +160.5]
+SP1 cte-pcolg1 C8            n= 20   +277.8 [+273.5, +280.4]
+SP1 w32-pcolg1 C1            n= 20    +13.5 [+12.6, +14.7]
+SP1 w32-pcolg1 C2            n= 20    +47.9 [+47.5, +48.6]
+SP1 w32-pcolg1 C4            n= 20   +111.2 [+106.6, +146.9]
+SP1 w32-pcolg1 C8            n= 20   +248.8 [+222.2, +253.8]
+SP1 rte-pcolg1 C1            n= 20   +312.3 [+310.9, +313.6]
+SP1 rte-pcolg1 C2            n= 20   +591.6 [+590.3, +593.3]
+SP1 rte-pcolg1 C4            n= 20  +1173.4 [+1168.6, +1177.3]
+SP1 rte-pcolg1 C8            n= 20  +2266.8 [+2262.9, +2275.5]
+SP1 fcp-pcolg1 C1            n= 20   +326.0 [+322.9, +328.9]
+SP1 fcp-pcolg1 C2            n= 20   +396.3 [+394.7, +397.7]
+SP1 fcp-pcolg1 C4            n= 20   +551.8 [+543.4, +555.4]
+SP1 fcp-pcolg1 C8            n= 20   +818.1 [+815.0, +829.9]
+SP1 pg1-pcolg1 C1            n= 20     +1.0 [-1.9, +1.5]
+SP1 pg1-pcolg1 C2            n= 20     -0.1 [-0.6, +0.6]
+SP1 pg1-pcolg1 C4            n= 20     +1.2 [+0.3, +3.3]
+SP1 pg1-pcolg1 C8            n= 20     +1.6 [+0.3, +5.3]
+SP1 pm8-pcolg1 C1            n= 20     -0.1 [-0.8, +0.4]
+SP1 pm8-pcolg1 C2            n= 20     +1.6 [+0.0, +2.1]
+SP1 pm8-pcolg1 C4            n= 20     +3.4 [+1.8, +3.9]
+SP1 pm8-pcolg1 C8            n= 20     +0.1 [-0.8, +3.2]
+SP1 ctenr-pcolg1 C1          n= 20     +8.4 [+5.1, +9.0]
+SP1 ctenr-pcolg1 C2          n= 20    +36.7 [+34.9, +37.4]
+SP1 ctenr-pcolg1 C4          n= 20    +84.9 [+82.9, +86.1]
+SP1 ctenr-pcolg1 C8          n= 20   +151.4 [+150.8, +153.8]
+SP1 reset cte-ctenr C1       n= 20    +81.9 [+80.3, +84.1]
+SP1 reset cte-ctenr C2       n= 20    +74.9 [+74.6, +77.6]
+SP1 reset cte-ctenr C4       n= 20    +75.3 [+74.0, +76.2]
+SP1 reset cte-ctenr C8       n= 20   +124.9 [+114.2, +129.4]
+SP1 mcast pcolg1-pg1 C1      n= 20     -1.0 [-1.5, +1.9]
+SP1 mcast pcolg1-pg1 C2      n= 20     +0.1 [-0.6, +0.6]
+SP1 mcast pcolg1-pg1 C4      n= 20     -1.2 [-3.3, -0.3]
+SP1 mcast pcolg1-pg1 C8      n= 20     -1.6 [-5.3, -0.3]
+SP1 mcast pm8-pg1 C1         n= 20     -0.4 [-1.2, +0.1]
+SP1 mcast pm8-pg1 C2         n= 20     +1.9 [+0.1, +2.3]
+SP1 mcast pm8-pg1 C4         n= 20     +2.1 [+0.5, +2.3]
+SP1 mcast pm8-pg1 C8         n= 20     -0.5 [-4.0, +2.2]
+SP1 pm8-pcolg1 C1            n= 20     -0.1 [-0.8, +0.4]
+SP1 pm8-pcolg1 C2            n= 20     +1.6 [+0.0, +2.1]
+SP1 pm8-pcolg1 C4            n= 20     +3.4 [+1.8, +3.9]
+SP1 pm8-pcolg1 C8            n= 20     +0.1 [-0.8, +3.2]
+SP1 A/A aa-pcolg1 C8         n= 20     +0.2 [-0.8, +2.7]
+SP1 floor pm8_fl-pcolg1_fl C1 n= 20     -0.6 [-2.5, -0.1]
+SP1 floor pm8_fl-pcolg1_fl C2 n= 20     +0.6 [+0.2, +2.0]
+SP1 floor pm8_fl-pcolg1_fl C4 n= 20     +1.6 [+0.7, +2.3]
+SP1 floor pm8_fl-pcolg1_fl C8 n= 20     +1.2 [-0.8, +2.4]
+SP1 floor w32_fl-pcolg1_fl C1 n= 20     -1.1 [-3.5, -0.4]
+SP1 floor w32_fl-pcolg1_fl C2 n= 20     +1.1 [+0.2, +2.2]
+SP1 floor w32_fl-pcolg1_fl C4 n= 20     +0.3 [-0.8, +1.2]
+SP1 floor w32_fl-pcolg1_fl C8 n= 20     +1.5 [-0.8, +2.8]
+SP1 floor cte_fl-pcolg1_fl C1 n= 20     -0.3 [-2.4, +0.9]
+SP1 floor cte_fl-pcolg1_fl C2 n= 20     +3.5 [+0.8, +5.3]
+SP1 floor cte_fl-pcolg1_fl C4 n= 20     +1.8 [+1.5, +2.3]
+SP1 floor cte_fl-pcolg1_fl C8 n= 20     +2.8 [-0.1, +3.8]
+SP1 floor pg1_fl-pcolg1_fl C1 n= 20     -0.1 [-1.3, +0.3]
+SP1 floor pg1_fl-pcolg1_fl C2 n= 20     -0.2 [-0.5, +0.5]
+SP1 floor pg1_fl-pcolg1_fl C4 n= 20     +0.1 [-0.7, +1.0]
+SP1 floor pg1_fl-pcolg1_fl C8 n= 20     -0.8 [-3.4, +0.7]
+SP1 floor fcp_fl-pcolg1_fl C1 n= 20     +1.1 [+0.6, +1.8]
+SP1 floor fcp_fl-pcolg1_fl C2 n= 20     +2.0 [+1.3, +6.1]
+SP1 floor fcp_fl-pcolg1_fl C4 n= 20     +3.0 [+2.3, +3.9]
+SP1 floor fcp_fl-pcolg1_fl C8 n= 20     +2.6 [-0.7, +3.8]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+SP1 cte/pcolg1 C8            raw n= 20 3.411 [3.314, 3.472]; floors n= 20 8.214 [7.688, 8.824]
+SP1 w32/pcolg1 C8            raw n= 20 3.115 [2.939, 3.245]; floors n= 20 7.079 [6.814, 8.227]
+SP1 rte/pcolg1 C8            raw n= 20 20.945 [20.622, 21.094]; floors n= 20 62.101 [58.604, 67.660]
+SP1 fcp/pcolg1 C8            raw n= 20 8.212 [8.153, 8.277]; floors n= 20 23.006 [21.962, 25.488]
+SP1 pg1/pcolg1 C8            raw n= 20 1.014 [1.003, 1.047]; floors n= 20 1.078 [1.006, 1.179]
+SP1 pm8/pcolg1 C8            raw n= 20 1.001 [0.993, 1.027]; floors n= 20 0.980 [0.933, 1.088]
+SP1 ctenr/pcolg1 C8          raw n= 20 2.341 [2.318, 2.363]; floors n= 20 5.088 [4.862, 5.400]
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+SP1 cte us per column        n= 20   +31.553 [+30.970, +32.208]
+SP1 w32 us per column        n= 20   +38.466 [+33.958, +39.035]
+SP1 rte us per column        n= 20  +284.748 [+283.627, +285.496]
+SP1 fcp us per column        n= 20   +74.786 [+74.358, +76.329]
+SP1 pg1 us per column        n= 20    +4.667 [+4.419, +5.268]
+SP1 pcolg1 us per column     n= 20    +4.618 [+4.121, +4.788]
+SP1 pm8 us per column        n= 20    +4.635 [+4.428, +5.037]
+SP1 ctenr us per column      n= 20   +24.802 [+24.570, +25.059]
+SP1 cte_fl us per column     n= 20    +1.388 [+1.229, +1.445]
+SP1 fcp_fl us per column     n= 20    +1.186 [+0.927, +1.236]
+SP1 pcolg1_fl us per column  n= 20    +1.233 [+0.947, +1.370]
+SP1 pg1_fl us per column     n= 20    +1.134 [+0.890, +1.537]
+SP1 pm8_fl us per column     n= 20    +1.250 [+1.124, +1.388]
+SP1 w32_fl us per column     n= 20    +1.358 [+1.200, +1.470]
+# slope differences: per-rep slope(a) - slope(b)
+SP1 claim cte-pcolg1 slope   n= 20   +27.200 [+26.173, +27.528]
+SP1 claim w32-pcolg1 slope   n= 20   +32.991 [+29.454, +34.291]
+SP1 claim rte-pcolg1 slope   n= 20  +280.055 [+278.831, +280.881]
+SP1 claim fcp-pcolg1 slope   n= 20   +70.544 [+69.616, +71.947]
+SP1 claim pg1-pcolg1 slope   n= 20    +0.182 [+0.012, +0.632]
+SP1 claim pm8-pcolg1 slope   n= 20    +0.004 [-0.222, +0.524]
+SP1 claim ctenr-pcolg1 slope n= 20   +20.415 [+19.874, +20.853]
+SP1 cte floor-subtracted slope n= 20   +30.246 [+29.610, +31.114]
+SP1 fcp floor-subtracted slope n= 20   +73.613 [+73.290, +74.788]
+SP1 pcolg1 floor-subtracted slope n= 20    +3.206 [+2.906, +3.832]
+SP1 pg1 floor-subtracted slope n= 20    +3.926 [+3.153, +4.193]
+SP1 pm8 floor-subtracted slope n= 20    +3.407 [+3.029, +3.894]
+SP1 w32 floor-subtracted slope n= 20   +36.919 [+32.406, +37.590]
+# first x whose paired a - b CI excludes 0
