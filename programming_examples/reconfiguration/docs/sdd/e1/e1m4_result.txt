@@ -13,6 +13,10 @@
 #
 # READING FOR THE MODEL
 #  - Per column (ROWS=4, so a column carries 4 x PAD words): 1.48 us per 1000 column words at n=1, 1.33 at n=8 (the slopes / 4).
+#  - CORRECTION (2026-10-01, additive; checked against counts/e1_m1_n1_k1.csv, e1_m4_n1_P1000.csv, e1_m4_n1_P16048.csv, config_2 busiest_words_sum):
+#    the busiest column grows by 6,000 words per 1,000 PAD words (2,137 -> 8,137 -> 98,425 at PAD 0 / 1000 / 16048, n=8 identical per column),
+#    not 4 x PAD. The line above is wrong: per busiest-column word the rate is 5.90 / 6.0 = 0.98 ns per word at n=1 and 5.33 / 6.0 = 0.89 at n=8
+#    (paper session check, frozen calibrated beta 0.86).
 #  - Flat start: at n=1 PAD 250 is flat (+0.4 [-0.1, +1.2]) and PAD 500 is not (+4.5 [+3.3, +5.9]); at n=8 PAD 500 is flat (+1.7 [-1.4, +5.6]) and
 #    750 is not (+4.9 [+2.3, +6.7]). The flat start ends at 250-500 words per core (1000-2000 column words) at one column, 500-750 at eight.
 #  - Floors move by ~1 us from PAD 0 to 16048 (n1 +0.9 [+0.6, +1.4], n8 +1.5 [-0.1, +1.9]): the pad is configuration payload only.
