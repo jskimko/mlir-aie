@@ -1,0 +1,38 @@
+# L1 result (final handoff: is the empty-image reset flat in the partition width?). Rung 18, fused_bw (CTE) RESET_ONLY=1, ROWS=4, NUM=8, PAD 0,
+# COLS = PARTITION = w in {1, 2, 4, 8}; nop = main:nop on a fused_bw DATA=1 build of the same width. Not scored.
+# Campaign: lv_campaign.py e1l1_arms_w5.txt 20 2114 e1l1 --tally --validate, 2026-10-01: 180/180 PASS, validate pre/post PASSED, clocks 396 / 792 MHz
+# before and after, own builds SIGSTOPped and the paper session on HOLD for the window. Delayed share 0.6-1.3% on every arm.
+#
+# REFUTATIONS FIRST
+#  1. "The reset is flat" is REFUTED: rst - nop = 62.4 [61.7, 63.4] / 63.7 [59.0, 66.0] / 69.2 [68.7, 70.5] / 78.4 [76.7, 78.9] us at w = 1 / 2 / 4 / 8;
+#     slope of (rst - nop) over w +2.12 [+1.99, +2.63] us per column of the partition (the nop floor is flat: -0.07 [-0.34, +0.41]). F1a-r's ~78 us
+#     (partition held at 8) is the w = 8 point.
+#
+# READING: one empty-image reset (the trailing opposite-parity load; the leading load repeats the resident image and is skipped) costs ~60 us plus
+# ~2.1 us per partition column.
+#
+# e1l1: per-level median of per-invocation medians (configs 2..NUM), us
+l1_rst_P1                    n= 20 median    132.34 [130.97,136.57] delayed 0.008 of 4200
+l1_nop_P1                    n= 20 median     69.66 [69.19,73.02] delayed 0.007 of 4200
+l1_rst_P2                    n= 20 median    136.21 [132.51,138.78] delayed 0.009 of 4200
+l1_nop_P2                    n= 20 median     73.33 [72.66,74.78] delayed 0.006 of 4200
+l1_rst_P4                    n= 20 median    142.80 [138.47,143.72] delayed 0.012 of 4200
+l1_nop_P4                    n= 20 median     69.77 [69.15,73.74] delayed 0.006 of 4200
+l1_rst_P8                    n= 20 median    150.04 [147.73,152.68] delayed 0.008 of 4200
+l1_nop_P8                    n= 20 median     70.09 [69.28,73.94] delayed 0.011 of 4200
+aa_l1_rst_P8                 n= 20 median    152.27 [151.15,152.83] delayed 0.013 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+L1 rst-nop P1                n= 20    +62.4 [+61.7, +63.4]
+L1 rst-nop P2                n= 20    +63.7 [+59.0, +66.0]
+L1 rst-nop P4                n= 20    +69.2 [+68.7, +70.5]
+L1 rst-nop P8                n= 20    +78.4 [+76.7, +78.9]
+L1 A/A rst P8                n= 20     +0.1 [-0.4, +4.6]
+L1 rst P8-P1                 n= 20    +16.9 [+14.8, +18.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+L1 rst vs width              n= 20    +2.321 [+2.052, +2.710]
+L1 nop vs width              n= 20    -0.065 [-0.338, +0.405]
+# slope differences: per-rep slope(a) - slope(b)
+L1 (rst-nop) vs width        n= 20    +2.124 [+1.987, +2.627]
+# first x whose paired a - b CI excludes 0

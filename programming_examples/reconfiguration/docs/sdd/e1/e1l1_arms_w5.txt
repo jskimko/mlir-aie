@@ -1,0 +1,14 @@
+# L1 (final handoff): is the empty-image reset flat in the partition width? Rung 18, fused_bw (CTE) RESET_ONLY=1 (every configuration emptied:
+# each entry is CTE's own empty-image loads, the leading one skipped by the firmware, the trailing opposite-parity one the reset), ROWS=4, NUM=8,
+# PAD 0, COLS = PARTITION = w in {1, 2, 4, 8} (F1a-r held the partition at 8 and varied COLS). Timing-only (no output check).
+# _nop = main:nop (DATA=1 EMPTY_ENTRY=1 on a fused_bw DATA=1 build at the same partition): the empty-dispatch floor per width.
+# Run: lv_campaign.py e1l1_arms_w5.txt 20 2114 e1l1 --tally --validate  (ITERS=30 WARMUP=5, gap60)
+18 l1_rst_P1@e1_l1_rst_P1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30
+18 l1_nop_P1@e1_l1_fl_P1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 l1_rst_P2@e1_l1_rst_P2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30
+18 l1_nop_P2@e1_l1_fl_P2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 l1_rst_P4@e1_l1_rst_P4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30
+18 l1_nop_P4@e1_l1_fl_P4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 l1_rst_P8@e1_l1_rst_P8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30
+18 l1_nop_P8@e1_l1_fl_P8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 aa_l1_rst_P8@e1_l1_rst_P8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_bw RESET_ONLY=1 WARMUP=5 ITERS=30

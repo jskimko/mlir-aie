@@ -1,0 +1,29 @@
+# L3 result (final handoff: the firmware's same-address skip; a hardware-context switch). Rung 18, ROWS=4, COLS = PARTITION = 1, PAD 0. Not scored.
+# rte = RTE (loadpdi fold, one context): NUM=1 re-dispatches the same image (its load is skipped), NUM=2 alternates two images; warm = whole-context
+# baseline, resident pool CAP=2: NUM=1 one context every dispatch, NUM=2 a context switch every dispatch. NUM=1 arms read config 1.
+# Campaign: lv_campaign.py e1l3_arms_w5.txt 20 2115 e1l3 --tally --validate, 2026-10-01: 80/80 PASS, validate pre/post PASSED, clocks 396 / 792 MHz
+# before and after, host held idle. Delayed share 1.7-6.3%.
+#
+# READING (no registered claim to refute):
+#  - The same-address skip is real and near total: same image 75.95 [74.35, 76.65] us against 380.44 [379.18, 381.04] alternating; the skip saves
+#    +303.9 [+303.2, +305.9] us (a one-column, four-row image load). A skipped load costs about a floor (L1's nop at partition 1: 69.7 us, another
+#    campaign; not paired).
+#  - One resident context equals the skipped load: warm N1 - rte N1 -0.4 [-0.9, +1.0].
+#  - A hardware-context switch every dispatch costs +18.3 [+12.6, +25.7] us more than loading the other image in one context (warm N2 - rte N2);
+#    warm N2 - N1 +324.7 [+318.4, +328.5].
+#
+# e1l3: per-level median of per-invocation medians (configs 2..NUM), us
+l3_rte_N1                    n= 20 median     75.95 [74.35,76.65] delayed 0.048 of 600
+l3_rte_N2                    n= 20 median    380.44 [379.18,381.04] delayed 0.017 of 600
+l3_warm_N1                   n= 20 median     75.05 [74.50,76.33] delayed 0.047 of 600
+l3_warm_N2                   n= 20 median    397.65 [393.21,404.66] delayed 0.063 of 600
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+L3 rte N2-N1 (load vs skip)  n= 20   +303.9 [+303.2, +305.9]
+L3 warm N2-N1 (ctx switch)   n= 20   +324.7 [+318.4, +328.5]
+L3 warm N1-rte N1            n= 20     -0.4 [-0.9, +1.0]
+L3 warm N2-rte N2            n= 20    +18.3 [+12.6, +25.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

@@ -1,0 +1,101 @@
+{
+ "notes": "L1: reset-only stream (fused_bw RESET_ONLY=1) vs partition width w (COLS = PARTITION = w); rst - nop = the reset per configuration above the empty dispatch; slope over w tests 'flat'.",
+ "levels": [
+  "l1_rst_P1",
+  "l1_nop_P1",
+  "l1_rst_P2",
+  "l1_nop_P2",
+  "l1_rst_P4",
+  "l1_nop_P4",
+  "l1_rst_P8",
+  "l1_nop_P8",
+  "aa_l1_rst_P8"
+ ],
+ "diff": [
+  [
+   "L1 rst-nop P1",
+   "l1_rst_P1",
+   "l1_nop_P1"
+  ],
+  [
+   "L1 rst-nop P2",
+   "l1_rst_P2",
+   "l1_nop_P2"
+  ],
+  [
+   "L1 rst-nop P4",
+   "l1_rst_P4",
+   "l1_nop_P4"
+  ],
+  [
+   "L1 rst-nop P8",
+   "l1_rst_P8",
+   "l1_nop_P8"
+  ],
+  [
+   "L1 A/A rst P8",
+   "aa_l1_rst_P8",
+   "l1_rst_P8"
+  ],
+  [
+   "L1 rst P8-P1",
+   "l1_rst_P8",
+   "l1_rst_P1"
+  ]
+ ],
+ "slope": [
+  [
+   "L1 rst vs width",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "l1_rst_P1",
+    "l1_rst_P2",
+    "l1_rst_P4",
+    "l1_rst_P8"
+   ]
+  ],
+  [
+   "L1 nop vs width",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "l1_nop_P1",
+    "l1_nop_P2",
+    "l1_nop_P4",
+    "l1_nop_P8"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "L1 (rst-nop) vs width",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "l1_rst_P1",
+    "l1_rst_P2",
+    "l1_rst_P4",
+    "l1_rst_P8"
+   ],
+   [
+    "l1_nop_P1",
+    "l1_nop_P2",
+    "l1_nop_P4",
+    "l1_nop_P8"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "notes": "L3: same image re-dispatched (rte N1: the firmware's same-address skip) vs alternating images (rte N2); one resident context (warm N1) vs a context switch every dispatch (warm N2, CAP=2). NUM=1 arms read config 1.",
+ "levels": [
+  "l3_rte_N1",
+  "l3_rte_N2",
+  "l3_warm_N1",
+  "l3_warm_N2"
+ ],
+ "num1": [
+  "l3_rte_N1",
+  "l3_warm_N1"
+ ],
+ "diff": [
+  [
+   "L3 rte N2-N1 (load vs skip)",
+   "l3_rte_N2",
+   "l3_rte_N1"
+  ],
+  [
+   "L3 warm N2-N1 (ctx switch)",
+   "l3_warm_N2",
+   "l3_warm_N1"
+  ],
+  [
+   "L3 warm N1-rte N1",
+   "l3_warm_N1",
+   "l3_rte_N1"
+  ],
+  [
+   "L3 warm N2-rte N2",
+   "l3_warm_N2",
+   "l3_rte_N2"
+  ]
+ ]
+}

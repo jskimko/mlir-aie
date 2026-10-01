@@ -1,0 +1,10 @@
+# L3 (final handoff): the firmware's same-address skip and a hardware-context switch. Rung 18, ROWS=4, COLS = PARTITION = 1, PAD 0.
+# rte = RTE (loadpdi fold, one context): NUM=1 re-dispatches the same image every time (the same PDI address: the firmware skips the load),
+#   NUM=2 alternates two images (every dispatch loads). The configurations are add-K(i): structurally identical, one constant apart.
+# warm = whole-context baseline with a resident pool (CAP=2): NUM=1 dispatches one resident context every time (no switch), NUM=2 alternates
+#   two resident contexts (a hardware-context switch every dispatch). NUM=1 arms read config 1 (e1_analyze num1).
+# Run: lv_campaign.py e1l3_arms_w5.txt 20 2115 e1l3 --tally --validate  (ITERS=30 WARMUP=5, gap60)
+18 l3_rte_N1@e1_l3_rte_N1 COND=gap60 COLS=1 ROWS=4 PAD=0 PARTITION=1 NUM=1 METHOD=loadpdi WARMUP=5 ITERS=30
+18 l3_rte_N2@e1_l3_rte_N2 COND=gap60 COLS=1 ROWS=4 PAD=0 PARTITION=1 NUM=2 METHOD=loadpdi WARMUP=5 ITERS=30
+18 l3_warm_N1@e1_l3_warm_N1 COND=gap60 COLS=1 ROWS=4 PAD=0 PARTITION=1 NUM=1 METHOD=warm CAP=2 WARMUP=5 ITERS=30
+18 l3_warm_N2@e1_l3_warm_N2 COND=gap60 COLS=1 ROWS=4 PAD=0 PARTITION=1 NUM=2 METHOD=warm CAP=2 WARMUP=5 ITERS=30
