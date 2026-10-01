@@ -1,0 +1,88 @@
+# M4 result (model handoff M4, stream rate at one and eight columns; not scored): rung 18 CPR-G (ctrlpkt PARALLEL=1 MERGE_ENABLE=1), ROWS=4,
+# COLS = PARTITION = n in {1, 8}, NUM=8, PAD in {0, 250, 500, 750, 1000, 1500, 2000, 3000, 4096, 8000, 16048} words per core; us per reconfiguration.
+# Campaign: lv_campaign.py e1m4_arms_w5.txt 20 2110 e1m4 --tally --validate (arms split from e1md14_arms_w5.txt, registered 4ea7a41bc; PAD 0 is M1's
+# k=1 build), 2026-10-01: 540/540 PASS, 0 timeouts, validate pre/post PASSED, clocks 396 / 792 MHz before and after. Own builds SIGSTOPped; the
+# paper session's fit5 (1 core) was RUNNING at the start and stopped by the end (disclosure: host not idle for part of the window). The slow
+# e1_m4_n8_P16048_fl gate (sync_sat) had not finished at the run (its counts are in; floors are run-only, DATA_ENTRY=1).
+# Delayed share 3.6-7.4% (level lines).
+#
+# REFUTATIONS FIRST
+#  1. "One stream rate for every n" is REFUTED: slope above the flat start (PAD >= 1000) 5.90 [5.86, 5.97] us per 1000 words per core at n=1 against
+#     5.33 [5.21, 5.44] at n=8; n8 - n1 -0.61 [-0.67, -0.52] (P >= 2000: -0.52 [-0.59, -0.32]; P >= 3000: -0.47 [-0.66, -0.22]). Eight columns
+#     stream each core's words ~10% faster than one.
+#
+# READING FOR THE MODEL
+#  - Per column (ROWS=4, so a column carries 4 x PAD words): 1.48 us per 1000 column words at n=1, 1.33 at n=8 (the slopes / 4).
+#  - Flat start: at n=1 PAD 250 is flat (+0.4 [-0.1, +1.2]) and PAD 500 is not (+4.5 [+3.3, +5.9]); at n=8 PAD 500 is flat (+1.7 [-1.4, +5.6]) and
+#    750 is not (+4.9 [+2.3, +6.7]). The flat start ends at 250-500 words per core (1000-2000 column words) at one column, 500-750 at eight.
+#  - Floors move by ~1 us from PAD 0 to 16048 (n1 +0.9 [+0.6, +1.4], n8 +1.5 [-0.1, +1.9]): the pad is configuration payload only.
+#  - A/A (n8 P0) -1.1 [-2.4, +2.4].
+#
+# e1m4: per-level median of per-invocation medians (configs 2..NUM), us
+m4_n1_P0                     n= 20 median     78.14 [77.88,80.64] delayed 0.074 of 4200
+m4_n1_P250                   n= 20 median     79.06 [78.55,82.35] delayed 0.059 of 4200
+m4_n1_P500                   n= 20 median     82.66 [82.20,87.06] delayed 0.052 of 4200
+m4_n1_P750                   n= 20 median     85.26 [82.67,87.62] delayed 0.055 of 4200
+m4_n1_P1000                  n= 20 median     83.36 [83.03,84.85] delayed 0.064 of 4200
+m4_n1_P1500                  n= 20 median     84.96 [84.85,86.19] delayed 0.051 of 4200
+m4_n1_P2000                  n= 20 median     88.47 [87.66,91.63] delayed 0.056 of 4200
+m4_n1_P3000                  n= 20 median     93.48 [93.32,93.82] delayed 0.086 of 4200
+m4_n1_P4096                  n= 20 median     99.68 [99.45,100.01] delayed 0.052 of 4200
+m4_n1_P8000                  n= 20 median    125.73 [125.48,127.10] delayed 0.040 of 4200
+m4_n1_P16048                 n= 20 median    170.74 [170.52,172.81] delayed 0.043 of 4200
+m4_n1_P0_fl                  n= 20 median     67.23 [67.12,67.49] delayed 0.049 of 4200
+m4_n1_P16048_fl              n= 20 median     68.11 [68.02,69.15] delayed 0.045 of 4200
+m4_n8_P0                     n= 20 median    115.76 [114.24,117.21] delayed 0.065 of 4200
+m4_n8_P250                   n= 20 median    115.82 [113.87,117.90] delayed 0.062 of 4200
+m4_n8_P500                   n= 20 median    117.15 [116.41,119.82] delayed 0.062 of 4200
+m4_n8_P750                   n= 20 median    119.47 [118.83,121.71] delayed 0.065 of 4200
+m4_n8_P1000                  n= 20 median    122.06 [121.11,122.61] delayed 0.050 of 4200
+m4_n8_P1500                  n= 20 median    122.49 [121.36,124.08] delayed 0.049 of 4200
+m4_n8_P2000                  n= 20 median    124.84 [123.53,125.36] delayed 0.053 of 4200
+m4_n8_P3000                  n= 20 median    129.57 [127.59,131.52] delayed 0.041 of 4200
+m4_n8_P4096                  n= 20 median    132.94 [132.74,134.27] delayed 0.027 of 4200
+m4_n8_P8000                  n= 20 median    155.10 [154.67,158.18] delayed 0.053 of 4200
+m4_n8_P16048                 n= 20 median    199.30 [198.63,203.85] delayed 0.036 of 4200
+m4_n8_P0_fl                  n= 20 median     74.67 [74.42,77.84] delayed 0.044 of 4200
+m4_n8_P16048_fl              n= 20 median     76.31 [76.12,76.45] delayed 0.028 of 4200
+aa_m4_n8_P0                  n= 20 median    115.44 [113.10,118.06] delayed 0.054 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+M4 n1 P250-P0                n= 20     +0.4 [-0.1, +1.2]
+M4 n1 P500-P0                n= 20     +4.5 [+3.3, +5.9]
+M4 n1 P750-P0                n= 20     +4.8 [+4.5, +7.5]
+M4 n1 P1000-P0               n= 20     +5.3 [+4.3, +6.1]
+M4 n1 P1500-P0               n= 20     +7.0 [+6.8, +7.6]
+M4 n1 P2000-P0               n= 20    +10.2 [+9.1, +12.3]
+M4 n1 P3000-P0               n= 20    +15.4 [+14.4, +15.7]
+M4 n1 P4096-P0               n= 20    +21.5 [+20.9, +22.1]
+M4 n1 P8000-P0               n= 20    +47.9 [+46.2, +49.0]
+M4 n1 P16048-P0              n= 20    +92.4 [+91.5, +93.1]
+M4 n8 P250-P0                n= 20     +0.4 [-0.6, +3.2]
+M4 n8 P500-P0                n= 20     +1.7 [-1.4, +5.6]
+M4 n8 P750-P0                n= 20     +4.9 [+2.3, +6.7]
+M4 n8 P1000-P0               n= 20     +6.7 [+3.5, +8.8]
+M4 n8 P1500-P0               n= 20     +6.8 [+5.3, +8.1]
+M4 n8 P2000-P0               n= 20     +9.1 [+7.2, +10.3]
+M4 n8 P3000-P0               n= 20    +13.7 [+11.2, +17.2]
+M4 n8 P4096-P0               n= 20    +18.7 [+17.4, +19.6]
+M4 n8 P8000-P0               n= 20    +40.3 [+38.7, +41.2]
+M4 n8 P16048-P0              n= 20    +85.3 [+84.0, +87.2]
+M4 n1 fl P16048-P0           n= 20     +0.9 [+0.6, +1.4]
+M4 n8 fl P16048-P0           n= 20     +1.5 [-0.1, +1.9]
+M4 A/A n8 P0                 n= 20     -1.1 [-2.4, +2.4]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+M4 n1 slope P>=1000 (us/1000 words) n= 20    +5.901 [+5.864, +5.974]
+M4 n1 slope P>=2000 (us/1000 words) n= 20    +5.926 [+5.865, +6.008]
+M4 n1 slope P>=3000 (us/1000 words) n= 20    +5.935 [+5.902, +6.074]
+M4 n1 slope all (us/1000 words) n= 20    +5.772 [+5.730, +5.804]
+M4 n8 slope P>=1000 (us/1000 words) n= 20    +5.330 [+5.207, +5.440]
+M4 n8 slope P>=2000 (us/1000 words) n= 20    +5.394 [+5.302, +5.596]
+M4 n8 slope P>=3000 (us/1000 words) n= 20    +5.481 [+5.280, +5.690]
+M4 n8 slope all (us/1000 words) n= 20    +5.269 [+5.176, +5.414]
+# slope differences: per-rep slope(a) - slope(b)
+M4 n8-n1 slope P>=1000       n= 20    -0.612 [-0.671, -0.522]
+M4 n8-n1 slope P>=2000       n= 20    -0.521 [-0.589, -0.324]
+M4 n8-n1 slope P>=3000       n= 20    -0.474 [-0.656, -0.220]
+# first x whose paired a - b CI excludes 0
