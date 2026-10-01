@@ -1,0 +1,149 @@
+# M0 result (model handoff M0, the phase primitive): rung 18, ROWS=1, NUM=8, PAD=0, COLS = PARTITION = n, CPR-G with PROBE_PHASES=k
+# (k rounds of one one-word packet per column, each round one awaited phase), CFG_ENTRY=1 (config_<i>_cfg timed alone); us per dispatch.
+# Campaign: lv_campaign.py e1md0_arms_w5.txt 20 2109 e1md0 --tally --validate (registered 4ea7a41bc, prediction model_process/e1md0_prediction.txt);
+# 20 fresh-process reps interleaved over 31 labels (26 builds), gap60, WARMUP=5, ITERS=30, default power mode, 2026-10-01.
+# Sentinel/tally 620/620 PASS, 0 timeouts; xrt-smi validate pre and post PASSED; clocks (clk_meta, idle operating point) pre MP-NPU 396 / H 792 MHz,
+# post 396 / 792; host idle (ps at start and end). Statistic: median of per-invocation medians (configs 2..8), bootstrap 95% CI; the delayed share
+# (pooled dispatches > 40 us above the arm's 5th percentile) is 0.6-3.5% on every arm (full table: e1md0_an.txt section below).
+#
+# REFUTATIONS FIRST
+#  1. The registered positive control FAILS at n = 1, 2, 4: k=1 - k=0 is +1.0 [-0.4, +3.0], +0.1 [-0.4, +1.3], +0.9 [-2.5, +4.2] us (CI includes 0);
+#     it passes only at n=8 (+3.7 [+1.4, +5.1]). One phase is below this instrument's resolution at up to 4 columns; the slope over k (below)
+#     resolves it, and k=2 resolves it at n=1 and n=4 (+2.0 [+1.2, +4.4], +3.7 [+1.9, +4.5]) but not at n=2 (+0.1 [-1.1, +1.3]).
+#  2. "Linear in k" (the v2 form) is REFUTED: the cost above k=0 rises in a step of ~8-12 us once the added work passes ~4-5 us, then grows by
+#     ~2-3 us per phase. Paired k - k0 (us): n1 k1 +1.0, k2 +2.0, k4 +9.9, k8 +18.3; n2 +0.1, +0.1, +3.5, +14.5; n4 +0.9, +3.7, +15.4, +24.9;
+#     n8 +3.7, +15.4, +25.0, +58.4. Per-invocation levels move as a block across the step (e.g. n8 k1 70-82, k2 84-93; n4 k2 71-80, k4 84-91),
+#     so it is a level shift of the whole dispatch, not a delayed share (the delayed share stays 1-3.5%). Cause unattributed (the same ~10 us
+#     level spacing as the 2026-09-27/28 latency levels). The per-phase slopes below therefore average a step and a marginal cost.
+#  3. Against the registered v2 predictions (per phase = the k=1 prediction, linear in k): A 2.50 / 2.96 / 3.88 / 5.72 and B 2.38 / 2.38 / 3.66 /
+#     6.22 us at n = 1 / 2 / 4 / 8; measured slope over k 2.36 [2.16, 2.55] / 1.96 [1.82, 2.25] / 3.44 [3.19, 3.57] / 7.32 [7.17, 7.60]. Only B at
+#     n=1 lies inside the CI; both over-predict at n = 2 and 4 and under-predict at n=8 by 1.1-1.6 us per phase. (Per-factor refutation per the
+#     registration needs the factor decomposition: the paper session's.)
+#
+# READING FOR THE MODEL
+#  - One-column phase: 2.36 [2.16, 2.55] us per phase over k = 0..8 (2.50 [2.15, 2.76] over k = 1..8); marginal above the step 2.1 us
+#    (n1 k4 -> k8: +8.4 over 4 phases).
+#  - Per-phase cost grows with columns from n = 2: 1.96 / 3.44 / 7.32 us at n = 2 / 4 / 8 (n8 - n1 +5.02 [+4.46, +5.43]; n4 - n1 +0.97
+#    [+0.83, +1.23]; n2 - n1 -0.50 [-0.67, -0.11]): ~0.9 us per column per phase from 2 to 8 columns. By the spine item 6 rule ("grows with COLS
+#    -> issue; constant -> await") the per-column part is issue, not the await.
+#  - Merged sync (one CP sync op over n columns instead of n ops) changes nothing: slope difference ms - per-column -0.13 [-1.10, +0.08] (n2),
+#    -0.11 [-0.82, +0.15] (n4), -0.32 [-0.74, +0.48] (n8); k8ms - k8 -0.5 / -2.2 / -1.3 us. The per-column growth is not per sync op; the
+#    await cost per phase is one round trip whatever the number of sync ops that consume the n tokens.
+#  - Round trip / empty part: k=0 (empty _cfg, same arguments bound) - main:nop +0.3 [-2.0, +1.3] (n1), -0.0 (n2), +0.6 [+0.3, +3.3] (n4),
+#    +2.3 [+1.5, +5.9] (n8): binding the arguments of an 8-column part adds ~2 us; one-column it is free. Every k=0 / nop level is 69-71 us.
+#  - A/A (n8 k8, same build twice): +0.4 [-3.1, +4.1].
+#
+# MODEL vs MEASURED (registered v2, above k=0; meas = paired k - k0 median [CI]): label | A | B | meas
+md0_n1_k1 | 2.50 | 2.38 | +1.0 [-0.4, +3.0]
+md0_n1_k2 | 5.00 | 4.76 | +2.0 [+1.2, +4.4]
+md0_n1_k4 | 10.01 | 9.53 | +9.9 [+9.0, +10.8]
+md0_n1_k8 | 20.02 | 19.06 | +18.3 [+15.7, +19.2]
+md0_n2_k1 | 2.96 | 2.38 | +0.1 [-0.4, +1.3]
+md0_n2_k2 | 5.92 | 4.76 | +0.1 [-1.1, +1.3]
+md0_n2_k4 | 11.85 | 9.53 | +3.5 [+2.4, +7.2]
+md0_n2_k8 | 23.69 | 19.06 | +14.5 [+13.6, +18.1]
+md0_n2_k1_ms | 2.50 | 2.38 | +1.1 [-0.1, +3.1]
+md0_n2_k8_ms | 20.02 | 19.06 | +13.2 [+11.5, +15.0]
+md0_n4_k1 | 3.88 | 3.66 | +0.9 [-2.5, +4.2]
+md0_n4_k2 | 7.76 | 7.32 | +3.7 [+1.9, +4.5]
+md0_n4_k4 | 15.52 | 14.64 | +15.4 [+13.9, +17.9]
+md0_n4_k8 | 31.04 | 29.29 | +24.9 [+24.2, +26.2]
+md0_n4_k1_ms | 2.50 | 2.56 | +1.0 [-0.1, +1.8]
+md0_n4_k8_ms | 20.02 | 20.46 | +22.9 [+21.0, +24.1]
+md0_n8_k1 | 5.72 | 6.22 | +3.7 [+1.4, +5.1]
+md0_n8_k2 | 11.44 | 12.44 | +15.4 [+12.6, +16.3]
+md0_n8_k4 | 22.87 | 24.88 | +25.0 [+24.4, +27.9]
+md0_n8_k8 | 45.75 | 49.75 | +58.4 [+56.1, +59.9]
+md0_n8_k1_ms | 3.68 | 5.12 | +2.9 [+0.6, +4.3]
+md0_n8_k8_ms | 29.41 | 40.93 | +56.5 [+54.8, +60.1]
+# (ms arms: sim2 waits a multi-column sync on its first column only; not a test of the sync, as registered)
+#
+# e1_analyze.py e1md0 contrasts_md0.json (levels with delayed share; diffs; slopes):
+# e1md0: per-level median of per-invocation medians (configs 2..NUM), us
+md0_n1_k0                    n= 20 median     70.54 [69.38,72.69] delayed 0.011 of 4200
+md0_n1_k1                    n= 20 median     73.70 [70.16,74.45] delayed 0.015 of 4200
+md0_n1_k2                    n= 20 median     73.71 [71.55,76.08] delayed 0.007 of 4200
+md0_n1_k4                    n= 20 median     79.51 [79.30,83.80] delayed 0.016 of 4200
+md0_n1_k8                    n= 20 median     88.45 [87.65,90.67] delayed 0.016 of 4200
+md0_n1_nop                   n= 20 median     71.32 [69.13,73.02] delayed 0.014 of 4200
+md0_n2_k0                    n= 20 median     71.32 [69.40,74.38] delayed 0.011 of 4200
+md0_n2_k1                    n= 20 median     72.98 [69.22,75.05] delayed 0.015 of 4200
+md0_n2_k2                    n= 20 median     71.17 [69.31,73.91] delayed 0.014 of 4200
+md0_n2_k4                    n= 20 median     74.45 [72.78,78.55] delayed 0.016 of 4200
+md0_n2_k8                    n= 20 median     87.69 [85.11,89.04] delayed 0.015 of 4200
+md0_n2_nop                   n= 20 median     69.54 [69.33,73.15] delayed 0.012 of 4200
+md0_n2_k1_ms                 n= 20 median     73.93 [70.41,75.44] delayed 0.006 of 4200
+md0_n2_k8_ms                 n= 20 median     84.77 [83.50,87.86] delayed 0.012 of 4200
+md0_n4_k0                    n= 20 median     70.28 [69.22,73.64] delayed 0.013 of 4200
+md0_n4_k1                    n= 20 median     71.13 [70.10,75.36] delayed 0.018 of 4200
+md0_n4_k2                    n= 20 median     73.50 [72.31,77.58] delayed 0.013 of 4200
+md0_n4_k4                    n= 20 median     86.48 [84.79,88.49] delayed 0.016 of 4200
+md0_n4_k8                    n= 20 median     96.72 [94.96,97.66] delayed 0.026 of 4200
+md0_n4_nop                   n= 20 median     69.30 [69.09,69.80] delayed 0.014 of 4200
+md0_n4_k1_ms                 n= 20 median     70.88 [69.80,74.54] delayed 0.010 of 4200
+md0_n4_k8_ms                 n= 20 median     93.75 [92.21,97.41] delayed 0.024 of 4200
+md0_n8_k0                    n= 20 median     70.52 [70.19,75.33] delayed 0.015 of 4200
+md0_n8_k1                    n= 20 median     74.06 [72.79,77.29] delayed 0.017 of 4200
+md0_n8_k2                    n= 20 median     85.53 [85.19,89.51] delayed 0.021 of 4200
+md0_n8_k4                    n= 20 median     95.43 [94.96,100.69] delayed 0.019 of 4200
+md0_n8_k8                    n= 20 median    129.94 [128.31,134.00] delayed 0.035 of 4200
+md0_n8_nop                   n= 20 median     68.83 [68.38,69.55] delayed 0.014 of 4200
+md0_n8_k1_ms                 n= 20 median     73.27 [72.21,77.63] delayed 0.018 of 4200
+md0_n8_k8_ms                 n= 20 median    131.31 [126.09,132.54] delayed 0.022 of 4200
+aa_md0_n8_k8                 n= 20 median    130.58 [128.45,134.09] delayed 0.020 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+M0 n1 k1-k0 (posctl)         n= 20     +1.0 [-0.4, +3.0]
+M0 n2 k1-k0 (posctl)         n= 20     +0.1 [-0.4, +1.3]
+M0 n4 k1-k0 (posctl)         n= 20     +0.9 [-2.5, +4.2]
+M0 n8 k1-k0 (posctl)         n= 20     +3.7 [+1.4, +5.1]
+M0 n1 k0-nop                 n= 20     +0.3 [-2.0, +1.3]
+M0 n2 k0-nop                 n= 20     -0.0 [-0.6, +2.4]
+M0 n4 k0-nop                 n= 20     +0.6 [+0.3, +3.3]
+M0 n8 k0-nop                 n= 20     +2.3 [+1.5, +5.9]
+M0 n2 k1ms-k1                n= 20     +0.6 [-0.1, +3.1]
+M0 n4 k1ms-k1                n= 20     -0.7 [-3.5, +1.1]
+M0 n8 k1ms-k1                n= 20     -1.7 [-4.6, +2.4]
+M0 n2 k8ms-k8                n= 20     -0.5 [-2.7, +0.4]
+M0 n4 k8ms-k8                n= 20     -2.2 [-3.7, -0.4]
+M0 n8 k8ms-k8                n= 20     -1.3 [-2.6, +2.2]
+M0 A/A n8 k8                 n= 20     +0.4 [-3.1, +4.1]
+M0 n1 k2-k0                  n= 20     +2.0 [+1.2, +4.4]
+M0 n1 k4-k0                  n= 20     +9.9 [+9.0, +10.8]
+M0 n1 k8-k0                  n= 20    +18.3 [+15.7, +19.2]
+M0 n2 k2-k0                  n= 20     +0.1 [-1.1, +1.3]
+M0 n2 k4-k0                  n= 20     +3.5 [+2.4, +7.2]
+M0 n2 k8-k0                  n= 20    +14.5 [+13.6, +18.1]
+M0 n4 k2-k0                  n= 20     +3.7 [+1.9, +4.5]
+M0 n4 k4-k0                  n= 20    +15.4 [+13.9, +17.9]
+M0 n4 k8-k0                  n= 20    +24.9 [+24.2, +26.2]
+M0 n8 k2-k0                  n= 20    +15.4 [+12.6, +16.3]
+M0 n8 k4-k0                  n= 20    +25.0 [+24.4, +27.9]
+M0 n8 k8-k0                  n= 20    +58.4 [+56.1, +59.9]
+M0 n2 k1ms-k0                n= 20     +1.1 [-0.1, +3.1]
+M0 n2 k8ms-k0                n= 20    +13.2 [+11.5, +15.0]
+M0 n4 k1ms-k0                n= 20     +1.0 [-0.1, +1.8]
+M0 n4 k8ms-k0                n= 20    +22.9 [+21.0, +24.1]
+M0 n8 k1ms-k0                n= 20     +2.9 [+0.6, +4.3]
+M0 n8 k8ms-k0                n= 20    +56.5 [+54.8, +60.1]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+M0 n1 per-phase              n= 20    +2.359 [+2.160, +2.548]
+M0 n2 per-phase              n= 20    +1.960 [+1.823, +2.254]
+M0 n4 per-phase              n= 20    +3.436 [+3.193, +3.571]
+M0 n8 per-phase              n= 20    +7.321 [+7.168, +7.595]
+M0 n1 per-phase k>=1         n= 20    +2.499 [+2.152, +2.757]
+M0 n2 per-phase k>=1         n= 20    +2.286 [+2.021, +2.583]
+M0 n4 per-phase k>=1         n= 20    +3.699 [+3.255, +3.948]
+M0 n8 per-phase k>=1         n= 20    +7.471 [+7.339, +7.991]
+M0 n2 ms per-phase           n= 20    +1.827 [+1.272, +2.080]
+M0 n4 ms per-phase           n= 20    +3.160 [+2.977, +3.414]
+M0 n8 ms per-phase           n= 20    +7.636 [+7.319, +8.433]
+# slope differences: per-rep slope(a) - slope(b)
+M0 n2 ms-percol slope        n= 20    -0.131 [-1.095, +0.081]
+M0 n4 ms-percol slope        n= 20    -0.110 [-0.816, +0.150]
+M0 n8 ms-percol slope        n= 20    -0.320 [-0.737, +0.483]
+M0 n2-n1 per-phase           n= 20    -0.495 [-0.674, -0.106]
+M0 n4-n1 per-phase           n= 20    +0.973 [+0.825, +1.225]
+M0 n8-n1 per-phase           n= 20    +5.019 [+4.455, +5.428]
+# first x whose paired a - b CI excludes 0

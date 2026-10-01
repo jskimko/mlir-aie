@@ -16,6 +16,8 @@ interactions, driven by a contrasts JSON:
                                                     run log (e.g. the write32 empty-image load = the partition reset);
                                                     usable as a level or in diff/ratio/slope like any label
 Other keys (notes, registered claims) are ignored.
+Every level line also carries the arm's delayed share (final handoff 2026-10-01): of the arm's pooled per-dispatch
+samples (the same configs as the statistic, every PASS rep), the share more than 40 us above their 5th percentile.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
 is discarded); files are cp_<tag>_<label>_rep<k>_r<try>.samples. Statistic: median of per-invocation medians over
@@ -102,6 +104,18 @@ class Data:
         self.init_dispatch = dict(init_dispatch or {})
         self.cache = {}
 
+    def delayed_share(self, label, over=40.0):
+        """(share, dispatches): pooled dispatches more than `over` us above the pooled 5th percentile."""
+        xs = sorted(
+            t
+            for f in self.files.get(label, {}).values()
+            for t in read_cfg(f, label in self.num1)
+        )
+        if not xs:
+            return float("nan"), 0
+        p5 = xs[int(0.05 * (len(xs) - 1))]
+        return sum(t > p5 + over for t in xs) / len(xs), len(xs)
+
     def inv(self, label):
         if label not in self.cache and label in self.init_dispatch:
             out = {}
@@ -131,8 +145,12 @@ def run(tag, spec, tmp):
             lines.append(f"{l:28s} no data")
             continue
         lo, hi = ls.boot_ci(list(v.values())) if len(v) > 1 else (float("nan"),) * 2
+        share, nd = (
+            d.delayed_share(l) if l not in d.init_dispatch else (float("nan"), 0)
+        )
         lines.append(
             f"{l:28s} n={len(v):3d} median {st.median(v.values()):9.2f} [{lo:.2f},{hi:.2f}]"
+            f" delayed {share:.3f} of {nd}"
         )
 
     def warn(*labels):

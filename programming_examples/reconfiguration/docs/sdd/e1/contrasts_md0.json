@@ -1,0 +1,485 @@
+{
+ "notes": "M0 (model handoff): the phase primitive. Registered in predictions_model.md (4ea7a41bc). Positive control: k=1 - k=0 CI above 0 at every n. Per-phase cost = per-rep slope over k (us per phase). Merged sync: slope over k in {1, 8} of the _ms arm minus the per-column-sync arm's. Not scored.",
+ "levels": [
+  "md0_n1_k0",
+  "md0_n1_k1",
+  "md0_n1_k2",
+  "md0_n1_k4",
+  "md0_n1_k8",
+  "md0_n1_nop",
+  "md0_n2_k0",
+  "md0_n2_k1",
+  "md0_n2_k2",
+  "md0_n2_k4",
+  "md0_n2_k8",
+  "md0_n2_nop",
+  "md0_n2_k1_ms",
+  "md0_n2_k8_ms",
+  "md0_n4_k0",
+  "md0_n4_k1",
+  "md0_n4_k2",
+  "md0_n4_k4",
+  "md0_n4_k8",
+  "md0_n4_nop",
+  "md0_n4_k1_ms",
+  "md0_n4_k8_ms",
+  "md0_n8_k0",
+  "md0_n8_k1",
+  "md0_n8_k2",
+  "md0_n8_k4",
+  "md0_n8_k8",
+  "md0_n8_nop",
+  "md0_n8_k1_ms",
+  "md0_n8_k8_ms",
+  "aa_md0_n8_k8"
+ ],
+ "diff": [
+  [
+   "M0 n1 k1-k0 (posctl)",
+   "md0_n1_k1",
+   "md0_n1_k0"
+  ],
+  [
+   "M0 n2 k1-k0 (posctl)",
+   "md0_n2_k1",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n4 k1-k0 (posctl)",
+   "md0_n4_k1",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n8 k1-k0 (posctl)",
+   "md0_n8_k1",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n1 k0-nop",
+   "md0_n1_k0",
+   "md0_n1_nop"
+  ],
+  [
+   "M0 n2 k0-nop",
+   "md0_n2_k0",
+   "md0_n2_nop"
+  ],
+  [
+   "M0 n4 k0-nop",
+   "md0_n4_k0",
+   "md0_n4_nop"
+  ],
+  [
+   "M0 n8 k0-nop",
+   "md0_n8_k0",
+   "md0_n8_nop"
+  ],
+  [
+   "M0 n2 k1ms-k1",
+   "md0_n2_k1_ms",
+   "md0_n2_k1"
+  ],
+  [
+   "M0 n4 k1ms-k1",
+   "md0_n4_k1_ms",
+   "md0_n4_k1"
+  ],
+  [
+   "M0 n8 k1ms-k1",
+   "md0_n8_k1_ms",
+   "md0_n8_k1"
+  ],
+  [
+   "M0 n2 k8ms-k8",
+   "md0_n2_k8_ms",
+   "md0_n2_k8"
+  ],
+  [
+   "M0 n4 k8ms-k8",
+   "md0_n4_k8_ms",
+   "md0_n4_k8"
+  ],
+  [
+   "M0 n8 k8ms-k8",
+   "md0_n8_k8_ms",
+   "md0_n8_k8"
+  ],
+  [
+   "M0 A/A n8 k8",
+   "aa_md0_n8_k8",
+   "md0_n8_k8"
+  ],
+  [
+   "M0 n1 k2-k0",
+   "md0_n1_k2",
+   "md0_n1_k0"
+  ],
+  [
+   "M0 n1 k4-k0",
+   "md0_n1_k4",
+   "md0_n1_k0"
+  ],
+  [
+   "M0 n1 k8-k0",
+   "md0_n1_k8",
+   "md0_n1_k0"
+  ],
+  [
+   "M0 n2 k2-k0",
+   "md0_n2_k2",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n2 k4-k0",
+   "md0_n2_k4",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n2 k8-k0",
+   "md0_n2_k8",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n4 k2-k0",
+   "md0_n4_k2",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n4 k4-k0",
+   "md0_n4_k4",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n4 k8-k0",
+   "md0_n4_k8",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n8 k2-k0",
+   "md0_n8_k2",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k4-k0",
+   "md0_n8_k4",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k8-k0",
+   "md0_n8_k8",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n2 k1ms-k0",
+   "md0_n2_k1_ms",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n2 k8ms-k0",
+   "md0_n2_k8_ms",
+   "md0_n2_k0"
+  ],
+  [
+   "M0 n4 k1ms-k0",
+   "md0_n4_k1_ms",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n4 k8ms-k0",
+   "md0_n4_k8_ms",
+   "md0_n4_k0"
+  ],
+  [
+   "M0 n8 k1ms-k0",
+   "md0_n8_k1_ms",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k8ms-k0",
+   "md0_n8_k8_ms",
+   "md0_n8_k0"
+  ]
+ ],
+ "slope": [
+  [
+   "M0 n1 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n1_k0",
+    "md0_n1_k1",
+    "md0_n1_k2",
+    "md0_n1_k4",
+    "md0_n1_k8"
+   ]
+  ],
+  [
+   "M0 n2 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n2_k0",
+    "md0_n2_k1",
+    "md0_n2_k2",
+    "md0_n2_k4",
+    "md0_n2_k8"
+   ]
+  ],
+  [
+   "M0 n4 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n4_k0",
+    "md0_n4_k1",
+    "md0_n4_k2",
+    "md0_n4_k4",
+    "md0_n4_k8"
+   ]
+  ],
+  [
+   "M0 n8 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n8_k0",
+    "md0_n8_k1",
+    "md0_n8_k2",
+    "md0_n8_k4",
+    "md0_n8_k8"
+   ]
+  ],
+  [
+   "M0 n1 per-phase k>=1",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n1_k1",
+    "md0_n1_k2",
+    "md0_n1_k4",
+    "md0_n1_k8"
+   ]
+  ],
+  [
+   "M0 n2 per-phase k>=1",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n2_k1",
+    "md0_n2_k2",
+    "md0_n2_k4",
+    "md0_n2_k8"
+   ]
+  ],
+  [
+   "M0 n4 per-phase k>=1",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n4_k1",
+    "md0_n4_k2",
+    "md0_n4_k4",
+    "md0_n4_k8"
+   ]
+  ],
+  [
+   "M0 n8 per-phase k>=1",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n8_k1",
+    "md0_n8_k2",
+    "md0_n8_k4",
+    "md0_n8_k8"
+   ]
+  ],
+  [
+   "M0 n2 ms per-phase",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n2_k1_ms",
+    "md0_n2_k8_ms"
+   ]
+  ],
+  [
+   "M0 n4 ms per-phase",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n4_k1_ms",
+    "md0_n4_k8_ms"
+   ]
+  ],
+  [
+   "M0 n8 ms per-phase",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n8_k1_ms",
+    "md0_n8_k8_ms"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "M0 n2 ms-percol slope",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n2_k1_ms",
+    "md0_n2_k8_ms"
+   ],
+   [
+    "md0_n2_k1",
+    "md0_n2_k8"
+   ]
+  ],
+  [
+   "M0 n4 ms-percol slope",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n4_k1_ms",
+    "md0_n4_k8_ms"
+   ],
+   [
+    "md0_n4_k1",
+    "md0_n4_k8"
+   ]
+  ],
+  [
+   "M0 n8 ms-percol slope",
+   [
+    1,
+    8
+   ],
+   [
+    "md0_n8_k1_ms",
+    "md0_n8_k8_ms"
+   ],
+   [
+    "md0_n8_k1",
+    "md0_n8_k8"
+   ]
+  ],
+  [
+   "M0 n2-n1 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n2_k0",
+    "md0_n2_k1",
+    "md0_n2_k2",
+    "md0_n2_k4",
+    "md0_n2_k8"
+   ],
+   [
+    "md0_n1_k0",
+    "md0_n1_k1",
+    "md0_n1_k2",
+    "md0_n1_k4",
+    "md0_n1_k8"
+   ]
+  ],
+  [
+   "M0 n4-n1 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n4_k0",
+    "md0_n4_k1",
+    "md0_n4_k2",
+    "md0_n4_k4",
+    "md0_n4_k8"
+   ],
+   [
+    "md0_n1_k0",
+    "md0_n1_k1",
+    "md0_n1_k2",
+    "md0_n1_k4",
+    "md0_n1_k8"
+   ]
+  ],
+  [
+   "M0 n8-n1 per-phase",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "md0_n8_k0",
+    "md0_n8_k1",
+    "md0_n8_k2",
+    "md0_n8_k4",
+    "md0_n8_k8"
+   ],
+   [
+    "md0_n1_k0",
+    "md0_n1_k1",
+    "md0_n1_k2",
+    "md0_n1_k4",
+    "md0_n1_k8"
+   ]
+  ]
+ ]
+}
