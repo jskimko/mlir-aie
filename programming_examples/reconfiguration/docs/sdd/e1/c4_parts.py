@@ -10,7 +10,8 @@ H4 (final handoff, Llama per transition): --h4 runs every split arm -- write32 (
 ctrlpkt_parallel (CPR-G), ctrlpkt_parallel_column (CPR-M1), ctrlpkt_parallel_span (CPR-M8) -- from one run dir
 (default $TMPDIR/e1/h4_do, built by h4_build_all.sh; --get keeps the two MLIR modules the model's multicast walk reads
 beside the measured build's per-part command streams), seed 2111*1000 + k.
-usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR] [--span | --h4]"""
+usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR] [--span | --h4] [--only ARM,...]
+"""
 
 import argparse, os, random, subprocess, sys
 
@@ -103,8 +104,13 @@ def main(argv=None, runner=subprocess.run, batch=None):
         action="store_true",
         help="H4: every split arm incl. CPR-M8 and CTE (fused_bw); run dir h4_do unless --run",
     )
+    ap.add_argument(
+        "--only", help="comma-separated arms to keep (e.g. fused_bw for T2)"
+    )
     a = ap.parse_args(argv)
     arms = H4 if a.h4 else dict(ARMS, **(SPAN if a.span else {}))
+    if a.only:
+        arms = {m: arms[m] for m in a.only.split(",")}
     seed = 2111 if a.h4 else 2105
     if a.h4 and a.run == f"{T}/e1/c4_do":
         a.run = f"{T}/e1/h4_do"
