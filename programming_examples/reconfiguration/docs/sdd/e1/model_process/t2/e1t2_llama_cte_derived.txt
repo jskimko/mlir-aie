@@ -1,0 +1,12 @@
+# T2 Llama CTE, derived quantity (registered before the Llama pass; paper session's correction 2026-10-01). predict6's --one-dispatch
+# total over the fused token's 322 entries simulates each op's data movement as plain streams, not compute, so it is NOT a token time
+# and is not compared with any measured token. The registered derived quantity subtracts the _data parts on both sides:
+#   predicted CTE reconfiguration per token = fused --one-dispatch total - sum of predicted _data parts (split pass, --cycle)
+#   measured CTE reconfiguration per token  = fused token time - sum of measured _data parts (each _data - that launch's nop median),
+#                                             same launch, same split pass (c4_parts.py --h4 --only fused_bw), median [95% CI] over launches
+# From the registered files (e1t2_prediction_llama_cte_fused.txt, e1t2_prediction_llama_cte_split.txt):
+#   fused one-dispatch total 232560.17 us; sum of predicted _data (322 parts) 205757.03 us
+predicted_cte_reconf_per_token_ms 26.80
+# Context only, not the test: F1b's protocol value for the fused CTE token's reconfiguration, 21.6 ms.
+# The test for the split pass: every _cfg and _clr part per part, as registered (e1t2_prediction_llama_cte_split.txt; sums 17295.32 /
+# 21889.56 us over 322 parts each).
