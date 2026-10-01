@@ -1,0 +1,20 @@
+# X.host: lines of host code (no blank, comment or docstring lines) that the union-runlist dispatch adds to amd-iron, at amd-iron-ctrlpkt c11ad39 (iron/common/sequence.py).
+_BroadcastParameterScratchpad: 21 lines
+  __init__: 12
+  write: 3
+  sync: 3
+  read: 2
+SequenceUnionRunlistCallable: 121 lines
+  __init__: 54
+  _set_up_parts: 27
+  _run_parts: 15
+  _entry_names: 9
+  _make_scratchpad: 4
+  _run: 11
+  __init__ lines touching the measurement modes (parts split, init-once): 10
+  __init__ lines touching the ctrlpkt-only control BO / main:init: 11
+Measurement-only methods: _set_up_parts, _run_parts (the H4/C4 split pass). The dispatch itself = the rest.
+# READING: the per-entry runlist dispatch Llama runs under every union method (CTE-T, CPR-G/M1/M8, RTE fold) is 121 - 27 - 15 - 10 = 69 lines plus
+# the 21-line parameter broadcast, about 90 lines of host code; 11 of them exist only for the ctrlpkt methods (the inert control-packet BO and the
+# per-pass main:init). The rest of amd-iron's diff since cd5840c is build options (iron/common/compilation/base.py) and measurement (parts split,
+# dispatch log, init-once, correctness harnesses). Counted by ast, at amd-iron-ctrlpkt c11ad39.
