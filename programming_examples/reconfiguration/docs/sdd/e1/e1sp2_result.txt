@@ -102,9 +102,9 @@ SERIAL SET serial      n=16 fs median 123.12% worst 166.35%  REGISTERED (rtt_x3b
 SERIAL SET serial_w    n=16 fs median 8.74% worst 75.10%  post-hoc primitive choice (rtt_waves, C0)
 SERIAL SET serial_fit  n=16 fs median 25.47% worst 66.08%  post hoc, fitted in-sample
 SERIAL SET epoch_issue n=16 fs median 97.24% worst 99.90%  current form, out of scope
-SERIAL SET phases      n=16 fs median 229.21% worst 358.01%  
-SERIAL SET bytes       n=16 fs median 98.72% worst 99.84%  
-SERIAL SET bytes+c     n=16 fs median 88.65% worst 96.77%  
-SERIAL SET phases+c    n=16 fs median 187.74% worst 276.68%  
+SERIAL SET phases      n=16 fs median 229.21% worst 358.01%
+SERIAL SET bytes       n=16 fs median 98.72% worst 99.84%
+SERIAL SET bytes+c     n=16 fs median 88.65% worst 96.77%
+SERIAL SET phases+c    n=16 fs median 187.74% worst 276.68%
 VERDICT serial term (rtt_x3b, the variant chosen before scoring in this script's docstring; not committed beforehand): fs median 123.1% -> it over-predicts the serial arms (pred > meas on 15/16); NOT an accurate prediction
 SERIAL SET serial_fit LOO n=16 fs median 26.13% worst 66.41%  (await cost refitted without the scored arm)

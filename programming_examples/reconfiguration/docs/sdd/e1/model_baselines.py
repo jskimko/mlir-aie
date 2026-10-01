@@ -30,7 +30,8 @@ constant from a C0 primitive, so the serial term is a PREDICTION, not a fit. It 
 epoch_issue applied to the same arms (rtt as profiled, ~0).
 
 Noise floor: per campaign, the spread (max - min) of the run-only floors that share a geometry (rung, ROWS, COLS), in
-us and as a fraction of the set's median above-floor level; printed beside every set's errors."""
+us and as a fraction of the set's median above-floor level; printed beside every set's errors.
+"""
 
 import argparse, json, os, random, statistics as st, sys
 
@@ -85,7 +86,8 @@ mf.FORMS["serial"] = form_serial
 
 def form_serial_w(k, x):
     """serial with rtt_waves (C0: per-rep slope against PROBE_WAVES, one drained wave = one round trip) as the await's
-    cost. A POST-HOC choice of primitive: chosen after the registered rtt_x3b variant was scored."""
+    cost. A POST-HOC choice of primitive: chosen after the registered rtt_x3b variant was scored.
+    """
     if x["epochs"] is None:
         raise ValueError("serial needs per-epoch counts (arm_counts.py --json)")
     t = sum(a * k["rtt_waves"] + k["lane_rate"] * w for a, _n, w in x["epochs"])
@@ -171,7 +173,11 @@ def score(k, arms, form):
         raise SystemExit(f"{form}: {res['error']}")
     out = {}
     for a in arms:
-        p, ab, fl = res["pred"][a["label"]], res["above"][a["label"]], res["floor"][a["label"]]
+        p, ab, fl = (
+            res["pred"][a["label"]],
+            res["above"][a["label"]],
+            res["floor"][a["label"]],
+        )
         if p is None or p != p:
             continue
         m = a["meas"]
@@ -212,20 +218,40 @@ def floor_spread(camps):
 def sets():
     per = {c: arms_of(c)[0] for c in ("c1", "c2a", "c2b", "c3", "c6")}
     grid = set(mr.grid_labels())
-    held = lambda a: a["held_out"] and mr.in_scope(a["v"])  # e1_model_report's sets: in scope and held out
+    held = lambda a: a["held_out"] and mr.in_scope(
+        a["v"]
+    )  # e1_model_report's sets: in scope and held out
     s = {
-        "1e C1-C3 held-out": [a for c in ("c1", "c2a", "c2b", "c3") for a in per[c] if held(a)],
-        "1a C6 Micro span grid held-out": [a for a in per["c6"] if a["label"] in grid and held(a) and not mr.is_mm(a["label"])],
-        "1b MatMul (C2a MC-2 + C6)": [a for c in ("c2a", "c6") for a in per[c] if mr.is_mm(a["label"]) and a["candidate"] and mr.in_scope(a["v"])],
+        "1e C1-C3 held-out": [
+            a for c in ("c1", "c2a", "c2b", "c3") for a in per[c] if held(a)
+        ],
+        "1a C6 Micro span grid held-out": [
+            a
+            for a in per["c6"]
+            if a["label"] in grid and held(a) and not mr.is_mm(a["label"])
+        ],
+        "1b MatMul (C2a MC-2 + C6)": [
+            a
+            for c in ("c2a", "c6")
+            for a in per[c]
+            if mr.is_mm(a["label"]) and a["candidate"] and mr.in_scope(a["v"])
+        ],
         "ladder C1/C3 CPR-P, CPR-G (in-sample marked)": [
-            a for c in ("c1", "c3") for a in per[c] if a["candidate"] and mr.in_scope(a["v"]) and a["v"].get("CTRL_MCAST", "off") == "off"
+            a
+            for c in ("c1", "c3")
+            for a in per[c]
+            if a["candidate"]
+            and mr.in_scope(a["v"])
+            and a["v"].get("CTRL_MCAST", "off") == "off"
         ],
     }
     serial = [
         a
         for c in ("c1", "c3")
         for a in per[c]
-        if a["v"].get("METHOD") in ("ctrlpkt", "fused_cp") and not mr.in_scope(a["v"]) and not mf.is_aa(a["label"])
+        if a["v"].get("METHOD") in ("ctrlpkt", "fused_cp")
+        and not mr.in_scope(a["v"])
+        and not mf.is_aa(a["label"])
     ]
     return s, serial
 
@@ -243,32 +269,58 @@ def main():
     for n, c in BASE.items():
         v, lo, hi = fit_one(pool, c)
         k[f"rate_{c}"] = v
-        L.append(f"const {n:7s} rate_{c:12s} = {v:.6g} [{lo:.6g}, {hi:.6g}] us per unit")
+        L.append(
+            f"const {n:7s} rate_{c:12s} = {v:.6g} [{lo:.6g}, {hi:.6g}] us per unit"
+        )
     for n, c in AFF.items():
         (a0, a0l, a0h), (a1, a1l, a1h) = fit_aff(pool, c)
         k[f"aff0_{c}"], k[f"aff1_{c}"] = a0, a1
-        L.append(f"const {n:8s} fixed = {a0:.4g} [{a0l:.4g}, {a0h:.4g}] us, rate_{c} = {a1:.6g} [{a1l:.6g}, {a1h:.6g}] us per unit")
-    L.append(f"const current  (c0_constants.json) rtt={k['rtt']:.3f} lane_rate={k['lane_rate']:.6g} issue_epoch={k['issue_epoch']:.3f} bd={k['bd']:.4f}; serial adds rtt_x3b={k['rtt_x3b']:.3f}")
+        L.append(
+            f"const {n:8s} fixed = {a0:.4g} [{a0l:.4g}, {a0h:.4g}] us, rate_{c} = {a1:.6g} [{a1l:.6g}, {a1h:.6g}] us per unit"
+        )
+    L.append(
+        f"const current  (c0_constants.json) rtt={k['rtt']:.3f} lane_rate={k['lane_rate']:.6g} issue_epoch={k['issue_epoch']:.3f} bd={k['bd']:.4f}; serial adds rtt_x3b={k['rtt_x3b']:.3f}"
+    )
     # in-sample check of the baselines on their own pool
     L.append("")
-    L.append("# In-sample (C0 pool, where the baseline constants were fitted): median / worst error, raw | floor-subtracted")
+    L.append(
+        "# In-sample (C0 pool, where the baseline constants were fitted): median / worst error, raw | floor-subtracted"
+    )
     for f in FORMS_SCORED:
         fn = "epoch_issue" if f == "current" else f
         sc = score(k, pool, fn)
         e, fs = [r["err"] for r in sc.values()], [r["fs"] for r in sc.values()]
-        L.append(f"C0 pool  {f:8s} n={len(sc):3d}  raw median {100*st.median(e):6.2f}% worst {100*max(e):6.2f}%  | fs median {100*st.median(fs):6.2f}% worst {100*max(fs):6.2f}%")
+        L.append(
+            f"C0 pool  {f:8s} n={len(sc):3d}  raw median {100*st.median(e):6.2f}% worst {100*max(e):6.2f}%  | fs median {100*st.median(fs):6.2f}% worst {100*max(fs):6.2f}%"
+        )
     S, serial = sets()
     spread = floor_spread(("c1", "c2a", "c2b", "c3", "c6"))
     L.append("")
-    L.append("# NOISE FLOOR: largest same-geometry run-only floor spread per campaign (us): " + ", ".join(f"{c} {v:.1f}" if v is not None else f"{c} n/a" for c, v in spread.items()))
+    L.append(
+        "# NOISE FLOOR: largest same-geometry run-only floor spread per campaign (us): "
+        + ", ".join(
+            f"{c} {v:.1f}" if v is not None else f"{c} n/a" for c, v in spread.items()
+        )
+    )
     L.append("")
-    L.append("# HEADLINE TABLE: form x held-out set -> median and worst error. Floor-subtracted (the model's own error) first, raw (whole dispatch) after '|'.")
-    L.append("set | form | n | fs median % | fs worst % (arm) | raw median % | raw worst % | noise: floor spread / median above-floor level")
+    L.append(
+        "# HEADLINE TABLE: form x held-out set -> median and worst error. Floor-subtracted (the model's own error) first, raw (whole dispatch) after '|'."
+    )
+    L.append(
+        "set | form | n | fs median % | fs worst % (arm) | raw median % | raw worst % | noise: floor spread / median above-floor level"
+    )
     paired, verdict = [], []
     for sname, arms in S.items():
-        sc = {f: score(k, arms, "epoch_issue" if f == "current" else f) for f in FORMS_SCORED}
+        sc = {
+            f: score(k, arms, "epoch_issue" if f == "current" else f)
+            for f in FORMS_SCORED
+        }
         labs = sorted(set.intersection(*[set(v) for v in sc.values()]))
-        med_above = st.median(sc["current"][l]["above_meas"] for l in labs) if labs else float("nan")
+        med_above = (
+            st.median(sc["current"][l]["above_meas"] for l in labs)
+            if labs
+            else float("nan")
+        )
         sp = max(v for v in spread.values() if v is not None)
         for f in FORMS_SCORED:
             fs = [sc[f][l]["fs"] for l in labs]
@@ -281,56 +333,113 @@ def main():
             d = [sc[f][l]["fs"] - sc["current"][l]["fs"] for l in labs]
             m, lo, hi = boot_med(d)
             nb = sum(1 for x in d if x > 0)
-            paired.append(f"{sname} | {f} - current | median {100*m:+.2f} pp [{100*lo:+.2f}, {100*hi:+.2f}] | current closer on {nb}/{len(d)} arms")
+            paired.append(
+                f"{sname} | {f} - current | median {100*m:+.2f} pp [{100*lo:+.2f}, {100*hi:+.2f}] | current closer on {nb}/{len(d)} arms"
+            )
             if f == "bytes" and not sname.startswith("ladder"):
-                verdict.append(f"{sname}: bytes - current {100*m:+.1f} pp [{100*lo:+.1f}, {100*hi:+.1f}] -> {'holds (CI above 0)' if lo > 0 else 'REFUTED (CI includes or lies below 0)'}")
+                verdict.append(
+                    f"{sname}: bytes - current {100*m:+.1f} pp [{100*lo:+.1f}, {100*hi:+.1f}] -> {'holds (CI above 0)' if lo > 0 else 'REFUTED (CI includes or lies below 0)'}"
+                )
     # design points vs the split/wave probes, separately and pooled, over every in-scope measured C1-C3 arm (held-out and shared)
-    allc = [a for c in ("c1", "c2a", "c2b", "c3") for a in arms_of(c)[0] if mr.in_scope(a["v"]) and not mf.is_aa(a["label"])]
+    allc = [
+        a
+        for c in ("c1", "c2a", "c2b", "c3")
+        for a in arms_of(c)[0]
+        if mr.in_scope(a["v"]) and not mf.is_aa(a["label"])
+    ]
     probes = [a for a in allc if mr.family(a["v"]) == "probe (split/waves)"]
     design = [a for a in allc if mr.family(a["v"]) != "probe (split/waves)"]
     L.append("")
-    L.append("# DESIGN POINTS vs PROBES (C1-C3, every in-scope measured arm, held-out and C0-shared together): floor-subtracted median / worst %")
+    L.append(
+        "# DESIGN POINTS vs PROBES (C1-C3, every in-scope measured arm, held-out and C0-shared together): floor-subtracted median / worst %"
+    )
     L.append("subset | n | " + " | ".join(FORMS_SCORED))
-    for nm, sub in (("design points", design), ("split/wave probes (" + ", ".join(sorted(a["label"] for a in probes)) + ")", probes), ("pooled", allc)):
+    for nm, sub in (
+        ("design points", design),
+        (
+            "split/wave probes (" + ", ".join(sorted(a["label"] for a in probes)) + ")",
+            probes,
+        ),
+        ("pooled", allc),
+    ):
         cells = []
         for f in FORMS_SCORED:
             sc = score(k, sub, "epoch_issue" if f == "current" else f)
             fs = [r["fs"] for r in sc.values()]
-            cells.append(f"{100*st.median(fs):.1f} / {100*max(fs):.1f}" if fs else "n/a")
+            cells.append(
+                f"{100*st.median(fs):.1f} / {100*max(fs):.1f}" if fs else "n/a"
+            )
         L.append(f"{nm} | {len(sub)} | " + " | ".join(cells))
     for a in probes:
         if a["label"] == "pw4":
             line = []
             for f in FORMS_SCORED:
                 r = score(k, [a], "epoch_issue" if f == "current" else f).get("pw4")
-                line.append(f"{f} pred {r['pred']:.1f} (above {r['pred'] - a['floor']:+.1f})" if r else f"{f} n/a")
-            L.append(f"pw4 (wave probe, named): meas {a['meas']:.1f}, floor {a['floor']:.1f}, above-floor measured {a['meas'] - a['floor']:+.1f} | " + "; ".join(line))
+                line.append(
+                    f"{f} pred {r['pred']:.1f} (above {r['pred'] - a['floor']:+.1f})"
+                    if r
+                    else f"{f} n/a"
+                )
+            L.append(
+                f"pw4 (wave probe, named): meas {a['meas']:.1f}, floor {a['floor']:.1f}, above-floor measured {a['meas'] - a['floor']:+.1f} | "
+                + "; ".join(line)
+            )
     L.append("")
-    L.append("# REGISTERED PREDICTION (handoff item 2): the current form's held-out median error is well below bytes-only's on both sets; refuted if")
-    L.append("# bytes-only is within the current form's margin. Read on the paired floor-subtracted error per arm (bootstrap CI of the median):")
+    L.append(
+        "# REGISTERED PREDICTION (handoff item 2): the current form's held-out median error is well below bytes-only's on both sets; refuted if"
+    )
+    L.append(
+        "# bytes-only is within the current form's margin. Read on the paired floor-subtracted error per arm (bootstrap CI of the median):"
+    )
     L += ["VERDICT " + v for v in verdict]
     L.append("")
-    L.append("# PAIRED (floor-subtracted error, per arm): |err_baseline| - |err_current| in percentage points; > 0 = the current form is closer. Bootstrap 95% CI of the median over arms.")
+    L.append(
+        "# PAIRED (floor-subtracted error, per arm): |err_baseline| - |err_current| in percentage points; > 0 = the current form is closer. Bootstrap 95% CI of the median over arms."
+    )
     L += paired
     # serial term
     L.append("")
-    L.append("# SERIAL TERM on the column-sequential and naive deliveries (C1/C3; out of the current form's scope). Constants from C0 primitives only -> a prediction.")
-    L.append("label | delivery | meas | floor | serial pred | serial fs err | serial_w pred | serial_w fs err | epoch_issue pred | epoch_issue fs err | phases pred | bytes pred")
+    L.append(
+        "# SERIAL TERM on the column-sequential and naive deliveries (C1/C3; out of the current form's scope). Constants from C0 primitives only -> a prediction."
+    )
+    L.append(
+        "label | delivery | meas | floor | serial pred | serial fs err | serial_w pred | serial_w fs err | epoch_issue pred | epoch_issue fs err | phases pred | bytes pred"
+    )
+
     def await_fit(sub):
         num = den = 0.0
         for a in sub:
             x = a["xs"][0]
-            rest = a["meas"] - a["floor"] - k["bd"] * x["bd_writes"] - sum(k["lane_rate"] * w for _a, _n, w in x["epochs"])
+            rest = (
+                a["meas"]
+                - a["floor"]
+                - k["bd"] * x["bd_writes"]
+                - sum(k["lane_rate"] * w for _a, _n, w in x["epochs"])
+            )
             aw = sum(e[0] for e in x["epochs"])
             num, den = num + aw * rest, den + aw * aw
         return num / den
 
     k["await_fit"] = await_fit(serial)
-    L.append(f"# post hoc: await_fit = {k['await_fit']:.3f} us per critical await (least squares through the origin over the {len(serial)} serial arms, net of bd and lane); C0's rtt_x3b = {k['rtt_x3b']:.3f}, rtt_waves = {k['rtt_waves']:.3f}")
-    ssc = {f: score(k, serial, f) for f in ("serial", "serial_w", "serial_fit", "epoch_issue", "phases", "bytes", "bytes+c", "phases+c")}
+    L.append(
+        f"# post hoc: await_fit = {k['await_fit']:.3f} us per critical await (least squares through the origin over the {len(serial)} serial arms, net of bd and lane); C0's rtt_x3b = {k['rtt_x3b']:.3f}, rtt_waves = {k['rtt_waves']:.3f}"
+    )
+    ssc = {
+        f: score(k, serial, f)
+        for f in (
+            "serial",
+            "serial_w",
+            "serial_fit",
+            "epoch_issue",
+            "phases",
+            "bytes",
+            "bytes+c",
+            "phases+c",
+        )
+    }
     loo = []
     for i, a in enumerate(serial):
-        kk = dict(k, await_fit=await_fit(serial[:i] + serial[i + 1:]))
+        kk = dict(k, await_fit=await_fit(serial[:i] + serial[i + 1 :]))
         r = score(kk, [a], "serial_fit").get(a["label"])
         if r:
             loo.append(r["fs"])
@@ -345,16 +454,40 @@ def main():
             f"{l} | {a['v'].get('METHOD')}{' PARALLEL=' + a['v'].get('PARALLEL','') if a['v'].get('METHOD')=='ctrlpkt' else ''}{' COLSEQ' if a['v'].get('PROBE_COLSEQ')=='1' else ''} | {r['serial']['meas']:.1f} | {a['floor']:.1f} | "
             f"{r['serial']['pred']:.1f} | {100*r['serial']['fs']:.1f}% | {r['serial_w']['pred']:.1f} | {100*r['serial_w']['fs']:.1f}% | {r['epoch_issue']['pred']:.1f} | {100*r['epoch_issue']['fs']:.1f}% | {r['phases']['pred']:.1f} | {r['bytes']['pred']:.1f}"
         )
-    tag = {"serial": "REGISTERED (rtt_x3b, C0 primitive): prediction", "serial_w": "post-hoc primitive choice (rtt_waves, C0)", "serial_fit": "post hoc, fitted in-sample", "epoch_issue": "current form, out of scope"}
-    for f in ("serial", "serial_w", "serial_fit", "epoch_issue", "phases", "bytes", "bytes+c", "phases+c"):
+    tag = {
+        "serial": "REGISTERED (rtt_x3b, C0 primitive): prediction",
+        "serial_w": "post-hoc primitive choice (rtt_waves, C0)",
+        "serial_fit": "post hoc, fitted in-sample",
+        "epoch_issue": "current form, out of scope",
+    }
+    for f in (
+        "serial",
+        "serial_w",
+        "serial_fit",
+        "epoch_issue",
+        "phases",
+        "bytes",
+        "bytes+c",
+        "phases+c",
+    ):
         fs = [r[f]["fs"] for _l, r in rows]
         if fs:
-            L.append(f"SERIAL SET {f:11s} n={len(fs)} fs median {100*st.median(fs):.2f}% worst {100*max(fs):.2f}%  {tag.get(f, '')}")
+            L.append(
+                f"SERIAL SET {f:11s} n={len(fs)} fs median {100*st.median(fs):.2f}% worst {100*max(fs):.2f}%  {tag.get(f, '')}"
+            )
     reg = st.median(r["serial"]["fs"] for _l, r in rows)
-    L.append(f"VERDICT serial term (rtt_x3b, the variant chosen before scoring in this script's docstring; not committed beforehand): fs median {100*reg:.1f}% -> "
-             + ("it over-predicts the serial arms (pred > meas on " + str(sum(1 for _l, r in rows if r['serial']['pred'] > r['serial']['meas'])) + f"/{len(rows)}); NOT an accurate prediction"))
+    L.append(
+        f"VERDICT serial term (rtt_x3b, the variant chosen before scoring in this script's docstring; not committed beforehand): fs median {100*reg:.1f}% -> "
+        + (
+            "it over-predicts the serial arms (pred > meas on "
+            + str(sum(1 for _l, r in rows if r["serial"]["pred"] > r["serial"]["meas"]))
+            + f"/{len(rows)}); NOT an accurate prediction"
+        )
+    )
     if loo:
-        L.append(f"SERIAL SET serial_fit LOO n={len(loo)} fs median {100*st.median(loo):.2f}% worst {100*max(loo):.2f}%  (await cost refitted without the scored arm)")
+        L.append(
+            f"SERIAL SET serial_fit LOO n={len(loo)} fs median {100*st.median(loo):.2f}% worst {100*max(loo):.2f}%  (await cost refitted without the scored arm)"
+        )
     open(o.out, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
