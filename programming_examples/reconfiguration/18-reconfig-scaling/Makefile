@@ -44,6 +44,13 @@ BUILDDIR ?= build
 #            opposite-parity load (the real reset). Writes nothing, computes
 #            nothing: the host skips the output check (--no-output-check), the
 #            arm is TIMING-ONLY. Tag _rst. Unset: every build is unchanged.
+#   RL_REPEAT (unset) | R  -- fused_bw only (v6 RL probe): every entry's configure block is
+#            followed by R copies (reset_only_union.py --repeat R), so an entry holds R + 1
+#            per-config empty-image loads. With RESET_ONLY=1 the copies are empty (RL-a);
+#            with RL_KEEP_RUN=1 (RESET_ONLY=0) each copy re-configures and re-runs the
+#            entry's data path, a load between every two data ops (RL-b).
+#            RL_FIXED_PARITY=1 adds aiecc --expand-probe-fixed-reset-parity: every reset
+#            names @empty_0, so consecutive resets repeat one PDI address (RL-c).
 #   NO_EMPTY_LOAD 0 | 1  -- fused_bw only (E1 F1a-r cross-check, "CTE-NR"): aiecc
 #            --expand-probe-no-empty-load, so the expansion emits NO empty-image
 #            load (neither the per-config leading one nor the trailing append) and
@@ -221,6 +228,25 @@ ifneq ($(METHOD),fused_bw)
 $(error RESET_ONLY=1 needs METHOD=fused_bw)
 endif
 endif
+# RL_REPEAT / RL_KEEP_RUN / RL_FIXED_PARITY -- see the header.
+RL_REPEAT ?=
+RL_KEEP_RUN ?= 0
+RL_FIXED_PARITY ?= 0
+rl_keep    := $(filter 1,$(strip $(RL_KEEP_RUN)))
+ifneq ($(strip $(RL_REPEAT)),)
+ifneq ($(METHOD),fused_bw)
+$(error RL_REPEAT needs METHOD=fused_bw)
+endif
+ifeq ($(reset_on)$(rl_keep),)
+$(error RL_REPEAT needs RESET_ONLY=1 (RL-a/RL-c) or RL_KEEP_RUN=1 (RL-b))
+endif
+ifneq ($(reset_on),)
+ifneq ($(rl_keep),)
+$(error RL_KEEP_RUN=1 and RESET_ONLY=1 are exclusive)
+endif
+endif
+endif
+rl_flag    := $(if $(filter 1,$(strip $(RL_FIXED_PARITY))),--expand-probe-fixed-reset-parity)
 # NO_EMPTY_LOAD -- see the header; one aiecc probe flag, nothing else changes.
 NO_EMPTY_LOAD ?= 0
 nel_on     := $(filter 1,$(strip $(NO_EMPTY_LOAD)))
@@ -241,7 +267,7 @@ endif
 NO_OUTPUT_CHECK ?= $(if $(reset_on)$(nel_on),1,0)
 nel_flag   := $(if $(nel_on),--expand-probe-no-empty-load)
 reset_tag  := $(if $(reset_on),_rst)$(if $(nel_on),_nel)
-union_mlir := fused_union$(if $(reset_on),_rst).mlir
+union_mlir := fused_union$(if $(reset_on),_rst)$(if $(strip $(RL_REPEAT)),_rl$(strip $(RL_REPEAT))$(if $(rl_keep),k)).mlir
 data_flag  := $(if $(data_on),--data-only-entries)
 data_tag   := $(if $(data_on),_data)
 # strip so an off/unset build's flag text is byte-identical to before this knob
@@ -343,9 +369,13 @@ $(BUILDDIR)/fused_union.mlir: $(CONFIG_DESIGNS)
 $(BUILDDIR)/fused_union_rst.mlir: $(BUILDDIR)/fused_union.mlir reset_only_union.py
 	@echo "==>  reset-only $@  (configs emptied)"
 	$(Q)python3 reset_only_union.py $< > $@
+# RL_REPEAT=R: the union module with every entry's configure block repeated.
+$(BUILDDIR)/fused_union$(if $(reset_on),_rst)_rl%.mlir: $(BUILDDIR)/fused_union.mlir reset_only_union.py
+	@echo "==>  rl-repeat $@  (R=$(RL_REPEAT)$(if $(rl_keep), keep-run))"
+	$(Q)python3 reset_only_union.py --repeat $(RL_REPEAT)$(if $(rl_keep), --keep-run) $< > $@
 $(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/$(union_mlir)
 	@echo "==>  aiecc    $@  ($(METHOD) ROWS=$(ROWS) COLS=$(COLS), plain $(fused_flag))"
-	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag) $(nel_flag)) \
+	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag) $(nel_flag) $(rl_flag)) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(union_mlir)
 else

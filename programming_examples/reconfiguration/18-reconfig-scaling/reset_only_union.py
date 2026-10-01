@@ -14,13 +14,22 @@ each entry then keeps only what AIEExpandLoadPdi puts around a configuration:
 the leading empty-image load_pdi and the trailing opposite-parity one, i.e. CTE's
 own empty loads and nothing else.
 
-usage: reset_only_union.py <fused_union.mlir>   (writes the module to stdout)
+--repeat R (v6 RL probe): each entry's configure block is followed by R copies
+of itself, so the entry holds R + 1 configurations and, under the expansion,
+R + 1 per-config empty-image loads (parity alternating by load index unless
+--expand-probe-fixed-reset-parity) plus the trailing append. --keep-run keeps
+the configurations and their `aiex.run` (no emptying): each copy re-configures
+and re-runs the entry's data path, a load between every two data ops.
+
+usage: reset_only_union.py [--repeat R] [--keep-run] <fused_union.mlir>
+       (writes the module to stdout)
 """
 
 import re
 import sys
 
 RUN = re.compile(r"^\s*aiex\.run @sequence\(.*\)\s*$")
+CONFIGURE = re.compile(r"^      aiex\.configure @config_\d+_config \{\s*$")
 DEV = re.compile(r"^  aie\.device\(\w+\) @config_\d+_config \{\s*$")
 
 
@@ -49,7 +58,42 @@ def empty_configs(text):
     return "\n".join(out) + "\n"
 
 
+def repeat_configures(text, repeat):
+    out, block = [], None
+    nblock = 0
+    for line in text.splitlines():
+        if block is not None:
+            block.append(line)
+            if line == "      }":
+                out += block * (repeat + 1)
+                block = None
+            continue
+        if CONFIGURE.match(line):
+            block = [line]
+            nblock += 1
+            continue
+        out.append(line)
+    if block is not None or not nblock:
+        raise SystemExit(
+            f"reset_only_union: {nblock} configure blocks, last unterminated"
+        )
+    return "\n".join(out) + "\n"
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    repeat, keep_run = 0, False
+    if args[:1] == ["--repeat"]:
+        repeat = int(args[1])
+        args = args[2:]
+    if args[:1] == ["--keep-run"]:
+        keep_run = True
+        args = args[1:]
+    if len(args) != 1 or repeat < 0 or (keep_run and not repeat):
         raise SystemExit(__doc__)
-    sys.stdout.write(empty_configs(open(sys.argv[1]).read()))
+    text = open(args[0]).read()
+    if not keep_run:
+        text = empty_configs(text)
+    if repeat:
+        text = repeat_configures(text, repeat)
+    sys.stdout.write(text)

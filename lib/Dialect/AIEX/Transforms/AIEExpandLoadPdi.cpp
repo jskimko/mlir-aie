@@ -112,7 +112,8 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
                  AIEX::ExpandMode defaultMode, bool resetFree, bool selfClear,
                  bool withReset, unsigned loadPdisInBlock, bool probeNoDmaReset,
                  bool probeNoCircuitTeardown, bool probeUnfoldedMaskWrite,
-                 bool probeNoPortTeardown, bool probeNoEmptyLoad) {
+                 bool probeNoPortTeardown, bool probeNoEmptyLoad,
+                 bool probeFixedResetParity) {
   OpBuilder builder(loadPdiOp);
   // The three self-clear teardowns (switch, circuit, DMA) are no longer
   // independently selectable: self-clear (now unconditional for
@@ -176,8 +177,9 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
     preloadRef = FlatSymbolRefAttr::get(builder.getContext(), overlayName);
   } else if (!skipPreload) {
     // Empty device PDI (triggers firmware reset)
-    AIE::DeviceOp emptyDevice = getOrCreateEmptyDevice(
-        moduleOp, referencedDevice.getDevice(), index % 2);
+    AIE::DeviceOp emptyDevice =
+        getOrCreateEmptyDevice(moduleOp, referencedDevice.getDevice(),
+                               probeFixedResetParity ? 0 : index % 2);
     preloadRef = FlatSymbolRefAttr::get(emptyDevice.getSymNameAttr());
   }
 
@@ -198,6 +200,19 @@ transformLoadPdi(NpuLoadPdiOp loadPdiOp, ModuleOp moduleOp, unsigned index,
                          /*expand_mode=*/
                          AIEX::ExpandModeAttr::get(builder.getContext(),
                                                    AIEX::ExpandMode::none));
+    // RL-c: one write32 of column 0's shim DMA_MM2S_1_CTRL to its reset value
+    // 0 (a register no design writes) after each reset, so two same-PDI resets
+    // are never adjacent and the load_pdi canonicalizer keeps both; the
+    // firmware then sees every repeat of the address.
+    if (probeFixedResetParity) {
+      auto c = [&](uint32_t v) {
+        return arith::ConstantOp::create(builder, loadPdiOp.getLoc(),
+                                         builder.getI32IntegerAttr(v))
+            .getResult();
+      };
+      NpuWrite32Op::create(builder, loadPdiOp.getLoc(), c(0x1D218), c(0),
+                           nullptr, nullptr, nullptr);
+    }
   }
 
   // Step 2: generate and insert configuration ops. Only ctrlpkt emits control
@@ -412,11 +427,12 @@ struct AIEExpandLoadPdiPass
       if (!seq || !dev)
         continue;
       auto &entry = resetsPerSequence[seq];
+      unsigned parity = clProbeFixedResetParity ? 0 : index % 2;
       if (!entry.seen) {
-        entry.firstParity = index % 2;
+        entry.firstParity = parity;
         entry.seen = true;
       }
-      entry.lastParity = index % 2;
+      entry.lastParity = parity;
       entry.device = dev.getDevice();
     }
 
@@ -430,12 +446,12 @@ struct AIEExpandLoadPdiPass
     // Transform load_pdi ops
     unsigned idx = 0;
     for (auto loadPdiOp : loadPdiOps) {
-      if (failed(transformLoadPdi(loadPdiOp, module, idx, defaultMode,
-                                  clResetFree, clSelfClear, clWithReset,
-                                  loadPdisPerBlock[loadPdiOp->getBlock()],
-                                  clProbeNoDmaReset, clProbeNoCircuitTeardown,
-                                  clProbeUnfoldedMaskWrite,
-                                  clProbeNoPortTeardown, clProbeNoEmptyLoad))) {
+      if (failed(transformLoadPdi(
+              loadPdiOp, module, idx, defaultMode, clResetFree, clSelfClear,
+              clWithReset, loadPdisPerBlock[loadPdiOp->getBlock()],
+              clProbeNoDmaReset, clProbeNoCircuitTeardown,
+              clProbeUnfoldedMaskWrite, clProbeNoPortTeardown,
+              clProbeNoEmptyLoad, clProbeFixedResetParity))) {
         signalPassFailure();
         return;
       }

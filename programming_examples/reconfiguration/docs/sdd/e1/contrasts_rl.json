@@ -1,0 +1,507 @@
+{
+ "notes": "RL: in-runlist empty-image load cost (slopes over R = extra loads per entry).",
+ "levels": [
+  "rla_w1_R0_g60",
+  "rla_w1_R2_g60",
+  "rla_w1_R8_g60",
+  "rla_w1_R32_g60",
+  "rlc_w1_R8_g60",
+  "rlb_w1_R0_g60",
+  "rlb_w1_R2_g60",
+  "rlb_w1_R8_g60",
+  "rlb_w1_R32_g60",
+  "rlbn_w1_R0_g60",
+  "rlbn_w1_R2_g60",
+  "rlbn_w1_R8_g60",
+  "rlbn_w1_R32_g60",
+  "rla_w8_R0_g60",
+  "rla_w8_R2_g60",
+  "rla_w8_R8_g60",
+  "rla_w8_R32_g60",
+  "rlc_w8_R8_g60",
+  "rlb_w8_R0_g60",
+  "rlb_w8_R2_g60",
+  "rlb_w8_R8_g60",
+  "rlb_w8_R32_g60",
+  "rlbn_w8_R0_g60",
+  "rlbn_w8_R2_g60",
+  "rlbn_w8_R8_g60",
+  "rlbn_w8_R32_g60",
+  "rla_w1_R0_g0",
+  "rla_w1_R2_g0",
+  "rla_w1_R8_g0",
+  "rla_w1_R32_g0",
+  "rlc_w1_R8_g0",
+  "rlb_w1_R0_g0",
+  "rlb_w1_R2_g0",
+  "rlb_w1_R8_g0",
+  "rlb_w1_R32_g0",
+  "rlbn_w1_R0_g0",
+  "rlbn_w1_R2_g0",
+  "rlbn_w1_R8_g0",
+  "rlbn_w1_R32_g0",
+  "rla_w8_R0_g0",
+  "rla_w8_R2_g0",
+  "rla_w8_R8_g0",
+  "rla_w8_R32_g0",
+  "rlc_w8_R8_g0",
+  "rlb_w8_R0_g0",
+  "rlb_w8_R2_g0",
+  "rlb_w8_R8_g0",
+  "rlb_w8_R32_g0",
+  "rlbn_w8_R0_g0",
+  "rlbn_w8_R2_g0",
+  "rlbn_w8_R8_g0",
+  "rlbn_w8_R32_g0"
+ ],
+ "diff": [
+  [
+   "RL-c - RL-a R8 w1 g60 (same image vs alternating)",
+   "rlc_w1_R8_g60",
+   "rla_w1_R8_g60"
+  ],
+  [
+   "RL-c - RL-a R0 w1 g60 (8 same-image repeats)",
+   "rlc_w1_R8_g60",
+   "rla_w1_R0_g60"
+  ],
+  [
+   "RL-a R8-R0 w1 g60",
+   "rla_w1_R8_g60",
+   "rla_w1_R0_g60"
+  ],
+  [
+   "RL-b - RL-bn R0 w1 g60",
+   "rlb_w1_R0_g60",
+   "rlbn_w1_R0_g60"
+  ],
+  [
+   "RL-b - RL-bn R2 w1 g60",
+   "rlb_w1_R2_g60",
+   "rlbn_w1_R2_g60"
+  ],
+  [
+   "RL-b - RL-bn R8 w1 g60",
+   "rlb_w1_R8_g60",
+   "rlbn_w1_R8_g60"
+  ],
+  [
+   "RL-b - RL-bn R32 w1 g60",
+   "rlb_w1_R32_g60",
+   "rlbn_w1_R32_g60"
+  ],
+  [
+   "RL-c - RL-a R8 w8 g60 (same image vs alternating)",
+   "rlc_w8_R8_g60",
+   "rla_w8_R8_g60"
+  ],
+  [
+   "RL-c - RL-a R0 w8 g60 (8 same-image repeats)",
+   "rlc_w8_R8_g60",
+   "rla_w8_R0_g60"
+  ],
+  [
+   "RL-a R8-R0 w8 g60",
+   "rla_w8_R8_g60",
+   "rla_w8_R0_g60"
+  ],
+  [
+   "RL-b - RL-bn R0 w8 g60",
+   "rlb_w8_R0_g60",
+   "rlbn_w8_R0_g60"
+  ],
+  [
+   "RL-b - RL-bn R2 w8 g60",
+   "rlb_w8_R2_g60",
+   "rlbn_w8_R2_g60"
+  ],
+  [
+   "RL-b - RL-bn R8 w8 g60",
+   "rlb_w8_R8_g60",
+   "rlbn_w8_R8_g60"
+  ],
+  [
+   "RL-b - RL-bn R32 w8 g60",
+   "rlb_w8_R32_g60",
+   "rlbn_w8_R32_g60"
+  ],
+  [
+   "RL-c - RL-a R8 w1 g0 (same image vs alternating)",
+   "rlc_w1_R8_g0",
+   "rla_w1_R8_g0"
+  ],
+  [
+   "RL-c - RL-a R0 w1 g0 (8 same-image repeats)",
+   "rlc_w1_R8_g0",
+   "rla_w1_R0_g0"
+  ],
+  [
+   "RL-a R8-R0 w1 g0",
+   "rla_w1_R8_g0",
+   "rla_w1_R0_g0"
+  ],
+  [
+   "RL-b - RL-bn R0 w1 g0",
+   "rlb_w1_R0_g0",
+   "rlbn_w1_R0_g0"
+  ],
+  [
+   "RL-b - RL-bn R2 w1 g0",
+   "rlb_w1_R2_g0",
+   "rlbn_w1_R2_g0"
+  ],
+  [
+   "RL-b - RL-bn R8 w1 g0",
+   "rlb_w1_R8_g0",
+   "rlbn_w1_R8_g0"
+  ],
+  [
+   "RL-b - RL-bn R32 w1 g0",
+   "rlb_w1_R32_g0",
+   "rlbn_w1_R32_g0"
+  ],
+  [
+   "RL-c - RL-a R8 w8 g0 (same image vs alternating)",
+   "rlc_w8_R8_g0",
+   "rla_w8_R8_g0"
+  ],
+  [
+   "RL-c - RL-a R0 w8 g0 (8 same-image repeats)",
+   "rlc_w8_R8_g0",
+   "rla_w8_R0_g0"
+  ],
+  [
+   "RL-a R8-R0 w8 g0",
+   "rla_w8_R8_g0",
+   "rla_w8_R0_g0"
+  ],
+  [
+   "RL-b - RL-bn R0 w8 g0",
+   "rlb_w8_R0_g0",
+   "rlbn_w8_R0_g0"
+  ],
+  [
+   "RL-b - RL-bn R2 w8 g0",
+   "rlb_w8_R2_g0",
+   "rlbn_w8_R2_g0"
+  ],
+  [
+   "RL-b - RL-bn R8 w8 g0",
+   "rlb_w8_R8_g0",
+   "rlbn_w8_R8_g0"
+  ],
+  [
+   "RL-b - RL-bn R32 w8 g0",
+   "rlb_w8_R32_g0",
+   "rlbn_w8_R32_g0"
+  ],
+  [
+   "RL-a R0 w1 g60-g0",
+   "rla_w1_R0_g60",
+   "rla_w1_R0_g0"
+  ],
+  [
+   "RL-a R2 w1 g60-g0",
+   "rla_w1_R2_g60",
+   "rla_w1_R2_g0"
+  ],
+  [
+   "RL-a R8 w1 g60-g0",
+   "rla_w1_R8_g60",
+   "rla_w1_R8_g0"
+  ],
+  [
+   "RL-a R32 w1 g60-g0",
+   "rla_w1_R32_g60",
+   "rla_w1_R32_g0"
+  ],
+  [
+   "RL-a R0 w8 g60-g0",
+   "rla_w8_R0_g60",
+   "rla_w8_R0_g0"
+  ],
+  [
+   "RL-a R2 w8 g60-g0",
+   "rla_w8_R2_g60",
+   "rla_w8_R2_g0"
+  ],
+  [
+   "RL-a R8 w8 g60-g0",
+   "rla_w8_R8_g60",
+   "rla_w8_R8_g0"
+  ],
+  [
+   "RL-a R32 w8 g60-g0",
+   "rla_w8_R32_g60",
+   "rla_w8_R32_g0"
+  ]
+ ],
+ "slope": [
+  [
+   "RL-a w1 g60 per load",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rla_w1_R0_g60",
+    "rla_w1_R2_g60",
+    "rla_w1_R8_g60",
+    "rla_w1_R32_g60"
+   ]
+  ],
+  [
+   "RL-b w1 g60 per (load+config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w1_R0_g60",
+    "rlb_w1_R2_g60",
+    "rlb_w1_R8_g60",
+    "rlb_w1_R32_g60"
+   ]
+  ],
+  [
+   "RL-bn w1 g60 per (config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlbn_w1_R0_g60",
+    "rlbn_w1_R2_g60",
+    "rlbn_w1_R8_g60",
+    "rlbn_w1_R32_g60"
+   ]
+  ],
+  [
+   "RL-a w8 g60 per load",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rla_w8_R0_g60",
+    "rla_w8_R2_g60",
+    "rla_w8_R8_g60",
+    "rla_w8_R32_g60"
+   ]
+  ],
+  [
+   "RL-b w8 g60 per (load+config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w8_R0_g60",
+    "rlb_w8_R2_g60",
+    "rlb_w8_R8_g60",
+    "rlb_w8_R32_g60"
+   ]
+  ],
+  [
+   "RL-bn w8 g60 per (config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlbn_w8_R0_g60",
+    "rlbn_w8_R2_g60",
+    "rlbn_w8_R8_g60",
+    "rlbn_w8_R32_g60"
+   ]
+  ],
+  [
+   "RL-a w1 g0 per load",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rla_w1_R0_g0",
+    "rla_w1_R2_g0",
+    "rla_w1_R8_g0",
+    "rla_w1_R32_g0"
+   ]
+  ],
+  [
+   "RL-b w1 g0 per (load+config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w1_R0_g0",
+    "rlb_w1_R2_g0",
+    "rlb_w1_R8_g0",
+    "rlb_w1_R32_g0"
+   ]
+  ],
+  [
+   "RL-bn w1 g0 per (config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlbn_w1_R0_g0",
+    "rlbn_w1_R2_g0",
+    "rlbn_w1_R8_g0",
+    "rlbn_w1_R32_g0"
+   ]
+  ],
+  [
+   "RL-a w8 g0 per load",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rla_w8_R0_g0",
+    "rla_w8_R2_g0",
+    "rla_w8_R8_g0",
+    "rla_w8_R32_g0"
+   ]
+  ],
+  [
+   "RL-b w8 g0 per (load+config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w8_R0_g0",
+    "rlb_w8_R2_g0",
+    "rlb_w8_R8_g0",
+    "rlb_w8_R32_g0"
+   ]
+  ],
+  [
+   "RL-bn w8 g0 per (config+transfer)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlbn_w8_R0_g0",
+    "rlbn_w8_R2_g0",
+    "rlbn_w8_R8_g0",
+    "rlbn_w8_R32_g0"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "RL-b - RL-bn w1 g60 per load (between data ops)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w1_R0_g60",
+    "rlb_w1_R2_g60",
+    "rlb_w1_R8_g60",
+    "rlb_w1_R32_g60"
+   ],
+   [
+    "rlbn_w1_R0_g60",
+    "rlbn_w1_R2_g60",
+    "rlbn_w1_R8_g60",
+    "rlbn_w1_R32_g60"
+   ]
+  ],
+  [
+   "RL-b - RL-bn w8 g60 per load (between data ops)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w8_R0_g60",
+    "rlb_w8_R2_g60",
+    "rlb_w8_R8_g60",
+    "rlb_w8_R32_g60"
+   ],
+   [
+    "rlbn_w8_R0_g60",
+    "rlbn_w8_R2_g60",
+    "rlbn_w8_R8_g60",
+    "rlbn_w8_R32_g60"
+   ]
+  ],
+  [
+   "RL-b - RL-bn w1 g0 per load (between data ops)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w1_R0_g0",
+    "rlb_w1_R2_g0",
+    "rlb_w1_R8_g0",
+    "rlb_w1_R32_g0"
+   ],
+   [
+    "rlbn_w1_R0_g0",
+    "rlbn_w1_R2_g0",
+    "rlbn_w1_R8_g0",
+    "rlbn_w1_R32_g0"
+   ]
+  ],
+  [
+   "RL-b - RL-bn w8 g0 per load (between data ops)",
+   [
+    0,
+    2,
+    8,
+    32
+   ],
+   [
+    "rlb_w8_R0_g0",
+    "rlb_w8_R2_g0",
+    "rlb_w8_R8_g0",
+    "rlb_w8_R32_g0"
+   ],
+   [
+    "rlbn_w8_R0_g0",
+    "rlbn_w8_R2_g0",
+    "rlbn_w8_R8_g0",
+    "rlbn_w8_R32_g0"
+   ]
+  ]
+ ]
+}

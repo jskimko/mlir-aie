@@ -769,6 +769,18 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "CTE minus this arm is the reset CTE pays. Inert under "
               "ctrl-pkt (the resident-overlay preload is kept) and under "
               "reset-free (which already skips the preload).">,
+       Option<"clProbeFixedResetParity", "probe-fixed-reset-parity", "bool",
+              /*default=*/"false",
+              "v6 RL-c measurement probe, not a supported option: under "
+              "write32 delivery every per-config @empty reset load_pdi names "
+              "@empty_0 instead of alternating @empty_0/@empty_1 by load "
+              "index, so consecutive resets in a sequence repeat one PDI "
+              "address (the firmware's same-address skip). Each such reset is "
+              "followed by a write32 of 0 to column 0's shim DMA_MM2S_1_CTRL "
+              "(its reset value) so the load_pdi canonicalizer, which erases "
+              "back-to-back identical loads, keeps every repeat. The trailing "
+              "opposite-parity append still ends each sequence on @empty_1. "
+              "Timing-only: a skipped reset leaves the array unreset.">,
        Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
               /*default=*/"false",
               "E3 falsifier probe, not a supported option: lower every masked "

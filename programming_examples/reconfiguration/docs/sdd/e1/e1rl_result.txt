@@ -1,0 +1,145 @@
+# RL result (handoff v6 § Impl 1, paper-session request for v6 item 9; synthetic, never scored): what does an empty-image load cost INSIDE a
+# runlist entry? v5 charges ~39 us per load; F1b's CTE - CTE-T (7.0 ms over 644 loads) implies ~11. Three candidate explanations: (1) overlap
+# with the previous op's tail, (2) a same-address skip, (3) a cheaper reset when it is not the dispatch's first command.
+# Arms: e1rl_arms_w5.txt (rla / rlc / rlb / rlbn, R extra configure copies per entry, w = COLS = PARTITION in {1, 8}, gap 60 and gap 0; see the
+# arms header). Built with build/bin aiecc (the RL-c probe; build/bin TXNs byte-identical to install's on an unprobed L1 build).
+# Offline gates (arm_counts.py, config_2; counts/): rla R+2 LOAD_PDI (R+1 + trailing), no writes; rlc 10 LOAD_PDI (9 x @empty_0 + trailing) and 9
+# separator writes; rlb R+2 LOAD_PDI, rlbn 0, otherwise identical W/BW/MW/SYNC/pushes. The load_pdi canonicalizer (NpuLoadPdiOp::canonicalize,
+# which erases back-to-back identical loads) collapsed RL-c's first build (10 -> 2 loads); the probe's separator write keeps every repeat.
+# H4 CTE token check (paper-session request): every part TXN of tmp/e1/h4_do/build_elf/fused_bw decoded (txn_decode): 322 parts x 2 LOAD_PDI =
+# 644, PDI ids 1 and 2 x 322 each, 0 adjacent identical pairs.
+# Campaign: one-rep smoke 26/26 PASS (validate pre/post PASSED); lv_campaign.py e1rl_arms_w5.txt 20 2127 e1rl --tally --validate, 2026-10-01,
+# default mode: 1040/1040 PASS (rlb checks out == in; rla/rlc/rlbn timing-only), validate pre/post PASSED, examine "default", clk_meta 396 / 792
+# before and after, host held. Analysis: e1_analyze.py e1rl contrasts_rl.json.
+#
+# REFUTATIONS FIRST
+#  1. The per-load slopes are NOT accepted under the delayed-share rule: the delayed share rises with R on every load arm (rla w1 0.07 / 0.13 /
+#     0.19 / 0.58, w8 0.11 / 0.15 / 0.29 / 0.84 at R = 0 / 2 / 8 / 32, gap 60). Read the slopes as bounds; the small-R increments below agree.
+#  2. (1) overlap with a preceding data op is REFUTED: a load between two data ops costs the same as a back-to-back one. rlb - rlbn per load
+#     35.3 [31.9, 37.9] (w1) / 44.3 [44.0, 44.7] (w8) us at gap 60, against rla 32.4 [32.1, 34.9] / 43.9 [42.4, 45.2].
+#  3. (2) does not explain item 9: the firmware's same-address skip is real and complete (8 extra same-image loads cost nothing: rlc R8 - rla R0
+#     = -0.0 [-2.4, +0.9] (w1), +0.4 [-1.4, +1.7] (w8) at gap 60; +0.9 / +1.2 at gap 0), but the CTE token never repeats an address (above).
+#  4. ~11 us per in-runlist load is NOT reproduced: every in-runlist load here costs 31-45 us. (3) holds only in part: a non-first load costs
+#     less than L1's standalone 62-78 us above nop, by ~half.
+#
+# READING
+#  - Per load inside an entry (us; slope over R, gap 60 / gap 0): back-to-back 32.4 / 32.5 (w1), 43.9 / 44.3 (w8); between data ops 35.3 / 36.6
+#    (w1), 44.3 / 44.9 (w8). Small-R increments (lowest delayed share): rla R2 - R0 = 30.9 (w1) / 36.1 (w8) per load; R8 - R0 = 31.1 / 37.9.
+#  - Width: +11.5 us per load from 1 to 8 columns (~1.6 us per column), in line with L1-held's ~1.9 us per column.
+#  - The gap enters once per dispatch, not per load: rla gap60 - gap0 = +14.2..+17.7 us at R = 0 / 2 / 8, at both widths.
+#  - Between-load data op alone (rlbn, one loopback configure + one awaited transfer per column): 4.5 us (w1), 21.4 us (w8) per copy.
+#  - So v5's ~39 us per CTE load is the right order for a load inside a runlist; the 3x over-prediction of CTE - CTE-T is not in the per-load
+#    cost. Hypothesis (unmeasured): it is on the other side of the difference -- CTE-T's fused token pays costs CTE's does not (its teardown
+#    / reset-free writes) -- or F1b's difference is not load-dominated.
+#
+# e1rl: per-level median of per-invocation medians (configs 2..NUM), us
+rla_w1_R0_g60                n= 20 median    137.13 [132.74,137.52] delayed 0.070 of 4200
+rla_w1_R2_g60                n= 20 median    198.94 [194.89,199.79] delayed 0.134 of 4200
+rla_w1_R8_g60                n= 20 median    384.80 [381.82,386.39] delayed 0.191 of 4200
+rla_w1_R32_g60               n= 20 median   1168.57 [1160.67,1246.02] delayed 0.576 of 4200
+rlc_w1_R8_g60                n= 20 median    134.41 [133.30,137.21] delayed 0.069 of 4200
+rlb_w1_R0_g60                n= 20 median    137.55 [136.49,140.91] delayed 0.079 of 4200
+rlb_w1_R2_g60                n= 20 median    208.30 [207.33,211.08] delayed 0.110 of 4200
+rlb_w1_R8_g60                n= 20 median    423.01 [420.46,425.84] delayed 0.233 of 4200
+rlb_w1_R32_g60               n= 20 median   1408.11 [1305.52,1486.41] delayed 0.569 of 4200
+rlbn_w1_R0_g60               n= 20 median     72.55 [69.43,73.65] delayed 0.042 of 4200
+rlbn_w1_R2_g60               n= 20 median     78.04 [77.48,81.59] delayed 0.069 of 4200
+rlbn_w1_R8_g60               n= 20 median    111.25 [110.56,112.19] delayed 0.088 of 4200
+rlbn_w1_R32_g60              n= 20 median    216.35 [214.40,219.41] delayed 0.352 of 4200
+rla_w8_R0_g60                n= 20 median    152.12 [148.38,153.45] delayed 0.114 of 4200
+rla_w8_R2_g60                n= 20 median    224.26 [223.62,228.45] delayed 0.151 of 4200
+rla_w8_R8_g60                n= 20 median    455.15 [453.20,460.16] delayed 0.286 of 4200
+rla_w8_R32_g60               n= 20 median   1542.44 [1502.74,1583.91] delayed 0.843 of 4200
+rlc_w8_R8_g60                n= 20 median    150.85 [149.35,153.97] delayed 0.119 of 4200
+rlb_w8_R0_g60                n= 20 median    171.04 [167.48,172.18] delayed 0.110 of 4200
+rlb_w8_R2_g60                n= 20 median    286.12 [284.74,288.86] delayed 0.196 of 4200
+rlb_w8_R8_g60                n= 20 median    658.28 [652.63,666.68] delayed 0.493 of 4200
+rlb_w8_R32_g60               n= 20 median   2271.19 [2266.57,2275.25] delayed 0.807 of 4200
+rlbn_w8_R0_g60               n= 20 median     86.51 [86.02,87.82] delayed 0.064 of 4200
+rlbn_w8_R2_g60               n= 20 median    136.97 [134.38,139.53] delayed 0.151 of 4200
+rlbn_w8_R8_g60               n= 20 median    256.63 [255.10,258.79] delayed 0.221 of 4200
+rlbn_w8_R32_g60              n= 20 median    784.28 [775.13,791.98] delayed 0.577 of 4200
+rla_w1_R0_g0                 n= 20 median    118.71 [117.79,121.43] delayed 0.075 of 4200
+rla_w1_R2_g0                 n= 20 median    181.37 [180.63,184.43] delayed 0.088 of 4200
+rla_w1_R8_g0                 n= 20 median    368.25 [367.18,371.18] delayed 0.184 of 4200
+rla_w1_R32_g0                n= 20 median   1157.64 [1147.55,1163.20] delayed 0.570 of 4200
+rlc_w1_R8_g0                 n= 20 median    119.10 [118.56,123.53] delayed 0.058 of 4200
+rlb_w1_R0_g0                 n= 20 median    125.60 [122.28,126.23] delayed 0.054 of 4200
+rlb_w1_R2_g0                 n= 20 median    194.24 [193.69,197.31] delayed 0.077 of 4200
+rlb_w1_R8_g0                 n= 20 median    406.79 [406.38,409.96] delayed 0.170 of 4200
+rlb_w1_R32_g0                n= 20 median   1434.12 [1294.96,1459.67] delayed 0.562 of 4200
+rlbn_w1_R0_g0                n= 20 median     55.99 [52.62,58.56] delayed 0.012 of 4200
+rlbn_w1_R2_g0                n= 20 median     62.32 [61.48,65.84] delayed 0.036 of 4200
+rlbn_w1_R8_g0                n= 20 median    100.18 [96.35,101.17] delayed 0.078 of 4200
+rlbn_w1_R32_g0               n= 20 median    200.10 [199.39,202.06] delayed 0.238 of 4200
+rla_w8_R0_g0                 n= 20 median    133.88 [133.52,137.30] delayed 0.102 of 4200
+rla_w8_R2_g0                 n= 20 median    209.85 [209.48,214.12] delayed 0.102 of 4200
+rla_w8_R8_g0                 n= 20 median    439.42 [435.43,440.49] delayed 0.209 of 4200
+rla_w8_R32_g0                n= 20 median   1541.70 [1488.38,1576.40] delayed 0.679 of 4200
+rlc_w8_R8_g0                 n= 20 median    134.89 [134.55,139.46] delayed 0.098 of 4200
+rlb_w8_R0_g0                 n= 20 median    153.17 [152.86,153.36] delayed 0.088 of 4200
+rlb_w8_R2_g0                 n= 20 median    269.89 [269.52,273.18] delayed 0.190 of 4200
+rlb_w8_R8_g0                 n= 20 median    652.78 [642.73,677.16] delayed 0.482 of 4200
+rlb_w8_R32_g0                n= 20 median   2253.88 [2248.20,2266.14] delayed 0.790 of 4200
+rlbn_w8_R0_g0                n= 20 median     72.34 [71.90,74.60] delayed 0.042 of 4200
+rlbn_w8_R2_g0                n= 20 median    121.50 [119.23,123.44] delayed 0.100 of 4200
+rlbn_w8_R8_g0                n= 20 median    241.07 [239.86,242.19] delayed 0.205 of 4200
+rlbn_w8_R32_g0               n= 20 median    751.32 [744.88,765.27] delayed 0.534 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+RL-c - RL-a R8 w1 g60 (same image vs alternating) n= 20   -248.5 [-249.7, -247.5]
+RL-c - RL-a R0 w1 g60 (8 same-image repeats) n= 20     -0.0 [-2.4, +0.9]
+RL-a R8-R0 w1 g60            n= 20   +248.8 [+247.0, +250.9]
+RL-b - RL-bn R0 w1 g60       n= 20    +67.3 [+64.3, +68.2]
+RL-b - RL-bn R2 w1 g60       n= 20   +129.6 [+127.2, +130.9]
+RL-b - RL-bn R8 w1 g60       n= 20   +312.3 [+310.0, +314.0]
+RL-b - RL-bn R32 w1 g60      n= 20  +1189.5 [+1088.6, +1267.3]
+RL-c - RL-a R8 w8 g60 (same image vs alternating) n= 20   -301.7 [-308.6, -299.8]
+RL-c - RL-a R0 w8 g60 (8 same-image repeats) n= 20     +0.4 [-1.4, +1.7]
+RL-a R8-R0 w8 g60            n= 20   +303.4 [+300.5, +308.2]
+RL-b - RL-bn R0 w8 g60       n= 20    +82.1 [+81.1, +85.9]
+RL-b - RL-bn R2 w8 g60       n= 20   +150.4 [+148.4, +151.7]
+RL-b - RL-bn R8 w8 g60       n= 20   +401.1 [+391.5, +410.3]
+RL-b - RL-bn R32 w8 g60      n= 20  +1489.1 [+1481.4, +1500.2]
+RL-c - RL-a R8 w1 g0 (same image vs alternating) n= 20   -248.3 [-249.0, -247.4]
+RL-c - RL-a R0 w1 g0 (8 same-image repeats) n= 20     +0.9 [+0.2, +2.1]
+RL-a R8-R0 w1 g0             n= 20   +249.3 [+247.4, +250.4]
+RL-b - RL-bn R0 w1 g0        n= 20    +68.4 [+66.2, +73.3]
+RL-b - RL-bn R2 w1 g0        n= 20   +131.9 [+130.2, +133.0]
+RL-b - RL-bn R8 w1 g0        n= 20   +309.6 [+305.9, +310.6]
+RL-b - RL-bn R32 w1 g0       n= 20  +1232.1 [+1106.8, +1260.0]
+RL-c - RL-a R8 w8 g0 (same image vs alternating) n= 20   -301.4 [-303.2, -299.8]
+RL-c - RL-a R0 w8 g0 (8 same-image repeats) n= 20     +1.2 [+0.7, +1.8]
+RL-a R8-R0 w8 g0             n= 20   +301.9 [+300.9, +305.4]
+RL-b - RL-bn R0 w8 g0        n= 20    +80.8 [+79.2, +81.5]
+RL-b - RL-bn R2 w8 g0        n= 20   +149.9 [+147.8, +150.9]
+RL-b - RL-bn R8 w8 g0        n= 20   +412.0 [+402.4, +435.7]
+RL-b - RL-bn R32 w8 g0       n= 20  +1505.0 [+1486.8, +1517.5]
+RL-a R0 w1 g60-g0            n= 20    +15.1 [+14.3, +19.3]
+RL-a R2 w1 g60-g0            n= 20    +15.2 [+13.9, +18.3]
+RL-a R8 w1 g60-g0            n= 20    +14.2 [+13.5, +17.1]
+RL-a R32 w1 g60-g0           n= 20    +21.0 [-1.8, +92.6]
+RL-a R0 w8 g60-g0            n= 20    +14.9 [+13.8, +18.4]
+RL-a R2 w8 g60-g0            n= 20    +14.2 [+13.8, +15.0]
+RL-a R8 w8 g60-g0            n= 20    +17.7 [+13.6, +23.5]
+RL-a R32 w8 g60-g0           n= 20     +2.4 [-40.4, +113.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+RL-a w1 g60 per load         n= 20   +32.359 [+32.065, +34.934]
+RL-b w1 g60 per (load+config+transfer) n= 20   +39.940 [+36.491, +42.454]
+RL-bn w1 g60 per (config+transfer) n= 20    +4.547 [+4.466, +4.613]
+RL-a w8 g60 per load         n= 20   +43.860 [+42.432, +45.176]
+RL-b w8 g60 per (load+config+transfer) n= 20   +65.954 [+65.765, +66.057]
+RL-bn w8 g60 per (config+transfer) n= 20   +21.717 [+21.360, +21.922]
+RL-a w1 g0 per load          n= 20   +32.539 [+32.159, +32.692]
+RL-b w1 g0 per (load+config+transfer) n= 20   +41.220 [+36.599, +42.115]
+RL-bn w1 g0 per (config+transfer) n= 20    +4.489 [+4.423, +4.585]
+RL-a w8 g0 per load          n= 20   +44.266 [+42.523, +45.456]
+RL-b w8 g0 per (load+config+transfer) n= 20   +65.952 [+65.639, +66.306]
+RL-bn w8 g0 per (config+transfer) n= 20   +21.123 [+20.928, +21.587]
+# slope differences: per-rep slope(a) - slope(b)
+RL-b - RL-bn w1 g60 per load (between data ops) n= 20   +35.339 [+31.930, +37.868]
+RL-b - RL-bn w8 g60 per load (between data ops) n= 20   +44.336 [+44.037, +44.719]
+RL-b - RL-bn w1 g0 per load (between data ops) n= 20   +36.648 [+32.554, +37.576]
+RL-b - RL-bn w8 g0 per load (between data ops) n= 20   +44.872 [+44.237, +45.330]
+# first x whose paired a - b CI excludes 0

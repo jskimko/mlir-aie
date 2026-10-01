@@ -577,6 +577,14 @@ inline cl::opt<bool> expandProbeNoEmptyLoad(
              "--expand-load-pdis emit no empty-image reset load_pdi per "
              "configuration (the configuration writes are kept)"),
     cl::init(false), cl::Hidden);
+// v6 RL-c measurement probe (hidden, opt-in): see aie-expand-load-pdi's
+// `probe-fixed-reset-parity`. Write32 delivery only (--expand-load-pdis).
+inline cl::opt<bool> expandProbeFixedResetParity(
+    "expand-probe-fixed-reset-parity",
+    cl::desc("v6 RL-c measurement probe, not a supported option: with "
+             "--expand-load-pdis every per-config empty-image reset names the "
+             "same PDI (@empty_0) instead of alternating parity"),
+    cl::init(false), cl::Hidden);
 inline cl::opt<bool> ctrlpktProbeUnfoldedMaskWrite(
     "ctrlpkt-probe-unfolded-maskwrite",
     cl::desc("E3 falsifier probe, not a supported option: lower every masked "

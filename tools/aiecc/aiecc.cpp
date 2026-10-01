@@ -1463,6 +1463,7 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
   bool noPortFlag = ctrlpktProbeNoPortTeardown.getValue();
   bool unfoldedMaskFlag = ctrlpktProbeUnfoldedMaskWrite.getValue();
   bool noEmptyLoadFlag = expandProbeNoEmptyLoad.getValue();
+  bool fixedParityFlag = expandProbeFixedResetParity.getValue();
   bool mergeTilesFlag = ctrlpktProbeMergeTiles.getValue();
   bool mergeIdsFlag = ctrlpktProbeMergeRoutingIds.getValue();
   EdgeWithTypedOutput<ModRef> &npuExpanded =
@@ -1475,14 +1476,14 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                         [ctrlPkt, resetFree, selfClear, withReset,
                          parallelShimsFlag, sortTilesFlag, noDmaResetFlag,
                          noCircuitFlag, unfoldedMaskFlag, noPortFlag,
-                         noEmptyLoadFlag,
+                         noEmptyLoadFlag, fixedParityFlag,
                          ctrlMcast = ctrlpktMulticastName(ctrlpktMulticast)](
                             mlir::MLIRContext *ctx, mlir::ModuleOp) {
                           return getExpandLoadPdiPipeline(
                               ctx, ctrlPkt, resetFree, selfClear, withReset,
                               parallelShimsFlag, ctrlMcast, sortTilesFlag,
                               noDmaResetFlag, noCircuitFlag, unfoldedMaskFlag,
-                              noPortFlag, noEmptyLoadFlag);
+                              noPortFlag, noEmptyLoadFlag, fixedParityFlag);
                         }}))
           : npuMaterialized;
 
