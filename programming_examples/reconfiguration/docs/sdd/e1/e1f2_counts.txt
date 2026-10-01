@@ -28,6 +28,12 @@
 #     (shim,count): 1:2 0:2 1:2 0:2 1:1 0:1 1:2 0:3 1:2 0:1 1:1 0:4 1:4 0:1 1:3 0:2), each transfer awaited before the next issue.
 #  4. CTE/CTE-R "reset": CTE has TWO empty-image LOAD_PDIs per configuration (empty_1 first, before any write; empty_0 last, after the
 #     data syncs), not one. CTE-R (write32) has none per configuration (one empty load in init).
+#     CORRECTED 2026-09-30 (F1a-r, additive; the lines above are kept): the ELF lists two empty loads per configuration entry, but in the
+#     cycling stream only ONE resets. The loads alternate empty_0/empty_1 and each entry's leading load names the image the previous
+#     entry's trailing load left resident, so the firmware skips it (inferred from the documented skip rule; AIEExpandLoadPdi appends the
+#     trailing load of the opposite parity so re-dispatching one sequence never no-ops its first load). The reset CTE pays per configuration
+#     = one real load + one firmware-skipped load. The F1a-r arm f1_rstream_C* keeps exactly that structure (2 loads issued, 1 expected to
+#     reset) and measures it in the stream: e1f1ar_result.txt.
 #  All other predictions HELD: see the table.
 
 # PREDICTION TABLE (per column unless noted)                          predicted            real

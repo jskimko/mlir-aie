@@ -150,6 +150,26 @@
    "ctenr C4-C8",
    "f1_ctenr_C4",
    "f1_ctenr_C8"
+  ],
+  [
+   "rstream-nop C1",
+   "f1_rstream_C1",
+   "f1_rstream_C1_fl"
+  ],
+  [
+   "rstream-nop C2",
+   "f1_rstream_C2",
+   "f1_rstream_C2_fl"
+  ],
+  [
+   "rstream-nop C4",
+   "f1_rstream_C4",
+   "f1_rstream_C4_fl"
+  ],
+  [
+   "rstream-nop C8",
+   "f1_rstream_C8",
+   "f1_rstream_C8_fl"
   ]
  ],
  "ratio": [
@@ -179,6 +199,34 @@
    "f1_rstream_C8",
    "f1_cte_C8",
    "f1_rstream_C8_fl",
+   "f1_cte_C8_fl"
+  ],
+  [
+   "ctenr/cte C1",
+   "f1_ctenr_C1",
+   "f1_cte_C1",
+   "f1_cte_C1_fl",
+   "f1_cte_C1_fl"
+  ],
+  [
+   "ctenr/cte C2",
+   "f1_ctenr_C2",
+   "f1_cte_C2",
+   "f1_cte_C2_fl",
+   "f1_cte_C2_fl"
+  ],
+  [
+   "ctenr/cte C4",
+   "f1_ctenr_C4",
+   "f1_cte_C4",
+   "f1_cte_C4_fl",
+   "f1_cte_C4_fl"
+  ],
+  [
+   "ctenr/cte C8",
+   "f1_ctenr_C8",
+   "f1_cte_C8",
+   "f1_cte_C8_fl",
    "f1_cte_C8_fl"
   ]
  ],
