@@ -23,7 +23,7 @@ import sys
 
 import sbx_model
 
-DEVICE = re.compile(r"aie\.device\(npu2\)( @(\w+))? \{")
+DEVICE = re.compile(r"aie\.device\(npu2(?:_\dcol)?\)( @(\w+))? \{")
 STAMP = re.compile(
     r"aie\.tile\((\d+), (\d+)\) \{[^}]*ctrl_pkt_mcast_group = (\d+)"
     r"(?:[^}]*ctrl_pkt_mcast_src_col = (\d+))?"

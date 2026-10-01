@@ -34,7 +34,10 @@ def check(text, name):
 def main():
     (prj,) = sys.argv[1:]
     text = open(f"{prj}/input_physical.mlir").read()
-    names = [m.group(2) for m in re.finditer(r"aie\.device\(npu2\)( @(\w+))? \{", text)]
+    names = [
+        m.group(2)
+        for m in re.finditer(r"aie\.device\(npu2(?:_\dcol)?\)( @(\w+))? \{", text)
+    ]
     nbad = nflows = 0
     for name in names:
         n, bad = check(text, name)

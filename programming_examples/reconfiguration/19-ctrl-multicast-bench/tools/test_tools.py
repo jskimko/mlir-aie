@@ -997,6 +997,77 @@ class ArmCounts(unittest.TestCase):
             with self.assertRaises(SystemExit):  # an .elf with no .prj
                 arm_counts.resolve(f"{t}/rung")
 
+    def test_transfers_listing(self):
+        """--transfers (F2): ordered transfers with phase, shim, target tiles; teardown = non-enable after a data push."""
+        W = sync_model.PayloadWrite
+        P = sync_model.Push
+        pk = lambda off: (off, 1, 0, ())
+        pkts = [pk(0), pk(4), pk(8), pk(12), pk(16)]
+        cfg = P(
+            0,
+            0,
+            1,
+            0,
+            True,
+            [sync_model.BD(0, 0, 0, 8)],
+            control=True,
+            writes=[W(0, 1, 0xA0000, 5, 0, (), 0), W(0, 1, 0xA0004, 0, 0, (), 1)],
+        )
+        base = P(
+            0,
+            0,
+            1,
+            0,
+            True,
+            [sync_model.BD(1, 0, 8, 4)],
+            control=True,
+            writes=[W(0, 2, 0x100, 1, 1, (), 2), W(0, 3, 0x100, 1, 1, (), 2)],
+        )
+        en = P(
+            0,
+            0,
+            1,
+            0,
+            True,
+            [sync_model.BD(2, 0, 12, 4)],
+            control=True,
+            writes=[W(0, 2, arm_counts.CORE_CONTROL, 1, 2, (), 3)],
+        )
+        data = P(0, 0, 1, 1, True, [sync_model.BD(0, 1, 0, 8)])
+        td = P(
+            0,
+            0,
+            1,
+            0,
+            True,
+            [sync_model.BD(3, 0, 16, 4)],
+            control=True,
+            writes=[W(0, 2, 0x100, 0, 3, (), 4)],
+        )
+        ev = [
+            cfg,
+            sync_model.Sync(0, 0, 1, 0),
+            base,
+            en,
+            data,
+            td,
+            sync_model.Sync(0, 0, 1, 0),
+        ]
+        got = arm_counts.transfers_of(sync_model.Entry("e", ev), pkts)
+        tr = [e for e in got if e["ev"] == "transfer"]
+        self.assertEqual(
+            [e["phase"] for e in tr],
+            ["configuration", "configuration", "enable", "teardown"],
+        )
+        self.assertEqual(tr[0]["tiles"], [(0, 1, "mem", 2)])
+        self.assertEqual(tr[0]["zero"], 1)
+        self.assertEqual(tr[1]["base"], 2)  # one packet delivered to two tiles
+        self.assertEqual(
+            [e["ev"] for e in got],
+            ["transfer", "await", "transfer", "transfer", "data", "transfer", "await"],
+        )
+        self.assertIn("base x2", arm_counts.format_transfers(got)[2])
+
     def test_column_parallel_counts(self):
         prj = fixture("off4")
         r = self.row(prj)

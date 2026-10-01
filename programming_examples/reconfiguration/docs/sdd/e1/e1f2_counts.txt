@@ -1,0 +1,516 @@
+# F2 (+F2b): Figure 2 transfer counts at Micro 2 columns x 2 core rows. Rung 18, COLS=2 ROWS=2 PAD=0 NUM=8, partition HELD AT 2 COLUMNS.
+# Every number below is read from the built artifacts by 19-ctrl-multicast-bench/tools/arm_counts.py (new options --transfers ENTRY [--lane]);
+# no model, no device in Part 1. Build: install/bin/aiecc at 34806f46f. Builds untracked: 18-reconfig-scaling/e1_f2_<arm>[_fl] (perCore_*.mlir deleted).
+
+# PARTITION AT 2 COLUMNS: HELD. 18-reconfig-scaling gen.py got --partition N (Makefile PARTITION=N, default 0 = unchanged 8-column npu2), which
+# calls iron.set_current_device(from_name("npu2", n_cols=N)); the design MLIR is `aie.device(npu2_2col)` and aiecc folds it unchanged. The
+# only tooling change needed: sbx_model/reach/net_check matched only `aie.device(npu2)`, now `npu2(_Ncol)?`. No idle-column transfers exist
+# (every transfer below is on shim 0 or shim 1). Whether the device ACCEPTS a 2-column partition is a device question, answered by the
+# F2b smoke (see the F2b section appended below).
+
+# PHASE RULE (arm_counts --transfers): enable = every payload write of the transfer is a core enable (Core_Control bit 0, core tile);
+# teardown = a non-enable transfer issued after the entry's first host data push; configuration = the rest. `zero=a/b` counts the
+# zero-valued payload writes (a teardown clears). Evidence that the teardown at the END of config_2 is the teardown of the design that
+# entry loaded (the self-clear AIEExpandLoadPdi emits), not of config_1: every entry, config_1 included, has the same 20 transfers
+# and ends with the same teardown run; it falls before the NEXT entry's configuration. "base xN" = one packet delivered to N tiles.
+
+# REFUTATIONS FIRST (prediction -> real count, per configuration = entry config_2, 2 columns x 2 rows)
+#  1. naive CPR "about 4 transfers per tile": REFUTED. 33 transfers total (16 on shim 0, 17 on shim 1), per tile: shim 2, memory tile 3,
+#     core 5-6 each ((0,2)=5, (0,3)=6, (1,2)=6, (1,3)=6; the compiler splits a core's configuration into data-memory, program, DMA and
+#     switch runs, plus its enable). 33 awaits, 33 epochs, 33 critical-path awaits: every transfer awaited, one at a time.
+#  2. naive CPR "one reset + overlay load per configuration, before any shim sends": HALF REFUTED. The CP lane has one LOAD_PDI of the
+#     overlay (alternating ctrl_pkt_overlay / ctrl_pkt_overlay_copy per configuration, to defeat the firmware's PDI-address dedup) and NO
+#     empty-image reset (empty=0). The overlay load comes first, before every shim send (CONFIRMED). The reset the figure draws as a CP
+#     block is, in this build, only the firmware's implicit partition reset on a new-address PDI load (docs/empty-pdi-reset.md); no
+#     separate CP block exists in the ELF.
+#  3. naive CPR "no teardown": CONFIRMED (0 teardown transfers; 29 configuration + 4 enable). "shims send one after the other (all of
+#     shim 0, then shim 1) or alternate": NEITHER. The sends interleave irregularly in runs of 1-4 per shim, shim 1 first (runs of
+#     (shim,count): 1:2 0:2 1:2 0:2 1:1 0:1 1:2 0:3 1:2 0:1 1:1 0:4 1:4 0:1 1:3 0:2), each transfer awaited before the next issue.
+#  4. CTE/CTE-R "reset": CTE has TWO empty-image LOAD_PDIs per configuration (empty_1 first, before any write; empty_0 last, after the
+#     data syncs), not one. CTE-R (write32) has none per configuration (one empty load in init).
+#  All other predictions HELD: see the table.
+
+# PREDICTION TABLE (per column unless noted)                          predicted            real
+#  CPR-S  config + enable + teardown transfers   4 + 2 + 4           4 + 2 + 4 (HELD); 10 awaits per column (every transfer awaited)
+#  CPR-C  awaits per column                      3                   3 (6 awaits total, crit_awaits 6: the columns serialize) (HELD)
+#  CPR-P  phases (critical-path awaits)          3                   3 (6 awaits, crit 3) (HELD)
+#  CPR-G  phases                                 2                   2 (4 awaits, crit 2; enable merged into configuration) (HELD)
+#  CPR-M1 transfers per column                   shim, mem tile, base, 2 residuals, 1 multicast enable, 4 teardown
+#         real: shim(21 w), mem tile(288 w), base(295 w, one packet to cores (c,2)+(c,3)), residual (c,2) 24 w, residual (c,3) 12 w,
+#         multicast enable base (3 w, one packet to both cores), then teardown shim 12 w, mem 72 w, core 24 w, core 12 w = 10 (HELD); 2 phases like CPR-G.
+
+# THE 10-PER-COLUMN SPLIT AT 8 COLUMNS (e1_mc_R2_off_P0 = CPR-G, e1_mc_R2_col_P0 = CPR-M1; rung 18 COLS=8 ROWS=2, 8-column partition; read per transfer):
+#  CONFIRMED. All 8 columns carry the identical sequence, 80 transfers, 16 control awaits (24 syncs incl. 8 data), 2 phases.
+#  CPR-G  per column: configuration 4 (shim 21, mem 288, core 319, core 307 words), enable 2 (3 words each, one per core), teardown 4
+#         (shim 12, mem 72, core 24, core 12) = 10; 1061 words/column, 8488 words total.
+#  CPR-M1 per column: configuration 5 (shim 21, mem 288, BASE x2 295, core 24, core 12), enable 1 (BASE x2, 3 words), teardown 4 = 10;
+#         763 words/column, 6104 total. (Same split as the paper session inferred; the enable 2 / 1 are "joined to configuration" in the
+#         sense that CPR-G/M1 await configuration+enable together: one epoch.)
+#  Note one correction of wording only: in CPR-G/M1 the enable transfers are not awaited separately; in CPR-S/-C/-P they are (CPR-C/-P: own phase).
+
+# OPTIONAL A != B (2-row design then 1-row): skipped: needs new design code (gen.py builds one rows value for every configuration).
+
+# CTE-R (w32) is included (it cost one build): CP writes only, no transfers, no await per tile; see its block.
+
+====================================================================================================
+ARM cte  (CTE)  build dir 18-reconfig-scaling/e1_f2_cte  (untracked)
+build flags: make BUILDDIR=e1_f2_cte COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=fused_bw   [floor e1_f2_cte_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+config_2,202,46,54,2,4,2,0,4,4,4160,2,736,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+TOTAL,202,46,54,2,4,2,0,4,4,4160,2,736,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+SUMMARY elfs=1 entries=1 ctrl_entries=0 enable_entries=0
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_fbw_n8.prj
+  CP lane (TXN order):
+     CP LOAD_PDI empty_1
+     CP writes tile=(1,3)core ops=10 words=109
+     CP writes tile=(1,2)core ops=10 words=109
+     CP writes tile=(0,3)core ops=10 words=109
+     CP writes tile=(0,2)core ops=10 words=109
+     CP writes tile=(1,3)core ops=18 words=18
+     CP writes tile=(1,2)core ops=18 words=18
+     CP writes tile=(0,3)core ops=18 words=18
+     CP writes tile=(0,2)core ops=18 words=18
+     CP writes tile=(1,1)mem ops=8 words=8
+     CP writes tile=(0,1)mem ops=8 words=8
+     CP writes tile=(1,3)core ops=4 words=4
+     CP writes tile=(1,2)core ops=4 words=4
+     CP writes tile=(0,3)core ops=4 words=4
+     CP writes tile=(0,2)core ops=12 words=32
+     CP writes tile=(0,3)core ops=8 words=28
+     CP writes tile=(1,2)core ops=8 words=28
+     CP writes tile=(1,3)core ops=8 words=28
+     CP writes tile=(0,1)mem ops=23 words=140
+     CP writes tile=(1,1)mem ops=23 words=140
+     CP writes tile=(0,0)shim ops=7 words=7
+     CP writes tile=(0,1)mem ops=12 words=12
+     CP writes tile=(0,2)core ops=8 words=8
+     CP writes tile=(0,3)core ops=4 words=4
+     CP writes tile=(1,0)shim ops=7 words=7
+     CP writes tile=(1,1)mem ops=12 words=12
+     CP writes tile=(1,2)core ops=8 words=8
+     CP writes tile=(1,3)core ops=4 words=4
+     CP writes tile=(0,0)shim ops=2 words=2
+     CP writes tile=(1,0)shim ops=2 words=2
+     CP writes tile=(1,3)core ops=1 words=1
+     CP writes tile=(1,2)core ops=1 words=1
+     CP writes tile=(0,3)core ops=1 words=1
+     CP writes tile=(0,2)core ops=1 words=1
+     CP writes tile=(0,0)shim ops=2 words=9
+     CP writes tile=(1,0)shim ops=2 words=9
+     CP writes tile=(0,0)shim ops=3 words=10
+     CP writes tile=(1,0)shim ops=3 words=10
+     CP SYNC col=0 row=0 S2MM ch=0 ncol=1
+     CP SYNC col=1 row=0 S2MM ch=0 ncol=1
+     CP LOAD_PDI empty_0
+
+====================================================================================================
+ARM fcp  (naive CPR)  build dir 18-reconfig-scaling/e1_f2_fcp  (untracked)
+build flags: make BUILDDIR=e1_f2_fcp COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=fused_cp   [floor e1_f2_fcp_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+config_2,37,37,35,35,37,1,0,37,37,1472,0,1312,33,33,33,4,33,33,4,1882,941,7528
+TOTAL,37,37,35,35,37,1,0,37,37,1472,0,1312,33,33,33,4,33,33,4,1882,941,7528
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_fcp_n8.prj
+     LOAD_PDI ctrl_pkt_overlay_copy
+T1   configuration shim=1 ch=0 words=177 writes=109 zero=16/109 off=0 target=(1,3)corex109
+     AWAIT shim=1 MM2S ch=0
+T2   configuration shim=1 ch=0 words=177 writes=109 zero=16/109 off=177 target=(1,2)corex109
+     AWAIT shim=1 MM2S ch=0
+T3   configuration shim=0 ch=0 words=177 writes=109 zero=16/109 off=354 target=(0,3)corex109
+     AWAIT shim=0 MM2S ch=0
+T4   configuration shim=0 ch=0 words=177 writes=109 zero=16/109 off=531 target=(0,2)corex109
+     AWAIT shim=0 MM2S ch=0
+T5   configuration shim=1 ch=0 words=54 writes=18 zero=17/18 off=708 target=(1,3)corex18
+     AWAIT shim=1 MM2S ch=0
+T6   configuration shim=1 ch=0 words=54 writes=18 zero=17/18 off=762 target=(1,2)corex18
+     AWAIT shim=1 MM2S ch=0
+T7   configuration shim=0 ch=0 words=54 writes=18 zero=17/18 off=816 target=(0,3)corex18
+     AWAIT shim=0 MM2S ch=0
+T8   configuration shim=0 ch=0 words=54 writes=18 zero=17/18 off=870 target=(0,2)corex18
+     AWAIT shim=0 MM2S ch=0
+T9   configuration shim=1 ch=0 words=24 writes=8 zero=4/8 off=924 target=(1,1)memx8
+     AWAIT shim=1 MM2S ch=0
+T10  configuration shim=0 ch=0 words=24 writes=8 zero=4/8 off=948 target=(0,1)memx8
+     AWAIT shim=0 MM2S ch=0
+T11  configuration shim=1 ch=0 words=12 writes=4 zero=2/4 off=972 target=(1,3)corex4
+     AWAIT shim=1 MM2S ch=0
+T12  configuration shim=1 ch=0 words=12 writes=4 zero=2/4 off=984 target=(1,2)corex4
+     AWAIT shim=1 MM2S ch=0
+T13  configuration shim=0 ch=0 words=12 writes=4 zero=2/4 off=996 target=(0,3)corex4
+     AWAIT shim=0 MM2S ch=0
+T14  configuration shim=0 ch=0 words=64 writes=32 zero=19/32 off=1008 target=(0,2)corex32
+     AWAIT shim=0 MM2S ch=0
+T15  configuration shim=0 ch=0 words=52 writes=28 zero=17/28 off=1072 target=(0,3)corex28
+     AWAIT shim=0 MM2S ch=0
+T16  configuration shim=1 ch=0 words=52 writes=28 zero=17/28 off=1124 target=(1,2)corex28
+     AWAIT shim=1 MM2S ch=0
+T17  configuration shim=1 ch=0 words=52 writes=28 zero=17/28 off=1176 target=(1,3)corex28
+     AWAIT shim=1 MM2S ch=0
+T18  configuration shim=0 ch=0 words=228 writes=140 zero=81/140 off=1228 target=(0,1)memx140
+     AWAIT shim=0 MM2S ch=0
+T19  configuration shim=1 ch=0 words=228 writes=140 zero=81/140 off=1456 target=(1,1)memx140
+     AWAIT shim=1 MM2S ch=0
+T20  configuration shim=0 ch=0 words=12 writes=4 zero=0/4 off=1684 target=(0,0)shimx4
+     AWAIT shim=0 MM2S ch=0
+T21  configuration shim=0 ch=0 words=36 writes=12 zero=0/12 off=1696 target=(0,1)memx12
+     AWAIT shim=0 MM2S ch=0
+T22  configuration shim=0 ch=0 words=24 writes=8 zero=0/8 off=1732 target=(0,2)corex8
+     AWAIT shim=0 MM2S ch=0
+T23  configuration shim=0 ch=0 words=12 writes=4 zero=0/4 off=1756 target=(0,3)corex4
+     AWAIT shim=0 MM2S ch=0
+T24  configuration shim=1 ch=0 words=12 writes=4 zero=0/4 off=1768 target=(1,0)shimx4
+     AWAIT shim=1 MM2S ch=0
+T25  configuration shim=1 ch=0 words=36 writes=12 zero=0/12 off=1780 target=(1,1)memx12
+     AWAIT shim=1 MM2S ch=0
+T26  configuration shim=1 ch=0 words=24 writes=8 zero=0/8 off=1816 target=(1,2)corex8
+     AWAIT shim=1 MM2S ch=0
+T27  configuration shim=1 ch=0 words=12 writes=4 zero=0/4 off=1840 target=(1,3)corex4
+     AWAIT shim=1 MM2S ch=0
+T28  configuration shim=0 ch=0 words=9 writes=3 zero=0/3 off=1852 target=(0,0)shimx3
+     AWAIT shim=0 MM2S ch=0
+T29  configuration shim=1 ch=0 words=9 writes=3 zero=0/3 off=1861 target=(1,0)shimx3
+     AWAIT shim=1 MM2S ch=0
+T30  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1870 target=(1,3)corex1
+     AWAIT shim=1 MM2S ch=0
+T31  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1873 target=(1,2)corex1
+     AWAIT shim=1 MM2S ch=0
+T32  enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1876 target=(0,3)corex1
+     AWAIT shim=0 MM2S ch=0
+T33  enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1879 target=(0,2)corex1
+     AWAIT shim=0 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+
+====================================================================================================
+ARM sser  (CPR-S)  build dir 18-reconfig-scaling/e1_f2_sser  (untracked)
+build flags: make BUILDDIR=e1_f2_sser COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=ctrlpkt PARALLEL=0 SORT=on   [floor e1_f2_sser_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,1312,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,24,24,22,22,24,0,0,24,24,952,0,0,20,20,20,4,20,20,4,2122,1061,8488
+TOTAL,24,24,22,22,24,0,0,24,24,952,0,0,20,20,20,4,20,20,4,2122,1061,8488
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_ctrlpkt_n8_ser_sort.prj
+T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
+     AWAIT shim=0 MM2S ch=0
+T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
+     AWAIT shim=0 MM2S ch=0
+T3   configuration shim=0 ch=0 words=319 writes=167 zero=52/167 off=309 target=(0,2)corex167
+     AWAIT shim=0 MM2S ch=0
+T4   configuration shim=0 ch=0 words=307 writes=163 zero=52/163 off=628 target=(0,3)corex163
+     AWAIT shim=0 MM2S ch=0
+T5   configuration shim=1 ch=0 words=21 writes=7 zero=0/7 off=935 target=(1,0)shimx7
+     AWAIT shim=1 MM2S ch=0
+T6   configuration shim=1 ch=0 words=288 writes=160 zero=85/160 off=956 target=(1,1)memx160
+     AWAIT shim=1 MM2S ch=0
+T7   configuration shim=1 ch=0 words=319 writes=167 zero=52/167 off=1244 target=(1,2)corex167
+     AWAIT shim=1 MM2S ch=0
+T8   configuration shim=1 ch=0 words=307 writes=163 zero=52/163 off=1563 target=(1,3)corex163
+     AWAIT shim=1 MM2S ch=0
+T9   enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1870 target=(0,2)corex1
+     AWAIT shim=0 MM2S ch=0
+T10  enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1873 target=(0,3)corex1
+     AWAIT shim=0 MM2S ch=0
+T11  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1876 target=(1,2)corex1
+     AWAIT shim=1 MM2S ch=0
+T12  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1879 target=(1,3)corex1
+     AWAIT shim=1 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+T13  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1882 target=(0,0)shimx4
+     AWAIT shim=0 MM2S ch=0
+T14  teardown      shim=0 ch=0 words=72 writes=24 zero=12/24 off=1894 target=(0,1)memx24
+     AWAIT shim=0 MM2S ch=0
+T15  teardown      shim=0 ch=0 words=24 writes=8 zero=8/8 off=1966 target=(0,2)corex8
+     AWAIT shim=0 MM2S ch=0
+T16  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1990 target=(0,3)corex4
+     AWAIT shim=0 MM2S ch=0
+T17  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2002 target=(1,0)shimx4
+     AWAIT shim=1 MM2S ch=0
+T18  teardown      shim=1 ch=0 words=72 writes=24 zero=12/24 off=2014 target=(1,1)memx24
+     AWAIT shim=1 MM2S ch=0
+T19  teardown      shim=1 ch=0 words=24 writes=8 zero=8/8 off=2086 target=(1,2)corex8
+     AWAIT shim=1 MM2S ch=0
+T20  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2110 target=(1,3)corex4
+     AWAIT shim=1 MM2S ch=0
+
+====================================================================================================
+ARM pcs  (CPR-C)  build dir 18-reconfig-scaling/e1_f2_pcs  (untracked)
+build flags: make BUILDDIR=e1_f2_pcs COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=ctrlpkt PARALLEL=1 PROBE_COLSEQ=1   [floor e1_f2_pcs_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,1312,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,10,24,8,8,24,0,0,10,24,840,0,0,6,6,6,2,20,6,2,2122,1061,8488
+TOTAL,10,24,8,8,24,0,0,10,24,840,0,0,6,6,6,2,20,6,2,2122,1061,8488
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
+T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
+T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
+T3   configuration shim=0 ch=0 words=319 writes=167 zero=52/167 off=309 target=(0,2)corex167
+T4   configuration shim=0 ch=0 words=307 writes=163 zero=52/163 off=628 target=(0,3)corex163
+     AWAIT shim=0 MM2S ch=0
+T5   configuration shim=1 ch=0 words=21 writes=7 zero=0/7 off=935 target=(1,0)shimx7
+T6   configuration shim=1 ch=0 words=288 writes=160 zero=85/160 off=956 target=(1,1)memx160
+T7   configuration shim=1 ch=0 words=319 writes=167 zero=52/167 off=1244 target=(1,2)corex167
+T8   configuration shim=1 ch=0 words=307 writes=163 zero=52/163 off=1563 target=(1,3)corex163
+     AWAIT shim=1 MM2S ch=0
+T9   enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1870 target=(0,2)corex1
+T10  enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1873 target=(0,3)corex1
+     AWAIT shim=0 MM2S ch=0
+T11  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1876 target=(1,2)corex1
+T12  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1879 target=(1,3)corex1
+     AWAIT shim=1 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+T13  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1882 target=(0,0)shimx4
+T14  teardown      shim=0 ch=0 words=72 writes=24 zero=12/24 off=1894 target=(0,1)memx24
+T15  teardown      shim=0 ch=0 words=24 writes=8 zero=8/8 off=1966 target=(0,2)corex8
+T16  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1990 target=(0,3)corex4
+     AWAIT shim=0 MM2S ch=0
+T17  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2002 target=(1,0)shimx4
+T18  teardown      shim=1 ch=0 words=72 writes=24 zero=12/24 off=2014 target=(1,1)memx24
+T19  teardown      shim=1 ch=0 words=24 writes=8 zero=8/8 off=2086 target=(1,2)corex8
+T20  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2110 target=(1,3)corex4
+     AWAIT shim=1 MM2S ch=0
+
+====================================================================================================
+ARM p  (CPR-P)  build dir 18-reconfig-scaling/e1_f2_p  (untracked)
+build flags: make BUILDDIR=e1_f2_p COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=ctrlpkt PARALLEL=1   [floor e1_f2_p_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,1312,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,10,24,8,8,24,0,0,10,24,840,0,0,6,6,3,2,20,3,1,1061,1061,8488
+TOTAL,10,24,8,8,24,0,0,10,24,840,0,0,6,6,3,2,20,3,1,1061,1061,8488
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
+T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
+T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
+T3   configuration shim=0 ch=0 words=319 writes=167 zero=52/167 off=309 target=(0,2)corex167
+T4   configuration shim=0 ch=0 words=307 writes=163 zero=52/163 off=628 target=(0,3)corex163
+T5   configuration shim=1 ch=0 words=21 writes=7 zero=0/7 off=935 target=(1,0)shimx7
+T6   configuration shim=1 ch=0 words=288 writes=160 zero=85/160 off=956 target=(1,1)memx160
+T7   configuration shim=1 ch=0 words=319 writes=167 zero=52/167 off=1244 target=(1,2)corex167
+T8   configuration shim=1 ch=0 words=307 writes=163 zero=52/163 off=1563 target=(1,3)corex163
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+T9   enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1870 target=(0,2)corex1
+T10  enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1873 target=(0,3)corex1
+T11  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1876 target=(1,2)corex1
+T12  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1879 target=(1,3)corex1
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+T13  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1882 target=(0,0)shimx4
+T14  teardown      shim=0 ch=0 words=72 writes=24 zero=12/24 off=1894 target=(0,1)memx24
+T15  teardown      shim=0 ch=0 words=24 writes=8 zero=8/8 off=1966 target=(0,2)corex8
+T16  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1990 target=(0,3)corex4
+T17  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2002 target=(1,0)shimx4
+T18  teardown      shim=1 ch=0 words=72 writes=24 zero=12/24 off=2014 target=(1,1)memx24
+T19  teardown      shim=1 ch=0 words=24 writes=8 zero=8/8 off=2086 target=(1,2)corex8
+T20  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2110 target=(1,3)corex4
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+
+====================================================================================================
+ARM pg1  (CPR-G (extra))  build dir 18-reconfig-scaling/e1_f2_pg1  (untracked)
+build flags: make BUILDDIR=e1_f2_pg1 COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1   [floor e1_f2_pg1_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,1312,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,1061,1061,8488
+TOTAL,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,1061,1061,8488
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=0
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
+T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
+T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
+T3   configuration shim=0 ch=0 words=319 writes=167 zero=52/167 off=309 target=(0,2)corex167
+T4   configuration shim=0 ch=0 words=307 writes=163 zero=52/163 off=628 target=(0,3)corex163
+T5   enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1870 target=(0,2)corex1
+T6   enable        shim=0 ch=0 words=3 writes=1 zero=0/1 off=1873 target=(0,3)corex1
+T7   configuration shim=1 ch=0 words=21 writes=7 zero=0/7 off=935 target=(1,0)shimx7
+T8   configuration shim=1 ch=0 words=288 writes=160 zero=85/160 off=956 target=(1,1)memx160
+T9   configuration shim=1 ch=0 words=319 writes=167 zero=52/167 off=1244 target=(1,2)corex167
+T10  configuration shim=1 ch=0 words=307 writes=163 zero=52/163 off=1563 target=(1,3)corex163
+T11  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1876 target=(1,2)corex1
+T12  enable        shim=1 ch=0 words=3 writes=1 zero=0/1 off=1879 target=(1,3)corex1
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+T13  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1882 target=(0,0)shimx4
+T14  teardown      shim=0 ch=0 words=72 writes=24 zero=12/24 off=1894 target=(0,1)memx24
+T15  teardown      shim=0 ch=0 words=24 writes=8 zero=8/8 off=1966 target=(0,2)corex8
+T16  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1990 target=(0,3)corex4
+T17  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2002 target=(1,0)shimx4
+T18  teardown      shim=1 ch=0 words=72 writes=24 zero=12/24 off=2014 target=(1,1)memx24
+T19  teardown      shim=1 ch=0 words=24 writes=8 zero=8/8 off=2086 target=(1,2)corex8
+T20  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=2110 target=(1,3)corex4
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+
+====================================================================================================
+ARM pcolg1  (CPR-M1)  build dir 18-reconfig-scaling/e1_f2_pcolg1  (untracked)
+build flags: make BUILDDIR=e1_f2_pcolg1 COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=ctrlpkt PARALLEL=1 CTRL_MCAST=column MERGE_ENABLE=1   [floor e1_f2_pcolg1_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,0,1408,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,763,763,6104
+TOTAL,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,763,763,6104
+SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=0
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_ctrlpkt_n8_mcast.prj
+T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
+T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
+T3   configuration shim=0 ch=0 words=295 writes=318 zero=104/318 off=309 target=base x2 (0,2)corex159,(0,3)corex159
+T4   configuration shim=0 ch=0 words=24 writes=8 zero=0/8 off=604 target=(0,2)corex8
+T5   configuration shim=0 ch=0 words=12 writes=4 zero=0/4 off=628 target=(0,3)corex4
+T6   enable        shim=0 ch=0 words=3 writes=2 zero=0/2 off=1280 target=base x2 (0,2)corex1,(0,3)corex1
+T7   configuration shim=1 ch=0 words=21 writes=7 zero=0/7 off=640 target=(1,0)shimx7
+T8   configuration shim=1 ch=0 words=288 writes=160 zero=85/160 off=661 target=(1,1)memx160
+T9   configuration shim=1 ch=0 words=295 writes=318 zero=104/318 off=949 target=base x2 (1,2)corex159,(1,3)corex159
+T10  configuration shim=1 ch=0 words=24 writes=8 zero=0/8 off=1244 target=(1,2)corex8
+T11  configuration shim=1 ch=0 words=12 writes=4 zero=0/4 off=1268 target=(1,3)corex4
+T12  enable        shim=1 ch=0 words=3 writes=2 zero=0/2 off=1283 target=base x2 (1,2)corex1,(1,3)corex1
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+     data shim=0 ch=1 MM2S bds=[(0, 8)]
+     data shim=1 ch=1 MM2S bds=[(0, 8)]
+     data shim=0 ch=0 S2MM bds=[(0, 8)]
+     data shim=1 ch=0 S2MM bds=[(0, 8)]
+     AWAIT shim=0 S2MM ch=0
+     AWAIT shim=1 S2MM ch=0
+T13  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1286 target=(0,0)shimx4
+T14  teardown      shim=0 ch=0 words=72 writes=24 zero=12/24 off=1298 target=(0,1)memx24
+T15  teardown      shim=0 ch=0 words=24 writes=8 zero=8/8 off=1370 target=(0,2)corex8
+T16  teardown      shim=0 ch=0 words=12 writes=4 zero=4/4 off=1394 target=(0,3)corex4
+T17  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=1406 target=(1,0)shimx4
+T18  teardown      shim=1 ch=0 words=72 writes=24 zero=12/24 off=1418 target=(1,1)memx24
+T19  teardown      shim=1 ch=0 words=24 writes=8 zero=8/8 off=1490 target=(1,2)corex8
+T20  teardown      shim=1 ch=0 words=12 writes=4 zero=4/4 off=1514 target=(1,3)corex4
+     AWAIT shim=0 MM2S ch=0
+     AWAIT shim=1 MM2S ch=0
+
+====================================================================================================
+ARM w32  (CTE-R (extra))  build dir 18-reconfig-scaling/e1_f2_w32  (untracked)
+build flags: make BUILDDIR=e1_f2_w32 COLS=2 ROWS=2 NUM=8 PAD=0 PARTITION=2 METHOD=write32   [floor e1_f2_w32_fl: same + DATA=1 DATA_ENTRY=1]
+arm_counts summary row (config_2):
+entry,W,BW,MW,SYNC,PATCH,LOADPDI,other,pushes,bd_writes,cp_write_bytes,empty,loadpdi_bytes,ctrl_pushes,ctrl_awaits,crit_awaits,enable_awaits,transfers,epochs,enable_epochs,busiest_words_sum,max_lane_words,ctrl_bytes
+init,0,0,0,0,0,1,0,0,0,0,1,368,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+config_2,258,46,78,2,4,0,0,4,4,4480,0,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+TOTAL,258,46,78,2,4,0,0,4,4,4480,0,0,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a
+SUMMARY elfs=1 entries=1 ctrl_entries=0 enable_entries=0
+
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ENTRY config_2 of overlay_8_write32_n8.prj
+  CP lane (TXN order):
+     CP writes tile=(1,3)core ops=10 words=109
+     CP writes tile=(1,2)core ops=10 words=109
+     CP writes tile=(0,3)core ops=10 words=109
+     CP writes tile=(0,2)core ops=10 words=109
+     CP writes tile=(1,3)core ops=18 words=18
+     CP writes tile=(1,2)core ops=18 words=18
+     CP writes tile=(0,3)core ops=18 words=18
+     CP writes tile=(0,2)core ops=18 words=18
+     CP writes tile=(1,1)mem ops=8 words=8
+     CP writes tile=(0,1)mem ops=8 words=8
+     CP writes tile=(1,3)core ops=4 words=4
+     CP writes tile=(1,2)core ops=4 words=4
+     CP writes tile=(0,3)core ops=4 words=4
+     CP writes tile=(0,2)core ops=12 words=32
+     CP writes tile=(0,3)core ops=8 words=28
+     CP writes tile=(1,2)core ops=8 words=28
+     CP writes tile=(1,3)core ops=8 words=28
+     CP writes tile=(0,1)mem ops=23 words=140
+     CP writes tile=(1,1)mem ops=23 words=140
+     CP writes tile=(0,0)shim ops=7 words=7
+     CP writes tile=(0,1)mem ops=12 words=12
+     CP writes tile=(0,2)core ops=8 words=8
+     CP writes tile=(0,3)core ops=4 words=4
+     CP writes tile=(1,0)shim ops=7 words=7
+     CP writes tile=(1,1)mem ops=12 words=12
+     CP writes tile=(1,2)core ops=8 words=8
+     CP writes tile=(1,3)core ops=4 words=4
+     CP writes tile=(0,0)shim ops=2 words=2
+     CP writes tile=(1,0)shim ops=2 words=2
+     CP writes tile=(1,3)core ops=1 words=1
+     CP writes tile=(1,2)core ops=1 words=1
+     CP writes tile=(0,3)core ops=1 words=1
+     CP writes tile=(0,2)core ops=1 words=1
+     CP writes tile=(0,0)shim ops=2 words=9
+     CP writes tile=(1,0)shim ops=2 words=9
+     CP writes tile=(0,0)shim ops=3 words=10
+     CP writes tile=(1,0)shim ops=3 words=10
+     CP SYNC col=0 row=0 S2MM ch=0 ncol=1
+     CP SYNC col=1 row=0 S2MM ch=0 ncol=1
+     CP writes tile=(0,0)shim ops=4 words=4
+     CP writes tile=(0,1)mem ops=12 words=12
+     CP writes tile=(0,2)core ops=8 words=8
+     CP writes tile=(0,3)core ops=4 words=4
+     CP writes tile=(1,0)shim ops=4 words=4
+     CP writes tile=(1,1)mem ops=12 words=12
+     CP writes tile=(1,2)core ops=8 words=8
+     CP writes tile=(1,3)core ops=4 words=4
+     CP writes tile=(0,1)mem ops=12 words=12
+     CP writes tile=(1,1)mem ops=12 words=12
+
+
+====================================================================================================
+8-COLUMN CONFIRMATION (per-transfer read of existing builds; python3 split8: phase letter c/e/t, tile type+row, words; B2 = a base to 2 cores)
+e1_mc_R2_off_P0 total transfers 80 words 8488 awaits 24
+ col 0 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 1 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 2 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 3 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 4 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 5 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 6 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ col 7 {'configuration': 4, 'enable': 2, 'teardown': 4} words 1061
+ distinct per-column sequences: 1
+  x 8 [('c', 's0', 21), ('c', 'm1', 288), ('c', 'c2', 319), ('c', 'c3', 307), ('e', 'c2', 3), ('e', 'c3', 3), ('t', 's0', 12), ('t', 'm1', 72), ('t', 'c2', 24), ('t', 'c3', 12)]
+e1_mc_R2_col_P0 total transfers 80 words 6104 awaits 24
+ col 0 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 1 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 2 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 3 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 4 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 5 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 6 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ col 7 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
+ distinct per-column sequences: 1
+  x 8 [('c', 's0', 21), ('c', 'm1', 288), ('c', 'c2c3B2', 295), ('c', 'c2', 24), ('c', 'c3', 12), ('e', 'c2c3B2', 3), ('t', 's0', 12), ('t', 'm1', 72), ('t', 'c2', 24), ('t', 'c3', 12)]

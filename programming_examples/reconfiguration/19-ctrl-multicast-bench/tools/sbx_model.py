@@ -24,8 +24,8 @@ DIR = {
 
 
 def device_segment(text, name):
-    """Text of `aie.device(npu2) @name`; name None = the unnamed (main) device."""
-    heads = list(re.finditer(r"aie\.device\(npu2\)( @(\w+))? \{", text))
+    """Text of `aie.device(npu2[_Ncol]) @name`; name None = the unnamed (main) device."""
+    heads = list(re.finditer(r"aie\.device\(npu2(?:_\dcol)?\)( @(\w+))? \{", text))
     for i, h in enumerate(heads):
         if h.group(2) == name:
             end = heads[i + 1].start() if i + 1 < len(heads) else len(text)

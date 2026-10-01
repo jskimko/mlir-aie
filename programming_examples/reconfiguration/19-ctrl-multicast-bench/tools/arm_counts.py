@@ -42,6 +42,13 @@ counts ELFs, entries, entries with control and entries with an enable epoch. --r
 LOAD_PDIs and the devices they name, with each ELF's sha256 (T11). --vs OTHER prints, per entry, this arm minus
 OTHER (the lever's delta: Δpushes, Δbd_writes, Δctrl_awaits, ...); both must have the same entry labels.
 
+--transfers ENTRY prints one entry's delivery as an ordered list (F2, paper Figure 2): per control transfer its
+index, phase, shim column and MM2S channel, target tile(s), BD offset and words, with each await, data push and
+LOAD_PDI where it falls; then the TXN's CP lane (runs of CP writes per tile, SYNCs, LOAD_PDIs) for an entry with no
+control payload (write32, fused_bw) or with --lane. Phase: enable = every payload write is a core enable; teardown =
+a non-enable transfer after the entry's first data push (the design's own data movement has been issued); configuration = the rest; `zero=a/b` counts the zero-valued
+writes of the transfer (a teardown clears). Target `base xN` = one packet delivered to N tiles (a multicast base).
+
 --unique hashes each runtime entry's configuration payload (sha256 of its ctrl_packet_file when it has one -- a
 ctrlpkt fold -- else of its TXN, as write32) and prints UNIQUE entries=N unique=U, then per design (the entry label
 without its trailing _<block index> and any --data-only-entries part suffix) its entries and distinct payloads, and each distinct payload's entry count.
@@ -73,6 +80,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
 import tempfile
 
@@ -446,6 +454,176 @@ def unique(rows, extra):
     return len(body), by_hash, {d: (n, len(hs)) for d, (n, hs) in design.items()}
 
 
+def transfer_phase(writes, after_data):
+    """enable | teardown | configuration of one control transfer's payload writes (see --transfers)."""
+    if writes and all(is_enable(w) for w in writes):
+        return "enable"
+    return "teardown" if after_data else "configuration"
+
+
+def transfers_of(entry, pkts):
+    """Ordered delivery events of a sync_model Entry with a control payload: dicts with ev = transfer | await |
+    data | payload-dma | loadpdi. One transfer per control BD; pkts = sync_model.packet_list(payload words).
+    """
+    out, after_data, n = [], False, 0
+    for x in entry.events:
+        if isinstance(x, sync_model.Push) and x.control:
+            for b in x.bds:
+                idx = {k for k, p in enumerate(pkts) if b.off <= p[0] < b.off + b.words}
+                ws = [w for w in x.writes if w.pkt in idx]
+                per = collections.defaultdict(set)
+                for w in ws:
+                    per[w.pkt].add((w.col, w.row))
+                tiles = collections.Counter((w.col, w.row) for w in ws)
+                fan = max((len(t) for t in per.values()), default=0)
+                ph = transfer_phase(ws, after_data)
+                n += 1
+                out.append(
+                    {
+                        "ev": "transfer",
+                        "n": n,
+                        "phase": ph,
+                        "shim": x.col,
+                        "chan": x.chan,
+                        "bd": b.bd,
+                        "off": b.off,
+                        "words": b.words,
+                        "packets": len(idx),
+                        "writes": len(ws),
+                        "zero": sum(w.value == 0 for w in ws),
+                        "base": fan if fan > 1 else 0,
+                        "tiles": [
+                            (c, r, regmap.tile_type(r), k)
+                            for (c, r), k in sorted(tiles.items())
+                        ],
+                    }
+                )
+        elif isinstance(x, sync_model.Push):
+            after_data = after_data or x.source != "payload"
+            out.append(
+                {
+                    "ev": "payload-dma" if x.source == "payload" else "data",
+                    "shim": x.col,
+                    "chan": x.chan,
+                    "dir": x.dir,
+                    "bds": [(b.off, b.words) for b in x.bds],
+                }
+            )
+        elif isinstance(x, sync_model.Sync):
+            out.append(
+                {
+                    "ev": "await",
+                    "col": x.col,
+                    "chan": x.chan,
+                    "dir": x.dir,
+                    "ncol": x.ncol,
+                }
+            )
+        elif isinstance(x, sync_model.LoadPdi):
+            out.append({"ev": "loadpdi", "pdi": x.pdi})
+    return out
+
+
+def format_transfers(evs, pdis=None):
+    lines = []
+    for e in evs:
+        k = e["ev"]
+        if k == "transfer":
+            tg = ",".join(f"({c},{r}){t}x{w}" for c, r, t, w in e["tiles"])
+            if e["base"]:
+                tg = f"base x{e['base']} " + tg
+            lines.append(
+                f"T{e['n']:<3d} {e['phase']:13s} shim={e['shim']} ch={e['chan']} "
+                f"words={e['words']} writes={e['writes']} zero={e['zero']}/{e['writes']} "
+                f"off={e['off']} target={tg}"
+            )
+        elif k == "await":
+            lines.append(
+                f"     AWAIT shim={e['col']}"
+                + (f"..{e['col'] + e['ncol'] - 1}" if e["ncol"] > 1 else "")
+                + f" {'MM2S' if e['dir'] else 'S2MM'} ch={e['chan']}"
+            )
+        elif k == "loadpdi":
+            nm = (pdis or {}).get(e["pdi"], e["pdi"])
+            lines.append(f"     LOAD_PDI {nm}")
+        else:
+            lines.append(
+                f"     {k} shim={e['shim']} ch={e['chan']} "
+                f"{'MM2S' if e['dir'] else 'S2MM'} bds={e['bds']}"
+            )
+    return lines
+
+
+def cp_lane(prj, cfg, inst, name):
+    """Ordered runs of the entry's TXN: CP writes grouped per tile, SYNCs, LOAD_PDIs (device names)."""
+    pdis = {
+        p["id"]: os.path.basename(p["PDI_file"])[: -len(".pdi")] for p in cfg["PDIs"]
+    }
+    out, run = [], None
+    for o in txn_decode.decode_file(txn_file(prj, inst, name)):
+        if o.kind in ("W", "MW", "BW"):
+            c, r, _off = txn_decode.tile_of(o.addr)
+            w = len(o.data) if o.kind == "BW" else 1
+            if run and run[0] == (c, r):
+                run[1] += 1
+                run[2] += w
+            else:
+                run = [(c, r), 1, w]
+                out.append(("writes", run))
+        elif o.kind in ("SYNC", "LOADPDI"):
+            run = None
+            out.append((o.kind, o))
+        # PATCH / SCRATCH / UPDREG carry no array write
+    lines = []
+    for k, v in out:
+        if k == "writes":
+            (c, r), ops, w = v
+            lines.append(
+                f"     CP writes tile=({c},{r}){regmap.tile_type(r)} ops={ops} words={w}"
+            )
+        elif k == "SYNC":
+            c, r, d, ch, nc, nr = v.sync
+            lines.append(
+                f"     CP SYNC col={c} row={r} {'MM2S' if d else 'S2MM'} ch={ch} ncol={nc}"
+            )
+        else:
+            lines.append(f"     CP LOAD_PDI {pdis.get(v.pdi, v.pdi)}")
+    return lines
+
+
+def entry_transfers(path, name, lane=False):
+    """Lines of --transfers for one runtime entry of a build."""
+    out = []
+    for elf, prj in resolve(path):
+        cname, cfg = config_of(prj)
+        inst = {i["id"]: i for i in cfg["instance"]}
+        if name not in inst or name == "init":
+            raise SystemExit(f"{prj}: not a runtime entry of {cname}: {name}")
+        out.append(f"ENTRY {name} of {os.path.basename(prj)}")
+        ctrl = "ctrl_packet_file" in inst[name]
+        if ctrl:
+            if cname == CONFIGS[0]:
+                ent = {e.name: e for e in sync_model.load(prj, [name]).runlist}[name]
+            else:
+                ent = load_plain(prj, cname, inst, [name])[name]
+            raw = open(
+                os.path.join(prj, os.path.basename(inst[name]["ctrl_packet_file"])),
+                "rb",
+            ).read()
+            words = struct.unpack(f"<{len(raw) // 4}I", raw)
+            pdis = {
+                p["id"]: os.path.basename(p["PDI_file"])[: -len(".pdi")]
+                for p in cfg["PDIs"]
+            }
+            out += format_transfers(
+                transfers_of(ent, sync_model.packet_list(words)), pdis
+            )
+        if lane or not ctrl:
+            out.append("  CP lane (TXN order):")
+            out += cp_lane(prj, cfg, inst, name)
+    return out
+
+
 def write_model6(m):
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow(("entry",) + MODEL6)
@@ -490,8 +668,13 @@ def main(argv=None):
     ap.add_argument("--vs")
     ap.add_argument("--model6", action="store_true")
     ap.add_argument("--unique", action="store_true")
+    ap.add_argument("--transfers", metavar="ENTRY")
+    ap.add_argument("--lane", action="store_true")
     a = ap.parse_args(argv)
     ents = a.entries.split(",") if a.entries else None
+    if a.transfers:
+        print("\n".join(entry_transfers(a.path, a.transfers, a.lane)))
+        return 0
     pairs, rows, extra = collect(a.path, ents)
     sha = {e: hashlib.sha256(open(e, "rb").read()).hexdigest() for e, _p in pairs if e}
     tot, summ = total(rows), summary(rows, pairs)

@@ -59,6 +59,8 @@ EXPAND    ?= 0
 # SUBSET   0 (off) | K  -- configs i >= K build on the first max(1, COLS/2) columns
 #   only (a subset of the previous config's tiles); host --subset-from K.
 SUBSET    ?= 0
+# PARTITION  0 (default, the 8-column npu2 partition) | N  -- hold the device partition at N columns (npu2_Ncol); N >= COLS
+PARTITION ?= 0
 # CAP = the warm residency-pool size: how many hw_contexts the host keeps
 # concurrently resident (warm arm only). Hardware holds <=32; the harness
 # clamps at 32 (HW_CTX_CAP) regardless, so this default just keeps them in sync.
@@ -88,7 +90,7 @@ NELEM    := $(if $(filter rtt,$(PRIM)),1,$(shell echo $$(( $(ROWS) * 4 ))))
 # `:=`): PADTILE is only defined by common.mk's `PADTILE ?= core` below this
 # line, so an immediate (`:=`) expansion here would see it as empty and pass a
 # bare `--pad-tile` with no argument to gen.py.
-GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)
+GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)$(if $(filter-out 0,$(PARTITION)), --partition $(PARTITION))
 
 # Force per-config designs to rebuild when the design-determining flags (GEN_FLAGS
 # above / NELEM below) change. common.mk's build/design_c%.mlir pattern rule keys

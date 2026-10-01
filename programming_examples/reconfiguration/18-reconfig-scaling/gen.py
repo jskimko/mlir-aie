@@ -219,6 +219,13 @@ def main():
     # chunk is fixed at CHUNK, buffer size derives from ROWS).
     p.add_argument("--n", type=int, default=4)
     p.add_argument("--dev", default="npu2")
+    p.add_argument(
+        "--partition",
+        type=int,
+        default=0,
+        help="hold the device partition at this many columns (npu2_<N>col); 0 = the "
+        "runtime's device (the 8-column partition)",
+    )
     p.add_argument("--cols", type=int, default=8, help="columns (1..8)")
     p.add_argument("--rows", type=int, default=4, help="core rows per column (1..4)")
     p.add_argument(
@@ -255,6 +262,12 @@ def main():
         "--reconfig-method fold)",
     )
     a = p.parse_args()
+    if a.partition:
+        if a.partition < a.cols:
+            p.error("--partition must be >= --cols")
+        from aie.iron.device import from_name
+
+        iron.set_current_device(from_name(a.dev, n_cols=a.partition))
     if a.prim == "rtt" and (a.cols != 1 or a.pad or a.two_inputs or a.subset_from):
         p.error("--prim rtt needs --cols 1 and no --pad/--two-inputs/--subset-from")
     # Standalone (whole-context cold/warm) arms specialize to full_elf=True so the
