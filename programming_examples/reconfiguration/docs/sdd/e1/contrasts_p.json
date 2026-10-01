@@ -1,0 +1,77 @@
+{
+ "notes": "P3/P5 predicted-change checks; change = paired (arm - own floor) difference.",
+ "levels": [
+  "p_base",
+  "p_base_fl",
+  "p3_col0",
+  "p3_col0_fl",
+  "p5_w2",
+  "p5_w2_fl",
+  "p5_w8",
+  "p5_w8_fl",
+  "aa_p3_col0"
+ ],
+ "diff": [
+  [
+   "P3 col0 - base (raw)",
+   "p3_col0",
+   "p_base"
+  ],
+  [
+   "P3 fl col0 - base",
+   "p3_col0_fl",
+   "p_base_fl"
+  ],
+  [
+   "P5 w2 - w8 (raw)",
+   "p5_w2",
+   "p5_w8"
+  ],
+  [
+   "P5 fl w2 - w8",
+   "p5_w2_fl",
+   "p5_w8_fl"
+  ],
+  [
+   "P A/A p3",
+   "aa_p3_col0",
+   "p3_col0"
+  ],
+  [
+   "P3 col0 - fl",
+   "p3_col0",
+   "p3_col0_fl"
+  ],
+  [
+   "P base - fl",
+   "p_base",
+   "p_base_fl"
+  ],
+  [
+   "P5 w2 - fl",
+   "p5_w2",
+   "p5_w2_fl"
+  ],
+  [
+   "P5 w8 - fl",
+   "p5_w8",
+   "p5_w8_fl"
+  ]
+ ],
+ "interaction": [
+  [
+   "P3 change above floors (col0-base)",
+   "p_base_fl",
+   "p_base",
+   "p3_col0_fl",
+   "p3_col0"
+  ],
+  [
+   "P5 change above floors (w2-w8)",
+   "p5_w8_fl",
+   "p5_w8",
+   "p5_w2_fl",
+   "p5_w2"
+  ]
+ ]
+}
