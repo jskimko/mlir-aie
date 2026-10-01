@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """H4 (final handoff, Llama per transition): analysis of the c4_parts.py --h4 split pass. Each launch dispatches one
 decode token part by part (every entry's `_cfg` / `_data` / `_clr` standalone, in schedule order), then main:nop 64
-times. Per launch, the floor is the median of its nop dispatches; a part's time is its dispatch minus that floor.
+times (a ctrlpkt arm's pass is headed by main:init, reported apart). Per launch, the floor is the median of its nop dispatches; a part's time is its dispatch minus that floor.
 Per entry and arm: median over launches of (_cfg - nop), (_clr - nop), their sum, and (_data - nop), with bootstrap
 95% CIs; the delayed share (a part's dispatches more than 40 us above that part's 5th percentile over launches,
 pooled over the arm's _cfg and _clr parts); per-token sums of (_cfg + _clr - 2 nop) and of (_data - nop) per launch;
@@ -53,13 +53,16 @@ def read(tag):
         if not m or m.group(1) not in NAME:
             continue
         nops, parts, order = [], collections.defaultdict(dict), []
-        eq = None
+        eq, init = None, 0.0
         for l in open(p).read().splitlines():
             w = l.split()
             if len(w) == 3 and w[0] == "part":
                 name, us = w[1], float(w[2])
                 if name in ("nop", "main:nop"):
                     nops.append(us)
+                    continue
+                if name.endswith(":init"):  # the ctrlpkt overlay standup heads the pass; kept apart from the transitions
+                    init = us
                     continue
                 e, _, kind = name.rpartition("_")
                 if kind not in ("cfg", "data", "clr"):
@@ -72,14 +75,14 @@ def read(tag):
                 eq = w[1] == "True"
         if not eq:
             raise ValueError(f"{p}: parts logits not equal to the normal token's")
-        out[m.group(1)][int(m.group(2))] = (st.median(nops), parts, order)
+        out[m.group(1)][int(m.group(2))] = (st.median(nops), parts, order, init)
     return out
 
 
 def per_entry(D, arm):
     """{entry: {kind: {k: us above the launch's nop}}} with kind cfg, clr, rc (= cfg + clr), data."""
     r = collections.defaultdict(lambda: collections.defaultdict(dict))
-    for k, (nop, parts, _o) in D[arm].items():
+    for k, (nop, parts, _o, _i) in D[arm].items():
         for e, kk in parts.items():
             c, x = kk.get("cfg", nop) - nop, kk.get("clr", nop) - nop
             r[e]["cfg"][k], r[e]["clr"][k], r[e]["rc"][k] = c, x, c + x
@@ -90,7 +93,7 @@ def per_entry(D, arm):
 def delayed_share(D, arm, over=40.0):
     n = d = 0
     by = collections.defaultdict(list)
-    for _k, (_nop, parts, _o) in D[arm].items():
+    for _k, (_nop, parts, _o, _i) in D[arm].items():
         for e, kk in parts.items():
             for kind in ("cfg", "clr"):
                 if kind in kk:
@@ -131,12 +134,14 @@ def main():
         rc = {k: sum(v["rc"][k] for v in E[m].values()) / 1e3 for k in D[m]}
         dt = {k: sum(v["data"][k] for v in E[m].values()) / 1e3 for k in D[m]}
         nop = [D[m][k][0] for k in D[m]]
+        ini = [D[m][k][3] - D[m][k][0] for k in D[m] if D[m][k][3]]
         sh, n = delayed_share(D, m)
         r, d, f = med_ci(rc.values()), med_ci(dt.values()), med_ci(nop)
         lines.append(
             f"{NAME[m]:7s} reconf {r[0]:7.2f} [{r[1]:.2f}, {r[2]:.2f}] | compute {d[0]:7.2f} [{d[1]:.2f}, {d[2]:.2f}]"
             f" | nop {f[0]:.1f} [{f[1]:.1f}, {f[2]:.1f}] us | delayed {sh:.3f} of {n} | F1b non-compute {F1B[m]}"
             f" | reconf <= F1b: {'yes' if r[0] <= F1B[m] else 'NO'}"
+            + (" | init - nop {:.1f} [{:.1f}, {:.1f}] us".format(*med_ci(ini)) if ini else "")
         )
 
     lines.append("# paired per-token reconfiguration differences (a - b), ms")
