@@ -1,0 +1,25 @@
+# BD-exec (handoff v6 § Impl 1; synthetic, never scored): is there a per-EXECUTED-BD cost? M5 wrote and patched BDs that were never pushed.
+# PRIM=rtt RTT_N=N (gen.py --rtt-n, this commit): one one-element shim -> memtile -> shim loopback per column, no core; the timed data part
+# (DATA=1 DATA_ENTRY=1) issues N fill/drain pairs per column, interleaved by round, each a one-word shim BD write + address patch + push
+# (2N per column), and awaits only each column's last drain (one sync per column at every N). Every probe BD is identical, so the compile-time
+# free (dma_free_task) lets N pass the shim's 16 BDs. The _cfg part is the same at every N (fixed CP configuration commands).
+# Offline gate (arm_counts.py, config_2_data): W = BW = PATCH = pushes = 2*N*COLS, SYNC = COLS.
+# Arms: COLS 1 (PARTITION=1) and 8, N in {1, 16, 64, 128} (N = 1 is X5's primitive, generalized per column; N = 0 would be an empty data
+# part), nop = main:nop on the N=1 build. Paired control in the same campaign: M5's write+patch-never-pushed arms (m5_base,
+# m5_bdpatch_16/64/128, CFG_ENTRY, COLS=1): BD-exec slope - bdpatch slope = push + execution per transfer.
+# Run: lv_campaign.py e1bdx_arms_w5.txt 20 2125 e1bdx --tally --validate  (ITERS=30 WARMUP=5, gap60)
+18 bdx_C1_N1@e1_bdx_C1_N1 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 PRIM=rtt RTT_N=1 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C1_N16@e1_bdx_C1_N16 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 PRIM=rtt RTT_N=16 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C1_N64@e1_bdx_C1_N64 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 PRIM=rtt RTT_N=64 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C1_N128@e1_bdx_C1_N128 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 PRIM=rtt RTT_N=128 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C1_nop@e1_bdx_C1_N1 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 PRIM=rtt RTT_N=1 DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C8_N1@e1_bdx_C8_N1 COND=gap60 COLS=8 ROWS=1 NUM=8 PAD=0 METHOD=write32 PRIM=rtt RTT_N=1 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C8_N16@e1_bdx_C8_N16 COND=gap60 COLS=8 ROWS=1 NUM=8 PAD=0 METHOD=write32 PRIM=rtt RTT_N=16 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C8_N64@e1_bdx_C8_N64 COND=gap60 COLS=8 ROWS=1 NUM=8 PAD=0 METHOD=write32 PRIM=rtt RTT_N=64 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C8_N128@e1_bdx_C8_N128 COND=gap60 COLS=8 ROWS=1 NUM=8 PAD=0 METHOD=write32 PRIM=rtt RTT_N=128 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 bdx_C8_nop@e1_bdx_C8_N1 COND=gap60 COLS=8 ROWS=1 NUM=8 PAD=0 METHOD=write32 PRIM=rtt RTT_N=1 DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 m5_base@e1_m5_base COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 m5_nop@e1_m5_base COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 m5_bdpatch_16@e1_m5_bdpatch_16 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 PROBE_CP=bdpatch:16 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 m5_bdpatch_64@e1_m5_bdpatch_64 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 PROBE_CP=bdpatch:64 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 m5_bdpatch_128@e1_m5_bdpatch_128 COND=gap60 COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 PROBE_CP=bdpatch:128 CFG_ENTRY=1 WARMUP=5 ITERS=30

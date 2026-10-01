@@ -1,0 +1,59 @@
+# BD-exec result (handoff v6 § Impl 1, item 5's probe; synthetic, never scored): is there a per-EXECUTED-BD cost, and does it overlap across columns?
+# Arms: e1bdx_arms_w5.txt (PRIM=rtt RTT_N=N: one one-word shim -> memtile -> shim loopback per column; the timed data part issues N transfers per
+# column = 2N shim BDs, each BD write + address patch + push, and awaits only each column's last drain), COLS 1 (PARTITION=1) and 8, N in {1,16,64,128};
+# control in the same campaign: M5's write+patch-never-pushed arms (m5_base, m5_bdpatch_16/64/128, CFG_ENTRY, COLS=1; rebuilt with build/bin aiecc,
+# whose --cp-probe-commands the installed aiecc lacks, as M5 was). Offline gate (arm_counts.py, counts/): config_2_data pushes = patches = BD writes =
+# 2*N*COLS, syncs = COLS; config_2_cfg identical across N; bdpatch_N adds N BD writes + N patches and no push.
+# The one-column N=1 design is byte-identical to C0's X5 rtt build (gen.py change keeps single-column names and placement).
+# Campaign: one-rep smoke 10/10 PASS (validate pre/post PASSED); lv_campaign.py e1bdx_arms_w5.txt 20 2125 e1bdx --tally --validate, 2026-10-01,
+# default mode: 300/300 PASS (the host checks out == in), validate pre/post PASSED, examine "default", clk_meta 396 / 792 MHz before and after,
+# host held (paper session idle). Analysis: e1_analyze.py e1bdx contrasts_bdx.json.
+#
+# REFUTATIONS FIRST
+#  1. "The BD cost is shim-side and overlaps across columns like the stream" is REFUTED: the cost per executed BD is the same at 1 and 8 columns,
+#     0.177 [0.174, 0.187] us (C1) vs 0.165 [0.164, 0.165] us (C8). Eight columns' transfers serialize: a round of 8 transfers (one per column)
+#     costs 2.633 [2.630, 2.635] us = 7.4x one column's transfer (0.354). At equal BD count (256), C8 N16 - C1 N128 = +9.1 [+7.6, +10.0] us, which
+#     is C8's fixed extra (seven more awaited columns: C8 N1 - nop +10.8 vs C1 -1.6), not a per-BD difference.
+#
+# READING
+#  - Executing a BD costs little beyond issuing it: per executed BD (write + patch + push + execution) 0.177 / 0.165 us against M5's
+#    written + patched, never pushed 0.128 [0.116, 0.134] us per BD (same campaign, CIs disjoint at C1): push + execution ~0.04-0.05 us per BD.
+#  - The delayed share is flat over N (0.028-0.054 on every arm): the slopes are accepted under the rule.
+#  - Per-level: C8 increments per BD over N1 are 0.177 / 0.163 / 0.164 (N16 / 64 / 128); C1 0.097 / 0.168 / 0.200 (the first 30 BDs at C1 cost
+#    less, the CP's start overlapping the dispatch's fixed part).
+#  - Beside the paper session's per-kind TXN fit (W 70 ns, BW cmd 63 ns + 8.4 ns/word, patch 15 ns): one probe BD is a BW of 8 words + a patch +
+#    a push write, 70 + 63 + 67 + 15 = 215 ns predicted vs 165-177 ns measured.
+#  - For v6 item 5: the BD term stays a CP-side cost that tracks BD writes (+ the push), serial across columns; no separate shim execution term.
+#
+# e1bdx: per-level median of per-invocation medians (configs 2..NUM), us
+bdx_C1_N1                    n= 20 median     67.17 [66.97,67.29] delayed 0.039 of 4200
+bdx_C1_N16                   n= 20 median     70.06 [69.84,70.52] delayed 0.045 of 4200
+bdx_C1_N64                   n= 20 median     86.24 [85.72,90.02] delayed 0.032 of 4200
+bdx_C1_N128                  n= 20 median    111.81 [111.26,112.52] delayed 0.028 of 4200
+bdx_C8_N1                    n= 20 median     78.42 [78.21,78.82] delayed 0.050 of 4200
+bdx_C8_N16                   n= 20 median    120.81 [120.48,121.07] delayed 0.036 of 4200
+bdx_C8_N64                   n= 20 median    246.14 [245.76,246.68] delayed 0.050 of 4200
+bdx_C8_N128                  n= 20 median    413.91 [413.69,414.31] delayed 0.054 of 4200
+bdx_C1_nop                   n= 20 median     67.73 [67.37,70.30] delayed 0.047 of 4200
+bdx_C8_nop                   n= 20 median     67.57 [67.33,69.62] delayed 0.030 of 4200
+m5_base                      n= 20 median     69.91 [69.15,73.13] delayed 0.040 of 4200
+m5_bdpatch_16                n= 20 median     71.11 [70.74,71.57] delayed 0.046 of 4200
+m5_bdpatch_64                n= 20 median     78.30 [78.15,80.58] delayed 0.051 of 4200
+m5_bdpatch_128               n= 20 median     85.74 [85.59,87.22] delayed 0.062 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+BDX C1 N1-nop                n= 20     -1.6 [-3.0, -0.5]
+BDX C8 N1-nop                n= 20    +10.8 [+9.2, +11.5]
+BDX C1 N128-N1               n= 20    +44.9 [+43.9, +46.2]
+BDX C8 N128-N1               n= 20   +335.6 [+335.1, +336.1]
+BDX C8 N16 - C1 N128 (256 vs 256 BDs) n= 20     +9.1 [+7.6, +10.0]
+M5 bdpatch128-base           n= 20    +16.0 [+14.9, +16.5]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+BDX C1 per executed BD       n= 20    +0.177 [+0.174, +0.187]
+BDX C8 per executed BD       n= 20    +0.165 [+0.164, +0.165]
+BDX C1 per transfer (2 BDs)  n= 20    +0.354 [+0.347, +0.374]
+BDX C8 per round (8 transfers) n= 20    +2.633 [+2.630, +2.635]
+M5 bdpatch per BD written+patched n= 20    +0.128 [+0.116, +0.134]
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

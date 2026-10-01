@@ -54,8 +54,10 @@ BUILDDIR ?= build
 #   PAD_COLS (unset) | N  -- with PAD: only the first N columns' cores carry the pad (gen.py --pad-cols;
 #            model handoff P3, one busy column). Unset: every column, unchanged.
 #   PRIM     (unset) | rtt  -- rtt: the round-trip primitive (E1 X5), gen.py --prim rtt,
-#            a one-element shim -> memtile -> shim loopback with no core; needs COLS=1,
+#            a one-element shim -> memtile -> shim loopback per column with no core; needs
 #            PAD=0; NELEM=1, the host checks out == in (--expect-identity 1); tag _rtt.
+#   RTT_N    (unset) | N  -- PRIM=rtt: N transfers per column per dispatch, only the last
+#            awaited (gen.py --rtt-n; v6 BD-exec probe). Unset: one, unchanged.
 #   SPAN_GROUPS (unset) | e.g. 0-1/2-3/4-5/6-7  -- CTRL_MCAST=span only: aiecc
 #            --ctrlpkt-span-groups (as rung 17), uniform groups of w adjacent columns
 #            (w=2: 0-1/2-3/4-5/6-7, w=4: 0-3/4-7, w=8: 0-7); tag _sg<groups, / as _>.
@@ -107,7 +109,7 @@ NELEM    := $(if $(filter rtt,$(PRIM)),1,$(shell echo $$(( $(ROWS) * 4 ))))
 # `:=`): PADTILE is only defined by common.mk's `PADTILE ?= core` below this
 # line, so an immediate (`:=`) expansion here would see it as empty and pass a
 # bare `--pad-tile` with no argument to gen.py.
-GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(PAD_COLS), --pad-cols $(PAD_COLS))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)$(if $(filter-out 0,$(PARTITION)), --partition $(PARTITION))
+GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(PAD_COLS), --pad-cols $(PAD_COLS))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)$(if $(RTT_N), --rtt-n $(RTT_N))$(if $(filter-out 0,$(PARTITION)), --partition $(PARTITION))
 
 # Force per-config designs to rebuild when the design-determining flags (GEN_FLAGS
 # above / NELEM below) change. common.mk's build/design_c%.mlir pattern rule keys
@@ -135,8 +137,8 @@ aiecc_flags += --ctrlpkt-auto-packetize=false
 endif
 
 ifeq ($(PRIM),rtt)
-ifneq ($(COLS)|$(filter-out 0,$(PAD))|$(TWO_INPUTS)|$(SUBSET),1||0|0)
-$(error PRIM=rtt needs COLS=1 PAD=0 TWO_INPUTS=0 SUBSET=0 (one core-less loopback))
+ifneq ($(filter-out 0,$(PAD))|$(TWO_INPUTS)|$(SUBSET),|0|0)
+$(error PRIM=rtt needs PAD=0 TWO_INPUTS=0 SUBSET=0 (core-less loopbacks))
 endif
 endif
 

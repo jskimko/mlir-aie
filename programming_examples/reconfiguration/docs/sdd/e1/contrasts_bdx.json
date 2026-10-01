@@ -1,0 +1,128 @@
+{
+ "notes": "BD-exec: slopes per shim BD (x = BDs executed per dispatch: 2*N*COLS; bdpatch: BDs written, never pushed).",
+ "levels": [
+  "bdx_C1_N1",
+  "bdx_C1_N16",
+  "bdx_C1_N64",
+  "bdx_C1_N128",
+  "bdx_C8_N1",
+  "bdx_C8_N16",
+  "bdx_C8_N64",
+  "bdx_C8_N128",
+  "bdx_C1_nop",
+  "bdx_C8_nop",
+  "m5_base",
+  "m5_bdpatch_16",
+  "m5_bdpatch_64",
+  "m5_bdpatch_128"
+ ],
+ "diff": [
+  [
+   "BDX C1 N1-nop",
+   "bdx_C1_N1",
+   "bdx_C1_nop"
+  ],
+  [
+   "BDX C8 N1-nop",
+   "bdx_C8_N1",
+   "bdx_C8_nop"
+  ],
+  [
+   "BDX C1 N128-N1",
+   "bdx_C1_N128",
+   "bdx_C1_N1"
+  ],
+  [
+   "BDX C8 N128-N1",
+   "bdx_C8_N128",
+   "bdx_C8_N1"
+  ],
+  [
+   "BDX C8 N16 - C1 N128 (256 vs 256 BDs)",
+   "bdx_C8_N16",
+   "bdx_C1_N128"
+  ],
+  [
+   "M5 bdpatch128-base",
+   "m5_bdpatch_128",
+   "m5_base"
+  ]
+ ],
+ "slope": [
+  [
+   "BDX C1 per executed BD",
+   [
+    2,
+    32,
+    128,
+    256
+   ],
+   [
+    "bdx_C1_N1",
+    "bdx_C1_N16",
+    "bdx_C1_N64",
+    "bdx_C1_N128"
+   ]
+  ],
+  [
+   "BDX C8 per executed BD",
+   [
+    16,
+    256,
+    1024,
+    2048
+   ],
+   [
+    "bdx_C8_N1",
+    "bdx_C8_N16",
+    "bdx_C8_N64",
+    "bdx_C8_N128"
+   ]
+  ],
+  [
+   "BDX C1 per transfer (2 BDs)",
+   [
+    1,
+    16,
+    64,
+    128
+   ],
+   [
+    "bdx_C1_N1",
+    "bdx_C1_N16",
+    "bdx_C1_N64",
+    "bdx_C1_N128"
+   ]
+  ],
+  [
+   "BDX C8 per round (8 transfers)",
+   [
+    1,
+    16,
+    64,
+    128
+   ],
+   [
+    "bdx_C8_N1",
+    "bdx_C8_N16",
+    "bdx_C8_N64",
+    "bdx_C8_N128"
+   ]
+  ],
+  [
+   "M5 bdpatch per BD written+patched",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "m5_base",
+    "m5_bdpatch_16",
+    "m5_bdpatch_64",
+    "m5_bdpatch_128"
+   ]
+  ]
+ ]
+}

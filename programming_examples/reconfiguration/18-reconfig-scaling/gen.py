@@ -41,24 +41,50 @@ from aie.iron.device import Tile
 CHUNK = 4  # elements per core
 
 
-def _rtt(cols, cfg):
+def _rtt(cols, cfg, rtt_n=1):
     # PRIM=rtt (E1 X5, the round-trip primitive): one near-empty transfer and
     # its await. A one-element shim -> memtile -> shim loopback (the memtile
     # hop is ObjectFifo.cons().forward()), no core. The runtime fills the
     # element and drains it with wait=True, so a dispatch is one transfer
     # round trip; config i differs only in its fifo names (out == in, the host
-    # checks --expect-identity 1). cols = 1: one loopback.
-    if cols != 1:
-        raise ValueError("prim rtt is one loopback: needs --cols 1")
+    # checks --expect-identity 1). One loopback per column.
+    # rtt_n = N (v6 BD-exec probe): N fill/drain pairs per column per dispatch,
+    # interleaved by round; only each column's last drain is awaited, so the
+    # level against N is the cost of N executed transfers (2 shim BDs each).
     one_ty = np.ndarray[(1,), np.dtype[np.int32]]
-    of_in = ObjectFifo(one_ty, name=f"rtt{cfg}_in")
-    of_out = of_in.cons().forward(name=f"rtt{cfg}_out")
+    ins, outs = [], []
+    for c in range(cols):
+        tag = f"rtt{cfg}" if cols == 1 else f"rtt{cfg}_{c}"
+        of_in = ObjectFifo(one_ty, name=f"{tag}_in")
+        ins.append(of_in)
+        outs.append(of_in.cons().forward(name=f"{tag}_out"))
 
-    def seq(t_in, t_out, h_in, h_out):
-        h_in.fill(t_in)
-        h_out.drain(t_out, wait=True)
+    def seq(*sa):
+        t_in, t_out = sa[:cols], sa[cols : 2 * cols]
+        h_in, h_out = sa[2 * cols : 3 * cols], sa[3 * cols :]
+        if rtt_n == 1:
+            for c in range(cols):
+                h_in[c].fill(t_in[c])
+                h_out[c].drain(t_out[c], wait=True)
+            return
+        # Every probe BD is identical (element 0, one word), so a BD id freed
+        # while its task is still queued is rewritten with the same words: the
+        # free (compile-time only) lets N exceed the shim's 16 BDs.
+        for j in range(rtt_n):
+            for c in range(cols):
+                h_in[c].fill(t_in[c], managed=False).free()
+                if j == rtt_n - 1:
+                    h_out[c].drain(t_out[c], wait=True)
+                else:
+                    h_out[c].drain(t_out[c], managed=False).free()
 
-    rt = Runtime(seq, [one_ty, one_ty, of_in.prod(), of_out.cons()])
+    rt = Runtime(
+        seq,
+        [one_ty] * (2 * cols)
+        # one column: the placer's own choice (the C0 X5 artifact); more: pinned
+        + [f.prod(tile=Tile(c, 0)) if cols > 1 else f.prod() for c, f in enumerate(ins)]
+        + [f.cons(tile=Tile(c, 0)) if cols > 1 else f.cons() for c, f in enumerate(outs)],
+    )
     return Program(iron.get_current_device(), rt).resolve_program()
 
 
@@ -76,9 +102,10 @@ def full_array(
     pad_tile: CompileTime[str] = "core",
     pad_cols: CompileTime[int] = 0,
     prim: CompileTime[str] = "",
+    rtt_n: CompileTime[int] = 1,
 ):
     if prim == "rtt":
-        return _rtt(cols, cfg)
+        return _rtt(cols, cfg, rtt_n)
     if pad > 0 and pad_tile == "mem":
         raise NotImplementedError(
             "pad_tile='mem' is out of scope; use pad_tile='core' (default)"
@@ -260,7 +287,13 @@ def main():
         choices=["rtt"],
         default=None,
         help="rtt: the round-trip primitive, a one-element shim -> memtile -> "
-        "shim loopback with no core (needs --cols 1, --pad 0)",
+        "shim loopback per column with no core (needs --pad 0)",
+    )
+    p.add_argument(
+        "--rtt-n",
+        type=int,
+        default=1,
+        help="--prim rtt: transfers per column per dispatch, only the last awaited",
     )
     p.add_argument(
         "--standalone",
@@ -276,8 +309,10 @@ def main():
         from aie.iron.device import from_name
 
         iron.set_current_device(from_name(a.dev, n_cols=a.partition))
-    if a.prim == "rtt" and (a.cols != 1 or a.pad or a.two_inputs or a.subset_from):
-        p.error("--prim rtt needs --cols 1 and no --pad/--two-inputs/--subset-from")
+    if a.prim == "rtt" and (a.pad or a.two_inputs or a.subset_from):
+        p.error("--prim rtt needs no --pad/--two-inputs/--subset-from")
+    if a.rtt_n < 1 or (a.rtt_n != 1 and a.prim != "rtt"):
+        p.error("--rtt-n needs --prim rtt and N >= 1")
     # Standalone (whole-context cold/warm) arms specialize to full_elf=True so the
     # emitted runtime sequence carries its OWN aiex.npu.load_pdi and self-
     # configures under a plain --get-full-elf. Union arms (write32/ctrlpkt/loadpdi
@@ -297,6 +332,7 @@ def main():
         pad_tile=a.pad_tile,
         pad_cols=a.pad_cols,
         prim=a.prim or "",
+        rtt_n=a.rtt_n,
         reconfig=True,
     )
     # Give each config a DISTINCT runtime-sequence symbol so the N-config fold
