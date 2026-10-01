@@ -1,0 +1,178 @@
+{
+ "notes": "F1a-r (Figure 1 panel a dashed line, X5). PREDICTION (written before the campaign): the in-stream reset (f1_rstream_C*: one real empty-image load + one firmware-skipped load per configuration) is flat over COLS and lies between S1 (25 us at C8) and f1_cte_C8 - f1_cte_C8_fl (~263 us), below the cold 185 us (f1_reset_C*). Refuted if it exceeds CTE at any COLS or grows with COLS. rstream is timing-only (no output check).",
+ "levels": [
+  "f1_rstream_C1",
+  "f1_cte_C1",
+  "f1_w32_C1",
+  "f1_reset_C1",
+  "f1_rstream_C2",
+  "f1_cte_C2",
+  "f1_w32_C2",
+  "f1_reset_C2",
+  "f1_rstream_C4",
+  "f1_cte_C4",
+  "f1_w32_C4",
+  "f1_reset_C4",
+  "f1_rstream_C8",
+  "f1_cte_C8",
+  "f1_w32_C8",
+  "f1_reset_C8",
+  "f1_rstream_C1_fl",
+  "f1_cte_C1_fl",
+  "f1_w32_C1_fl",
+  "f1_rstream_C2_fl",
+  "f1_cte_C2_fl",
+  "f1_w32_C2_fl",
+  "f1_rstream_C4_fl",
+  "f1_cte_C4_fl",
+  "f1_w32_C4_fl",
+  "f1_rstream_C8_fl",
+  "f1_cte_C8_fl",
+  "f1_w32_C8_fl"
+ ],
+ "init_dispatch": {
+  "f1_reset_C1": "f1_w32_C1",
+  "f1_reset_C2": "f1_w32_C2",
+  "f1_reset_C4": "f1_w32_C4",
+  "f1_reset_C8": "f1_w32_C8"
+ },
+ "diff": [
+  [
+   "rstream C1-C8",
+   "f1_rstream_C1",
+   "f1_rstream_C8"
+  ],
+  [
+   "rstream C2-C8",
+   "f1_rstream_C2",
+   "f1_rstream_C8"
+  ],
+  [
+   "rstream C4-C8",
+   "f1_rstream_C4",
+   "f1_rstream_C8"
+  ],
+  [
+   "S1 cte-w32 C1",
+   "f1_cte_C1",
+   "f1_w32_C1"
+  ],
+  [
+   "S1 cte-w32 C2",
+   "f1_cte_C2",
+   "f1_w32_C2"
+  ],
+  [
+   "S1 cte-w32 C4",
+   "f1_cte_C4",
+   "f1_w32_C4"
+  ],
+  [
+   "S1 cte-w32 C8",
+   "f1_cte_C8",
+   "f1_w32_C8"
+  ],
+  [
+   "cte-rstream C1",
+   "f1_cte_C1",
+   "f1_rstream_C1"
+  ],
+  [
+   "cte-rstream C2",
+   "f1_cte_C2",
+   "f1_rstream_C2"
+  ],
+  [
+   "cte-rstream C4",
+   "f1_cte_C4",
+   "f1_rstream_C4"
+  ],
+  [
+   "cte-rstream C8",
+   "f1_cte_C8",
+   "f1_rstream_C8"
+  ],
+  [
+   "rstream-reset(cold) C1",
+   "f1_rstream_C1",
+   "f1_reset_C1"
+  ],
+  [
+   "rstream-reset(cold) C2",
+   "f1_rstream_C2",
+   "f1_reset_C2"
+  ],
+  [
+   "rstream-reset(cold) C4",
+   "f1_rstream_C4",
+   "f1_reset_C4"
+  ],
+  [
+   "rstream-reset(cold) C8",
+   "f1_rstream_C8",
+   "f1_reset_C8"
+  ]
+ ],
+ "ratio": [
+  [
+   "rstream/cte C1",
+   "f1_rstream_C1",
+   "f1_cte_C1",
+   "f1_rstream_C1_fl",
+   "f1_cte_C1_fl"
+  ],
+  [
+   "rstream/cte C2",
+   "f1_rstream_C2",
+   "f1_cte_C2",
+   "f1_rstream_C2_fl",
+   "f1_cte_C2_fl"
+  ],
+  [
+   "rstream/cte C4",
+   "f1_rstream_C4",
+   "f1_cte_C4",
+   "f1_rstream_C4_fl",
+   "f1_cte_C4_fl"
+  ],
+  [
+   "rstream/cte C8",
+   "f1_rstream_C8",
+   "f1_cte_C8",
+   "f1_rstream_C8_fl",
+   "f1_cte_C8_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "rstream us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_rstream_C1",
+    "f1_rstream_C2",
+    "f1_rstream_C4",
+    "f1_rstream_C8"
+   ]
+  ],
+  [
+   "cte us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "f1_cte_C1",
+    "f1_cte_C2",
+    "f1_cte_C4",
+    "f1_cte_C8"
+   ]
+  ]
+ ]
+}

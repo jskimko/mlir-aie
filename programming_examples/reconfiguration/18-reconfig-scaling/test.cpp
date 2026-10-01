@@ -39,6 +39,8 @@
 //     when the entry has a teardown); union model, a DATA=1 build
 //     E          1 = time main:nop (no args, no ops: the empty dispatch), no
 //     output check; union model, a DATA=1 build
+//   --no-output-check 1: time the dispatch and skip the output check (RESET_ONLY=1,
+//     a build that writes nothing); the arm is timing-only
 //   --expect-identity 1: the oracle is out == in (PRIM=rtt, a core-less
 //     one-element loopback), not in + 11*i
 
@@ -314,8 +316,10 @@ int main(int argc, char **argv) {
           if (cfg.data_entry && k_part_clr[i - 1])
             part(r_part_clr, *k_part_clr[i - 1],
                  "main:config_i_clr did not complete");
-          // main:nop computes nothing: no output to check.
-          if (cfg.empty_entry)
+          // main:nop computes nothing: no output to check. Likewise the
+          // RESET_ONLY arm (--no-output-check): a completed dispatch is its
+          // only gate (a timeout drops the pass); timing-only.
+          if (cfg.empty_entry || cfg.no_output_check)
             return;
           // WEDGE_DIAG: per-column partial-state readout (R117 sentinel
           // localize). out sentinel-filled pre-dispatch (above); expected =

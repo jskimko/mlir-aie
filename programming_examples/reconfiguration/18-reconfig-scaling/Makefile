@@ -36,6 +36,14 @@ BUILDDIR ?= build
 #            loadpdi/write32/ctrlpkt (union arms).
 #   DATA     0 | 1  -- ctrlpkt / write32 / fused_bw / fused_cp: --data-only-entries (config_<i>_cfg/_data[/_clr]
 #            + main:nop; _data tag); DATA_ENTRY=1 times _data, EMPTY_ENTRY=1 times main:nop.
+#   RESET_ONLY 0 | 1  -- fused_bw only (E1 F1a-r): every config's configuration is
+#            emptied (reset_only_union.py: the config devices carry nothing and the
+#            sequences run nothing), so each entry is only CTE's own empty-image
+#            loads -- the leading load (skipped by the firmware, it repeats the
+#            image the previous entry's trailing load left) and the trailing
+#            opposite-parity load (the real reset). Writes nothing, computes
+#            nothing: the host skips the output check (--no-output-check), the
+#            arm is TIMING-ONLY. Tag _rst. Unset: every build is unchanged.
 #   PRIM     (unset) | rtt  -- rtt: the round-trip primitive (E1 X5), gen.py --prim rtt,
 #            a one-element shim -> memtile -> shim loopback with no core; needs COLS=1,
 #            PAD=0; NELEM=1, the host checks out == in (--expect-identity 1); tag _rtt.
@@ -185,6 +193,20 @@ ifeq ($(filter ctrlpkt write32 fused_bw fused_cp,$(METHOD)),)
 $(error DATA=1 needs METHOD=ctrlpkt, write32, fused_bw or fused_cp: loadpdi/cold/warm floors are T12's N1 arms)
 endif
 endif
+# RESET_ONLY -- see the header. A fused_bw build whose union module is passed
+# through reset_only_union.py before the plain aiecc; adds no aiecc flag.
+RESET_ONLY ?= 0
+reset_on   := $(filter 1,$(strip $(RESET_ONLY)))
+ifneq ($(strip $(RESET_ONLY)),0)
+ifneq ($(strip $(RESET_ONLY)),1)
+$(error RESET_ONLY must be 0 or 1 (got '$(RESET_ONLY)'))
+endif
+ifneq ($(METHOD),fused_bw)
+$(error RESET_ONLY=1 needs METHOD=fused_bw)
+endif
+endif
+reset_tag  := $(if $(reset_on),_rst)
+union_mlir := fused_union$(if $(reset_on),_rst).mlir
 data_flag  := $(if $(data_on),--data-only-entries)
 data_tag   := $(if $(data_on),_data)
 # strip so an off/unset build's flag text is byte-identical to before this knob
@@ -224,7 +246,7 @@ mcast_tag := $(if $(mcast_on),_mcast$(if $(filter span,$(CTRL_MCAST)),_span))
 sort_tag := $(if $(and $(filter ctrlpkt,$(METHOD)),$(filter 0,$(PARALLEL)),$(filter off,$(CTRL_MCAST)),$(filter on,$(SORT))),_sort)
 sub_tag  := $(if $(filter-out 0,$(SUBSET)),_sub$(SUBSET))
 prim_tag := $(if $(filter rtt,$(PRIM)),_rtt)
-elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(span_tag)$(sort_tag)$(data_tag)$(sub_tag)$(prim_tag)
+elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(span_tag)$(sort_tag)$(data_tag)$(sub_tag)$(prim_tag)$(reset_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
 
@@ -253,7 +275,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)$(if $(reset_on), --no-output-check 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
@@ -282,11 +304,15 @@ $(BUILDDIR)/fused_union.mlir: $(CONFIG_DESIGNS)
 	  $(notdir $(CONFIG_DESIGNS))
 	$(Q)sed 's/ {aiex.entry_device = {[^}]*}}//' $(BUILDDIR)/fused_union.prj/config_union.mlir > $@
 	$(Q)! grep -q entry_device $@
-$(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/fused_union.mlir
+# RESET_ONLY=1: the union module with every configuration emptied.
+$(BUILDDIR)/fused_union_rst.mlir: $(BUILDDIR)/fused_union.mlir reset_only_union.py
+	@echo "==>  reset-only $@  (configs emptied)"
+	$(Q)python3 reset_only_union.py $< > $@
+$(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/$(union_mlir)
 	@echo "==>  aiecc    $@  ($(METHOD) ROWS=$(ROWS) COLS=$(COLS), plain $(fused_flag))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag)) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
-	  --output-dir=. fused_union.mlir
+	  --output-dir=. $(union_mlir)
 else
 $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@  (ROWS=$(ROWS) COLS=$(COLS) METHOD=$(METHOD) PARALLEL=$(PARALLEL))"
