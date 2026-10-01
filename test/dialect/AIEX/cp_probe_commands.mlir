@@ -13,7 +13,9 @@
 // that long right after it; bd / bdpatch write the data path's shim BD
 // (the blockwrite an address patch follows) to shim BD 15 (0x1D1E0) at the
 // part's end, bdpatch with the BD's address patch (0x1D1E4). Sequences not
-// named `_cfg` are left unchanged; an empty kind changes nothing.
+// named `_cfg` are left unchanged; an empty kind changes nothing. sync (v6 P2)
+// instead works on `_data` parts: copies of the part's last npu.sync right
+// after it, and leaves `_cfg` parts unchanged.
 
 // RUN: aie-opt %s -aie-cp-probe-commands="kind=write count=2" | FileCheck %s --check-prefix=WRITE
 // RUN: aie-opt %s -aie-cp-probe-commands="kind=mask count=2" | FileCheck %s --check-prefix=MASK
@@ -21,6 +23,7 @@
 // RUN: aie-opt %s -aie-cp-probe-commands="kind=bw count=2 words=3" | FileCheck %s --check-prefix=BW
 // RUN: aie-opt %s -aie-cp-probe-commands="kind=bd count=2" | FileCheck %s --check-prefix=BD
 // RUN: aie-opt %s -aie-cp-probe-commands="kind=bdpatch count=1" | FileCheck %s --check-prefix=PATCH
+// RUN: aie-opt %s -aie-cp-probe-commands="kind=sync count=3" | FileCheck %s --check-prefix=SYNC
 // RUN: aie-opt %s -aie-cp-probe-commands | FileCheck %s --check-prefix=OFF
 // RUN: not aie-opt %s -aie-cp-probe-commands="kind=nope count=1" 2>&1 | FileCheck %s --check-prefix=BAD
 
@@ -59,6 +62,13 @@
 // PATCH:       aiex.npu.blockwrite(%{{.*}}) {address = 119264 : ui32} : memref<8xi32>
 // PATCH:       aiex.npu.address_patch
 
+// SYNC-LABEL: aie.runtime_sequence @config_1_cfg(
+// SYNC-NOT:     aiex.npu.sync
+// SYNC-LABEL: aie.runtime_sequence @config_1_data(
+// SYNC:         aiex.npu.address_patch
+// SYNC-COUNT-4: aiex.npu.sync(
+// SYNC-NOT:     aiex.npu.sync
+
 // OFF-LABEL: aie.runtime_sequence @config_1_cfg(
 // OFF-NOT:     aiex.npu.maskwrite32
 // OFF:         aiex.npu.write32
@@ -89,6 +99,9 @@ module {
       aiex.npu.blockwrite(%g) {address = 118784 : ui32} : memref<8xi32>
       %c0 = arith.constant 0 : i32
       aiex.npu.address_patch(%c0 : i32) {addr = 118788 : ui32, arg_idx = 0 : i32}
+      %s0 = arith.constant 0 : i32
+      %s1 = arith.constant 1 : i32
+      aiex.npu.sync(%s0, %s0, %s0, %s0, %s1, %s1) : i32, i32, i32, i32, i32, i32
     }
   }
 }

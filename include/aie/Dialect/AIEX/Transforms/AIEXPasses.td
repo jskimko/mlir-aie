@@ -959,13 +959,17 @@ def AIECpProbeCommands : Pass<"aie-cp-probe-commands", "mlir::ModuleOp"> {
       bd        the data path's first shim BD (the blockwrite an address patch
                 follows) written to shim BD 15 of its column, never pushed, at
                 the part's end; BD 15 must be unwritten by the device;
-      bdpatch   as bd, each followed by that BD's host-address patch.
+      bdpatch   as bd, each followed by that BD's host-address patch;
+      sync      (v6 P2, in every `<name>_data` part instead) copies of the
+                part's last npu.sync right after it: syncs on a chain that
+                has already completed.
     An empty `kind` (default) changes nothing.
   }];
   let constructor = "xilinx::AIEX::createAIECpProbeCommandsPass()";
   let options = [
     Option<"clKind", "kind", "std::string", /*default=*/"\"\"",
-           "write | mask | maskshim | bw | bd | bdpatch; empty changes nothing.">,
+           "write | mask | maskshim | bw | bd | bdpatch | sync; empty changes "
+           "nothing.">,
     Option<"clCount", "count", "int", /*default=*/"0",
            "Commands added to each _cfg part.">,
     Option<"clWords", "words", "int", /*default=*/"4",

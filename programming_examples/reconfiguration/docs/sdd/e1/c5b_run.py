@@ -7,7 +7,8 @@
                                count fills the rest of that probe as "wedge at 4" without running them
   c5b_run.py d3 [--tag T]      D3: the bare-leg probe builds at 2 and 4 columns, both schedules, stop at the first wedge
   c5b_run.py h7 [--tag T]      H7 (v6): per probe group, its first wedge cell, then at once the group's default build
-                               (DEFAULTS: the same rung and geometry without the probe knob), which must PASS
+                               (DEFAULTS: the same rung and geometry without the probe knob), which must PASS; then
+                               P2's repeated-sync cell (e1_p2_sync8) and its base build (e1_p2_base)
 Per wedge-prone cell: validate (campaign.validate) before, ONE run (redirected, never piped or interrupted, no timeout of
 ours: the harness ends a hang on its own), kernel journal since the run start, validate after (once more if it fails; if
 it fails again STOP, exit 2). No build ever happens (c5a_run.run_cell: `make -o ../common/common.mk -o Makefile`).
@@ -23,6 +24,7 @@ campaign = A.campaign
 
 TMP = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1c5b"
 GROUPS = ["unfold_cp", "mtiles_cp", "mergeids", "pinoff_cp", "noautopkt_cp"]
+P2_FLAGS = "COLS=1 ROWS=1 NUM=8 PAD=0 PARTITION=1 METHOD=write32 DATA=1 DATA_ENTRY=1 WARMUP=0 ITERS=1"
 # H7: each group's default build (rung, cell, build dir, flags): the wedge cell's line without its probe knob
 DEFAULTS = {
     "unfold_cp": (
@@ -151,6 +153,19 @@ def h7(lines, tag):
             out.flush()
             if not ok or dk != "PASS":
                 return 2
+        # v6 P2: 8 syncs on the _data part's already-completed chain (aiecc
+        # --cp-probe-commands=sync:8, built with build/bin), then its base build
+        for cell, name, probe in (
+            ("p2_sync8", "e1_p2_sync8", " PROBE_CP=sync:8"),
+            ("p2_base_after_p2", "e1_p2_base", ""),
+        ):
+            k, ok = one("18", cell, name, P2_FLAGS + probe, tag, out)
+            if not ok or k == "NOTRUN":
+                return 2
+        out.write(f"H7 p2: base after it {k}\n")
+        out.flush()
+        if k != "PASS":
+            return 2
     return 0
 
 

@@ -1,0 +1,114 @@
+validate pre_c5_unfold_cp_N4: PASSED
+c5_unfold_cp_N4	18	e1_c5_unfold_cp_N4	rc=1	timeouts=1	result=FAIL	hang	journal_lines=14
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:15:03 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_c5_unfold_cp_N4: PASSED
+validate pre_c5_def_cp_N4_after_unfold_cp: PASSED
+c5_def_cp_N4_after_unfold_cp	18	e1_c5_def_cp_N4	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_c5_def_cp_N4_after_unfold_cp: PASSED
+H7 unfold_cp: probe hang, default after it PASS
+validate pre_c5_mtiles_cp_N4: PASSED
+c5_mtiles_cp_N4	18	e1_c5_mtiles_cp_N4	rc=1	timeouts=1	result=FAIL	hang	journal_lines=14
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:15:16 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_c5_mtiles_cp_N4: PASSED
+validate pre_c5_def_cp_N4_after_mtiles_cp: PASSED
+c5_def_cp_N4_after_mtiles_cp	18	e1_c5_def_cp_N4	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_c5_def_cp_N4_after_mtiles_cp: PASSED
+H7 mtiles_cp: probe hang, default after it PASS
+validate pre_c5_mergeids_N4: PASSED
+c5_mergeids_N4	19	e1_c5_mergeids_N4	rc=2	timeouts=-1	result=NONE	hang	journal_lines=14
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:15:28 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_c5_mergeids_N4: PASSED
+validate pre_h7_def19_N4_after_mergeids: PASSED
+h7_def19_N4_after_mergeids	19	e1_h7_def19_N4	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_h7_def19_N4_after_mergeids: PASSED
+H7 mergeids: probe hang, default after it PASS
+validate pre_c5_pinoff_cp_I4: PASSED
+c5_pinoff_cp_I4	17	e1_c5_pinoff_cp	rc=1	timeouts=1	result=FAIL	hang	journal_lines=14
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:15:41 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_c5_pinoff_cp_I4: PASSED
+validate pre_h7_def17_I4_after_pinoff_cp: PASSED
+h7_def17_I4_after_pinoff_cp	17	e1_h7_def17	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_h7_def17_I4_after_pinoff_cp: PASSED
+H7 pinoff_cp: probe hang, default after it PASS
+validate pre_c5_noautopkt_cp_I4: PASSED
+c5_noautopkt_cp_I4	17	e1_c5_noautopkt_cp	rc=1	timeouts=1	result=FAIL	hang	journal_lines=14
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:15:53 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_c5_noautopkt_cp_I4: PASSED
+validate pre_h7_def17_I4_after_noautopkt_cp: PASSED
+h7_def17_I4_after_noautopkt_cp	17	e1_h7_def17	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_h7_def17_I4_after_noautopkt_cp: PASSED
+H7 noautopkt_cp: probe hang, default after it PASS
+validate pre_p2_sync8: PASSED
+p2_sync8	18	e1_p2_sync8	rc=1	timeouts=1	result=FAIL	hang	journal_lines=14
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_tdr_detect: TDR timeout detected
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report: Firmware timeout state capture:
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Version: 2.0
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Report size: 0x230
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context ID: 15
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         DPU PC: 0xffffffff
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         TXN OP ID: 0xffffffff
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Context PC: 0x28b060ad
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error type: 0x0
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception type: 0x0
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error exception PC: 0x0
+    journal: Oct 01 11:16:06 aie2p-gmk kernel: amdxdna 0000:c6:00.1: [drm] *ERROR* aie2_log_health_report:         Fatal error app module: 0x0
+validate post_p2_sync8: PASSED
+validate pre_p2_base_after_p2: PASSED
+p2_base_after_p2	18	e1_p2_base	rc=0	timeouts=0	result=PASS	PASS	journal_lines=0
+validate post_p2_base_after_p2: PASSED
+H7 p2: base after it PASS

@@ -79,7 +79,8 @@ struct AIECpProbeCommandsPass
     if (clKind.empty())
       return;
     if (!llvm::is_contained(
-            {"write", "mask", "maskshim", "bw", "bd", "bdpatch"}, clKind)) {
+            {"write", "mask", "maskshim", "bw", "bd", "bdpatch", "sync"},
+            clKind)) {
       getOperation().emitError()
           << "cp-probe-commands: unknown kind '" << clKind << "'";
       return signalPassFailure();
@@ -102,8 +103,9 @@ struct AIECpProbeCommandsPass
           }
       });
       SmallVector<AIE::RuntimeSequenceOp> cfgs;
+      StringRef suffix = clKind == "sync" ? "_data" : "_cfg";
       for (auto seq : device.getOps<AIE::RuntimeSequenceOp>())
-        if (seq.getSymName().ends_with("_cfg"))
+        if (seq.getSymName().ends_with(suffix))
           cfgs.push_back(seq);
       // check every part against the unmodified device first (the guards
       // run only then: the apply round sees earlier parts' additions), then
@@ -120,6 +122,23 @@ struct AIECpProbeCommandsPass
                         bool apply) {
     Block &body = seq.getBody().front();
     OpBuilder b(seq.getContext());
+
+    // sync: copies of the _data part's last sync right after it, each a
+    // sync on a chain that has already completed.
+    if (clKind == "sync") {
+      NpuSyncOp src;
+      for (Operation &o : body)
+        if (auto s = dyn_cast<NpuSyncOp>(&o))
+          src = s;
+      if (!src)
+        return seq.emitError() << "cp-probe-commands: no npu.sync in the part";
+      if (!apply)
+        return success();
+      b.setInsertionPointAfter(src);
+      for (int i = 0; i < clCount; ++i)
+        b.clone(*src.getOperation());
+      return success();
+    }
 
     if (clKind == "write" || clKind == "mask" || clKind == "maskshim") {
       NpuWrite32Op src;

@@ -1,0 +1,16 @@
+# H7 result (handoff v6 § Impl 1; correctness, not timed) and P2 (model handoff P2: syncs on already-completed chains).
+# Driver: c5b_run.py h7 (this commit): per falsifier group, validate before, ONE run of its first wedge cell (C5b's count-4 cells, rebuilt today
+# at the installed toolchain), kernel journal, validate after; then at once the group's DEFAULT build (same rung and geometry without the probe
+# knob), which must PASS. Then P2: e1_p2_sync8 (CTE-T 1x1, DATA_ENTRY; aiecc --cp-probe-commands=sync:8, this commit, built with build/bin: the
+# _data part's last npu.sync copied 8 times right after it; offline gate: config_2_data SYNC 1 -> 9, nothing else changes) and its base
+# build e1_p2_base. Session 2026-10-01 11:14-11:17, default mode, clk_meta 396 / 792 before and after. Full table: counts/e1h7_cells.txt.
+#
+# RESULT
+#  - Every falsifier wedged at its first count, as in C5b: unfold_cp, mtiles_cp, mergeids, pinoff_cp, noautopkt_cp -- hang, harness timeout,
+#    the same kernel journal signature as C5b (aie2_tdr_detect: TDR timeout detected, then aie2_log_health_report; 14 NPU lines each).
+#  - After EVERY wedge the device recovered with no action: validate PASSED after each probe, and the group's default build run immediately
+#    after PASSED (output checked): c5_def_cp_N4 after unfold and after mtiles, h7_def19_N4 after mergeids, h7_def17 after pinoff and after
+#    noautopkt. 6 / 6 defaults PASS, 12 / 12 validates PASS (pre and post of every run). R110: no poisoning across 6 consecutive wedges.
+#  - P2: a repeated sync on an already-completed chain HANGS (TDR, same signature): the firmware does not treat it as a no-op; each sync waits
+#    for a fresh task-completion token. This confirms on device the token-consumption model (M0 / sync_sat) that P2's premise contradicted;
+#    P2's timing (N = 8 per-sync cost) is not measurable this way. The base build after it PASSED.
