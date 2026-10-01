@@ -1,0 +1,67 @@
+# L2 result (handoff v6 § Impl 1 / final handoff § Impl 5 L2; synthetic, never scored): is an image load's cost per CDO payload word or per record?
+# Arms: e1l2_arms_w5.txt (RTE = METHOD=loadpdi, ROWS=4, NUM=8, COLS = PARTITION = w in {1, 8}, gap60): each core's zero-initialized pad of W words
+# in K buffers (PAD=W PAD_SPLIT=K, gen.py --pad-split; existing designs byte-identical), W in 512/2048/8192 x K in 1/4/16, plus base.
+# Offline gate (counts/e1_l2_cdo_records.txt): config_2's block-write (0x105) records = base + 4*w*K and their words = base + 4*w*(W + 2K)
+# (e.g. w1: 48 + 4K records; w8: 384 + 32K); 0x107 / 0x108 constant; 0x111 (padding) records vary 50-113 (w1) with layout, a co-varying nuisance.
+# Campaign: lv_campaign.py e1l2_arms_w5.txt 20 2130 e1l2 --tally --validate, 2026-10-01, default mode: 400/400 PASS (output checked), validate
+# pre/post PASSED, examine "default", clk_meta 396 / 792 before and after, host held. Analysis: e1_analyze.py e1l2 contrasts_l2.json.
+#
+# REFUTATIONS FIRST
+#  1. The w8 slopes are NOT accepted under the delayed-share rule: the delayed share is 0.52 (base) to 0.88 and does not move monotonically with
+#     W or K. Read w8 as bounds; w1 is flat (0.06-0.12) and accepted.
+#  2. "Per payload word only" is REFUTED: at fixed words, more records cost more: w1 W8192 K16 - K1 = +67.0 [+66.0, +69.8] us for +60 records
+#     (+120 words); w8 +491.6 [+482.7, +497.2] for +480 records.
+#
+# READING (w1 accepted; w8 bounds)
+#  - Per block-write record: w1 4.58-5.91 us per buffer per core = 1.15-1.48 us per record (4 cores); w8 32.7-48.2 per buffer per core = 1.0-1.5 us
+#    per record (32 cores). The per-record cost falls as the records grow (w1 5.91 / 5.36 / 4.58 at W 512 / 2048 / 8192 per core).
+#  - Per payload word: w1 K1 0.004 us per pad word per core = ~1.0 ns per word (4 cores); w8 K1 0.030 / 32 = ~0.94 ns per word. At K16 the word
+#    slope vanishes (0.002 w1, 0.001 w8): with many small records the per-record cost dominates and absorbs the words.
+#  - Form for v6's load term (w1): T_load ~ T_L0(w) + ~1.2 us per CDO block-write record + ~1 ns per payload word, with a record x size
+#    interaction (bigger records cheaper per record). Width enters both through the record count (records scale with cores).
+#
+# e1l2: per-level median of per-invocation medians (configs 2..NUM), us
+l2_w1_base                   n= 20 median    386.24 [385.98,387.41] delayed 0.081 of 4200
+l2_w1_W512_K1                n= 20 median    393.67 [391.80,395.74] delayed 0.087 of 4200
+l2_w1_W512_K4                n= 20 median    409.75 [407.89,412.35] delayed 0.085 of 4200
+l2_w1_W512_K16               n= 20 median    481.09 [480.59,481.63] delayed 0.102 of 4200
+l2_w1_W2048_K1               n= 20 median    400.07 [399.12,402.44] delayed 0.089 of 4200
+l2_w1_W2048_K4               n= 20 median    412.55 [411.88,415.95] delayed 0.108 of 4200
+l2_w1_W2048_K16              n= 20 median    479.34 [478.45,479.70] delayed 0.087 of 4200
+l2_w1_W8192_K1               n= 20 median    425.10 [423.28,426.83] delayed 0.079 of 4200
+l2_w1_W8192_K4               n= 20 median    435.60 [434.77,438.35] delayed 0.059 of 4200
+l2_w1_W8192_K16              n= 20 median    492.75 [492.19,494.62] delayed 0.122 of 4200
+l2_w8_base                   n= 20 median   2384.71 [2381.06,2386.93] delayed 0.518 of 4200
+l2_w8_W512_K1                n= 20 median   2438.71 [2432.67,2446.44] delayed 0.700 of 4200
+l2_w8_W512_K4                n= 20 median   2574.30 [2570.39,2578.12] delayed 0.765 of 4200
+l2_w8_W512_K16               n= 20 median   3160.02 [3154.99,3165.94] delayed 0.875 of 4200
+l2_w8_W2048_K1               n= 20 median   2488.15 [2480.67,2493.20] delayed 0.783 of 4200
+l2_w8_W2048_K4               n= 20 median   2587.31 [2584.41,2592.54] delayed 0.865 of 4200
+l2_w8_W2048_K16              n= 20 median   3148.14 [3142.98,3154.20] delayed 0.713 of 4200
+l2_w8_W8192_K1               n= 20 median   2671.83 [2667.95,2680.14] delayed 0.650 of 4200
+l2_w8_W8192_K4               n= 20 median   2770.96 [2766.83,2774.43] delayed 0.780 of 4200
+l2_w8_W8192_K16              n= 20 median   3163.10 [3158.30,3164.44] delayed 0.681 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+L2 w1 W512_K1-base           n= 20     +5.9 [+4.6, +9.3]
+L2 w1 W8192_K16-W8192_K1     n= 20    +67.0 [+66.0, +69.8]
+L2 w1 W8192_K1-W512_K1       n= 20    +30.8 [+29.6, +32.8]
+L2 w8 W512_K1-base           n= 20    +54.9 [+50.0, +57.9]
+L2 w8 W8192_K16-W8192_K1     n= 20   +491.6 [+482.7, +497.2]
+L2 w8 W8192_K1-W512_K1       n= 20   +233.6 [+225.8, +240.1]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+L2 w1 K1 per pad word per core n= 20    +0.004 [+0.004, +0.004]
+L2 w1 K4 per pad word per core n= 20    +0.004 [+0.003, +0.004]
+L2 w1 K16 per pad word per core n= 20    +0.002 [+0.001, +0.002]
+L2 w1 W512 per buffer per core (K) n= 20    +5.905 [+5.806, +5.953]
+L2 w1 W2048 per buffer per core (K) n= 20    +5.358 [+5.236, +5.442]
+L2 w1 W8192 per buffer per core (K) n= 20    +4.583 [+4.483, +4.663]
+L2 w8 K1 per pad word per core n= 20    +0.030 [+0.029, +0.031]
+L2 w8 K4 per pad word per core n= 20    +0.026 [+0.026, +0.028]
+L2 w8 K16 per pad word per core n= 20    +0.001 [+0.000, +0.002]
+L2 w8 W512 per buffer per core (K) n= 20   +48.161 [+47.787, +48.931]
+L2 w8 W2048 per buffer per core (K) n= 20   +44.874 [+44.579, +45.445]
+L2 w8 W8192 per buffer per core (K) n= 20   +32.737 [+32.200, +33.222]
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

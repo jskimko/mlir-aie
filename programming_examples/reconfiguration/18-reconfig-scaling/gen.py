@@ -104,6 +104,7 @@ def full_array(
     pad: CompileTime[int] = 0,
     pad_tile: CompileTime[str] = "core",
     pad_cols: CompileTime[int] = 0,
+    pad_split: CompileTime[int] = 1,
     prim: CompileTime[str] = "",
     rtt_n: CompileTime[int] = 1,
 ):
@@ -155,17 +156,23 @@ def full_array(
             )
 
         for r in range(rows):
-            pb = None
+            pbs = []
             # pad_cols = N > 0: only the first N columns' cores carry the pad (P3: one busy column)
             if pad > 0 and pad_tile == "core" and (not pad_cols or c < pad_cols):
-                pb = Buffer(
-                    type=np.ndarray[(pad,), np.dtype[dt]],
-                    initial_value=np.zeros((pad,), dtype=dt),
-                    name=f"pad{cfg}_{c}_{r}",
-                )
+                # pad_split = K > 1 (v6 L2): the same pad words in K buffers, one
+                # CDO block-write record each
+                for k in range(pad_split):
+                    pbs.append(
+                        Buffer(
+                            type=np.ndarray[(pad // pad_split,), np.dtype[dt]],
+                            initial_value=np.zeros((pad // pad_split,), dtype=dt),
+                            name=f"pad{cfg}_{c}_{r}"
+                            + (f"_{k}" if pad_split > 1 else ""),
+                        )
+                    )
             if two_inputs:
 
-                def body(fa, fb, fo, _pb=None, _off=r * chunk):
+                def body(fa, fb, fo, *_pbs, _off=r * chunk):
                     # a and b are broadcast col_ty buffers; this core reads its
                     # own row slice [_off:_off+chunk] and writes a chunk_ty out.
                     ea = fa.acquire(1)
@@ -177,9 +184,7 @@ def full_array(
                     fb.release(1)
                     fo.release(1)
 
-                fn_args = [of_a.cons(), of_b.cons(), o_sub[r].prod()]
-                if pb is not None:
-                    fn_args.append(pb)
+                fn_args = [of_a.cons(), of_b.cons(), o_sub[r].prod()] + pbs
                 workers.append(
                     Worker(
                         body,
@@ -189,7 +194,7 @@ def full_array(
                 )
             else:
 
-                def body(fa, fo, _pb=None):
+                def body(fa, fo, *_pbs):
                     ea = fa.acquire(1)
                     eo = fo.acquire(1)
                     for i in range_(chunk):
@@ -197,9 +202,7 @@ def full_array(
                     fa.release(1)
                     fo.release(1)
 
-                fn_args = [a_sub[r].cons(), o_sub[r].prod()]
-                if pb is not None:
-                    fn_args.append(pb)
+                fn_args = [a_sub[r].cons(), o_sub[r].prod()] + pbs
                 workers.append(
                     Worker(
                         body,
@@ -286,6 +289,12 @@ def main():
         help="pad only the first N columns' cores (0 = every column)",
     )
     p.add_argument(
+        "--pad-split",
+        type=int,
+        default=1,
+        help="each core's pad in K equal buffers (one CDO record each); K divides --pad",
+    )
+    p.add_argument(
         "--prim",
         choices=["rtt"],
         default=None,
@@ -314,6 +323,8 @@ def main():
         iron.set_current_device(from_name(a.dev, n_cols=a.partition))
     if a.prim == "rtt" and (a.pad or a.two_inputs or a.subset_from):
         p.error("--prim rtt needs no --pad/--two-inputs/--subset-from")
+    if a.pad_split < 1 or (a.pad_split > 1 and (not a.pad or a.pad % a.pad_split)):
+        p.error("--pad-split K needs --pad divisible by K")
     if a.rtt_n < 1 or (a.rtt_n != 1 and a.prim != "rtt"):
         p.error("--rtt-n needs --prim rtt and N >= 1")
     # Standalone (whole-context cold/warm) arms specialize to full_elf=True so the
@@ -334,6 +345,7 @@ def main():
         pad=a.pad,
         pad_tile=a.pad_tile,
         pad_cols=a.pad_cols,
+        pad_split=a.pad_split,
         prim=a.prim or "",
         rtt_n=a.rtt_n,
         reconfig=True,

@@ -6,6 +6,8 @@
   c5b_run.py c5 [--tag T]      unfold, mtiles, mergeids, pinoff, noautopkt (file order), counts 4/8/16; a hang at the first
                                count fills the rest of that probe as "wedge at 4" without running them
   c5b_run.py d3 [--tag T]      D3: the bare-leg probe builds at 2 and 4 columns, both schedules, stop at the first wedge
+  c5b_run.py h7 [--tag T]      H7 (v6): per probe group, its first wedge cell, then at once the group's default build
+                               (DEFAULTS: the same rung and geometry without the probe knob), which must PASS
 Per wedge-prone cell: validate (campaign.validate) before, ONE run (redirected, never piped or interrupted, no timeout of
 ours: the harness ends a hang on its own), kernel journal since the run start, validate after (once more if it fails; if
 it fails again STOP, exit 2). No build ever happens (c5a_run.run_cell: `make -o ../common/common.mk -o Makefile`).
@@ -21,6 +23,39 @@ campaign = A.campaign
 
 TMP = os.environ.get("TMPDIR", f"{campaign.ROOT}/tmp") + "/e1c5b"
 GROUPS = ["unfold_cp", "mtiles_cp", "mergeids", "pinoff_cp", "noautopkt_cp"]
+# H7: each group's default build (rung, cell, build dir, flags): the wedge cell's line without its probe knob
+DEFAULTS = {
+    "unfold_cp": (
+        "18",
+        "c5_def_cp_N4",
+        "e1_c5_def_cp_N4",
+        "COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1",
+    ),
+    "mtiles_cp": (
+        "18",
+        "c5_def_cp_N4",
+        "e1_c5_def_cp_N4",
+        "COLS=8 ROWS=4 NUM=4 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=0 ITERS=1",
+    ),
+    "mergeids": (
+        "19",
+        "h7_def19_N4",
+        "e1_h7_def19_N4",
+        "NUM=4 FANOUT=4 CTRL_MCAST=column METHOD=ctrlpkt WARMUP=0 ITERS=1",
+    ),
+    "pinoff_cp": (
+        "17",
+        "h7_def17_I4",
+        "e1_h7_def17",
+        "COLS=2 NUM=1 METHOD=ctrlpkt WARMUP=0 ITERS=4",
+    ),
+    "noautopkt_cp": (
+        "17",
+        "h7_def17_I4",
+        "e1_h7_def17",
+        "COLS=2 NUM=1 METHOD=ctrlpkt WARMUP=0 ITERS=4",
+    ),
+}
 
 
 def journal(since, path):
@@ -99,6 +134,26 @@ def c5(lines, tag):
     return 0
 
 
+def h7(lines, tag):
+    os.makedirs(TMP, exist_ok=True)
+    cells = list(parse(lines))
+    with open(f"{TMP}/{tag}_cells.txt", "a") as out:
+        for g in GROUPS:
+            rung, cell, name, flags = [
+                c for c in cells if re.match(rf"c5_{g}_[NI]4$", c[1])
+            ][0]
+            k, ok = one(rung, cell, name, flags, tag, out)
+            if not ok or k == "NOTRUN":
+                return 2
+            drung, dcell, dname, dflags = DEFAULTS[g]
+            dk, ok = one(drung, f"{dcell}_after_{g}", dname, dflags, tag, out)
+            out.write(f"H7 {g}: probe {k}, default after it {dk}\n")
+            out.flush()
+            if not ok or dk != "PASS":
+                return 2
+    return 0
+
+
 def d3(tag):
     os.makedirs(TMP, exist_ok=True)
     with open(f"{TMP}/{tag}_d3_cells.txt", "a") as out:
@@ -117,8 +172,10 @@ def d3(tag):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("mode", choices=["c5", "d3"])
+    ap.add_argument("mode", choices=["c5", "d3", "h7"])
     ap.add_argument("--lines", default=f"{HERE}/c5_falsifiers.txt")
     ap.add_argument("--tag", default="e1c5b")
     a = ap.parse_args()
+    if a.mode == "h7":
+        sys.exit(h7(a.lines, a.tag))
     sys.exit(c5(a.lines, a.tag) if a.mode == "c5" else d3(a.tag))

@@ -60,6 +60,8 @@ BUILDDIR ?= build
 #            Unset: every build is unchanged.
 #   PAD_COLS (unset) | N  -- with PAD: only the first N columns' cores carry the pad (gen.py --pad-cols;
 #            model handoff P3, one busy column). Unset: every column, unchanged.
+#   PAD_SPLIT (unset) | K  -- with PAD: each core's pad in K equal buffers, one CDO block-write
+#            record each (gen.py --pad-split; v6 L2: records at fixed words). Unset: one buffer.
 #   PRIM     (unset) | rtt  -- rtt: the round-trip primitive (E1 X5), gen.py --prim rtt,
 #            a one-element shim -> memtile -> shim loopback per column with no core; needs
 #            PAD=0; NELEM=1, the host checks out == in (--expect-identity 1); tag _rtt.
@@ -116,7 +118,7 @@ NELEM    := $(if $(filter rtt,$(PRIM)),1,$(shell echo $$(( $(ROWS) * 4 ))))
 # `:=`): PADTILE is only defined by common.mk's `PADTILE ?= core` below this
 # line, so an immediate (`:=`) expansion here would see it as empty and pass a
 # bare `--pad-tile` with no argument to gen.py.
-GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(PAD_COLS), --pad-cols $(PAD_COLS))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)$(if $(RTT_N), --rtt-n $(RTT_N))$(if $(filter-out 0,$(PARTITION)), --partition $(PARTITION))
+GEN_FLAGS = --cols $(COLS) --rows $(ROWS)$(if $(filter 1,$(TWO_INPUTS)), --two-inputs 1)$(if $(filter-out 0,$(PAD)), --pad $(PAD) --pad-tile $(PADTILE))$(if $(PAD_COLS), --pad-cols $(PAD_COLS))$(if $(PAD_SPLIT), --pad-split $(PAD_SPLIT))$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --prim rtt)$(if $(RTT_N), --rtt-n $(RTT_N))$(if $(filter-out 0,$(PARTITION)), --partition $(PARTITION))
 
 # Force per-config designs to rebuild when the design-determining flags (GEN_FLAGS
 # above / NELEM below) change. common.mk's build/design_c%.mlir pattern rule keys

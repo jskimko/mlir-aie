@@ -1,0 +1,167 @@
+{
+ "notes": "P3s: one busy column vs the same words spread; x = words added per core on column 0 (spread: same total).",
+ "levels": [
+  "p3s_base",
+  "p3s_c0_1000",
+  "p3s_c0_2000",
+  "p3s_c0_4000",
+  "p3s_c0_8000",
+  "p3s_sp_1000",
+  "p3s_sp_2000",
+  "p3s_sp_4000",
+  "p3s_sp_8000",
+  "p3s_base_fl",
+  "p3s_c0_1000_fl",
+  "p3s_c0_2000_fl",
+  "p3s_c0_4000_fl",
+  "p3s_c0_8000_fl",
+  "p3s_sp_1000_fl",
+  "p3s_sp_2000_fl",
+  "p3s_sp_4000_fl",
+  "p3s_sp_8000_fl"
+ ],
+ "diff": [
+  [
+   "P3s c0-sp 1000",
+   "p3s_c0_1000",
+   "p3s_sp_1000"
+  ],
+  [
+   "P3s c0-sp 2000",
+   "p3s_c0_2000",
+   "p3s_sp_2000"
+  ],
+  [
+   "P3s c0-sp 4000",
+   "p3s_c0_4000",
+   "p3s_sp_4000"
+  ],
+  [
+   "P3s c0-sp 8000",
+   "p3s_c0_8000",
+   "p3s_sp_8000"
+  ],
+  [
+   "P3s c0 1000-base",
+   "p3s_c0_1000",
+   "p3s_base"
+  ],
+  [
+   "P3s c0 2000-base",
+   "p3s_c0_2000",
+   "p3s_base"
+  ],
+  [
+   "P3s c0 4000-base",
+   "p3s_c0_4000",
+   "p3s_base"
+  ],
+  [
+   "P3s c0 8000-base",
+   "p3s_c0_8000",
+   "p3s_base"
+  ],
+  [
+   "P3s sp 1000-base",
+   "p3s_sp_1000",
+   "p3s_base"
+  ],
+  [
+   "P3s sp 2000-base",
+   "p3s_sp_2000",
+   "p3s_base"
+  ],
+  [
+   "P3s sp 4000-base",
+   "p3s_sp_4000",
+   "p3s_base"
+  ],
+  [
+   "P3s sp 8000-base",
+   "p3s_sp_8000",
+   "p3s_base"
+  ],
+  [
+   "P3s floor c0_1000-base_fl",
+   "p3s_c0_1000_fl",
+   "p3s_base_fl"
+  ],
+  [
+   "P3s floor c0_2000-base_fl",
+   "p3s_c0_2000_fl",
+   "p3s_base_fl"
+  ],
+  [
+   "P3s floor c0_4000-base_fl",
+   "p3s_c0_4000_fl",
+   "p3s_base_fl"
+  ],
+  [
+   "P3s floor c0_8000-base_fl",
+   "p3s_c0_8000_fl",
+   "p3s_base_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "P3s c0 per pad word on column 0's cores",
+   [
+    0,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   [
+    "p3s_base",
+    "p3s_c0_1000",
+    "p3s_c0_2000",
+    "p3s_c0_4000",
+    "p3s_c0_8000"
+   ]
+  ],
+  [
+   "P3s spread per (total/32) word, x = column-0-equivalent",
+   [
+    0,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   [
+    "p3s_base",
+    "p3s_sp_1000",
+    "p3s_sp_2000",
+    "p3s_sp_4000",
+    "p3s_sp_8000"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "P3s c0 - spread slope",
+   [
+    0,
+    1000,
+    2000,
+    4000,
+    8000
+   ],
+   [
+    "p3s_base",
+    "p3s_c0_1000",
+    "p3s_c0_2000",
+    "p3s_c0_4000",
+    "p3s_c0_8000"
+   ],
+   [
+    "p3s_base",
+    "p3s_sp_1000",
+    "p3s_sp_2000",
+    "p3s_sp_4000",
+    "p3s_sp_8000"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,64 @@
+# P3s result (handoff v6 § Impl 1, item 6's probe; synthetic, never scored): how much of ONE busy column's stream delays the dispatch?
+# Arms: e1p3s_arms_w5.txt (CPR-G 8x4, partition 8, NUM=8, gap60): PAD=P on column 0's 4 cores only (P in 1000/2000/4000/8000) vs the same total
+# words spread over all 32 cores (PAD=P/8), base PAD 0, run-only floor per arm. Offline gate (arm_counts busiest_words, counts/): column 0's
+# stream base 1885 words, +48000 at c0_8000 (4 cores x 8000 x 1.5 control-packet framing), the spread arm +6000 on EVERY column (same total).
+# Campaign: lv_campaign.py e1p3s_arms_w5.txt 20 2129 e1p3s --tally --validate, 2026-10-01, default mode: 360/360 PASS, validate pre/post PASSED,
+# examine "default", clk_meta 396 / 792 before and after, host held. Analysis: e1_analyze.py e1p3s contrasts_p3s.json.
+#
+# REFUTATIONS FIRST
+#  1. A constant overlap fraction alpha is REFUTED: the busy column's extra stream is fully hidden up to P = 2000 (c0 - base -1.3 [-4.9, -0.3] at
+#     1000, -1.1 [-5.3, +0.3] at 2000; c0 - spread -0.2 / -0.7, CIs include 0), then exposed: +8.8 [+6.4, +12.5] at 4000, +33.4 [+30.0, +35.6]
+#     at 8000 (c0 - spread +8.2 / +27.4). A knee, not a fraction.
+#
+# READING
+#  - Above the knee the column's added stream shows at about the full unicast rate: 4000 -> 8000 adds 24,000 column-0 words for +24.6 us =
+#    1.03 ns per word (M4's unicast beta(1) 0.98 ns/word). Below it (<= ~12,000 added words at P = 2000) nothing shows: the knee sits between
+#    ~12,000 and ~24,000 column-0 words above the base stream (base busiest column 1885).
+#  - The same words spread over 8 columns cost at most +5.8 [+2.3, +7.8] us (sp 8000): each column then streams 6,000 more words, below the knee.
+#  - The floors do not move with the pad (c0_P_fl - base_fl +0.3 .. +2.0 us): the change is in the configuration part.
+#  - The delayed share is flat (0.060-0.090 on every arm).
+#
+# e1p3s: per-level median of per-invocation medians (configs 2..NUM), us
+p3s_base                     n= 20 median    117.30 [114.36,119.58] delayed 0.066 of 4200
+p3s_c0_1000                  n= 20 median    115.35 [113.28,117.02] delayed 0.060 of 4200
+p3s_c0_2000                  n= 20 median    115.18 [113.25,117.16] delayed 0.060 of 4200
+p3s_c0_4000                  n= 20 median    126.41 [125.00,128.55] delayed 0.082 of 4200
+p3s_c0_8000                  n= 20 median    149.56 [148.19,151.91] delayed 0.090 of 4200
+p3s_sp_1000                  n= 20 median    113.93 [113.20,119.78] delayed 0.062 of 4200
+p3s_sp_2000                  n= 20 median    115.30 [113.81,119.87] delayed 0.068 of 4200
+p3s_sp_4000                  n= 20 median    117.55 [114.74,121.42] delayed 0.070 of 4200
+p3s_sp_8000                  n= 20 median    122.07 [120.79,123.10] delayed 0.069 of 4200
+p3s_base_fl                  n= 20 median     75.03 [74.10,79.85] delayed 0.056 of 4200
+p3s_c0_1000_fl               n= 20 median     75.86 [74.66,77.30] delayed 0.047 of 4200
+p3s_c0_2000_fl               n= 20 median     77.51 [76.81,78.72] delayed 0.051 of 4200
+p3s_c0_4000_fl               n= 20 median     78.22 [77.17,79.41] delayed 0.061 of 4200
+p3s_c0_8000_fl               n= 20 median     77.36 [76.78,78.54] delayed 0.047 of 4200
+p3s_sp_1000_fl               n= 20 median     77.41 [76.31,78.11] delayed 0.054 of 4200
+p3s_sp_2000_fl               n= 20 median     78.39 [77.40,79.97] delayed 0.059 of 4200
+p3s_sp_4000_fl               n= 20 median     78.17 [77.46,78.79] delayed 0.059 of 4200
+p3s_sp_8000_fl               n= 20 median     77.01 [76.65,77.80] delayed 0.051 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+P3s c0-sp 1000               n= 20     -0.2 [-4.0, +1.6]
+P3s c0-sp 2000               n= 20     -0.7 [-3.7, +2.1]
+P3s c0-sp 4000               n= 20     +8.2 [+6.5, +10.9]
+P3s c0-sp 8000               n= 20    +27.4 [+25.2, +30.6]
+P3s c0 1000-base             n= 20     -1.3 [-4.9, -0.3]
+P3s c0 2000-base             n= 20     -1.1 [-5.3, +0.3]
+P3s c0 4000-base             n= 20     +8.8 [+6.4, +12.5]
+P3s c0 8000-base             n= 20    +33.4 [+30.0, +35.6]
+P3s sp 1000-base             n= 20     -0.6 [-3.4, +0.8]
+P3s sp 2000-base             n= 20     -0.4 [-2.6, +2.2]
+P3s sp 4000-base             n= 20     +2.6 [-0.6, +4.1]
+P3s sp 8000-base             n= 20     +5.8 [+2.3, +7.8]
+P3s floor c0_1000-base_fl    n= 20     +0.3 [-1.7, +1.1]
+P3s floor c0_2000-base_fl    n= 20     +0.5 [-1.2, +3.0]
+P3s floor c0_4000-base_fl    n= 20     +1.2 [+0.2, +3.6]
+P3s floor c0_8000-base_fl    n= 20     +2.0 [-0.4, +3.1]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+P3s c0 per pad word on column 0's cores n= 20    +0.004 [+0.004, +0.005]
+P3s spread per (total/32) word, x = column-0-equivalent n= 20    +0.001 [+0.000, +0.001]
+# slope differences: per-rep slope(a) - slope(b)
+P3s c0 - spread slope        n= 20    +0.004 [+0.003, +0.004]
+# first x whose paired a - b CI excludes 0

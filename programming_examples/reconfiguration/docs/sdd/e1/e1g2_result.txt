@@ -1,0 +1,91 @@
+# Impl 2 gap-set result (handoff v6 § Impl 2): C1's headline arms at 8 columns at host gap 0, 60 and 200 us in ONE campaign.
+# Arms: e1g2_arms_w5.txt (SP1's builds, rung 18 Micro ROWS=4 NUM=8 PAD 0, partition 8; rebuilt in place where stale against common.mk / gen.py,
+# TXN-equivalent edits only): cte = CTE, w32 = CTE-T, rte = RTE, fcp = naive CPR, pcolg1 = CPR-M1, _fl = run-only floor (rte: none; its
+# floor-subtracted ratio uses cte's floor, as SP1). Campaign: lv_campaign.py e1g2_arms_w5.txt 20 2131 e1g2 --tally --validate, 2026-10-01, default
+# mode: 540/540 PASS, validate pre/post PASSED, examine "default", clk_meta 396 / 792 before and after, host held.
+#
+# REFUTATIONS FIRST
+#  1. None of the headline claims fails at any gap: CPR-M1 is the cheapest arm at gap 0, 60 and 200 with every paired difference's CI far from 0.
+#  2. The ratios DO depend on the gap: CTE/CPR-M1 raw 3.34 [3.32, 3.35] at gap 0 vs 3.01 [2.98, 3.05] at gap 60 (CPR-M1 pays the idle exit,
+#     +17.3 us, a larger share of its smaller level). State the headline per gap, not as one number.
+#
+# READING (raw ratio over CPR-M1 [95% CI]; floor-subtracted after ';' in the table below)
+#            gap 0     gap 60    gap 200
+#   CTE      3.34      3.01      3.04
+#   CTE-T    3.09      2.78      2.78
+#   RTE      24.2      20.7      20.4
+#   naive    9.39      8.07      7.96
+#  - Differences over CPR-M1 are nearly gap-invariant (CTE +229.7 / +232.6 / +237.0 us; CTE-T +208.4 / +204.8 / +206.0; RTE +2280 / +2278 /
+#    +2269; naive +833 / +815 / +816): the gap moves every arm's level by about the same idle-exit cost, so absolute savings are the robust form.
+#  - Idle exit (gap 60 - gap 0): CPR-M1 +17.3 [+14.3, +19.2], CTE +19.0, CTE-T +15.7, floors +15..+19; RTE and naive within noise (long
+#    dispatches; CIs include 0).
+#  - Cross-session: gap60 CTE here 348.2 vs SP1's 393.5 and CTE-T 319.8 vs 366.5 (SP1's bimodal CP-path occupancy); CPR-M1 115.7 vs 113.3.
+#
+# e1g2: per-level median of per-invocation medians (configs 2..NUM), us
+g0_cte_C8                    n= 20 median    328.09 [326.03,329.31] delayed 0.145 of 4200
+g0_w32_C8                    n= 20 median    306.41 [303.14,307.87] delayed 0.244 of 4200
+g0_rte_C8                    n= 20 median   2378.43 [2374.89,2387.38] delayed 0.820 of 4200
+g0_fcp_C8                    n= 20 median    931.05 [905.93,936.56] delayed 0.447 of 4200
+g0_pcolg1_C8                 n= 20 median     98.21 [97.53,98.97] delayed 0.068 of 4200
+g0_cte_C8_fl                 n= 20 median     63.02 [62.27,65.41] delayed 0.148 of 4200
+g0_w32_C8_fl                 n= 20 median     64.35 [62.90,68.38] delayed 0.261 of 4200
+g0_fcp_C8_fl                 n= 20 median     64.23 [63.89,66.81] delayed 0.060 of 4200
+g0_pcolg1_C8_fl              n= 20 median     58.28 [56.46,62.29] delayed 0.024 of 4200
+g60_cte_C8                   n= 20 median    348.16 [344.47,350.29] delayed 0.288 of 4200
+g60_w32_C8                   n= 20 median    319.79 [318.43,321.80] delayed 0.221 of 4200
+g60_rte_C8                   n= 20 median   2392.27 [2382.27,2395.57] delayed 0.838 of 4200
+g60_fcp_C8                   n= 20 median    930.23 [926.92,931.65] delayed 0.177 of 4200
+g60_pcolg1_C8                n= 20 median    115.73 [113.17,116.87] delayed 0.094 of 4200
+g60_cte_C8_fl                n= 20 median     78.20 [77.93,80.10] delayed 0.070 of 4200
+g60_w32_C8_fl                n= 20 median     78.19 [77.78,79.05] delayed 0.072 of 4200
+g60_fcp_C8_fl                n= 20 median     79.47 [78.65,82.83] delayed 0.083 of 4200
+g60_pcolg1_C8_fl             n= 20 median     77.23 [76.56,78.03] delayed 0.060 of 4200
+g200_cte_C8                  n= 20 median    354.97 [347.40,367.74] delayed 0.379 of 4200
+g200_w32_C8                  n= 20 median    322.31 [319.39,323.62] delayed 0.303 of 4200
+g200_rte_C8                  n= 20 median   2386.13 [2381.81,2389.90] delayed 0.799 of 4200
+g200_fcp_C8                  n= 20 median    932.33 [926.12,935.91] delayed 0.247 of 4200
+g200_pcolg1_C8               n= 20 median    116.96 [115.93,117.55] delayed 0.123 of 4200
+g200_cte_C8_fl               n= 20 median     81.24 [78.90,81.71] delayed 0.163 of 4200
+g200_w32_C8_fl               n= 20 median     79.09 [78.56,82.51] delayed 0.143 of 4200
+g200_fcp_C8_fl               n= 20 median     80.91 [79.57,83.03] delayed 0.098 of 4200
+g200_pcolg1_C8_fl            n= 20 median     79.10 [78.69,80.02] delayed 0.172 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+G2 g0 cte-pcolg1             n= 20   +229.7 [+228.4, +231.2]
+G2 g0 w32-pcolg1             n= 20   +208.4 [+203.8, +209.6]
+G2 g0 rte-pcolg1             n= 20  +2280.0 [+2274.9, +2288.7]
+G2 g0 fcp-pcolg1             n= 20   +833.3 [+808.5, +838.2]
+G2 g60 cte-pcolg1            n= 20   +232.6 [+229.5, +235.6]
+G2 g60 w32-pcolg1            n= 20   +204.8 [+202.1, +207.8]
+G2 g60 rte-pcolg1            n= 20  +2278.4 [+2265.4, +2282.2]
+G2 g60 fcp-pcolg1            n= 20   +814.5 [+811.9, +817.4]
+G2 g200 cte-pcolg1           n= 20   +237.0 [+231.4, +250.8]
+G2 g200 w32-pcolg1           n= 20   +206.0 [+202.4, +209.1]
+G2 g200 rte-pcolg1           n= 20  +2268.5 [+2266.4, +2273.0]
+G2 g200 fcp-pcolg1           n= 20   +815.6 [+808.4, +819.0]
+G2 cte g60-g0                n= 20    +19.0 [+18.1, +22.9]
+G2 cte g200-g0               n= 20    +29.3 [+19.4, +40.8]
+G2 w32 g60-g0                n= 20    +15.7 [+11.6, +18.0]
+G2 w32 g200-g0               n= 20    +15.9 [+14.4, +18.4]
+G2 rte g60-g0                n= 20    +12.9 [-3.3, +24.1]
+G2 rte g200-g0               n= 20     +4.8 [-3.5, +16.9]
+G2 fcp g60-g0                n= 20     -0.1 [-10.9, +22.0]
+G2 fcp g200-g0               n= 20     +8.4 [-6.1, +19.9]
+G2 pcolg1 g60-g0             n= 20    +17.3 [+14.3, +19.2]
+G2 pcolg1 g200-g0            n= 20    +17.7 [+15.7, +19.2]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+G2 g0 cte/pcolg1             raw n= 20 3.343 [3.319, 3.354]; floors n= 20 6.546 [6.354, 7.244]
+G2 g0 w32/pcolg1             raw n= 20 3.088 [3.069, 3.138]; floors n= 20 5.941 [5.802, 6.435]
+G2 g0 rte/pcolg1             raw n= 20 24.187 [24.054, 24.399]; floors n= 20 56.793 [55.531, 63.362]
+G2 g0 fcp/pcolg1             raw n= 20 9.392 [9.235, 9.523]; floors n= 20 21.284 [20.403, 23.432]
+G2 g60 cte/pcolg1            raw n= 20 3.007 [2.984, 3.045]; floors n= 20 7.099 [6.756, 7.512]
+G2 g60 w32/pcolg1            raw n= 20 2.778 [2.728, 2.832]; floors n= 20 6.467 [5.957, 6.783]
+G2 g60 rte/pcolg1            raw n= 20 20.745 [20.505, 21.209]; floors n= 20 62.478 [58.533, 64.435]
+G2 g60 fcp/pcolg1            raw n= 20 8.065 [8.015, 8.208]; floors n= 20 22.260 [21.300, 23.667]
+G2 g200 cte/pcolg1           raw n= 20 3.043 [2.986, 3.141]; floors n= 20 7.693 [7.355, 8.026]
+G2 g200 w32/pcolg1           raw n= 20 2.776 [2.717, 2.831]; floors n= 20 6.614 [6.436, 7.001]
+G2 g200 rte/pcolg1           raw n= 20 20.440 [20.365, 20.730]; floors n= 20 61.901 [61.249, 66.766]
+G2 g200 fcp/pcolg1           raw n= 20 7.964 [7.886, 8.113]; floors n= 20 23.490 [22.369, 24.536]
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

@@ -32,6 +32,14 @@
 #    cost. Hypothesis (unmeasured): it is on the other side of the difference -- CTE-T's fused token pays costs CTE's does not (its teardown
 #    / reset-free writes) -- or F1b's difference is not load-dominated.
 #
+# CORRECTION (same day, after the paper session's reading): the hypothesis above is withdrawn. F1b's CTE token is ONE dispatch: amd-iron
+# (amd-iron-ctrlpkt iron/common/sequence.py make_callable) runs reconfig_method None (expand, F1b's "cte") through SequenceFullELFCallable, the
+# single baked main:sequence; its TXN (tmp/e1/s2/build_elf/fused_op_fused.mlir.d/npu_insts_full_elf_main_sequence.bin) holds 322 LOAD_PDI
+# (ids 1 / 2 x 161, alternating, 0 adjacent identical), not H4's 644 (H4 dispatches each part as its own sequence: a leading load plus the
+# trailing opposite-parity append per part). Charged as 1 first load + 321 later loads (RL's non-first cost), the paper session's v6 gives
+# CTE - CTE-T +7.6 ms against +7.03 measured (v5, every load as a dispatch's first: +20.0): v5's over-prediction was charging every
+# in-runlist load as a first load -- finding 4's "(3) holds in part" is the cause, not the CTE-T side.
+#
 # e1rl: per-level median of per-invocation medians (configs 2..NUM), us
 rla_w1_R0_g60                n= 20 median    137.13 [132.74,137.52] delayed 0.070 of 4200
 rla_w1_R2_g60                n= 20 median    198.94 [194.89,199.79] delayed 0.134 of 4200

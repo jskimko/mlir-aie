@@ -1,0 +1,230 @@
+{
+ "notes": "Impl 2 gap set: C1 headline arms at C8, gap 0/60/200, one campaign (rte's floor-subtracted ratio uses cte's floor, as SP1).",
+ "levels": [
+  "g0_cte_C8",
+  "g0_w32_C8",
+  "g0_rte_C8",
+  "g0_fcp_C8",
+  "g0_pcolg1_C8",
+  "g0_cte_C8_fl",
+  "g0_w32_C8_fl",
+  "g0_fcp_C8_fl",
+  "g0_pcolg1_C8_fl",
+  "g60_cte_C8",
+  "g60_w32_C8",
+  "g60_rte_C8",
+  "g60_fcp_C8",
+  "g60_pcolg1_C8",
+  "g60_cte_C8_fl",
+  "g60_w32_C8_fl",
+  "g60_fcp_C8_fl",
+  "g60_pcolg1_C8_fl",
+  "g200_cte_C8",
+  "g200_w32_C8",
+  "g200_rte_C8",
+  "g200_fcp_C8",
+  "g200_pcolg1_C8",
+  "g200_cte_C8_fl",
+  "g200_w32_C8_fl",
+  "g200_fcp_C8_fl",
+  "g200_pcolg1_C8_fl"
+ ],
+ "diff": [
+  [
+   "G2 g0 cte-pcolg1",
+   "g0_cte_C8",
+   "g0_pcolg1_C8"
+  ],
+  [
+   "G2 g0 w32-pcolg1",
+   "g0_w32_C8",
+   "g0_pcolg1_C8"
+  ],
+  [
+   "G2 g0 rte-pcolg1",
+   "g0_rte_C8",
+   "g0_pcolg1_C8"
+  ],
+  [
+   "G2 g0 fcp-pcolg1",
+   "g0_fcp_C8",
+   "g0_pcolg1_C8"
+  ],
+  [
+   "G2 g60 cte-pcolg1",
+   "g60_cte_C8",
+   "g60_pcolg1_C8"
+  ],
+  [
+   "G2 g60 w32-pcolg1",
+   "g60_w32_C8",
+   "g60_pcolg1_C8"
+  ],
+  [
+   "G2 g60 rte-pcolg1",
+   "g60_rte_C8",
+   "g60_pcolg1_C8"
+  ],
+  [
+   "G2 g60 fcp-pcolg1",
+   "g60_fcp_C8",
+   "g60_pcolg1_C8"
+  ],
+  [
+   "G2 g200 cte-pcolg1",
+   "g200_cte_C8",
+   "g200_pcolg1_C8"
+  ],
+  [
+   "G2 g200 w32-pcolg1",
+   "g200_w32_C8",
+   "g200_pcolg1_C8"
+  ],
+  [
+   "G2 g200 rte-pcolg1",
+   "g200_rte_C8",
+   "g200_pcolg1_C8"
+  ],
+  [
+   "G2 g200 fcp-pcolg1",
+   "g200_fcp_C8",
+   "g200_pcolg1_C8"
+  ],
+  [
+   "G2 cte g60-g0",
+   "g60_cte_C8",
+   "g0_cte_C8"
+  ],
+  [
+   "G2 cte g200-g0",
+   "g200_cte_C8",
+   "g0_cte_C8"
+  ],
+  [
+   "G2 w32 g60-g0",
+   "g60_w32_C8",
+   "g0_w32_C8"
+  ],
+  [
+   "G2 w32 g200-g0",
+   "g200_w32_C8",
+   "g0_w32_C8"
+  ],
+  [
+   "G2 rte g60-g0",
+   "g60_rte_C8",
+   "g0_rte_C8"
+  ],
+  [
+   "G2 rte g200-g0",
+   "g200_rte_C8",
+   "g0_rte_C8"
+  ],
+  [
+   "G2 fcp g60-g0",
+   "g60_fcp_C8",
+   "g0_fcp_C8"
+  ],
+  [
+   "G2 fcp g200-g0",
+   "g200_fcp_C8",
+   "g0_fcp_C8"
+  ],
+  [
+   "G2 pcolg1 g60-g0",
+   "g60_pcolg1_C8",
+   "g0_pcolg1_C8"
+  ],
+  [
+   "G2 pcolg1 g200-g0",
+   "g200_pcolg1_C8",
+   "g0_pcolg1_C8"
+  ]
+ ],
+ "ratio": [
+  [
+   "G2 g0 cte/pcolg1",
+   "g0_cte_C8",
+   "g0_pcolg1_C8",
+   "g0_cte_C8_fl",
+   "g0_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g0 w32/pcolg1",
+   "g0_w32_C8",
+   "g0_pcolg1_C8",
+   "g0_w32_C8_fl",
+   "g0_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g0 rte/pcolg1",
+   "g0_rte_C8",
+   "g0_pcolg1_C8",
+   "g0_cte_C8_fl",
+   "g0_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g0 fcp/pcolg1",
+   "g0_fcp_C8",
+   "g0_pcolg1_C8",
+   "g0_fcp_C8_fl",
+   "g0_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g60 cte/pcolg1",
+   "g60_cte_C8",
+   "g60_pcolg1_C8",
+   "g60_cte_C8_fl",
+   "g60_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g60 w32/pcolg1",
+   "g60_w32_C8",
+   "g60_pcolg1_C8",
+   "g60_w32_C8_fl",
+   "g60_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g60 rte/pcolg1",
+   "g60_rte_C8",
+   "g60_pcolg1_C8",
+   "g60_cte_C8_fl",
+   "g60_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g60 fcp/pcolg1",
+   "g60_fcp_C8",
+   "g60_pcolg1_C8",
+   "g60_fcp_C8_fl",
+   "g60_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g200 cte/pcolg1",
+   "g200_cte_C8",
+   "g200_pcolg1_C8",
+   "g200_cte_C8_fl",
+   "g200_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g200 w32/pcolg1",
+   "g200_w32_C8",
+   "g200_pcolg1_C8",
+   "g200_w32_C8_fl",
+   "g200_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g200 rte/pcolg1",
+   "g200_rte_C8",
+   "g200_pcolg1_C8",
+   "g200_cte_C8_fl",
+   "g200_pcolg1_C8_fl"
+  ],
+  [
+   "G2 g200 fcp/pcolg1",
+   "g200_fcp_C8",
+   "g200_pcolg1_C8",
+   "g200_fcp_C8_fl",
+   "g200_pcolg1_C8_fl"
+  ]
+ ]
+}
