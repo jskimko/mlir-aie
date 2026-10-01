@@ -115,13 +115,14 @@ def delayed_share(D, arm, over=40.0):
 
 
 def read_pred(path):
-    """{entry: (A, B)} from predict5.py output ('entry | A | B'); entry names as main:<e>_<kind> or <e>_<kind>."""
+    """{entry: (A, B)} from predict5.py output ('entry | A | B') or {entry: (us,)} from predict6.py ('entry | us');
+    entry names as main:<e>_<kind> or <e>_<kind>."""
     out = {}
     for l in open(path):
         if l.startswith("#") or "|" not in l:
             continue
         f = [x.strip() for x in l.split("|")]
-        out[f[0].split(":", 1)[-1]] = (float(f[1]), float(f[2]))
+        out[f[0].split(":", 1)[-1]] = tuple(float(x) for x in f[1:])
     return out
 
 
@@ -195,7 +196,8 @@ def main():
         lines.append(
             f"# MODEL vs MEASURED, {NAME[m]}: per part (each _cfg and _clr above nop), error = measured median - prediction"
         )
-        for alt, i in (("A", 0), ("B", 1)):
+        alts = ("A", "B") if len(next(iter(P.values()))) == 2 else ("v6",)
+        for i, alt in enumerate(alts):
             err, rel, tot_m, tot_p = [], [], 0.0, 0.0
             for e, v in E[m].items():
                 for kind in ("cfg", "clr"):

@@ -1,0 +1,282 @@
+{
+ "notes": "T2 (handoff v6 Impl 4): fresh test of frozen v6. Measured above floor = arm - own _fl (paired); P3s asymmetry paired against the PAD-0 base; gap-0 headline as Impl 2 (rte's floor-subtracted ratio uses cte's floor). The paper session scores against model_process/t2/ (registered 0f88734f9). RTE has no floor build (loadpdi refuses DATA=1): judged floor as T1 = the geometry's CPR-G _fl (gap-0 C8: CPR-M1's, the only CPR floor there).",
+ "levels": [
+  "t2_cte_R2C2",
+  "t2_cte_R2C2_fl",
+  "t2_w32_R2C2",
+  "t2_w32_R2C2_fl",
+  "t2_rte_R2C2",
+  "t2_fcp_R2C2",
+  "t2_fcp_R2C2_fl",
+  "t2_pg1_R2C2",
+  "t2_pg1_R2C2_fl",
+  "t2_pcolg1_R2C2",
+  "t2_pcolg1_R2C2_fl",
+  "t2_pm8_R2C2",
+  "t2_pm8_R2C2_fl",
+  "t2_cte_R2C5",
+  "t2_cte_R2C5_fl",
+  "t2_w32_R2C5",
+  "t2_w32_R2C5_fl",
+  "t2_rte_R2C5",
+  "t2_fcp_R2C5",
+  "t2_fcp_R2C5_fl",
+  "t2_pg1_R2C5",
+  "t2_pg1_R2C5_fl",
+  "t2_pcolg1_R2C5",
+  "t2_pcolg1_R2C5_fl",
+  "t2_pm8_R2C5",
+  "t2_pm8_R2C5_fl",
+  "t2_p3s_base",
+  "t2_p3s_base_fl",
+  "t2_p3s_c0_3000",
+  "t2_p3s_c0_3000_fl",
+  "t2_p3s_sp_3000",
+  "t2_p3s_sp_3000_fl",
+  "t2_p3s_c0_6000",
+  "t2_p3s_c0_6000_fl",
+  "t2_p3s_sp_6000",
+  "t2_p3s_sp_6000_fl",
+  "t2_g0_cte_C8",
+  "t2_g0_cte_C8_fl",
+  "t2_g0_w32_C8",
+  "t2_g0_w32_C8_fl",
+  "t2_g0_rte_C8",
+  "t2_g0_fcp_C8",
+  "t2_g0_fcp_C8_fl",
+  "t2_g0_pcolg1_C8",
+  "t2_g0_pcolg1_C8_fl"
+ ],
+ "diff": [
+  [
+   "T2 t2_cte_R2C2 - fl",
+   "t2_cte_R2C2",
+   "t2_cte_R2C2_fl"
+  ],
+  [
+   "T2 t2_w32_R2C2 - fl",
+   "t2_w32_R2C2",
+   "t2_w32_R2C2_fl"
+  ],
+  [
+   "T2 t2_fcp_R2C2 - fl",
+   "t2_fcp_R2C2",
+   "t2_fcp_R2C2_fl"
+  ],
+  [
+   "T2 t2_pg1_R2C2 - fl",
+   "t2_pg1_R2C2",
+   "t2_pg1_R2C2_fl"
+  ],
+  [
+   "T2 t2_pcolg1_R2C2 - fl",
+   "t2_pcolg1_R2C2",
+   "t2_pcolg1_R2C2_fl"
+  ],
+  [
+   "T2 t2_pm8_R2C2 - fl",
+   "t2_pm8_R2C2",
+   "t2_pm8_R2C2_fl"
+  ],
+  [
+   "T2 t2_cte_R2C5 - fl",
+   "t2_cte_R2C5",
+   "t2_cte_R2C5_fl"
+  ],
+  [
+   "T2 t2_w32_R2C5 - fl",
+   "t2_w32_R2C5",
+   "t2_w32_R2C5_fl"
+  ],
+  [
+   "T2 t2_fcp_R2C5 - fl",
+   "t2_fcp_R2C5",
+   "t2_fcp_R2C5_fl"
+  ],
+  [
+   "T2 t2_pg1_R2C5 - fl",
+   "t2_pg1_R2C5",
+   "t2_pg1_R2C5_fl"
+  ],
+  [
+   "T2 t2_pcolg1_R2C5 - fl",
+   "t2_pcolg1_R2C5",
+   "t2_pcolg1_R2C5_fl"
+  ],
+  [
+   "T2 t2_pm8_R2C5 - fl",
+   "t2_pm8_R2C5",
+   "t2_pm8_R2C5_fl"
+  ],
+  [
+   "T2 t2_p3s_base - fl",
+   "t2_p3s_base",
+   "t2_p3s_base_fl"
+  ],
+  [
+   "T2 t2_p3s_c0_3000 - fl",
+   "t2_p3s_c0_3000",
+   "t2_p3s_c0_3000_fl"
+  ],
+  [
+   "T2 t2_p3s_sp_3000 - fl",
+   "t2_p3s_sp_3000",
+   "t2_p3s_sp_3000_fl"
+  ],
+  [
+   "T2 t2_p3s_c0_6000 - fl",
+   "t2_p3s_c0_6000",
+   "t2_p3s_c0_6000_fl"
+  ],
+  [
+   "T2 t2_p3s_sp_6000 - fl",
+   "t2_p3s_sp_6000",
+   "t2_p3s_sp_6000_fl"
+  ],
+  [
+   "T2 t2_g0_cte_C8 - fl",
+   "t2_g0_cte_C8",
+   "t2_g0_cte_C8_fl"
+  ],
+  [
+   "T2 t2_g0_w32_C8 - fl",
+   "t2_g0_w32_C8",
+   "t2_g0_w32_C8_fl"
+  ],
+  [
+   "T2 t2_g0_fcp_C8 - fl",
+   "t2_g0_fcp_C8",
+   "t2_g0_fcp_C8_fl"
+  ],
+  [
+   "T2 t2_g0_pcolg1_C8 - fl",
+   "t2_g0_pcolg1_C8",
+   "t2_g0_pcolg1_C8_fl"
+  ],
+  [
+   "T2 P3s c0-sp 3000",
+   "t2_p3s_c0_3000",
+   "t2_p3s_sp_3000"
+  ],
+  [
+   "T2 P3s c0 3000-base",
+   "t2_p3s_c0_3000",
+   "t2_p3s_base"
+  ],
+  [
+   "T2 P3s sp 3000-base",
+   "t2_p3s_sp_3000",
+   "t2_p3s_base"
+  ],
+  [
+   "T2 P3s c0-sp 6000",
+   "t2_p3s_c0_6000",
+   "t2_p3s_sp_6000"
+  ],
+  [
+   "T2 P3s c0 6000-base",
+   "t2_p3s_c0_6000",
+   "t2_p3s_base"
+  ],
+  [
+   "T2 P3s sp 6000-base",
+   "t2_p3s_sp_6000",
+   "t2_p3s_base"
+  ],
+  [
+   "T2 R2C2 pcolg1-w32",
+   "t2_pcolg1_R2C2",
+   "t2_w32_R2C2"
+  ],
+  [
+   "T2 R2C2 pcolg1-pg1",
+   "t2_pcolg1_R2C2",
+   "t2_pg1_R2C2"
+  ],
+  [
+   "T2 R2C2 pm8-pcolg1",
+   "t2_pm8_R2C2",
+   "t2_pcolg1_R2C2"
+  ],
+  [
+   "T2 R2C5 pcolg1-w32",
+   "t2_pcolg1_R2C5",
+   "t2_w32_R2C5"
+  ],
+  [
+   "T2 R2C5 pcolg1-pg1",
+   "t2_pcolg1_R2C5",
+   "t2_pg1_R2C5"
+  ],
+  [
+   "T2 R2C5 pm8-pcolg1",
+   "t2_pm8_R2C5",
+   "t2_pcolg1_R2C5"
+  ],
+  [
+   "T2 g0 cte-pcolg1",
+   "t2_g0_cte_C8",
+   "t2_g0_pcolg1_C8"
+  ],
+  [
+   "T2 g0 w32-pcolg1",
+   "t2_g0_w32_C8",
+   "t2_g0_pcolg1_C8"
+  ],
+  [
+   "T2 g0 rte-pcolg1",
+   "t2_g0_rte_C8",
+   "t2_g0_pcolg1_C8"
+  ],
+  [
+   "T2 g0 fcp-pcolg1",
+   "t2_g0_fcp_C8",
+   "t2_g0_pcolg1_C8"
+  ],
+  [
+   "T2 t2_rte_R2C2 - judged fl",
+   "t2_rte_R2C2",
+   "t2_pg1_R2C2_fl"
+  ],
+  [
+   "T2 t2_rte_R2C5 - judged fl",
+   "t2_rte_R2C5",
+   "t2_pg1_R2C5_fl"
+  ],
+  [
+   "T2 t2_g0_rte_C8 - judged fl",
+   "t2_g0_rte_C8",
+   "t2_g0_pcolg1_C8_fl"
+  ]
+ ],
+ "ratio": [
+  [
+   "T2 g0 cte/pcolg1",
+   "t2_g0_cte_C8",
+   "t2_g0_pcolg1_C8",
+   "t2_g0_cte_C8_fl",
+   "t2_g0_pcolg1_C8_fl"
+  ],
+  [
+   "T2 g0 w32/pcolg1",
+   "t2_g0_w32_C8",
+   "t2_g0_pcolg1_C8",
+   "t2_g0_w32_C8_fl",
+   "t2_g0_pcolg1_C8_fl"
+  ],
+  [
+   "T2 g0 rte/pcolg1",
+   "t2_g0_rte_C8",
+   "t2_g0_pcolg1_C8",
+   "t2_g0_cte_C8_fl",
+   "t2_g0_pcolg1_C8_fl"
+  ],
+  [
+   "T2 g0 fcp/pcolg1",
+   "t2_g0_fcp_C8",
+   "t2_g0_pcolg1_C8",
+   "t2_g0_fcp_C8_fl",
+   "t2_g0_pcolg1_C8_fl"
+  ]
+ ]
+}
