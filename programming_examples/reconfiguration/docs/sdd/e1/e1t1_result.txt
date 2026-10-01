@@ -13,6 +13,10 @@
 #     A / B; ~4% of ~430-610 us), and the in-band arms at six columns are over-predicted (CPR-G -4.3 / -3.5 us, -15% of 23.6; CPR-M8 -2.6 / -2.8,
 #     -12%; CPR-M1 -1.9 / -1.7). B misses CTE-T by -4.0 / -5.8 us (-6% / -4%); A by -1.3 / -0.4. Scoring (and the RTE floor) is the paper
 #     session's; the table below is the raw comparison.
+#  2b. RTE (above the CPR-G floor of its geometry, the judged_floor rule) is over-predicted by 33.3 / 36.7 us at R3C3 and 18.8 / 25.9 us at R3C6
+#     (A / B; -5.4% / -2.0% B).
+#  2b. RTE (above the CPR-G floor of its geometry, the judged_floor rule) is over-predicted by 33.3 / 36.7 us at R3C3 and 18.8 / 25.9 us
+#     at R3C6 (A / B; -5.4% / -2.0% for B).
 #  3. The delayed share is large on the CP and load paths at three rows: CTE 0.28 / 0.12, CTE-T 0.11 / 0.31, naive CPR 0.22 / 0.29, RTE 0.26 / 0.71
 #     (R3C3 / R3C6), against 0.06-0.07 on every CPR arm and 0.03-0.26 on floors (fcp R3C6 floor 0.26).
 #
