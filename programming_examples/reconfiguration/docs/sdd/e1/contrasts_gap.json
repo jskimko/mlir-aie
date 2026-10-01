@@ -1,0 +1,61 @@
+{
+ "notes": "Dispatch-spacing diagnostic: delayed share and level against the host pregap G us (gap0 = no pregap).",
+ "levels": [
+  "gap0_w32_C8",
+  "gap60_w32_C8",
+  "gap200_w32_C8",
+  "gap0_pcolg1_C8",
+  "gap60_pcolg1_C8",
+  "gap200_pcolg1_C8",
+  "gap0_pcolg1_C8_fl",
+  "gap60_pcolg1_C8_fl",
+  "gap200_pcolg1_C8_fl"
+ ],
+ "diff": [
+  [
+   "GAP w32_C8 60-0",
+   "gap60_w32_C8",
+   "gap0_w32_C8"
+  ],
+  [
+   "GAP w32_C8 200-0",
+   "gap200_w32_C8",
+   "gap0_w32_C8"
+  ],
+  [
+   "GAP pcolg1_C8 60-0",
+   "gap60_pcolg1_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP pcolg1_C8 200-0",
+   "gap200_pcolg1_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP pcolg1_C8_fl 60-0",
+   "gap60_pcolg1_C8_fl",
+   "gap0_pcolg1_C8_fl"
+  ],
+  [
+   "GAP pcolg1_C8_fl 200-0",
+   "gap200_pcolg1_C8_fl",
+   "gap0_pcolg1_C8_fl"
+  ],
+  [
+   "GAP gap0 w32 - pcolg1",
+   "gap0_w32_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP gap60 w32 - pcolg1",
+   "gap60_w32_C8",
+   "gap60_pcolg1_C8"
+  ],
+  [
+   "GAP gap200 w32 - pcolg1",
+   "gap200_w32_C8",
+   "gap200_pcolg1_C8"
+  ]
+ ]
+}

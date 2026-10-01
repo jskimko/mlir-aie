@@ -1,0 +1,39 @@
+# Dispatch-spacing diagnostic result (final handoff, optional): CTE-T (write32) at 8 columns, CPR-M1 and its run-only floor as controls, rung 18 ROWS=4,
+# NUM=8, PAD 0, partition 8 (SP1's builds), at host pregap 0 / 60 / 200 us. Not scored.
+# Campaign: lv_campaign.py e1gap_arms_w5.txt 20 2120 e1gap --tally --validate, 2026-10-01: 180/180 PASS, validate pre/post PASSED, clocks 396 / 792 MHz
+# before and after, host held.
+#
+# READING (no registered claim):
+#  - The delayed share does NOT rise monotonically with the gap on the CP path: CTE-T 0.28 / 0.57 / 0.38 at gap 0 / 60 / 200. On CPR-M1 and its floor it
+#    rises with the gap: 0.06 / 0.08 / 0.13 and 0.03 / 0.05 / 0.20.
+#  - Every arm's level rises from gap 0 to 60, by +16.1 (CPR-M1), +18.3 (floor) and +65.3 (CTE-T) us: the idle-exit cost of 2026-09-28, which E1's
+#    gap60 protocol pays in every arm. CTE-T at gap 200 sits between (+26.5).
+#  - So the CPR-M1 margin over CTE-T at 8 columns depends on the spacing: +203.7 [+202.6, +204.2] us at gap 0, +253.5 [+248.6, +257.0] at gap 60 (E1's
+#    protocol), +212.9 [+210.1, +216.7] at gap 200. At gap 60 the CP path's margin includes ~50 us of extra delayed dispatches. The ordering holds at
+#    every spacing.
+#
+# e1gap: per-level median of per-invocation medians (configs 2..NUM), us
+gap0_w32_C8                  n= 20 median    301.02 [300.91,301.35] delayed 0.281 of 4200
+gap60_w32_C8                 n= 20 median    367.34 [364.61,370.19] delayed 0.572 of 4200
+gap200_w32_C8                n= 20 median    326.54 [323.46,330.87] delayed 0.378 of 4200
+gap0_pcolg1_C8               n= 20 median     97.63 [97.27,98.43] delayed 0.059 of 4200
+gap60_pcolg1_C8              n= 20 median    113.09 [112.74,115.88] delayed 0.082 of 4200
+gap200_pcolg1_C8             n= 20 median    113.36 [112.90,113.77] delayed 0.127 of 4200
+gap0_pcolg1_C8_fl            n= 20 median     57.03 [55.57,60.59] delayed 0.030 of 4200
+gap60_pcolg1_C8_fl           n= 20 median     75.26 [74.39,77.99] delayed 0.051 of 4200
+gap200_pcolg1_C8_fl          n= 20 median     79.11 [78.95,79.34] delayed 0.204 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+GAP w32_C8 60-0              n= 20    +65.3 [+62.9, +68.9]
+GAP w32_C8 200-0             n= 20    +26.5 [+21.6, +29.6]
+GAP pcolg1_C8 60-0           n= 20    +16.1 [+15.3, +18.3]
+GAP pcolg1_C8 200-0          n= 20    +15.8 [+15.4, +17.1]
+GAP pcolg1_C8_fl 60-0        n= 20    +18.3 [+16.3, +20.3]
+GAP pcolg1_C8_fl 200-0       n= 20    +21.7 [+19.5, +23.7]
+GAP gap0 w32 - pcolg1        n= 20   +203.7 [+202.6, +204.2]
+GAP gap60 w32 - pcolg1       n= 20   +253.5 [+248.6, +257.0]
+GAP gap200 w32 - pcolg1      n= 20   +212.9 [+210.1, +216.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0
