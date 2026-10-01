@@ -42,6 +42,7 @@ CORE = {"expand": "", "write32": "", "ctrlpkt_parallel": "--ctrlpkt-merge-enable
 P1 = {"inband3332": "", "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable"}
 # S2 (CPR-M8): span multicast over all 8 columns; the drain merge is aiecc's default under --reconfig-method=ctrlpkt
 SPAN = {"ctrlpkt_parallel_span": "--ctrlpkt-merge-enable"}
+RTE = {"loadpdi_union": ""}  # F1b: runtime expansion in one context (native load_pdi folded into the union ELF), --rte
 TOKENS, DISCARD = 128, 8
 # (name, a, b): paired a - b and a / b
 CONTRASTS = [
@@ -53,6 +54,7 @@ CONTRASTS = [
     ("column - CPR", "ctrlpkt_parallel_column", "ctrlpkt_parallel"),
     ("span - CPR", "ctrlpkt_parallel_span", "ctrlpkt_parallel"),
     ("span - column", "ctrlpkt_parallel_span", "ctrlpkt_parallel_column"),
+    ("loadpdi_union - expand", "loadpdi_union", "expand"),
 ]
 
 
@@ -129,11 +131,12 @@ def main(argv=None, runner=subprocess.run, batch=None):
         help="first launch index; sub-campaigns take disjoint ranges",
     )
     ap.add_argument("--p1", action="store_true")
+    ap.add_argument("--rte", action="store_true", help="add loadpdi_union (RTE, F1b)")
     ap.add_argument("--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)")
     ap.add_argument("--run", default=f"{T}/e1/c4")
     ap.add_argument("--tag", default="e1c4")
     a = ap.parse_args(argv)
-    arms = dict(CORE, **(P1 if a.p1 else {}), **(SPAN if a.span else {}))
+    arms = dict(CORE, **(P1 if a.p1 else {}), **(SPAN if a.span else {}), **(RTE if a.rte else {}))
     batch = batch or (
         lambda ph: runner(
             ["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]

@@ -1,0 +1,100 @@
+E1 S2 -- CPR-M8 (span multicast, width 8, drain merge default) on Llama 3.2 1B decode, tok/s. 2026-09-30.
+Commit at analysis: mlir-aie 8ae9f078a + the --rte additions (committed after this file), install/bin/aiecc 34806f46f,
+amd-iron-ctrlpkt 12fcfbd, dummy model, --prompt-len 8, 128 tokens, default per-token main:init, default power mode.
+Builds: $TMPDIR/e1/s2 (timed), $TMPDIR/e1/s2_do (split pass); build identity vs c4_builds.txt, drain-merge remarks, scripts: see
+.superpowers task-s2-report.md and below. Raw: s2_raw/ (s2a, s2b launches = per-token .disp; s2p parts passes .txt/.disp; validate logs; outputs).
+
+PREDICTION (before measurement; not a registration): little or no gain of CPR-M8 over CPR-G (column multicast measured +27 us/token
+[-89, +121] on Llama in C4).
+OUTCOME: no gain. CPR-M8 is slower than CPR-G by +265.7 us/token [+177.4, +323.4] (19 of 20 launches slower), ratio 1.0026 [1.0017, 1.0032]
+(0.26%); CPR-M8 - CPR-M1 +322.2 us [+266.6, +361.5] (20/20 slower). The CI excludes zero, so the "little or no gain" prediction holds on
+the gain side, but a small measurable loss (0.3%) was not predicted. Cause not established; build fact beside it: the span build forfeits
+the merged enable (G1) on 193 configuration instances ("configuration keeps its enable epoch: a cross-column multicast prefix (span)",
+remarks in s2_raw/span_aiecc_remarks.log; 16 more "core not proved gated" and 1 create_scratchpad remark that CPR-G/M1 builds also carry),
+and the drain merge applied on every phase (0 "drain-merge:" remarks, no phase keeps its drain). The parts pass paired difference
+CPR-M8 - CPR-G: d sum_data +0.05 ms [-0.95,+0.78], d sum_rc +0.43 [-2.31,+1.42], d token (pass runlist) +0.28 [+0.06,+0.34]: no part sum
+resolves the 0.27 ms. I did not show that the enable-epoch forfeit causes the difference.
+
+Correctness (s2_correct.sh, one launch per arm, stamp-checked, compiled=0, validate 3/3 before/after, 0 driver complaints): logits bit-identical
+to CTE on write32, CPR-G, naive, CPR-M1, CPR-M8 and RTE (loadpdi_union): all True (s2_raw/s2_correct.out).
+Sub-campaigns (disjoint launch ranges, all 7 arms interleaved in each; seeded shuffle 2104*1000+k): s2a reps 1-10 (~18:28 start, ~35 min),
+s2b reps 11-20 (~35 min), split pass s2p 20 passes x 4 arms (~30 min). validate 3/3 before and after every sub-campaign (s2_raw/s2{a,b,p}_validate_*.log);
+0 driver complaints each (s2a's journal window has 65 apparmor audit lines from the agent sandbox, none amdxdna/TDR/timeout). Every launch rc=0,
+127 dispatches, compiled=0; every parts pass logits == normal.
+
+tok/s (decode throughput = 1e6 / per-launch median token us; median over 20 launches, CI = 1e6/ the us CI ends)
+arm | tok/s | 95% CI
+CTE | 8.327 | [8.321, 8.338]
+CP reset-free | 8.845 | [8.842, 8.848]
+CPR-G | 9.764 | [9.759, 9.771]
+CPR-M1 | 9.769 | [9.766, 9.774]
+CPR-M8 | 9.740 | [9.738, 9.743]
+naive CPR | 3.488 | [3.387, 3.637]
+RTE | 4.028 | [3.996, 4.051]
+## Per-token tables (c4_analyze.py --tags s2a s2b --ptag s2p --counts /nonexistent; no cost model on Llama)
+## 1. Token latency (us/token; per-launch median of tokens 9..127; then median over launches, 95% bootstrap CI over launches)
+arm | paper name | n launches | median | 95% CI | min..max launch median | pooled-token median | mean of launch means
+expand | CTE | 20 | 120088.1 | [119934.3, 120176.2] | 119294.7..120526.7 | 120113.7 | 120635.3
+write32 | CP reset-free | 20 | 113063.0 | [113025.1, 113092.4] | 112922.0..113200.6 | 113064.6 | 113752.9
+ctrlpkt_parallel | CPR-G | 20 | 102414.4 | [102339.2, 102464.4] | 102196.9..102680.8 | 102435.6 | 103130.0
+ctrlpkt_parallel_column | CPR-M1 | 20 | 102366.4 | [102307.4, 102398.6] | 102156.3..102449.2 | 102367.9 | 103050.0
+inband3332 | naive CPR (#3332) | 20 | 286695.7 | [274961.1, 295259.1] | 250347.5..313951.5 | 285984.0 | 283003.1
+ctrlpkt_parallel_span | CPR-M8 | 20 | 102668.6 | [102639.3, 102689.1] | 102521.6..102781.4 | 102667.2 | 103378.6
+loadpdi_union | RTE | 20 | 248286.6 | [246857.0, 250227.7] | 234214.6..253825.0 | 248365.3 | 247053.2
+
+## 2. Paired against CTE (expand), by launch index (same interleaved round); ratio = arm / CTE
+arm | paper name | n | median diff us | 95% CI | +/- launches | median ratio | 95% CI | gain vs CTE
+write32 | CP reset-free | 20 | -7014.8 | [-7093.6, -6953.8] | +0/-20 | 0.9415 | [0.9410, 0.9421] | +5.85%
+ctrlpkt_parallel | CPR-G | 20 | -17667.6 | [-17807.9, -17589.4] | +0/-20 | 0.8529 | [0.8518, 0.8534] | +14.71%
+ctrlpkt_parallel_column | CPR-M1 | 20 | -17715.3 | [-17839.2, -17593.3] | +0/-20 | 0.8525 | [0.8515, 0.8533] | +14.75%
+inband3332 | naive CPR (#3332) | 20 | +166419.8 | [+155092.3, +175128.5] | +20/-0 | 2.3836 | [2.2939, 2.4578] | -138.36%
+ctrlpkt_parallel_span | CPR-M8 | 20 | -17387.8 | [-17548.7, -17302.8] | +0/-20 | 0.8552 | [0.8540, 0.8558] | +14.48%
+loadpdi_union | RTE | 20 | +128093.6 | [+126670.3, +130070.6] | +20/-0 | 2.0673 | [2.0540, 2.0834] | -106.73%
+
+## 2b. Other paired contrasts (a - b, us/token; ratio a / b)
+contrast | n | median diff | 95% CI | +/- | median ratio | 95% CI
+CPR-G - CP reset-free | 20 | -10613.0 | [-10739.8, -10581.0] | +0/-20 | 0.9061 | [0.9050, 0.9064]
+CPR-M1 - CPR-G (multicast) | 20 | -39.3 | [-68.4, +1.8] | +6/-14 | 0.9996 | [0.9993, 1.0000]
+CPR-G - naive CPR (#3332) | 20 | -184209.6 | [-192902.4, -172518.8] | +0/-20 | 0.3575 | [0.3465, 0.3726]
+naive CPR (#3332) - CTE | 20 | +166419.8 | [+155092.3, +175128.5] | +20/-0 | 2.3836 | [2.2939, 2.4578]
+CP reset-free - CPR-M1 | 20 | +10702.2 | [+10647.0, +10745.3] | +20/-0 | 1.1045 | [1.1040, 1.1050]
+CPR-M8 - CPR-G (span) | 20 | +265.7 | [+177.4, +323.4] | +19/-1 | 1.0026 | [1.0017, 1.0032]
+CPR-M8 - CPR-M1 | 20 | +322.2 | [+266.6, +361.5] | +20/-0 | 1.0031 | [1.0026, 1.0035]
+
+ranking (fastest first): CPR-M1 102366 < CPR-G 102414 < CPR-M8 102669 < CP reset-free 113063 < CTE 120088 < RTE 248287 < naive CPR (#3332) 286696
+
+## 3. Reconfiguration / compute / host split (fold arms, per-part standalone dispatches; ms per token)
+Per pass: sum_data = sum of `_data` parts (compute), sum_rc = sum of `_cfg`+`_clr` (reconfiguration), init = `main:init`,
+token = median of that pass's normal tokens 9..31 (the runlist; a 32-token launch has 31 decode dispatches), residual = token - (sum_data + sum_rc + init).
+Every part is timed standalone (start+wait), so each sum includes one standalone dispatch per part and the residual is negative;
+it is reported, not interpreted (R3).
+arm | paper name | passes | sum_data | sum_rc | init | token (passes) | residual | parts logits == normal
+write32 | CP reset-free | 20 | 116.31 [115.39, 116.60] | 56.62 [54.66, 57.10] | 0.00 [0.00, 0.00] | 116.26 [116.20, 116.31] | -56.66 [-57.57, -53.88] | True
+ctrlpkt_parallel | CPR-G | 20 | 115.88 [115.63, 116.07] | 46.33 [45.97, 46.74] | 0.41 [0.41, 0.42] | 105.67 [105.57, 105.72] | -57.09 [-57.53, -56.42] | True
+ctrlpkt_parallel_column | CPR-M1 | 20 | 115.58 [114.34, 116.04] | 45.76 [43.52, 46.52] | 0.42 [0.41, 0.42] | 105.55 [105.49, 105.63] | -56.12 [-57.66, -52.76] | True
+ctrlpkt_parallel_span | CPR-M8 | 20 | 115.82 [115.26, 116.20] | 46.64 [44.54, 47.30] | 0.43 [0.42, 0.46] | 105.89 [105.80, 105.97] | -57.09 [-58.05, -54.07] | True
+
+Paired over passes (same k; B - A), ms; compute unchanged = the sum_data difference's CI includes 0:
+pair | n | d sum_data (compute) | d sum_rc (reconfiguration) | d init | d token (pass's runlist) | d token (launch campaign, us->ms)
+CPR-G - CP reset-free | 20 | -0.74 [-0.98, +0.54] | -10.47 [-10.80, -9.19] | +0.41 [+0.41, +0.42] | -10.63 [-10.67, -10.50] | -10.61 [-10.74, -10.58]
+CPR-M1 - CP reset-free | 20 | -0.38 [-1.86, -0.09] | -10.39 [-12.88, -8.90] | +0.42 [+0.41, +0.42] | -10.69 [-10.79, -10.59] | -10.70 [-10.75, -10.65]
+CPR-M1 - CPR-G | 20 | -0.44 [-0.90, +0.12] | -0.46 [-2.26, +0.07] | -0.00 [-0.01, +0.01] | -0.11 [-0.18, -0.02] | -0.04 [-0.07, +0.00]
+CPR-M8 - CPR-G | 20 | +0.05 [-0.95, +0.78] | +0.43 [-2.31, +1.42] | +0.01 [-0.00, +0.05] | +0.28 [+0.06, +0.34] | +0.27 [+0.18, +0.32]
+CPR-M8 - CPR-M1 | 20 | +0.09 [-0.22, +1.01] | +0.33 [-0.94, +2.45] | +0.02 [+0.00, +0.05] | +0.25 [+0.17, +0.46] | +0.32 [+0.27, +0.36]
+
+Arms with no part timing (one fused dispatch per token: expand, inband3332). Their core ELFs are identical to write32's (llama_split.md R1),
+so their compute is write32's and cancels in a difference against write32; what remains is reconfiguration + host:
+arm | paper name | campaign token (ms) | token - write32 token = d(reconfiguration + host) (ms), paired by launch, 95% CI
+expand | CTE | 120.09 | +7.01 [+6.95, +7.09]
+inband3332 | naive CPR (#3332) | 286.70 | +173.59 [+161.89, +182.18]
+(write32's standalone sum_data is 116.31 ms against its 113.06 ms token: the standalone sums include a dispatch
+ per part that the runlist pipelines, so absolute compute = sum_data is an upper bound and 'token - sum_data' is not a host time; only differences are read.)
+
+naive CPR (#3332) low mode (per-launch medians < 300 ms) in reps [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] at 283.3 ms; it is not confined to reps 1-10. CTE session medians 120.0 and 120.1 ms (flat: 0.1% apart, tolerance 5%). write32 session medians 113.0 and 113.1 ms (flat: 0.0% apart, tolerance 5%).
+ratio vs CTE by session: reps 1-10 median 2.36 (range 2.08-2.60); reps 11-20 median 2.38 (range 2.14-2.60); pooled 20 (Sec. 2) 2.38. The pooled CI treats launches from two sessions as exchangeable and is not
+a session-free interval; the cause of the time dependence is not established. Every launch is slower than CTE (20/20), so the ranking is unaffected.
+
+
+NAIVE CPR mode note: no bimodality this session. Per-launch medians range 250-314 ms (median 287 ms); the "low mode" printed above (<300 ms) holds 17
+of 20 launches and the other 3 (312, 314, 306) are not a separate cluster; the C4 modes (244 vs 368 ms) did not recur; the level (about 287 ms) sits between them.
+RTE (loadpdi_union): 248.3 ms/token = 4.03 tok/s, 2.07x CTE, 20/20 slower; naive CPR 286.7 ms.

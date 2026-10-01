@@ -34,6 +34,7 @@ ARMS = [
     ("ctrlpkt_parallel_column", "CPR-M1"),
     ("inband3332", "naive CPR (#3332)"),
     ("ctrlpkt_parallel_span", "CPR-M8"),
+    ("loadpdi_union", "RTE"),
 ]
 NAME = dict(ARMS)
 DISCARD = 8

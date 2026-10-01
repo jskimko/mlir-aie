@@ -13,7 +13,7 @@ Measured arms (a parts pass exists: write32, CPR-G, CPR-M1, CPR-M8), launch/pass
   reconf_k  = sum over `_cfg`,`_clr` parts of (part - floor_k) + (main:init - floor_k, ctrlpkt arms)
   rest_k    = token_k - compute_k - reconf_k                       [runlist dispatch and host: the remainder]
   Also printed: the same sums uncorrected (raw standalone).
-Derived arms (no part timing: expand = CTE, inband3332 = naive CPR; their core ELFs equal write32's, llama_split.md R1):
+Derived arms (no part timing: expand = CTE, inband3332 = naive CPR, loadpdi_union = RTE; their core ELFs equal write32's, llama_split.md R1):
   compute_k = write32's compute_k, rest_k = write32's rest_k, reconf_k = token_k - compute_k - rest_k
   (reconfiguration + whatever host cost the one-dispatch form adds beyond the runlist's; labelled derived)."""
 import argparse, glob, os, re, statistics as st, sys
@@ -27,12 +27,13 @@ LABEL = {
     "expand": "cte",
     "write32": "cpreset",
     "inband3332": "naive",
+    "loadpdi_union": "rte",
     "ctrlpkt_parallel": "cprg",
     "ctrlpkt_parallel_column": "cprm1",
     "ctrlpkt_parallel_span": "cprm8",
 }
 MEASURED = ["write32", "ctrlpkt_parallel", "ctrlpkt_parallel_column", "ctrlpkt_parallel_span"]
-DERIVED = ["expand", "inband3332"]
+DERIVED = ["expand", "inband3332", "loadpdi_union"]
 
 
 def read_pass(ptag):
