@@ -1,0 +1,194 @@
+{
+ "notes": "M0 step forms: paired increments k->k+1 (n8: 0..4; n4: 0..4,6,8).",
+ "levels": [
+  "md3_n8_k0",
+  "md3_n8_k1",
+  "md3_n8_k2",
+  "md3_n8_k3",
+  "md3_n8_k4",
+  "md3_n4_k0",
+  "md3_n4_k1",
+  "md3_n4_k2",
+  "md3_n4_k3",
+  "md3_n4_k4",
+  "md3_n4_k6",
+  "md3_n4_k8"
+ ],
+ "diff": [
+  [
+   "M0s n8 k1-k0",
+   "md3_n8_k1",
+   "md3_n8_k0"
+  ],
+  [
+   "M0s n8 k2-k0",
+   "md3_n8_k2",
+   "md3_n8_k0"
+  ],
+  [
+   "M0s n8 k3-k0",
+   "md3_n8_k3",
+   "md3_n8_k0"
+  ],
+  [
+   "M0s n8 k4-k0",
+   "md3_n8_k4",
+   "md3_n8_k0"
+  ],
+  [
+   "M0s n8 k1-k0",
+   "md3_n8_k1",
+   "md3_n8_k0"
+  ],
+  [
+   "M0s n8 k2-k1",
+   "md3_n8_k2",
+   "md3_n8_k1"
+  ],
+  [
+   "M0s n8 k3-k2",
+   "md3_n8_k3",
+   "md3_n8_k2"
+  ],
+  [
+   "M0s n8 k4-k3",
+   "md3_n8_k4",
+   "md3_n8_k3"
+  ],
+  [
+   "M0s n4 k1-k0",
+   "md3_n4_k1",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k2-k0",
+   "md3_n4_k2",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k3-k0",
+   "md3_n4_k3",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k4-k0",
+   "md3_n4_k4",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k6-k0",
+   "md3_n4_k6",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k8-k0",
+   "md3_n4_k8",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k1-k0",
+   "md3_n4_k1",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s n4 k2-k1",
+   "md3_n4_k2",
+   "md3_n4_k1"
+  ],
+  [
+   "M0s n4 k3-k2",
+   "md3_n4_k3",
+   "md3_n4_k2"
+  ],
+  [
+   "M0s n4 k4-k3",
+   "md3_n4_k4",
+   "md3_n4_k3"
+  ],
+  [
+   "M0s n4 k6-k4",
+   "md3_n4_k6",
+   "md3_n4_k4"
+  ],
+  [
+   "M0s n4 k8-k6",
+   "md3_n4_k8",
+   "md3_n4_k6"
+  ],
+  [
+   "M0s nk=8 n8k1-n4k2",
+   "md3_n8_k1",
+   "md3_n4_k2"
+  ],
+  [
+   "M0s nk=16 n8k2-n4k4",
+   "md3_n8_k2",
+   "md3_n4_k4"
+  ],
+  [
+   "M0s nk=24 n8k3-n4k6",
+   "md3_n8_k3",
+   "md3_n4_k6"
+  ],
+  [
+   "M0s nk=32 n8k4-n4k8",
+   "md3_n8_k4",
+   "md3_n4_k8"
+  ],
+  [
+   "M0s k0 n8-n4",
+   "md3_n8_k0",
+   "md3_n4_k0"
+  ],
+  [
+   "M0s k2 n8-n4 (same k, 2x pushes)",
+   "md3_n8_k2",
+   "md3_n4_k2"
+  ],
+  [
+   "M0s k4 n8-n4 (same k, 2x pushes)",
+   "md3_n8_k4",
+   "md3_n4_k4"
+  ]
+ ],
+ "slope": [
+  [
+   "M0s n8 slope over k",
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   [
+    "md3_n8_k0",
+    "md3_n8_k1",
+    "md3_n8_k2",
+    "md3_n8_k3",
+    "md3_n8_k4"
+   ]
+  ],
+  [
+   "M0s n4 slope over k",
+   [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   [
+    "md3_n4_k0",
+    "md3_n4_k1",
+    "md3_n4_k2",
+    "md3_n4_k3",
+    "md3_n4_k4",
+    "md3_n4_k6",
+    "md3_n4_k8"
+   ]
+  ]
+ ]
+}

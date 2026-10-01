@@ -1,0 +1,70 @@
+# M0 step forms (handoff v6 § Impl 1, paper-session request 2026-10-01): does M0's step key on a single threshold, a staircase, or the phase count?
+# Same primitive as e1md0 (rung 18, ROWS=1, NUM=8, PAD=0, COLS = PARTITION = n, CPR-G, PROBE_PHASES=k, PROBE_SPLIT=k for k >= 2, CFG_ENTRY=1).
+# n8 k0/1/2/3/4 and n4 k0/1/2/3/4/6/8 in ONE campaign (the e1md0 builds reused unchanged; n8 k3, n4 k3, n4 k6 new). Offline gate: config_2_cfg carries
+# exactly n*k pushes and n*k syncs at every k (arm_counts.py; counts/e1_md0_n{8_k3,4_k3,4_k6}.json).
+# Campaign: lv_campaign.py e1md3_arms_w5.txt 20 2124 e1md3 --tally --validate, 2026-10-01, default mode: 240/240 PASS, validate pre/post PASSED,
+# examine "default", clk_meta 396 / 792 MHz before and after, host held (paper session's job SIGSTOPped). Analysis: e1_analyze.py e1md3 contrasts_md3.json.
+#
+# REFUTATIONS FIRST
+#  1. A step keyed on the PHASE COUNT k is REFUTED: at equal k, 8 columns cost more than 4 by +12.7 [+11.2, +13.8] (k2) and +10.2 [+6.6, +13.5] us (k4).
+#  2. A SINGLE threshold is REFUTED: above the first step the cost keeps rising in further steps (n8: k2 +15.1, k3 +16.8, k4 +24.4 over k0;
+#     n4: k4 +15.2, k6 +17.5, k8 +25.5).
+#
+# READING
+#  - The level is a function of n*k (the part's pushes = syncs) alone: at equal n*k, n8 - n4 (paired) = +0.7 [-1.8, +2.2] (8), +0.8 [+0.1, +2.4] (16),
+#    +1.0 [-0.7, +2.5] (24), -0.6 [-1.7, +0.8] (32), against +1.8 [+0.7, +3.7] at k0. So the column dependence M0 read as per-column issue is the
+#    total command count.
+#  - Over n*k it is a staircase: cost above k0 at n*k = 4 / 8 / 12 / 16 / 24 / 32: +0.4 (n4) / +2.4 (n8), +3.7 (n4) / +10.5 (n4) / +15.1 (n8),
+#    +15.2 (n4) / +16.8 (n8), +17.5 (n4) / +24.4 (n8), +25.5 (n4). Large risers between 8 and 16 (~+11) and 24 and 32 (~+7..8); nearly flat
+#    16 -> 24 (+1.7..2.3). Mean rate ~0.75-0.8 us per (push + sync) over 0..32.
+#  - The delayed share stays 0.04-0.07 on every arm (flat): the steps are level shifts, not delayed dispatches (as e1md0).
+#  - Reproduction vs e1md0 (n8, paired k - k0): +2.4 / +15.1 / +24.4 here vs +3.7 / +15.4 / +25.0 (k1 / k2 / k4).
+#
+# e1md3: per-level median of per-invocation medians (configs 2..NUM), us
+md3_n8_k0                    n= 20 median     69.58 [68.78,72.35] delayed 0.047 of 4200
+md3_n8_k1                    n= 20 median     73.17 [72.50,73.42] delayed 0.052 of 4200
+md3_n8_k2                    n= 20 median     84.43 [83.98,85.89] delayed 0.058 of 4200
+md3_n8_k3                    n= 20 median     86.82 [86.52,87.66] delayed 0.050 of 4200
+md3_n8_k4                    n= 20 median     93.80 [93.48,95.21] delayed 0.074 of 4200
+md3_n4_k0                    n= 20 median     68.26 [67.95,68.86] delayed 0.052 of 4200
+md3_n4_k1                    n= 20 median     68.80 [68.50,69.36] delayed 0.040 of 4200
+md3_n4_k2                    n= 20 median     72.02 [71.62,72.98] delayed 0.039 of 4200
+md3_n4_k3                    n= 20 median     78.80 [78.65,79.52] delayed 0.061 of 4200
+md3_n4_k4                    n= 20 median     83.71 [83.01,86.92] delayed 0.053 of 4200
+md3_n4_k6                    n= 20 median     86.24 [85.28,88.12] delayed 0.049 of 4200
+md3_n4_k8                    n= 20 median     94.99 [93.83,95.97] delayed 0.074 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+M0s n8 k1-k0                 n= 20     +2.4 [+1.1, +4.1]
+M0s n8 k2-k0                 n= 20    +15.1 [+12.2, +16.5]
+M0s n8 k3-k0                 n= 20    +16.8 [+14.7, +17.9]
+M0s n8 k4-k0                 n= 20    +24.4 [+22.6, +25.7]
+M0s n8 k1-k0                 n= 20     +2.4 [+1.1, +4.1]
+M0s n8 k2-k1                 n= 20    +11.7 [+11.0, +13.1]
+M0s n8 k3-k2                 n= 20     +2.4 [+1.5, +3.3]
+M0s n8 k4-k3                 n= 20     +6.8 [+5.9, +7.8]
+M0s n4 k1-k0                 n= 20     +0.4 [-0.6, +1.1]
+M0s n4 k2-k0                 n= 20     +3.7 [+2.9, +4.3]
+M0s n4 k3-k0                 n= 20    +10.5 [+9.8, +10.8]
+M0s n4 k4-k0                 n= 20    +15.2 [+14.3, +16.5]
+M0s n4 k6-k0                 n= 20    +17.5 [+15.4, +20.2]
+M0s n4 k8-k0                 n= 20    +25.5 [+24.6, +27.8]
+M0s n4 k1-k0                 n= 20     +0.4 [-0.6, +1.1]
+M0s n4 k2-k1                 n= 20     +3.0 [+2.5, +3.7]
+M0s n4 k3-k2                 n= 20     +7.1 [+4.8, +8.3]
+M0s n4 k4-k3                 n= 20     +5.0 [+4.2, +5.8]
+M0s n4 k6-k4                 n= 20     +2.2 [-0.1, +4.2]
+M0s n4 k8-k6                 n= 20     +8.1 [+6.5, +10.4]
+M0s nk=8 n8k1-n4k2           n= 20     +0.7 [-1.8, +2.2]
+M0s nk=16 n8k2-n4k4          n= 20     +0.8 [+0.1, +2.4]
+M0s nk=24 n8k3-n4k6          n= 20     +1.0 [-0.7, +2.5]
+M0s nk=32 n8k4-n4k8          n= 20     -0.6 [-1.7, +0.8]
+M0s k0 n8-n4                 n= 20     +1.8 [+0.7, +3.7]
+M0s k2 n8-n4 (same k, 2x pushes) n= 20    +12.7 [+11.2, +13.8]
+M0s k4 n8-n4 (same k, 2x pushes) n= 20    +10.2 [+6.6, +13.5]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+M0s n8 slope over k          n= 20    +6.403 [+5.971, +6.514]
+M0s n4 slope over k          n= 20    +3.361 [+3.206, +3.625]
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0
