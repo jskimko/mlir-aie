@@ -766,7 +766,9 @@ def AIEExpandLoadPdi : Pass<"aie-expand-load-pdi", "mlir::ModuleOp"> {
               "per-config preload nor the trailing opposite-parity append, "
               "keeping the configuration writes. The partition is then never "
               "reset between configurations (the result need not be correct); "
-              "CTE minus this arm is the reset CTE pays.">,
+              "CTE minus this arm is the reset CTE pays. Inert under "
+              "ctrl-pkt (the resident-overlay preload is kept) and under "
+              "reset-free (which already skips the preload).">,
        Option<"clProbeUnfoldedMaskWrite", "probe-unfolded-maskwrite", "bool",
               /*default=*/"false",
               "E3 falsifier probe, not a supported option: lower every masked "

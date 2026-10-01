@@ -403,8 +403,9 @@ struct AIEExpandLoadPdiPass
       auto deviceRefAttr = loadPdiOp.getDeviceRefAttr();
       if (!deviceRefAttr)
         continue;
-      if (clResetFree || clProbeNoEmptyLoad || loadPdiOp.getExpandMode().value_or(defaultMode) !=
-                             AIEX::ExpandMode::write32)
+      if (clResetFree || clProbeNoEmptyLoad ||
+          loadPdiOp.getExpandMode().value_or(defaultMode) !=
+              AIEX::ExpandMode::write32)
         continue;
       auto seq = loadPdiOp->getParentOfType<AIE::RuntimeSequenceOp>();
       auto dev = module.lookupSymbol<AIE::DeviceOp>(deviceRefAttr);
