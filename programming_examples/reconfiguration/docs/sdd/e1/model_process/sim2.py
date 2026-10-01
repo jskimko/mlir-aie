@@ -6,20 +6,34 @@
   sync    s     a sync whose token is already there               wake   a sync that blocks, after the token
 Each column's shim serves its pushes in order, in parallel with the others; the CP executes the stream in order.
 Above-floor = sim(entry) - sim(the entry's data path alone)."""
+
+
 def run(ev, k, data_only=False):
     g = lambda n, dflt=0.0: k.get(n, dflt)
     t, done, ctrl_col = 0.0, {}, {}
-    nxt_is = lambda i, ctrl: i + 1 < len(ev) and ev[i + 1][0] == "P" and ev[i + 1][2] == ctrl
+    nxt_is = (
+        lambda i, ctrl: i + 1 < len(ev) and ev[i + 1][0] == "P" and ev[i + 1][2] == ctrl
+    )
     for i, e in enumerate(ev):
         if e[0] == "H":
             words, cmds = e[1], e[2]
             if data_only and not nxt_is(i, 0):
                 continue
-            if data_only:  # the floor entry's own data-BD programming: one BD blockwrite, its patch, a maskwrite, the queue write
-                words = {"BW": min(words.get("BW", 0), 8), "W": min(words.get("W", 0), 1), "MW": min(words.get("MW", 0), 1)}
+            if (
+                data_only
+            ):  # the floor entry's own data-BD programming: one BD blockwrite, its patch, a maskwrite, the queue write
+                words = {
+                    "BW": min(words.get("BW", 0), 8),
+                    "W": min(words.get("W", 0), 1),
+                    "MW": min(words.get("MW", 0), 1),
+                }
                 cmds = {kk: min(v, 1) for kk, v in words.items()}
             ncmd = sum(cmds.values())
-            t += g("ccmd") * ncmd + g("cword") * words.get("BW", 0) + g("cmw") * cmds.get("MW", 0)
+            t += (
+                g("ccmd") * ncmd
+                + g("cword") * words.get("BW", 0)
+                + g("cmw") * cmds.get("MW", 0)
+            )
             # a block whose blockwrites are all 8-word BD writes carries one host-address patch per BD
             if cmds.get("BW", 0) and words.get("BW", 0) == 8 * cmds.get("BW", 0):
                 t += g("cpatch") * cmds["BW"]
@@ -40,5 +54,7 @@ def run(ev, k, data_only=False):
             dc = done.get(col, 0.0)
             t = t + g("s") if dc <= t else dc + g("wake")
     return t
+
+
 def above(ev, k):
     return run(ev, k) - run(ev, k, data_only=True)

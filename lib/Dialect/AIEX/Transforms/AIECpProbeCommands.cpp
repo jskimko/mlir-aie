@@ -78,9 +78,8 @@ struct AIECpProbeCommandsPass
   void runOnOperation() override {
     if (clKind.empty())
       return;
-    if (!llvm::is_contained({"write", "mask", "maskshim", "bw", "bd",
-                             "bdpatch"},
-                            clKind)) {
+    if (!llvm::is_contained(
+            {"write", "mask", "maskshim", "bw", "bd", "bdpatch"}, clKind)) {
       getOperation().emitError()
           << "cp-probe-commands: unknown kind '" << clKind << "'";
       return signalPassFailure();
@@ -153,7 +152,8 @@ struct AIECpProbeCommandsPass
         return success();
       b.setInsertionPointAfter(src);
       auto c = [&](uint32_t v) {
-        return arith::ConstantOp::create(b, src.getLoc(), b.getI32IntegerAttr(v))
+        return arith::ConstantOp::create(b, src.getLoc(),
+                                         b.getI32IntegerAttr(v))
             .getResult();
       };
       for (int i = 0; i < clCount; ++i) {

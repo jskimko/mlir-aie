@@ -7,8 +7,9 @@
 // query (an idle device reports its idle operating point). A read-only query;
 // the model handoff logs it before and after every campaign. Build against the
 // driver's uapi header (xrt-amdxdna ships it; it includes <libdrm/drm.h>):
-//   mkdir -p inc/drm && cp /usr/src/xrt-amdxdna-*/include/uapi/drm/amdxdna_accel.h inc/drm/
-//   cc -O2 -Iinc -I/usr/include/drm clk_meta.c -o clk_meta && ./clk_meta [dev]
+//   mkdir -p inc/drm && cp
+//   /usr/src/xrt-amdxdna-*/include/uapi/drm/amdxdna_accel.h inc/drm/ cc -O2
+//   -Iinc -I/usr/include/drm clk_meta.c -o clk_meta && ./clk_meta [dev]
 #include <drm/amdxdna_accel.h>
 #include <fcntl.h>
 #include <stdint.h>

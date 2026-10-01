@@ -12,7 +12,8 @@ this repo's sync_model), the simulator's above-floor time sim(entry) - sim(entry
 For a _cfg part (no data path) that is sim(entry), the time above an empty dispatch with the same arguments.
   A (per-command): constants_v2.json with ccmd 0.08, cmw 0, R 1.65, wake 0.39 us
   B (maskwrite):   constants_v2.json with ccmd 0, cmw 0.42, R 0.94, wake 0.80 us
-Known limit carried from sim2.py: a sync covering several columns (PROBE_MSYNC) waits on its first column only."""
+Known limit carried from sim2.py: a sync covering several columns (PROBE_MSYNC) waits on its first column only.
+"""
 
 import argparse, glob, json, os, statistics as st, sys
 
@@ -49,8 +50,23 @@ def compact(ev):
         else:
             flush()
             if n == "Push":
-                cols = {h[0] for _pid, hops in x.hops.values() for h in hops} if x.control else {x.col}
-                res.append(["P", x.col, int(x.control), len(x.bds), sum(b.words for b in x.bds), x.row, len(cols), len(x.hops)])
+                cols = (
+                    {h[0] for _pid, hops in x.hops.values() for h in hops}
+                    if x.control
+                    else {x.col}
+                )
+                res.append(
+                    [
+                        "P",
+                        x.col,
+                        int(x.control),
+                        len(x.bds),
+                        sum(b.words for b in x.bds),
+                        x.row,
+                        len(cols),
+                        len(x.hops),
+                    ]
+                )
             elif n == "Sync":
                 res.append(["S", x.col, x.ncol, x.row])
             else:
@@ -80,11 +96,17 @@ def main():
         "label | entries | A | B",
     ]
     for rung, label, bd, v in arms(o.arms):
-        if label.endswith("_fl") or label.endswith("_nop") or v.get("EMPTY_ENTRY") == "1":
+        if (
+            label.endswith("_fl")
+            or label.endswith("_nop")
+            or v.get("EMPTY_ENTRY") == "1"
+        ):
             continue
         prj = glob.glob(os.path.join(ROOT, RUNG[rung], bd, "overlay_*.prj"))
         if len(prj) != 1:
-            raise SystemExit(f"{label}: expected one overlay_*.prj in {bd}, found {len(prj)}")
+            raise SystemExit(
+                f"{label}: expected one overlay_*.prj in {bd}, found {len(prj)}"
+            )
         suf = "_cfg" if v.get("CFG_ENTRY") == "1" else ""
         names = [f"config_{i}{suf}" for i in range(2, int(v.get("NUM", "8")) + 1)]
         m = sm.load(prj[0], names)

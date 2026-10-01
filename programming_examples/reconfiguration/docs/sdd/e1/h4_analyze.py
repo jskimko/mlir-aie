@@ -9,7 +9,8 @@ Per entry and arm: median over launches of (_cfg - nop), (_clr - nop), their sum
 pooled over the arm's _cfg and _clr parts); per-token sums of (_cfg + _clr - 2 nop) and of (_data - nop) per launch;
 paired arm differences per entry; and, given registered predictions (predict5.py output per arm), the error per
 _cfg / _clr part (measured median minus prediction) in us and as % of the measured value.
-usage: h4_analyze.py <tag> [--pred ARM=FILE ...] [--out F]   (raw: $TMPDIR/<tag>_<arm>_rep<k>.txt)"""
+usage: h4_analyze.py <tag> [--pred ARM=FILE ...] [--out F]   (raw: $TMPDIR/<tag>_<arm>_rep<k>.txt)
+"""
 
 import argparse, collections, glob, os, re, statistics as st, sys
 
@@ -28,8 +29,13 @@ NAME = {
     "ctrlpkt_parallel_span": "CPR-M8",
 }
 # F1b non-compute per token, ms (reconfiguration + host, an upper bound on the per-token reconfiguration sum)
-F1B = {"fused_bw": 21.6, "write32": 14.6, "ctrlpkt_parallel": 4.5,
-       "ctrlpkt_parallel_column": 4.7, "ctrlpkt_parallel_span": 4.2}
+F1B = {
+    "fused_bw": 21.6,
+    "write32": 14.6,
+    "ctrlpkt_parallel": 4.5,
+    "ctrlpkt_parallel_column": 4.7,
+    "ctrlpkt_parallel_span": 4.2,
+}
 PAIRS = [
     ("ctrlpkt_parallel_span", "ctrlpkt_parallel"),
     ("ctrlpkt_parallel_column", "ctrlpkt_parallel"),
@@ -61,7 +67,9 @@ def read(tag):
                 if name in ("nop", "main:nop"):
                     nops.append(us)
                     continue
-                if name.endswith(":init"):  # the ctrlpkt overlay standup heads the pass; kept apart from the transitions
+                if name.endswith(
+                    ":init"
+                ):  # the ctrlpkt overlay standup heads the pass; kept apart from the transitions
                     init = us
                     continue
                 e, _, kind = name.rpartition("_")
@@ -126,10 +134,14 @@ def main():
     D = read(a.tag)
     arms = [m for m in NAME if m in D]
     E = {m: per_entry(D, m) for m in arms}
-    lines = [f"# H4 {a.tag}: arms {', '.join(f'{NAME[m]} ({m}, {len(D[m])} launches)' for m in arms)}"]
+    lines = [
+        f"# H4 {a.tag}: arms {', '.join(f'{NAME[m]} ({m}, {len(D[m])} launches)' for m in arms)}"
+    ]
 
-    lines.append("# per arm: per-token sums per launch, ms (median [95% CI]); reconfiguration = sum(_cfg + _clr - 2 nop),"
-                 " compute = sum(_data - nop); nop floor us; delayed share of _cfg/_clr dispatches; F1b non-compute")
+    lines.append(
+        "# per arm: per-token sums per launch, ms (median [95% CI]); reconfiguration = sum(_cfg + _clr - 2 nop),"
+        " compute = sum(_data - nop); nop floor us; delayed share of _cfg/_clr dispatches; F1b non-compute"
+    )
     for m in arms:
         rc = {k: sum(v["rc"][k] for v in E[m].values()) / 1e3 for k in D[m]}
         dt = {k: sum(v["data"][k] for v in E[m].values()) / 1e3 for k in D[m]}
@@ -141,7 +153,11 @@ def main():
             f"{NAME[m]:7s} reconf {r[0]:7.2f} [{r[1]:.2f}, {r[2]:.2f}] | compute {d[0]:7.2f} [{d[1]:.2f}, {d[2]:.2f}]"
             f" | nop {f[0]:.1f} [{f[1]:.1f}, {f[2]:.1f}] us | delayed {sh:.3f} of {n} | F1b non-compute {F1B[m]}"
             f" | reconf <= F1b: {'yes' if r[0] <= F1B[m] else 'NO'}"
-            + (" | init - nop {:.1f} [{:.1f}, {:.1f}] us".format(*med_ci(ini)) if ini else "")
+            + (
+                " | init - nop {:.1f} [{:.1f}, {:.1f}] us".format(*med_ci(ini))
+                if ini
+                else ""
+            )
         )
 
     lines.append("# paired per-token reconfiguration differences (a - b), ms")
@@ -150,11 +166,15 @@ def main():
             ra = {k: sum(v["rc"][k] for v in E[x].values()) / 1e3 for k in D[x]}
             rb = {k: sum(v["rc"][k] for v in E[y].values()) / 1e3 for k in D[y]}
             p = L.paired(ra, rb)
-            lines.append(f"{NAME[x]} - {NAME[y]}: n={p['n']} {p['median_diff']:+.2f} [{p['lo']:+.2f}, {p['hi']:+.2f}]")
+            lines.append(
+                f"{NAME[x]} - {NAME[y]}: n={p['n']} {p['median_diff']:+.2f} [{p['lo']:+.2f}, {p['hi']:+.2f}]"
+            )
 
     # per unique configuration (the op<idx>_<Class> prefix): entries pooled, the per-entry medians' median
-    lines.append("# per configuration (op<idx>_<Class>): entries | per-entry median (cfg - nop) + (clr - nop), us,"
-                 " median over the configuration's entries [min, max], per arm")
+    lines.append(
+        "# per configuration (op<idx>_<Class>): entries | per-entry median (cfg - nop) + (clr - nop), us,"
+        " median over the configuration's entries [min, max], per arm"
+    )
     cfgs = collections.defaultdict(list)
     for e in E[arms[0]]:
         cfgs[e.rsplit("_", 1)[0]].append(e)
@@ -162,7 +182,9 @@ def main():
         row = []
         for m in arms:
             meds = [st.median(E[m][e]["rc"].values()) for e in cfgs[c] if e in E[m]]
-            row.append(f"{NAME[m]} {st.median(meds):.1f} [{min(meds):.1f}, {max(meds):.1f}]")
+            row.append(
+                f"{NAME[m]} {st.median(meds):.1f} [{min(meds):.1f}, {max(meds):.1f}]"
+            )
         lines.append(f"{c} | {len(cfgs[c])} | " + " | ".join(row))
 
     pred = dict(p.split("=", 1) for p in a.pred)
@@ -170,7 +192,9 @@ def main():
         if m not in pred:
             continue
         P = read_pred(pred[m])
-        lines.append(f"# MODEL vs MEASURED, {NAME[m]}: per part (each _cfg and _clr above nop), error = measured median - prediction")
+        lines.append(
+            f"# MODEL vs MEASURED, {NAME[m]}: per part (each _cfg and _clr above nop), error = measured median - prediction"
+        )
         for alt, i in (("A", 0), ("B", 1)):
             err, rel, tot_m, tot_p = [], [], 0.0, 0.0
             for e, v in E[m].items():
@@ -191,14 +215,20 @@ def main():
                 f" | token sum measured {tot_m / 1e3:.2f} ms predicted {tot_p / 1e3:.2f} ms"
             )
 
-    lines.append("# per entry, per arm: entry | cfg - nop | clr - nop | sum | data - nop  (us, median [95% CI] over launches)")
+    lines.append(
+        "# per entry, per arm: entry | cfg - nop | clr - nop | sum | data - nop  (us, median [95% CI] over launches)"
+    )
     for m in arms:
         for e in D[m][min(D[m])][2]:
             v = E[m][e]
             f = lambda kind: "{:.1f} [{:.1f}, {:.1f}]".format(*med_ci(v[kind].values()))
-            lines.append(f"{NAME[m]} | {e} | {f('cfg')} | {f('clr')} | {f('rc')} | {f('data')}")
+            lines.append(
+                f"{NAME[m]} | {e} | {f('cfg')} | {f('clr')} | {f('rc')} | {f('data')}"
+            )
 
-    lines.append("# paired per-entry differences (a - b) of (cfg + clr), us: entries whose CI excludes 0, by configuration")
+    lines.append(
+        "# paired per-entry differences (a - b) of (cfg + clr), us: entries whose CI excludes 0, by configuration"
+    )
     for x, y in PAIRS:
         if x not in D or y not in D:
             continue
@@ -210,8 +240,16 @@ def main():
                 c = e.rsplit("_", 1)[0]
                 cnt[(c, "+" if p["lo"] > 0 else "-")] += 1
                 tot[(c, "+" if p["lo"] > 0 else "-")] += p["median_diff"]
-        lines.append(f"{NAME[x]} - {NAME[y]}: " + ("; ".join(
-            f"{c} {s}{n} entries ({tot[(c, s)]:+.1f} us)" for (c, s), n in sorted(cnt.items())) or "none"))
+        lines.append(
+            f"{NAME[x]} - {NAME[y]}: "
+            + (
+                "; ".join(
+                    f"{c} {s}{n} entries ({tot[(c, s)]:+.1f} us)"
+                    for (c, s), n in sorted(cnt.items())
+                )
+                or "none"
+            )
+        )
 
     out = "\n".join(lines) + "\n"
     (open(a.out, "w").write(out) if a.out else sys.stdout.write(out))
