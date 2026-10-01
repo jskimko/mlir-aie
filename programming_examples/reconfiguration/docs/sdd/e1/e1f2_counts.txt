@@ -48,6 +48,13 @@
 #         sense that CPR-G/M1 await configuration+enable together: one epoch.)
 #  Note one correction of wording only: in CPR-G/M1 the enable transfers are not awaited separately; in CPR-S/-C/-P they are (CPR-C/-P: own phase).
 
+# NOTES (fix round 1)
+#  - Teardown is positional: the last 4 transfers per column at the end of config_2's entry, after the data pushes. They clear the design the
+#    PREVIOUS configuration loaded as seen from the next entry's start; the figure draws them at the START of the next configuration.
+#  - Naive CPR "no teardown" means no separate teardown phase: its configuration transfers carry zero-valued writes (T5-T8 are 17 zeros in 18
+#    writes each, T11-T13 2 in 4), i.e. the clearing is folded into configuration.
+#  - CPR-G vs CPR-P: see the rerun verdict (paired CI excludes 0). The 8-column confirmation is reproducible with e1f2_split8.py.
+
 # OPTIONAL A != B (2-row design then 1-row): skipped: needs new design code (gen.py builds one rows value for every configuration).
 
 # CTE-R (w32) is included (it cost one build): CP writes only, no transfers, no await per tile; see its block.
@@ -115,7 +122,7 @@ config_2,37,37,35,35,37,1,0,37,37,1472,0,1312,33,33,33,4,33,33,4,1882,941,7528
 TOTAL,37,37,35,35,37,1,0,37,37,1472,0,1312,33,33,33,4,33,33,4,1882,941,7528
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_fcp_n8.prj
      LOAD_PDI ctrl_pkt_overlay_copy
 T1   configuration shim=1 ch=0 words=177 writes=109 zero=16/109 off=0 target=(1,3)corex109
@@ -201,7 +208,7 @@ config_2,24,24,22,22,24,0,0,24,24,952,0,0,20,20,20,4,20,20,4,2122,1061,8488
 TOTAL,24,24,22,22,24,0,0,24,24,952,0,0,20,20,20,4,20,20,4,2122,1061,8488
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_ctrlpkt_n8_ser_sort.prj
 T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
      AWAIT shim=0 MM2S ch=0
@@ -260,7 +267,7 @@ config_2,10,24,8,8,24,0,0,10,24,840,0,0,6,6,6,2,20,6,2,2122,1061,8488
 TOTAL,10,24,8,8,24,0,0,10,24,840,0,0,6,6,6,2,20,6,2,2122,1061,8488
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
 T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
 T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
@@ -305,7 +312,7 @@ config_2,10,24,8,8,24,0,0,10,24,840,0,0,6,6,3,2,20,3,1,1061,1061,8488
 TOTAL,10,24,8,8,24,0,0,10,24,840,0,0,6,6,3,2,20,3,1,1061,1061,8488
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=1
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
 T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
 T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
@@ -350,7 +357,7 @@ config_2,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,1061,1061,8488
 TOTAL,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,1061,1061,8488
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=0
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_ctrlpkt_n8.prj
 T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
 T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
@@ -393,7 +400,7 @@ config_2,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,763,763,6104
 TOTAL,8,24,6,6,24,0,0,8,24,824,0,0,4,4,2,0,20,2,0,763,763,6104
 SUMMARY elfs=1 entries=1 ctrl_entries=1 enable_entries=0
 
-ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2 --lane):
+ordered delivery, config_2 (python3 arm_counts.py <dir> --transfers config_2):
 ENTRY config_2 of overlay_8_ctrlpkt_n8_mcast.prj
 T1   configuration shim=0 ch=0 words=21 writes=7 zero=0/7 off=0 target=(0,0)shimx7
 T2   configuration shim=0 ch=0 words=288 writes=160 zero=85/160 off=21 target=(0,1)memx160
@@ -516,10 +523,84 @@ e1_mc_R2_col_P0 total transfers 80 words 6104 awaits 24
   x 8 [('c', 's0', 21), ('c', 'm1', 288), ('c', 'c2c3B2', 295), ('c', 'c2', 24), ('c', 'c3', 12), ('e', 'c2c3B2', 3), ('t', 's0', 12), ('t', 'm1', 72), ('t', 'c2', 24), ('t', 'c3', 12)]
 
 ====================================================================================================
-F2b DEVICE RESULT (rung 18, COLS=2 ROWS=2 NUM=8 PAD=0, PARTITION=2; arm map e1f2_arms_w5.txt; contrasts_f2.json; 20 fresh-process reps interleaved, gap60, WARMUP=5 ITERS=30, seed 2106, default power mode)
+F2b DEVICE RESULT, RERUN (tag e1f2r, seed 2108) = THE RESULT. Same arm map e1f2_arms_w5.txt, same builds (no rebuild), contrasts_f2.json,
+20 fresh-process reps interleaved, gap60, WARMUP=5 ITERS=30, default power mode. Run 18:01:43-18:04:41 on an idle host: ps snapshots at start,
+middle (+90 s) and end contain no aiecc / x8_build / clang / llama / xrt-smi (only the campaign's own test.exe and the claude CLIs);
+raw $TMPDIR/f2r_ps_{idle,start,mid,end}.txt. 280/280 PASS; xrt-smi validate --run gemm pre PASSED, post PASSED.
+# Informal comparison first campaign (host compile running) vs rerun, raw medians, unpaired, us:
+#   f2_fcp: first 245.66 -> rerun 241.59 (-4.1)
+#   f2_cte: first 157.79 -> rerun 156.24 (-1.5)
+#   f2_sser: first 125.74 -> rerun 119.24 (-6.5)
+#   f2_pcs: first 87.08 -> rerun 79.38 (-7.7)
+#   f2_p: first 80.20 -> rerun 70.99 (-9.2)
+#   f2_pg1: first 79.69 -> rerun 64.51 (-15.2)
+#   f2_pcolg1: first 79.82 -> rerun 67.93 (-11.9)
+# The first campaign (compile running) is slower on every arm: CPR-C/-P/-G/-M1 by 8-15 us in the rerun difference, fcp/cte/sser by 2-6 us; the three lowest arms separate only in the rerun.
+# Floors (_fl) differ between arms by up to 6.1 us in the rerun (58.6 pcs_fl to 64.7 pcolg1_fl; 1.4 us in the first): flagged; raw order is what the figure reads.
+# RERUN VERDICT. Prediction naive CPR > CTE > CPR-S > CPR-C > CPR-P > CPR-M1, CPR-M1 <= CPR-G.
+#  HELD: fcp > cte > sser > pcs > p, every adjacent paired CI above 0 (+89.0 [82.5,90.5], +35.2 [31.9,36.9], +39.7 [37.7,41.0], +9.4 [6.3,11.0]).
+#  HELD: CPR-P > CPR-M1 (raw +1.9 [+0.5,+5.4]; floor-subtracted +2.9 [+0.8,+5.7]).
+#  REFUTED: CPR-M1 <= CPR-G. CPR-M1 - CPR-G = +2.4 [+0.5,+4.3] raw (CPR-M1 slower; floor-subtracted +2.2 [-0.2,+4.0], includes 0).
+#  CPR-G is faster than CPR-P: -5.4 [-7.4,-3.5] raw, -5.9 [-8.9,-3.9] floor-subtracted (merged enable). Real order: fcp > cte > sser > pcs > p > pcolg1 > pg1.
+#  In the first campaign these three were a tie within CIs; the rerun separates them. Order changed vs the first campaign at the bottom only.
+# e1f2r: per-level median of per-invocation medians (configs 2..NUM), us
+f2_cte                       n= 20 median    156.24 [154.14,157.64]
+f2_fcp                       n= 20 median    241.59 [238.92,245.22]
+f2_sser                      n= 20 median    119.24 [117.78,121.94]
+f2_pcs                       n= 20 median     79.38 [78.60,83.46]
+f2_p                         n= 20 median     70.99 [67.97,75.57]
+f2_pg1                       n= 20 median     64.51 [62.41,67.94]
+f2_pcolg1                    n= 20 median     67.93 [65.14,70.47]
+f2_cte_fl                    n= 20 median     63.05 [62.30,65.75]
+f2_fcp_fl                    n= 20 median     63.42 [61.97,66.31]
+f2_sser_fl                   n= 20 median     60.79 [59.82,62.89]
+f2_pcs_fl                    n= 20 median     58.58 [57.90,59.35]
+f2_p_fl                      n= 20 median     63.71 [63.45,64.39]
+f2_pg1_fl                    n= 20 median     64.32 [64.07,65.08]
+f2_pcolg1_fl                 n= 20 median     64.67 [64.15,65.58]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+floor-subtracted cte         n= 20    +90.3 [+89.6, +91.9]
+floor-subtracted fcp         n= 20   +178.6 [+176.9, +179.3]
+floor-subtracted sser        n= 20    +59.4 [+57.5, +60.3]
+floor-subtracted pcs         n= 20    +20.9 [+19.5, +22.6]
+floor-subtracted p           n= 20     +8.4 [+4.6, +11.2]
+floor-subtracted pg1         n= 20     +0.1 [-2.4, +4.4]
+floor-subtracted pcolg1      n= 20     +3.1 [+0.5, +5.6]
+raw fcp-cte                  n= 20    +89.0 [+82.5, +90.5]
+raw cte-sser                 n= 20    +35.2 [+31.9, +36.9]
+raw sser-pcs                 n= 20    +39.7 [+37.7, +41.0]
+raw pcs-p                    n= 20     +9.4 [+6.3, +11.0]
+raw p-pcolg1                 n= 20     +1.9 [+0.5, +5.4]
+raw pcolg1-pg1               n= 20     +2.4 [+0.5, +4.3]
+raw pg1-p                    n= 20     -5.4 [-7.4, -3.5]
+raw fcp-sser (non-adjacent)  n= 20   +120.6 [+119.1, +123.4]
+raw cte-pcs (non-adjacent)   n= 20    +73.5 [+70.9, +75.9]
+raw sser-p (non-adjacent)    n= 20    +48.8 [+46.6, +50.8]
+raw pcs-pcolg1 (non-adjacent) n= 20    +11.6 [+10.1, +14.9]
+raw cte-pcolg1 (non-adjacent) n= 20    +87.6 [+81.9, +89.0]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+floor-subtracted fcp-cte     n= 20    +88.4 [+85.3, +89.9]
+floor-subtracted cte-sser    n= 20    +32.7 [+29.4, +35.2]
+floor-subtracted sser-pcs    n= 20    +38.3 [+35.4, +40.6]
+floor-subtracted pcs-p       n= 20    +13.5 [+9.5, +16.7]
+floor-subtracted p-pcolg1    n= 20     +2.9 [+0.8, +5.7]
+floor-subtracted pcolg1-pg1  n= 20     +2.2 [-0.2, +4.0]
+floor-subtracted pg1-p       n= 20     -5.9 [-8.9, -3.9]
+floor-subtracted fcp-sser    n= 20   +118.5 [+116.8, +121.2]
+floor-subtracted cte-pcs     n= 20    +69.8 [+67.7, +71.9]
+floor-subtracted sser-p      n= 20    +51.3 [+48.8, +54.1]
+floor-subtracted pcs-pcolg1  n= 20    +18.8 [+13.2, +22.0]
+floor-subtracted cte-pcolg1  n= 20    +87.3 [+83.6, +92.5]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0
+
+====================================================================================================
+F2b DEVICE RESULT, FIRST CAMPAIGN (tag e1f2): RUN WHILE A LLAMA aiecc COMPILE WAS RUNNING ON THE HOST (protocol deviation); SUPERSEDED BY THE RERUN BELOW. Kept for the record only (rung 18, COLS=2 ROWS=2 NUM=8 PAD=0, PARTITION=2; arm map e1f2_arms_w5.txt; contrasts_f2.json; 20 fresh-process reps interleaved, gap60, WARMUP=5 ITERS=30, seed 2106, default power mode)
 # 280/280 invocations PASS, 0 fail; xrt-smi validate --run gemm: smoke pre PASSED, campaign pre PASSED, post PASSED. Smoke (1 rep, 14 arms, seed 2107) all PASS first: the device accepts the 2-column partition.
 # Reading: us per reconfiguration (median of per-invocation medians over configs 2..8), raw; _fl = DATA=1 floor beside (flagged: floors differ by <= 1.4 us between arms); 'floor-subtracted' = per-rep paired (arm - arm_fl), and its adjacent contrast is the interaction (a-fa)-(b-fb).
-# PREDICTION naive CPR > CTE > CPR-S > CPR-C > CPR-P > CPR-M1, CPR-M1 <= CPR-G. Outcome: HELD for every adjacent pair down to CPR-P; CPR-P / CPR-G / CPR-M1 are one statistical tie in raw (p-pcolg1 +0.8 [-3.0,+3.5]; pcolg1-pg1 +0.2 [-0.7,+4.0]), see report. Real order: fcp > cte > sser > pcs > p ~ pg1 ~ pcolg1.
+# (first-campaign verdict withdrawn; see the rerun verdict below)
 # e1f2: per-level median of per-invocation medians (configs 2..NUM), us
 f2_cte                       n= 20 median    157.79 [157.33,161.03]
 f2_fcp                       n= 20 median    245.66 [245.18,250.14]
