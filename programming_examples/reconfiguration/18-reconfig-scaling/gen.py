@@ -83,7 +83,10 @@ def _rtt(cols, cfg, rtt_n=1):
         [one_ty] * (2 * cols)
         # one column: the placer's own choice (the C0 X5 artifact); more: pinned
         + [f.prod(tile=Tile(c, 0)) if cols > 1 else f.prod() for c, f in enumerate(ins)]
-        + [f.cons(tile=Tile(c, 0)) if cols > 1 else f.cons() for c, f in enumerate(outs)],
+        + [
+            f.cons(tile=Tile(c, 0)) if cols > 1 else f.cons()
+            for c, f in enumerate(outs)
+        ],
     )
     return Program(iron.get_current_device(), rt).resolve_program()
 
