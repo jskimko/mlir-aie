@@ -3,6 +3,8 @@
 # baseline, resident pool CAP=2: NUM=1 one context every dispatch, NUM=2 a context switch every dispatch. NUM=1 arms read config 1.
 # Campaign: lv_campaign.py e1l3_arms_w5.txt 20 2115 e1l3 --tally --validate, 2026-10-01: 80/80 PASS, validate pre/post PASSED, clocks 396 / 792 MHz
 # before and after, host held idle. Delayed share 1.7-6.3%.
+# HOST-LOAD DISCLOSURE: the paper session's fit5 bootstrap (1 core, ~100%) and a ~3 min refit ran during L3 and possibly early L1 (its HOLD arrived
+# after a call had started); ps snapshots at start show it. Arms are interleaved and contrasts paired; a clean-host rerun follows (e1l1b / e1l3b).
 #
 # READING (no registered claim to refute):
 #  - The same-address skip is real and near total: same image 75.95 [74.35, 76.65] us against 380.44 [379.18, 381.04] alternating; the skip saves
@@ -22,6 +24,25 @@ L3 rte N2-N1 (load vs skip)  n= 20   +303.9 [+303.2, +305.9]
 L3 warm N2-N1 (ctx switch)   n= 20   +324.7 [+318.4, +328.5]
 L3 warm N1-rte N1            n= 20     -0.4 [-0.9, +1.0]
 L3 warm N2-rte N2            n= 20    +18.3 [+12.6, +25.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0
+#
+# REPRODUCTION on a held host (e1l3b: lv_campaign.py e1l3_arms_w5.txt 20 2117 e1l3b --tally --validate; 80/80 PASS, validate pre/post PASSED,
+# clocks 396 / 792): same image 74.73 vs alternating 388.14 us, skip saves +316.3 [+310.4, +317.2]; warm N1 - rte N1 -1.1 [-4.4, +0.4]; context
+# switch over an in-context load +20.9 [+15.0, +26.3] (first run +18.3 [+12.6, +25.7]). Delayed share 8-11% (first run 1.7-6.3%).
+# e1l3b: per-level median of per-invocation medians (configs 2..NUM), us
+l3_rte_N1                    n= 20 median     74.73 [73.45,76.55] delayed 0.083 of 600
+l3_rte_N2                    n= 20 median    388.14 [386.43,391.64] delayed 0.112 of 600
+l3_warm_N1                   n= 20 median     73.35 [69.11,75.19] delayed 0.085 of 600
+l3_warm_N2                   n= 20 median    412.11 [400.64,415.66] delayed 0.113 of 600
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+L3 rte N2-N1 (load vs skip)  n= 20   +316.3 [+310.4, +317.2]
+L3 warm N2-N1 (ctx switch)   n= 20   +339.1 [+330.7, +342.3]
+L3 warm N1-rte N1            n= 20     -1.1 [-4.4, +0.4]
+L3 warm N2-rte N2            n= 20    +20.9 [+15.0, +26.3]
 # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
 # interactions I = (y11-y01)-(y10-y00)
 # slopes: per-rep least-squares slope of level against x, us per x unit
