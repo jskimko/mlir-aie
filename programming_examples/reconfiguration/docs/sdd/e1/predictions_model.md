@@ -29,3 +29,15 @@ Each section is committed before its campaign; the commit's timestamp is the reg
   **Refuted** for each v2 phase factor (R, wake, ccmd, cmw, cpatch on the push path) whose measured counterpart lies outside
   its interval (lab-ctrl-model-process: leave-one-campaign-out spread).
 - Run: `lv_campaign.py e1md0_arms_w5.txt 20 2109 e1md0 --tally --validate`; log `clk_meta` (MP-NPU, H clock) before and after.
+
+## T1 (final handoff): new geometries, every path (`e1t1_arms_w5.txt`; prediction `model_process/e1t1_prediction.txt`)
+
+- **Fresh test of the frozen model** (v5, paper vault `0fc49ed`, `3-lab/ctrl-pkt/assets/model-process/v5/`): ROWS=3 x COLS
+  in {3, 6}, partition 8, NUM=8, PAD 0. Neither ROWS=3 nor 3 or 6 columns is in the development set. Every path: CTE, CTE-T,
+  RTE, naive CPR, CPR-G, CPR-M1, CPR-M8, with run-only floors (RTE has none) and an A/A on CPR-M1 R3C6. 26 fresh builds,
+  26/26 rc=0. Device smoke at R3C3 (one rep per label, `lv_campaign ... e1t1smoke`): 13/13 PASS, validate post PASSED.
+- **Prediction:** `t1_register.sh <v5 dir>` = `predict5.py constants_v5_frozen.json <prj> --entries config_1..config_8
+  --floor-prj <arm>_fl --cycle`, alternatives A and B, per entry above the arm's own floor (RTE above main:nop, which
+  predicts 0). Scored by the paper session on configs 2..8 against the arm's measured level minus its floor's level; never
+  refitted.
+- Run: `lv_campaign.py e1t1_arms_w5.txt 20 2112 e1t1 --tally --validate`; clocks before and after.
