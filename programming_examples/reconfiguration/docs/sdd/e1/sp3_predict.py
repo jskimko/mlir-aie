@@ -40,8 +40,16 @@ def level(path, label):
 
 def cp_counts(d):
     j = json.load(open(os.path.join(E, "counts", d + ".json")))
-    r = [x for x in j["rows"] if x["kind"] == "entry" and re.search(r"config_2$", x["entry"])][0]
-    return {"ops": r["W"] + r["MW"] + r["BW"], "words": r["cp_write_bytes"] / 4, "empty": r["empty"]}
+    r = [
+        x
+        for x in j["rows"]
+        if x["kind"] == "entry" and re.search(r"config_2$", x["entry"])
+    ][0]
+    return {
+        "ops": r["W"] + r["MW"] + r["BW"],
+        "words": r["cp_write_bytes"] / 4,
+        "empty": r["empty"],
+    }
 
 
 def constants():
@@ -52,19 +60,39 @@ def constants():
     c_word = (lv[16048] - lv[1400]) / (w[16048]["words"] - w[1400]["words"])
     c_op = (lv[0] - fl - c_word * w[0]["words"]) / w[0]["ops"]
     c_word_only = (lv[0] - fl) / w[0]["words"]
-    rs = [level("e1f1ar_result.txt", f"f1_rstream_C{c}") - level("e1f1ar_result.txt", f"f1_rstream_C{c}_fl") for c in (1, 2, 4, 8)]
-    return {"c_word": c_word, "c_op": c_op, "c_word_only": c_word_only, "reset": st.median(rs), "reset_cols": rs}
+    rs = [
+        level("e1f1ar_result.txt", f"f1_rstream_C{c}")
+        - level("e1f1ar_result.txt", f"f1_rstream_C{c}_fl")
+        for c in (1, 2, 4, 8)
+    ]
+    return {
+        "c_word": c_word,
+        "c_op": c_op,
+        "c_word_only": c_word_only,
+        "reset": st.median(rs),
+        "reset_cols": rs,
+    }
 
 
 def cp_pred(k, d, reset):
     c = cp_counts(d)
-    return reset + k["c_op"] * c["ops"] + k["c_word"] * c["words"], reset + k["c_word_only"] * c["words"], c
+    return (
+        reset + k["c_op"] * c["ops"] + k["c_word"] * c["words"],
+        reset + k["c_word_only"] * c["words"],
+        c,
+    )
 
 
 def cpr_pred(labels):
     k = mr.load_k(os.path.join(E, "c0_constants.json"))
-    arms, _sk, _no = mf.load_arms([os.path.join(E, "counts")], [os.path.join(E, "e1sp3_arms_w5.txt")], {}, ())
-    res = mf.predict_profiled(k, [dict(a, candidate=False) for a in arms if a["label"] in labels], ["epoch_issue"])
+    arms, _sk, _no = mf.load_arms(
+        [os.path.join(E, "counts")], [os.path.join(E, "e1sp3_arms_w5.txt")], {}, ()
+    )
+    res = mf.predict_profiled(
+        k,
+        [dict(a, candidate=False) for a in arms if a["label"] in labels],
+        ["epoch_issue"],
+    )
     return res["epoch_issue"]["above"]
 
 
@@ -94,7 +122,9 @@ def main():
         "",
         "point | CTE-T w32 (ops / words) | CTE cte (ops / words / empty loads) | CPR-G pg1 | CPR-M1 pcolg1 | CPR-M1 - CTE-T | CPR-M1 - CTE | words-only: w32 / cte",
     ]
-    labels = {f"sp3_{a}_R{r}_P{p}" for a in ("pg1", "pcolg1") for r in ROWS for p in PADS}
+    labels = {
+        f"sp3_{a}_R{r}_P{p}" for a in ("pg1", "pcolg1") for r in ROWS for p in PADS
+    }
     cpr = cpr_pred(labels)
     diff = {}
     for r in ROWS:
@@ -107,14 +137,24 @@ def main():
                 f"R{r} P{p} | {w:.1f} ({wc['ops']} / {wc['words']:.0f}) | {c:.1f} ({cc['ops']} / {cc['words']:.0f} / {cc['empty']}) | {g:.1f} | {m:.1f} | {m - w:+.1f} | {m - c:+.1f} | {wo:.1f} / {co:.1f}"
             )
     L.append("")
-    L.append("# PREDICTED CROSSOVER CPR-M1 vs CTE-T (sign of the above-floor difference; < 0 = CPR-M1 faster)")
+    L.append(
+        "# PREDICTED CROSSOVER CPR-M1 vs CTE-T (sign of the above-floor difference; < 0 = CPR-M1 faster)"
+    )
     for r in ROWS:
         x = cross(list(PADS), [diff[r, p] for p in PADS])
         sgn = "CPR-M1 faster" if diff[r, 0] < 0 else "CTE-T faster"
-        L.append(f"ROWS={r}: at PAD 0 {sgn} ({diff[r, 0]:+.1f}); sign change at PAD {x:.0f} words per core" if x is not None else f"ROWS={r}: at PAD 0 {sgn} ({diff[r, 0]:+.1f}); no sign change over PAD 0..1600 or past it")
+        L.append(
+            f"ROWS={r}: at PAD 0 {sgn} ({diff[r, 0]:+.1f}); sign change at PAD {x:.0f} words per core"
+            if x is not None
+            else f"ROWS={r}: at PAD 0 {sgn} ({diff[r, 0]:+.1f}); no sign change over PAD 0..1600 or past it"
+        )
     for p in PADS:
         x = cross(list(ROWS), [diff[r, p] for r in ROWS])
-        L.append(f"PAD={p}: sign change at ROWS {x:.2f} (tiles in one column)" if x is not None else f"PAD={p}: no sign change over ROWS 1..4 ({', '.join(f'R{r} {diff[r, p]:+.1f}' for r in ROWS)})")
+        L.append(
+            f"PAD={p}: sign change at ROWS {x:.2f} (tiles in one column)"
+            if x is not None
+            else f"PAD={p}: no sign change over ROWS 1..4 ({', '.join(f'R{r} {diff[r, p]:+.1f}' for r in ROWS)})"
+        )
     L = [l.rstrip() for l in L]
     open(o.out, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
