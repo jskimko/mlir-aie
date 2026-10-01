@@ -1,0 +1,927 @@
+{
+ "notes": "SP1 (spine item 1, C1 headline figure / Figure 1(a)): every reconfiguration path against columns reconfigured, one campaign. PREDICTION (registered before the campaign): CPR-M1 (pcolg1) has the lowest per-column slope of every arm: for each other arm a, the paired raw slope difference 'SP1 claim a-pcolg1 slope' (per-rep least-squares slope over COLS 1/2/4/8, a minus pcolg1) has a bootstrap CI above 0. Refuted if any other arm's CI includes or lies below 0; the refuting arm(s) are listed first. ctenr (timing-only, CTE without its empty loads) is in the claim set as an arm. Reported beside: levels with CI, floors, per-arm raw slopes, floor-subtracted slopes (flagged, not the claim), raw and floor-subtracted ratios to pcolg1 at C8, the reset cte-ctenr per COLS, the multicast saving pcolg1-pg1 and pm8-pg1 per COLS, the A/A aa_pcolg1_C8 - sp1_pcolg1_C8. CPR-M8 = span with no groups = one group over the COLS reconfigured columns (width = COLS). rte (loadpdi refuses DATA=1) and ctenr (shares cte's build family) have no floor of their own: their floor-subtracted ratio uses cte's _fl at C8 (flagged; the raw ratio is the one to read).",
+ "levels": [
+  "sp1_cte_C1",
+  "sp1_cte_C1_fl",
+  "sp1_w32_C1",
+  "sp1_w32_C1_fl",
+  "sp1_rte_C1",
+  "sp1_fcp_C1",
+  "sp1_fcp_C1_fl",
+  "sp1_pg1_C1",
+  "sp1_pg1_C1_fl",
+  "sp1_pcolg1_C1",
+  "sp1_pcolg1_C1_fl",
+  "sp1_pm8_C1",
+  "sp1_pm8_C1_fl",
+  "sp1_ctenr_C1",
+  "sp1_cte_C2",
+  "sp1_cte_C2_fl",
+  "sp1_w32_C2",
+  "sp1_w32_C2_fl",
+  "sp1_rte_C2",
+  "sp1_fcp_C2",
+  "sp1_fcp_C2_fl",
+  "sp1_pg1_C2",
+  "sp1_pg1_C2_fl",
+  "sp1_pcolg1_C2",
+  "sp1_pcolg1_C2_fl",
+  "sp1_pm8_C2",
+  "sp1_pm8_C2_fl",
+  "sp1_ctenr_C2",
+  "sp1_cte_C4",
+  "sp1_cte_C4_fl",
+  "sp1_w32_C4",
+  "sp1_w32_C4_fl",
+  "sp1_rte_C4",
+  "sp1_fcp_C4",
+  "sp1_fcp_C4_fl",
+  "sp1_pg1_C4",
+  "sp1_pg1_C4_fl",
+  "sp1_pcolg1_C4",
+  "sp1_pcolg1_C4_fl",
+  "sp1_pm8_C4",
+  "sp1_pm8_C4_fl",
+  "sp1_ctenr_C4",
+  "sp1_cte_C8",
+  "sp1_cte_C8_fl",
+  "sp1_w32_C8",
+  "sp1_w32_C8_fl",
+  "sp1_rte_C8",
+  "sp1_fcp_C8",
+  "sp1_fcp_C8_fl",
+  "sp1_pg1_C8",
+  "sp1_pg1_C8_fl",
+  "sp1_pcolg1_C8",
+  "sp1_pcolg1_C8_fl",
+  "sp1_pm8_C8",
+  "sp1_pm8_C8_fl",
+  "sp1_ctenr_C8",
+  "aa_pcolg1_C8"
+ ],
+ "diff": [
+  [
+   "SP1 cte-pcolg1 C1",
+   "sp1_cte_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 cte-pcolg1 C2",
+   "sp1_cte_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 cte-pcolg1 C4",
+   "sp1_cte_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 cte-pcolg1 C8",
+   "sp1_cte_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 w32-pcolg1 C1",
+   "sp1_w32_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 w32-pcolg1 C2",
+   "sp1_w32_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 w32-pcolg1 C4",
+   "sp1_w32_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 w32-pcolg1 C8",
+   "sp1_w32_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 rte-pcolg1 C1",
+   "sp1_rte_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 rte-pcolg1 C2",
+   "sp1_rte_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 rte-pcolg1 C4",
+   "sp1_rte_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 rte-pcolg1 C8",
+   "sp1_rte_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 fcp-pcolg1 C1",
+   "sp1_fcp_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 fcp-pcolg1 C2",
+   "sp1_fcp_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 fcp-pcolg1 C4",
+   "sp1_fcp_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 fcp-pcolg1 C8",
+   "sp1_fcp_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 pg1-pcolg1 C1",
+   "sp1_pg1_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 pg1-pcolg1 C2",
+   "sp1_pg1_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 pg1-pcolg1 C4",
+   "sp1_pg1_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 pg1-pcolg1 C8",
+   "sp1_pg1_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 pm8-pcolg1 C1",
+   "sp1_pm8_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 pm8-pcolg1 C2",
+   "sp1_pm8_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 pm8-pcolg1 C4",
+   "sp1_pm8_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 pm8-pcolg1 C8",
+   "sp1_pm8_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 ctenr-pcolg1 C1",
+   "sp1_ctenr_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 ctenr-pcolg1 C2",
+   "sp1_ctenr_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 ctenr-pcolg1 C4",
+   "sp1_ctenr_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 ctenr-pcolg1 C8",
+   "sp1_ctenr_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 reset cte-ctenr C1",
+   "sp1_cte_C1",
+   "sp1_ctenr_C1"
+  ],
+  [
+   "SP1 reset cte-ctenr C2",
+   "sp1_cte_C2",
+   "sp1_ctenr_C2"
+  ],
+  [
+   "SP1 reset cte-ctenr C4",
+   "sp1_cte_C4",
+   "sp1_ctenr_C4"
+  ],
+  [
+   "SP1 reset cte-ctenr C8",
+   "sp1_cte_C8",
+   "sp1_ctenr_C8"
+  ],
+  [
+   "SP1 mcast pcolg1-pg1 C1",
+   "sp1_pcolg1_C1",
+   "sp1_pg1_C1"
+  ],
+  [
+   "SP1 mcast pcolg1-pg1 C2",
+   "sp1_pcolg1_C2",
+   "sp1_pg1_C2"
+  ],
+  [
+   "SP1 mcast pcolg1-pg1 C4",
+   "sp1_pcolg1_C4",
+   "sp1_pg1_C4"
+  ],
+  [
+   "SP1 mcast pcolg1-pg1 C8",
+   "sp1_pcolg1_C8",
+   "sp1_pg1_C8"
+  ],
+  [
+   "SP1 mcast pm8-pg1 C1",
+   "sp1_pm8_C1",
+   "sp1_pg1_C1"
+  ],
+  [
+   "SP1 mcast pm8-pg1 C2",
+   "sp1_pm8_C2",
+   "sp1_pg1_C2"
+  ],
+  [
+   "SP1 mcast pm8-pg1 C4",
+   "sp1_pm8_C4",
+   "sp1_pg1_C4"
+  ],
+  [
+   "SP1 mcast pm8-pg1 C8",
+   "sp1_pm8_C8",
+   "sp1_pg1_C8"
+  ],
+  [
+   "SP1 pm8-pcolg1 C1",
+   "sp1_pm8_C1",
+   "sp1_pcolg1_C1"
+  ],
+  [
+   "SP1 pm8-pcolg1 C2",
+   "sp1_pm8_C2",
+   "sp1_pcolg1_C2"
+  ],
+  [
+   "SP1 pm8-pcolg1 C4",
+   "sp1_pm8_C4",
+   "sp1_pcolg1_C4"
+  ],
+  [
+   "SP1 pm8-pcolg1 C8",
+   "sp1_pm8_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 A/A aa-pcolg1 C8",
+   "aa_pcolg1_C8",
+   "sp1_pcolg1_C8"
+  ],
+  [
+   "SP1 floor pm8_fl-pcolg1_fl C1",
+   "sp1_pm8_C1_fl",
+   "sp1_pcolg1_C1_fl"
+  ],
+  [
+   "SP1 floor pm8_fl-pcolg1_fl C2",
+   "sp1_pm8_C2_fl",
+   "sp1_pcolg1_C2_fl"
+  ],
+  [
+   "SP1 floor pm8_fl-pcolg1_fl C4",
+   "sp1_pm8_C4_fl",
+   "sp1_pcolg1_C4_fl"
+  ],
+  [
+   "SP1 floor pm8_fl-pcolg1_fl C8",
+   "sp1_pm8_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 floor w32_fl-pcolg1_fl C1",
+   "sp1_w32_C1_fl",
+   "sp1_pcolg1_C1_fl"
+  ],
+  [
+   "SP1 floor w32_fl-pcolg1_fl C2",
+   "sp1_w32_C2_fl",
+   "sp1_pcolg1_C2_fl"
+  ],
+  [
+   "SP1 floor w32_fl-pcolg1_fl C4",
+   "sp1_w32_C4_fl",
+   "sp1_pcolg1_C4_fl"
+  ],
+  [
+   "SP1 floor w32_fl-pcolg1_fl C8",
+   "sp1_w32_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 floor cte_fl-pcolg1_fl C1",
+   "sp1_cte_C1_fl",
+   "sp1_pcolg1_C1_fl"
+  ],
+  [
+   "SP1 floor cte_fl-pcolg1_fl C2",
+   "sp1_cte_C2_fl",
+   "sp1_pcolg1_C2_fl"
+  ],
+  [
+   "SP1 floor cte_fl-pcolg1_fl C4",
+   "sp1_cte_C4_fl",
+   "sp1_pcolg1_C4_fl"
+  ],
+  [
+   "SP1 floor cte_fl-pcolg1_fl C8",
+   "sp1_cte_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 floor pg1_fl-pcolg1_fl C1",
+   "sp1_pg1_C1_fl",
+   "sp1_pcolg1_C1_fl"
+  ],
+  [
+   "SP1 floor pg1_fl-pcolg1_fl C2",
+   "sp1_pg1_C2_fl",
+   "sp1_pcolg1_C2_fl"
+  ],
+  [
+   "SP1 floor pg1_fl-pcolg1_fl C4",
+   "sp1_pg1_C4_fl",
+   "sp1_pcolg1_C4_fl"
+  ],
+  [
+   "SP1 floor pg1_fl-pcolg1_fl C8",
+   "sp1_pg1_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 floor fcp_fl-pcolg1_fl C1",
+   "sp1_fcp_C1_fl",
+   "sp1_pcolg1_C1_fl"
+  ],
+  [
+   "SP1 floor fcp_fl-pcolg1_fl C2",
+   "sp1_fcp_C2_fl",
+   "sp1_pcolg1_C2_fl"
+  ],
+  [
+   "SP1 floor fcp_fl-pcolg1_fl C4",
+   "sp1_fcp_C4_fl",
+   "sp1_pcolg1_C4_fl"
+  ],
+  [
+   "SP1 floor fcp_fl-pcolg1_fl C8",
+   "sp1_fcp_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ]
+ ],
+ "ratio": [
+  [
+   "SP1 cte/pcolg1 C8",
+   "sp1_cte_C8",
+   "sp1_pcolg1_C8",
+   "sp1_cte_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 w32/pcolg1 C8",
+   "sp1_w32_C8",
+   "sp1_pcolg1_C8",
+   "sp1_w32_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 rte/pcolg1 C8",
+   "sp1_rte_C8",
+   "sp1_pcolg1_C8",
+   "sp1_cte_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 fcp/pcolg1 C8",
+   "sp1_fcp_C8",
+   "sp1_pcolg1_C8",
+   "sp1_fcp_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 pg1/pcolg1 C8",
+   "sp1_pg1_C8",
+   "sp1_pcolg1_C8",
+   "sp1_pg1_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 pm8/pcolg1 C8",
+   "sp1_pm8_C8",
+   "sp1_pcolg1_C8",
+   "sp1_pm8_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ],
+  [
+   "SP1 ctenr/pcolg1 C8",
+   "sp1_ctenr_C8",
+   "sp1_pcolg1_C8",
+   "sp1_cte_C8_fl",
+   "sp1_pcolg1_C8_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "SP1 cte us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_cte_C1",
+    "sp1_cte_C2",
+    "sp1_cte_C4",
+    "sp1_cte_C8"
+   ]
+  ],
+  [
+   "SP1 w32 us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_w32_C1",
+    "sp1_w32_C2",
+    "sp1_w32_C4",
+    "sp1_w32_C8"
+   ]
+  ],
+  [
+   "SP1 rte us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_rte_C1",
+    "sp1_rte_C2",
+    "sp1_rte_C4",
+    "sp1_rte_C8"
+   ]
+  ],
+  [
+   "SP1 fcp us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_fcp_C1",
+    "sp1_fcp_C2",
+    "sp1_fcp_C4",
+    "sp1_fcp_C8"
+   ]
+  ],
+  [
+   "SP1 pg1 us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pg1_C1",
+    "sp1_pg1_C2",
+    "sp1_pg1_C4",
+    "sp1_pg1_C8"
+   ]
+  ],
+  [
+   "SP1 pcolg1 us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 pm8 us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pm8_C1",
+    "sp1_pm8_C2",
+    "sp1_pm8_C4",
+    "sp1_pm8_C8"
+   ]
+  ],
+  [
+   "SP1 ctenr us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_ctenr_C1",
+    "sp1_ctenr_C2",
+    "sp1_ctenr_C4",
+    "sp1_ctenr_C8"
+   ]
+  ],
+  [
+   "SP1 cte_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_cte_C1_fl",
+    "sp1_cte_C2_fl",
+    "sp1_cte_C4_fl",
+    "sp1_cte_C8_fl"
+   ]
+  ],
+  [
+   "SP1 fcp_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_fcp_C1_fl",
+    "sp1_fcp_C2_fl",
+    "sp1_fcp_C4_fl",
+    "sp1_fcp_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pcolg1_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pcolg1_C1_fl",
+    "sp1_pcolg1_C2_fl",
+    "sp1_pcolg1_C4_fl",
+    "sp1_pcolg1_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pg1_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pg1_C1_fl",
+    "sp1_pg1_C2_fl",
+    "sp1_pg1_C4_fl",
+    "sp1_pg1_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pm8_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pm8_C1_fl",
+    "sp1_pm8_C2_fl",
+    "sp1_pm8_C4_fl",
+    "sp1_pm8_C8_fl"
+   ]
+  ],
+  [
+   "SP1 w32_fl us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_w32_C1_fl",
+    "sp1_w32_C2_fl",
+    "sp1_w32_C4_fl",
+    "sp1_w32_C8_fl"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "SP1 claim cte-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_cte_C1",
+    "sp1_cte_C2",
+    "sp1_cte_C4",
+    "sp1_cte_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim w32-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_w32_C1",
+    "sp1_w32_C2",
+    "sp1_w32_C4",
+    "sp1_w32_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim rte-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_rte_C1",
+    "sp1_rte_C2",
+    "sp1_rte_C4",
+    "sp1_rte_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim fcp-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_fcp_C1",
+    "sp1_fcp_C2",
+    "sp1_fcp_C4",
+    "sp1_fcp_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim pg1-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pg1_C1",
+    "sp1_pg1_C2",
+    "sp1_pg1_C4",
+    "sp1_pg1_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim pm8-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pm8_C1",
+    "sp1_pm8_C2",
+    "sp1_pm8_C4",
+    "sp1_pm8_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 claim ctenr-pcolg1 slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_ctenr_C1",
+    "sp1_ctenr_C2",
+    "sp1_ctenr_C4",
+    "sp1_ctenr_C8"
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ]
+  ],
+  [
+   "SP1 cte floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_cte_C1",
+    "sp1_cte_C2",
+    "sp1_cte_C4",
+    "sp1_cte_C8"
+   ],
+   [
+    "sp1_cte_C1_fl",
+    "sp1_cte_C2_fl",
+    "sp1_cte_C4_fl",
+    "sp1_cte_C8_fl"
+   ]
+  ],
+  [
+   "SP1 fcp floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_fcp_C1",
+    "sp1_fcp_C2",
+    "sp1_fcp_C4",
+    "sp1_fcp_C8"
+   ],
+   [
+    "sp1_fcp_C1_fl",
+    "sp1_fcp_C2_fl",
+    "sp1_fcp_C4_fl",
+    "sp1_fcp_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pcolg1 floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pcolg1_C1",
+    "sp1_pcolg1_C2",
+    "sp1_pcolg1_C4",
+    "sp1_pcolg1_C8"
+   ],
+   [
+    "sp1_pcolg1_C1_fl",
+    "sp1_pcolg1_C2_fl",
+    "sp1_pcolg1_C4_fl",
+    "sp1_pcolg1_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pg1 floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pg1_C1",
+    "sp1_pg1_C2",
+    "sp1_pg1_C4",
+    "sp1_pg1_C8"
+   ],
+   [
+    "sp1_pg1_C1_fl",
+    "sp1_pg1_C2_fl",
+    "sp1_pg1_C4_fl",
+    "sp1_pg1_C8_fl"
+   ]
+  ],
+  [
+   "SP1 pm8 floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_pm8_C1",
+    "sp1_pm8_C2",
+    "sp1_pm8_C4",
+    "sp1_pm8_C8"
+   ],
+   [
+    "sp1_pm8_C1_fl",
+    "sp1_pm8_C2_fl",
+    "sp1_pm8_C4_fl",
+    "sp1_pm8_C8_fl"
+   ]
+  ],
+  [
+   "SP1 w32 floor-subtracted slope",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "sp1_w32_C1",
+    "sp1_w32_C2",
+    "sp1_w32_C4",
+    "sp1_w32_C8"
+   ],
+   [
+    "sp1_w32_C1_fl",
+    "sp1_w32_C2_fl",
+    "sp1_w32_C4_fl",
+    "sp1_w32_C8_fl"
+   ]
+  ]
+ ]
+}
