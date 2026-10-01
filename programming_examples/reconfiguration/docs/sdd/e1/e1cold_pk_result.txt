@@ -1,0 +1,45 @@
+# Cold-context arm and the Llama packaging A/B (paper session 2026-10-01, for the first draft; default power mode). Scripts registered at
+# mlir-aie a443a86a7; Llama builds fresh at 0729c3387 (tmp/e1/pk, one run dir, x8_build.sh loadpdi / loadpdi_union). Clocks MP-NPU 396 /
+# H 792 MHz before and after every run; paper session on HOLD (no jobs), own builds idle.
+#
+# REFUTATIONS FIRST
+#  1. The packaging effect is NOT resolved on Llama: loadpdi_union (runlist, 322 runs) - loadpdi (static main:sequence, one dispatch),
+#     identical native load_pdi content (logits bit-identical), is +3.54 ms/token [-0.85, +5.27] (+14/-6; ratio 1.014 [0.997, 1.021]) over
+#     decode tokens 9..127, and +0.40 [-1.63, +4.34] (+10/-10) over tokens 9..31 (T2's window). Per run (/322): +11.0 us [-2.6, +16.4] and
+#     +1.2 us [-5.1, +13.5]. The CI's upper end (~16 us/run, ~5 ms/token) bounds the packaging cost at this noise; the model-based bound
+#     (~2 us/run, ~0.6 ms/token) is inside the CI, not tested.
+#  2. The E1 level statistic is the WRONG quantity for the cold arm: e1_analyze's per-dispatch samples (cold_C1 554 us, cold_C8 3081 us,
+#     delayed share 0.79 / 0.85) time the configuration's dispatch inside its fresh context, not the switch. The switch is the harness's
+#     METRICS lat_med_us (reload cycle = destroy + create + run, total / 8), reported below.
+#
+# (a) COLD-CONTEXT SWITCH: run_campaign.sh e1cold_arms_w5.txt 10 2141 e1cold (lv_campaign --tally --validate), rung 18 METHOD=cold Micro
+#     ROWS=4 NUM=8 PAD=0, COLS 1 and 8 (partition 8), gap 60, WARMUP=2 ITERS=10, 10 fresh-process reps interleaved; tally 20/20 PASS,
+#     validate post PASSED.
+# cold-context switch (METRICS lat_med_us = reload cycle (destroy + create + run) total / 8, per invocation), median of invocations [bootstrap 95%]
+cold_C1: n=10 median 80.54 ms [80.30, 82.10] (min 79.90, max 83.15)
+cold_C8: n=10 median 83.56 ms [82.73, 83.88] (min 80.37, max 85.16)
+cold C8 - C1: +2.15 ms [+1.42, +3.29] +10/-0
+#   Reading: a cold context switch costs ~80 ms per configuration and grows only ~2 ms from 1 to 8 columns: the context lifecycle, not the
+#   array, sets it. This replaces §2.2's pre-E1 ~80 ms reference (confirmed).
+#   e1_analyze.py e1cold contrasts_cold.json (per-dispatch samples; refutation 2):
+#   # e1cold: per-level median of per-invocation medians (configs 2..NUM), us
+#   cold_C1                      n= 10 median    554.26 [532.94,605.96] delayed 0.791 of 700
+#   cold_C8                      n= 10 median   3081.09 [2957.87,3162.02] delayed 0.847 of 700
+#   # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#   cold C8 - C1                 n= 10  +2512.8 [+2403.8, +2575.5]
+#   # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#
+# (b) CORRECTNESS: pk_correct.sh, one launch each: loadpdi rc 0, loadpdi_union rc 0, no compile; loadpdi_union's logits bit-identical to
+#     loadpdi's: True; validate pre / post 3 / 3; no new kernel-journal lines.
+#
+# (c) LLAMA PACKAGING A/B: c4_llama.py --pk --reps 20 --run tmp/e1/pk --tag e1pk: 40 launches (20 per arm, interleaved by the C4 seed),
+#     each 128 tokens (127 decode dispatches), rc 0, no compile, validate pre / post ok. Statistic: median of per-launch token medians,
+#     paired bootstrap 95% CI.
+# decode tokens 9..127 (C4 protocol)
+loadpdi: median 251.21 ms/token [250.27, 253.06] = 3.981 tok/s
+loadpdi_union: median 253.76 ms/token [252.42, 256.46] = 3.941 tok/s
+loadpdi_union - loadpdi: +3.54 ms/token [-0.85, +5.27] +14/-6; per run (/322) +11.0 us [-2.6, +16.4]; ratio 1.0141 [0.9966, 1.0210]
+# decode tokens 9..31 (as T2)
+loadpdi: median 253.20 ms/token [251.19, 256.55] = 3.949 tok/s
+loadpdi_union: median 255.66 ms/token [251.75, 256.75] = 3.911 tok/s
+loadpdi_union - loadpdi: +0.40 ms/token [-1.63, +4.34] +10/-10; per run (/322) +1.2 us [-5.1, +13.5]; ratio 1.0015 [0.9936, 1.0172]

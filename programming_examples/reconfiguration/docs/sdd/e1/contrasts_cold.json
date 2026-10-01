@@ -1,0 +1,5 @@
+{
+ "notes": "Cold-context arm (METHOD=cold, whole-context: a fresh hw context per configuration), rung 18 Micro 4 rows, NUM=8, PAD 0, at C1 and C8, gap 60; no floor (cold refuses DATA=1).",
+ "levels": ["cold_C1", "cold_C8"],
+ "diff": [["cold C8 - C1", "cold_C8", "cold_C1"]]
+}
