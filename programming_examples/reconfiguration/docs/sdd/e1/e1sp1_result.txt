@@ -198,3 +198,11 @@ SP1 pg1 floor-subtracted slope n= 20    +3.926 [+3.153, +4.193]
 SP1 pm8 floor-subtracted slope n= 20    +3.407 [+3.029, +3.894]
 SP1 w32 floor-subtracted slope n= 20   +36.919 [+32.406, +37.590]
 # first x whose paired a - b CI excludes 0
+#
+# CORRECTION (2026-10-01, additive; the levels and contrasts above stand): the CP-PATH BIMODALITY reading above is superseded. The cause is a
+# per-dispatch platform delay, not a per-invocation state. From SP1's per-dispatch samples (configs 2..8, every PASS rep; delayed = more than
+# 40 us above the arm's pooled 5th percentile): a delayed dispatch pays a fixed extra of ~55-230 us (excess q10/q50/q90 cte_C8 53/127/136,
+# w32_C4 58/92/172, w32_C8 56/67/175, pcolg1_C8 45/162/230 us); its share is flat per configuration (cte_C8 0.56-0.60 over configs 2..8) and
+# per pass position (first vs second half of the invocation 0.55 / 0.62), and differs per invocation (cte_C8 0.08-0.86, w32_C8 0.08-0.73,
+# pcolg1_C8 0.01-0.14). Pooled delayed share: cte_C8 0.58, w32_C8 0.53, w32_C4 0.36, pcolg1_C8 0.08. An invocation's median flips by one
+# quantum when its share crosses one half, which is the two "states" above. No recomputation (decision 1: plain medians, no filtered levels).
