@@ -2,7 +2,10 @@
 # Campaign: lv_campaign.py e1f1a_arms_w5.txt 20 2105 e1f1a --tally --validate; 20 fresh-process reps interleaved over 32 arms, gap60, WARMUP=5, ITERS=30, default power mode. Sentinel: 640/640 PASS, 0 fail; xrt-smi validate --run gemm PASSED before and after.
 # cte = fused_bw, rte = loadpdi (one context), rtectx = warm (context per configuration), fcp = fused_cp (naive CPR), w32 = write32 (CP reset-free), reset = METRICS init_dispatch_us of the f1_w32 invocations (empty-image load, once per process, the partition reset).
 # PREDICTION (written before the run): CTE, RTE, naive CPR grow with COLS; reset flat (every CI of reset(C)-reset(8) includes 0); X5 = reset/CTE at C8 a few percent (C1's S1 implies ~6%). Refuted if reset grows with COLS.
-# OUTCOME: reset flat: HELD. X5 'a few percent': REFUTED as defined by the brief (reset/CTE at C8 = 0.549 [0.508,0.638]); the ~6% is S1/CTE (S1 = cte - w32 = +25.3 [+23.5,+28.9] us at C8 = 7.6% of CTE), a different quantity (see e1f1a_report). CTE grows sub-linearly (167.6 at C1 to 332.5 at C8, +23.9 us/column).
+# OUTCOME (original wording, see corrections below): reset flat: HELD. X5 'a few percent': REFUTED as defined by the brief (reset/CTE at C8 = 0.549 [0.508,0.638], line 'X5 reset/cte C8'); the ~6% is S1/CTE (S1 = cte - w32 = +25.3 [+23.5,+28.9] us at C8, line 'S1 cte-w32 C8'; S1/CTE = 7.6% [7.1,8.5], line 'S1/CTE C8' below), a different quantity. CTE grows sub-linearly (167.6 at C1 to 332.5 at C8, +23.9 us/column).
+# CORRECTED 2026-09-30 (scope of 'reset flat: HELD'): the partition is held at 8 columns at every COLS, so the empty-image load acts on the same 8 columns each time; flat reset shows the reset does not depend on the number of columns reconfigured (what the paper's figure asks). It does not test how reset scales with partition size, and flatness is expected by construction.
+# CAVEAT: reset = one cold once-per-process dispatch (init_dispatch_us, n=20 single integer-us readings), every other row = in-stream per-configuration medians. The 'reset-cte' diffs and the 'X5 reset/cte' ratios compare these two different statistics.
+# CORRECTED 2026-09-30 (removed pointer to the uncommitted report; every number above is a line in this file). 'floors' halves of the 'X5 reset/cte' lines are meaningless (reset has no floor; arm cte_C8_fl is used for both) and unused.
 # Floors (_fl, cte/fcp/w32 only; loadpdi/warm refuse DATA=1) are beside, flagged: they differ between arms at one COLS (w32_fl lowest, e.g. C1 54.9 vs cte_fl 61.7), never subtracted.
 f1_cte_C1                    n= 20 median    167.55 [165.88,170.18]
 f1_rte_C1                    n= 20 median    379.12 [378.18,382.18]
@@ -63,7 +66,8 @@ cte/w32 C1                   raw n= 20 1.897 [1.810, 1.952]; floors n= 20 6.369 
 cte/w32 C2                   raw n= 20 1.506 [1.482, 1.522]; floors n= 20 2.231 [2.182, 2.278]
 cte/w32 C4                   raw n= 20 1.281 [1.268, 1.294]; floors n= 20 1.463 [1.447, 1.511]
 cte/w32 C8                   raw n= 20 1.082 [1.077, 1.093]; floors n= 20 1.116 [1.104, 1.133]
-S1/cte C8 (as 1-w32/cte)     raw n= 20 0.924 [0.915, 0.929]; floors n= 20 0.896 [0.882, 0.906]
+w32/cte C8 (=1-S1/cte)       raw n= 20 0.924 [0.915, 0.929]; floors n= 20 0.896 [0.882, 0.906]
+S1/CTE C8 (=1-w32/cte)       raw n= 20 7.6% [7.1%, 8.5%]  (1 - paired_ratio median/hi/lo of f1_w32_C8/f1_cte_C8 via e1_analyze Data+ls.paired_ratio; label corrected 2026-09-30, previously 'S1/cte C8 (as 1-w32/cte)' printed w32/cte 0.924)
 # slopes: per-rep least-squares slope of level against x, us per x unit
 cte us per column            n= 20   +23.859 [+23.425, +24.344]
 rte us per column            n= 20  +277.788 [+277.351, +280.358]
