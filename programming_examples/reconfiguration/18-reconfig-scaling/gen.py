@@ -74,6 +74,7 @@ def full_array(
     act: CompileTime[int] = 0,
     pad: CompileTime[int] = 0,
     pad_tile: CompileTime[str] = "core",
+    pad_cols: CompileTime[int] = 0,
     prim: CompileTime[str] = "",
 ):
     if prim == "rtt":
@@ -125,7 +126,8 @@ def full_array(
 
         for r in range(rows):
             pb = None
-            if pad > 0 and pad_tile == "core":
+            # pad_cols = N > 0: only the first N columns' cores carry the pad (P3: one busy column)
+            if pad > 0 and pad_tile == "core" and (not pad_cols or c < pad_cols):
                 pb = Buffer(
                     type=np.ndarray[(pad,), np.dtype[dt]],
                     initial_value=np.zeros((pad,), dtype=dt),
@@ -248,6 +250,12 @@ def main():
     )
     p.add_argument("--pad-tile", choices=["core", "mem"], default="core")
     p.add_argument(
+        "--pad-cols",
+        type=int,
+        default=0,
+        help="pad only the first N columns' cores (0 = every column)",
+    )
+    p.add_argument(
         "--prim",
         choices=["rtt"],
         default=None,
@@ -287,6 +295,7 @@ def main():
         act=(max(1, a.cols // 2) if a.subset_from and a.i >= a.subset_from else 0),
         pad=a.pad,
         pad_tile=a.pad_tile,
+        pad_cols=a.pad_cols,
         prim=a.prim or "",
         reconfig=True,
     )

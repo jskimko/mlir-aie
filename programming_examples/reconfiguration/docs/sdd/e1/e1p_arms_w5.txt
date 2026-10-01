@@ -1,0 +1,16 @@
+# P checks (model handoff P, optional): does each term predict a deliberate change? Registered with the frozen v5 tool before the run; never refitted.
+# Rung 18, NUM=8, COLS=8 (partition 8), ROWS=4. P1 = M5c (done, e1m5_result.txt). P2 (extra syncs on completed chains) and P4 (= M5) not here.
+#   P3 (stream, busiest column): CPR-G base PAD 0 against PAD=4000 on column 0's cores only (PAD_COLS=1, gen.py --pad-cols): only the busiest column
+#      grows; predicted from that column's stream minus the CP issue it overlaps, not from the total bytes.
+#   P5 (multicast rate): CPR-M8 at PAD=4096, span width 2 (SPAN_GROUPS=0-1/2-3/4-5/6-7) against width 8 (one group, 0-7), same per-core content:
+#      per word of the net -> the net's words predict the change; per destination -> it grows with the columns.
+# _fl = DATA=1 DATA_ENTRY=1 run-only floor per arm. Run: lv_campaign.py e1p_arms_w5.txt 20 2121 e1p --tally --validate  (ITERS=30 WARMUP=5, gap60)
+18 p_base@e1_p_base COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=0 WARMUP=5 ITERS=30
+18 p_base_fl@e1_p_base_fl COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=0 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 p3_col0@e1_p3_col0 COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4000 PAD_COLS=1 WARMUP=5 ITERS=30
+18 p3_col0_fl@e1_p3_col0_fl COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4000 PAD_COLS=1 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 p5_w2@e1_p5_w2 COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4096 CTRL_MCAST=span SPAN_GROUPS=0-1/2-3/4-5/6-7 WARMUP=5 ITERS=30
+18 p5_w2_fl@e1_p5_w2_fl COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4096 CTRL_MCAST=span SPAN_GROUPS=0-1/2-3/4-5/6-7 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 p5_w8@e1_p5_w8 COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4096 CTRL_MCAST=span WARMUP=5 ITERS=30
+18 p5_w8_fl@e1_p5_w8_fl COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4096 CTRL_MCAST=span DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 aa_p3_col0@e1_p3_col0 COND=gap60 COLS=8 ROWS=4 NUM=8 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PAD=4000 PAD_COLS=1 WARMUP=5 ITERS=30

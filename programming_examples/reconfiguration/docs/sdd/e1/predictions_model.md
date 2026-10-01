@@ -58,3 +58,13 @@ Each section is committed before its campaign; the commit's timestamp is the reg
   main:nop; plus the fused token's entries in token order (`e1h4_prediction_fused_<arm>.txt`). Registered sums per token (cfg + clr, A / B, ms):
   CTE 39.2 / 38.6, CTE-T 18.8 / 12.8, CPR-G 6.5 / 6.7, CPR-M1 6.3 / 6.5; CPR-M8 in its file. Scored by the paper session; never refitted.
 - Run: `c4_parts.py --h4 --reps 20 --tag e1h4`; clocks before and after.
+
+## P3 and P5 (model handoff P, optional): predicted-change checks (`e1p_arms_w5.txt`; prediction `model_process/e1p_prediction.txt`)
+
+- **P3:** CPR-G 4 x 8, PAD 4000 on column 0's cores only (`PAD_COLS=1`, gen.py `--pad-cols`), against PAD 0. Counts (config_2): the busiest column
+  grows 2,137 -> 26,137 words and the total control bytes by exactly that column's 24,000 words. Registered change above floors (frozen v5):
+  **+0.4 (A) / +2.6 (B) us**. A bytes-proportional reading would predict ~20 us.
+- **P5:** CPR-M8 PAD 4096, span width 2 (`SPAN_GROUPS=0-1/2-3/4-5/6-7`) against width 8: registered change **+3.0 (A) / +3.5 (B) us**.
+- **Refuted** per term if the measured paired change (arm - own floor, paired) lies outside the prediction by more than the development set's
+  leave-one-campaign-out spread (the paper session's judgement; recorded here as raw numbers).
+- Run: `lv_campaign.py e1p_arms_w5.txt 20 2121 e1p --tally --validate`; clocks before and after.
