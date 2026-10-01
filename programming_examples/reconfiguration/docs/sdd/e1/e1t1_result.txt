@@ -1,0 +1,99 @@
+# T1 result (final handoff, fresh test of the frozen v5 model): new geometries ROWS=3 x COLS 3 and 6, partition 8, NUM=8, PAD 0, every path; us per
+# reconfiguration. Campaign: lv_campaign.py e1t1_arms_w5.txt 20 2112 e1t1 --tally --validate (registered acb7f88ab with predict5, frozen v5 = paper
+# vault 0fc49ed); 20 fresh-process reps interleaved over 27 labels (26 builds at 275487a64's toolchain), gap60, WARMUP=5, ITERS=30, default power mode,
+# 2026-10-01. Sentinel/tally 540/540 PASS, 0 timeouts; xrt-smi validate pre and post PASSED; clocks MP-NPU 396 / H 792 MHz before and after; host idle
+# (own builds SIGSTOPped and the paper session's fit on HOLD for the window; ps start / middle / end in tmp). Statistic: median of per-invocation medians
+# (configs 2..8), bootstrap 95% CI; delayed share per level line.
+#
+# REFUTATIONS FIRST
+#  1. No ordering claim is refuted at either new geometry: CPR-M1 is faster than CTE-T (-51.6 [-53.2, -50.2] at R3C3, -114.5 at R3C6) and than CTE
+#     (-117.1 at R3C3); CPR-M1 ties CPR-G (-1.0 [-2.3, +1.3]) and CPR-M8 ties CPR-M1 (+1.1 [-1.7, +3.3]) at R3C3, as below the multicast knee
+#     elsewhere.
+#  2. The frozen model's largest misses: naive CPR is under-predicted at both geometries (+15.3 / +19.4 us at R3C3 and +15.3 / +25.4 at R3C6,
+#     A / B; ~4% of ~430-610 us), and the in-band arms at six columns are over-predicted (CPR-G -4.3 / -3.5 us, -15% of 23.6; CPR-M8 -2.6 / -2.8,
+#     -12%; CPR-M1 -1.9 / -1.7). B misses CTE-T by -4.0 / -5.8 us (-6% / -4%); A by -1.3 / -0.4. Scoring (and the RTE floor) is the paper
+#     session's; the table below is the raw comparison.
+#  3. The delayed share is large on the CP and load paths at three rows: CTE 0.28 / 0.12, CTE-T 0.11 / 0.31, naive CPR 0.22 / 0.29, RTE 0.26 / 0.71
+#     (R3C3 / R3C6), against 0.06-0.07 on every CPR arm and 0.03-0.26 on floors (fcp R3C6 floor 0.26).
+#
+# MODEL vs MEASURED above the arm's own floor (paired arm - _fl median; frozen v5 predict5, registered acb7f88ab): label | A | B | measured | err A | err B (us) | err B %
+t1_cte_R3C3 | 134.4 | 133.3 | +134.6 [+132.6, +137.7] | +0.2 | +1.3 | +1.0%
+t1_w32_R3C3 | 69.5 | 72.2 | +68.2 [+66.6, +70.6] | -1.3 | -4.0 | -5.9%
+t1_fcp_R3C3 | 419.1 | 415.0 | +434.4 [+432.8, +435.1] | +15.3 | +19.4 | +4.5%
+t1_pg1_R3C3 | 17.7 | 18.0 | +17.1 [+16.0, +20.2] | -0.6 | -0.9 | -5.1%
+t1_pcolg1_R3C3 | 16.9 | 17.3 | +17.4 [+15.8, +18.9] | +0.5 | +0.1 | +0.5%
+t1_pm8_R3C3 | 18.2 | 18.7 | +18.1 [+16.9, +19.8] | -0.1 | -0.6 | -3.4%
+t1_rte_R3C3 | 709.7 | 713.1 | raw level 744.7 (no floor build; above main:nop) | - | - | -
+t1_cte_R3C6 | 190.3 | 186.2 | +184.2 [+182.6, +186.4] | -6.1 | -2.0 | -1.1%
+t1_w32_R3C6 | 139.0 | 144.4 | +138.6 [+135.6, +139.7] | -0.4 | -5.8 | -4.2%
+t1_fcp_R3C6 | 593.2 | 583.1 | +608.5 [+602.9, +620.4] | +15.3 | +25.4 | +4.2%
+t1_pg1_R3C6 | 27.9 | 27.1 | +23.6 [+23.0, +24.0] | -4.3 | -3.5 | -14.7%
+t1_pcolg1_R3C6 | 26.0 | 25.8 | +24.1 [+22.5, +26.0] | -1.9 | -1.7 | -6.9%
+t1_pm8_R3C6 | 25.7 | 25.9 | +23.1 [+20.2, +24.6] | -2.6 | -2.8 | -11.9%
+t1_rte_R3C6 | 1346.2 | 1353.3 | raw level 1399.2 (no floor build; above main:nop) | - | - | -
+# signed error over 12 floored arms: A median -0.5 us (|err| median 1.6, worst 15.3); B median -1.3 us (|err| median 2.4, worst 25.4)
+#
+# e1_analyze.py e1t1 contrasts_t1.json:
+# e1t1: per-level median of per-invocation medians (configs 2..NUM), us
+t1_cte_R3C3                  n= 20 median    204.22 [202.99,207.72] delayed 0.282 of 4200
+t1_cte_R3C3_fl               n= 20 median     69.82 [69.64,70.04] delayed 0.079 of 4200
+t1_w32_R3C3                  n= 20 median    138.00 [137.79,139.82] delayed 0.113 of 4200
+t1_w32_R3C3_fl               n= 20 median     69.70 [68.96,72.13] delayed 0.066 of 4200
+t1_rte_R3C3                  n= 20 median    744.68 [742.60,750.85] delayed 0.264 of 4200
+t1_fcp_R3C3                  n= 20 median    505.35 [505.05,506.04] delayed 0.215 of 4200
+t1_fcp_R3C3_fl               n= 20 median     70.94 [70.56,71.97] delayed 0.120 of 4200
+t1_pg1_R3C3                  n= 20 median     86.70 [85.13,90.08] delayed 0.062 of 4200
+t1_pg1_R3C3_fl               n= 20 median     68.45 [67.73,71.66] delayed 0.031 of 4200
+t1_pcolg1_R3C3               n= 20 median     85.65 [85.12,88.83] delayed 0.063 of 4200
+t1_pcolg1_R3C3_fl            n= 20 median     68.68 [67.79,71.48] delayed 0.037 of 4200
+t1_pm8_R3C3                  n= 20 median     86.73 [86.41,89.49] delayed 0.061 of 4200
+t1_pm8_R3C3_fl               n= 20 median     68.92 [68.42,69.50] delayed 0.038 of 4200
+t1_cte_R3C6                  n= 20 median    259.47 [257.56,261.76] delayed 0.124 of 4200
+t1_cte_R3C6_fl               n= 20 median     74.74 [74.39,75.19] delayed 0.140 of 4200
+t1_w32_R3C6                  n= 20 median    211.88 [209.21,216.30] delayed 0.311 of 4200
+t1_w32_R3C6_fl               n= 20 median     73.82 [73.26,76.88] delayed 0.094 of 4200
+t1_rte_R3C6                  n= 20 median   1399.17 [1394.94,1403.38] delayed 0.713 of 4200
+t1_fcp_R3C6                  n= 20 median    687.33 [680.26,697.98] delayed 0.290 of 4200
+t1_fcp_R3C6_fl               n= 20 median     78.25 [75.39,79.12] delayed 0.260 of 4200
+t1_pg1_R3C6                  n= 20 median     95.40 [94.91,97.83] delayed 0.072 of 4200
+t1_pg1_R3C6_fl               n= 20 median     71.91 [71.69,72.61] delayed 0.055 of 4200
+t1_pcolg1_R3C6               n= 20 median     95.85 [94.82,97.74] delayed 0.061 of 4200
+t1_pcolg1_R3C6_fl            n= 20 median     72.02 [71.65,72.33] delayed 0.047 of 4200
+t1_pm8_R3C6                  n= 20 median     96.48 [95.48,98.92] delayed 0.063 of 4200
+t1_pm8_R3C6_fl               n= 20 median     73.54 [72.03,77.15] delayed 0.052 of 4200
+aa_t1_pcolg1_R3C6            n= 20 median     95.91 [94.45,98.23] delayed 0.066 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+T1 cte R3C3 - fl             n= 20   +134.6 [+132.6, +137.7]
+T1 w32 R3C3 - fl             n= 20    +68.2 [+66.6, +70.6]
+T1 fcp R3C3 - fl             n= 20   +434.4 [+432.8, +435.1]
+T1 pg1 R3C3 - fl             n= 20    +17.1 [+16.0, +20.2]
+T1 pcolg1 R3C3 - fl          n= 20    +17.4 [+15.8, +18.9]
+T1 pm8 R3C3 - fl             n= 20    +18.1 [+16.9, +19.8]
+T1 R3C3 pcolg1-w32           n= 20    -51.6 [-53.2, -50.2]
+T1 R3C3 pcolg1-cte           n= 20   -117.1 [-120.6, -115.6]
+T1 R3C3 pcolg1-pg1           n= 20     -1.0 [-2.3, +1.3]
+T1 R3C3 pm8-pcolg1           n= 20     +1.1 [-1.7, +3.3]
+T1 R3C3 pg1-w32              n= 20    -52.1 [-54.2, -48.4]
+T1 R3C3 w32-cte              n= 20    -65.9 [-68.7, -64.4]
+T1 R3C3 fcp-cte              n= 20   +301.0 [+299.3, +303.6]
+T1 R3C3 rte-cte              n= 20   +538.0 [+534.5, +542.5]
+T1 cte R3C6 - fl             n= 20   +184.2 [+182.6, +186.4]
+T1 w32 R3C6 - fl             n= 20   +138.6 [+135.6, +139.7]
+T1 fcp R3C6 - fl             n= 20   +608.5 [+602.9, +620.4]
+T1 pg1 R3C6 - fl             n= 20    +23.6 [+23.0, +24.0]
+T1 pcolg1 R3C6 - fl          n= 20    +24.1 [+22.5, +26.0]
+T1 pm8 R3C6 - fl             n= 20    +23.1 [+20.2, +24.6]
+T1 R3C6 pcolg1-w32           n= 20   -114.5 [-121.3, -111.9]
+T1 R3C6 pcolg1-cte           n= 20   -162.9 [-164.3, -161.9]
+T1 R3C6 pcolg1-pg1           n= 20     -0.5 [-1.3, +1.7]
+T1 R3C6 pm8-pcolg1           n= 20     +0.9 [-0.8, +1.7]
+T1 R3C6 pg1-w32              n= 20   -116.0 [-120.3, -110.7]
+T1 R3C6 w32-cte              n= 20    -48.5 [-50.5, -42.8]
+T1 R3C6 fcp-cte              n= 20   +427.6 [+421.4, +438.0]
+T1 R3C6 rte-cte              n= 20  +1138.3 [+1133.7, +1143.8]
+T1 A/A pcolg1 R3C6           n= 20     -0.6 [-2.2, +2.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

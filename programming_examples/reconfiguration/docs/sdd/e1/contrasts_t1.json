@@ -1,0 +1,179 @@
+{
+ "notes": "T1 (final handoff): fresh test of the frozen v5 model at ROWS=3 x COLS 3/6, every path. Measured above floor = arm - own _fl (paired); the paper session scores against model_process/e1t1_prediction.txt (registered acb7f88ab). RTE has no floor build.",
+ "levels": [
+  "t1_cte_R3C3",
+  "t1_cte_R3C3_fl",
+  "t1_w32_R3C3",
+  "t1_w32_R3C3_fl",
+  "t1_rte_R3C3",
+  "t1_fcp_R3C3",
+  "t1_fcp_R3C3_fl",
+  "t1_pg1_R3C3",
+  "t1_pg1_R3C3_fl",
+  "t1_pcolg1_R3C3",
+  "t1_pcolg1_R3C3_fl",
+  "t1_pm8_R3C3",
+  "t1_pm8_R3C3_fl",
+  "t1_cte_R3C6",
+  "t1_cte_R3C6_fl",
+  "t1_w32_R3C6",
+  "t1_w32_R3C6_fl",
+  "t1_rte_R3C6",
+  "t1_fcp_R3C6",
+  "t1_fcp_R3C6_fl",
+  "t1_pg1_R3C6",
+  "t1_pg1_R3C6_fl",
+  "t1_pcolg1_R3C6",
+  "t1_pcolg1_R3C6_fl",
+  "t1_pm8_R3C6",
+  "t1_pm8_R3C6_fl",
+  "aa_t1_pcolg1_R3C6"
+ ],
+ "diff": [
+  [
+   "T1 cte R3C3 - fl",
+   "t1_cte_R3C3",
+   "t1_cte_R3C3_fl"
+  ],
+  [
+   "T1 w32 R3C3 - fl",
+   "t1_w32_R3C3",
+   "t1_w32_R3C3_fl"
+  ],
+  [
+   "T1 fcp R3C3 - fl",
+   "t1_fcp_R3C3",
+   "t1_fcp_R3C3_fl"
+  ],
+  [
+   "T1 pg1 R3C3 - fl",
+   "t1_pg1_R3C3",
+   "t1_pg1_R3C3_fl"
+  ],
+  [
+   "T1 pcolg1 R3C3 - fl",
+   "t1_pcolg1_R3C3",
+   "t1_pcolg1_R3C3_fl"
+  ],
+  [
+   "T1 pm8 R3C3 - fl",
+   "t1_pm8_R3C3",
+   "t1_pm8_R3C3_fl"
+  ],
+  [
+   "T1 R3C3 pcolg1-w32",
+   "t1_pcolg1_R3C3",
+   "t1_w32_R3C3"
+  ],
+  [
+   "T1 R3C3 pcolg1-cte",
+   "t1_pcolg1_R3C3",
+   "t1_cte_R3C3"
+  ],
+  [
+   "T1 R3C3 pcolg1-pg1",
+   "t1_pcolg1_R3C3",
+   "t1_pg1_R3C3"
+  ],
+  [
+   "T1 R3C3 pm8-pcolg1",
+   "t1_pm8_R3C3",
+   "t1_pcolg1_R3C3"
+  ],
+  [
+   "T1 R3C3 pg1-w32",
+   "t1_pg1_R3C3",
+   "t1_w32_R3C3"
+  ],
+  [
+   "T1 R3C3 w32-cte",
+   "t1_w32_R3C3",
+   "t1_cte_R3C3"
+  ],
+  [
+   "T1 R3C3 fcp-cte",
+   "t1_fcp_R3C3",
+   "t1_cte_R3C3"
+  ],
+  [
+   "T1 R3C3 rte-cte",
+   "t1_rte_R3C3",
+   "t1_cte_R3C3"
+  ],
+  [
+   "T1 cte R3C6 - fl",
+   "t1_cte_R3C6",
+   "t1_cte_R3C6_fl"
+  ],
+  [
+   "T1 w32 R3C6 - fl",
+   "t1_w32_R3C6",
+   "t1_w32_R3C6_fl"
+  ],
+  [
+   "T1 fcp R3C6 - fl",
+   "t1_fcp_R3C6",
+   "t1_fcp_R3C6_fl"
+  ],
+  [
+   "T1 pg1 R3C6 - fl",
+   "t1_pg1_R3C6",
+   "t1_pg1_R3C6_fl"
+  ],
+  [
+   "T1 pcolg1 R3C6 - fl",
+   "t1_pcolg1_R3C6",
+   "t1_pcolg1_R3C6_fl"
+  ],
+  [
+   "T1 pm8 R3C6 - fl",
+   "t1_pm8_R3C6",
+   "t1_pm8_R3C6_fl"
+  ],
+  [
+   "T1 R3C6 pcolg1-w32",
+   "t1_pcolg1_R3C6",
+   "t1_w32_R3C6"
+  ],
+  [
+   "T1 R3C6 pcolg1-cte",
+   "t1_pcolg1_R3C6",
+   "t1_cte_R3C6"
+  ],
+  [
+   "T1 R3C6 pcolg1-pg1",
+   "t1_pcolg1_R3C6",
+   "t1_pg1_R3C6"
+  ],
+  [
+   "T1 R3C6 pm8-pcolg1",
+   "t1_pm8_R3C6",
+   "t1_pcolg1_R3C6"
+  ],
+  [
+   "T1 R3C6 pg1-w32",
+   "t1_pg1_R3C6",
+   "t1_w32_R3C6"
+  ],
+  [
+   "T1 R3C6 w32-cte",
+   "t1_w32_R3C6",
+   "t1_cte_R3C6"
+  ],
+  [
+   "T1 R3C6 fcp-cte",
+   "t1_fcp_R3C6",
+   "t1_cte_R3C6"
+  ],
+  [
+   "T1 R3C6 rte-cte",
+   "t1_rte_R3C6",
+   "t1_cte_R3C6"
+  ],
+  [
+   "T1 A/A pcolg1 R3C6",
+   "aa_t1_pcolg1_R3C6",
+   "t1_pcolg1_R3C6"
+  ]
+ ]
+}
