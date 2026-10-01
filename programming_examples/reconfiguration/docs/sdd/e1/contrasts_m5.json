@@ -1,0 +1,288 @@
+{
+ "notes": "M5 (P4 folded in) and M5c: CTE-T _cfg part timed alone (CFG_ENTRY), one column. Registered refutations (model handoff): A refuted if maskwrites cost clearly more per command than plain writes (P4 slope difference CI above 0); B refuted if a plain write costs more than ~10 ns (write slope > 0.010 us); M5c 'patch' attribution refuted if the bdpatch and bd slopes' CIs overlap (slope difference CI includes 0). Slopes in us per command (per word for the words sweep).",
+ "levels": [
+  "m5_base",
+  "m5_nop",
+  "m5_write_64",
+  "m5_write_128",
+  "m5_write_256",
+  "m5_mask_64",
+  "m5_mask_128",
+  "m5_mask_256",
+  "m5_maskshim_64",
+  "m5_maskshim_128",
+  "m5_maskshim_256",
+  "m5_bw4_16",
+  "m5_bw4_64",
+  "m5_bw4_128",
+  "m5_bw25_16",
+  "m5_bw50_16",
+  "m5_bw100_16",
+  "m5_bd_16",
+  "m5_bd_64",
+  "m5_bd_128",
+  "m5_bdpatch_16",
+  "m5_bdpatch_64",
+  "m5_bdpatch_128",
+  "aa_m5_write_256"
+ ],
+ "diff": [
+  [
+   "M5 write_64-base",
+   "m5_write_64",
+   "m5_base"
+  ],
+  [
+   "M5 write_128-base",
+   "m5_write_128",
+   "m5_base"
+  ],
+  [
+   "M5 write_256-base",
+   "m5_write_256",
+   "m5_base"
+  ],
+  [
+   "M5 mask_64-base",
+   "m5_mask_64",
+   "m5_base"
+  ],
+  [
+   "M5 mask_128-base",
+   "m5_mask_128",
+   "m5_base"
+  ],
+  [
+   "M5 mask_256-base",
+   "m5_mask_256",
+   "m5_base"
+  ],
+  [
+   "M5 maskshim_64-base",
+   "m5_maskshim_64",
+   "m5_base"
+  ],
+  [
+   "M5 maskshim_128-base",
+   "m5_maskshim_128",
+   "m5_base"
+  ],
+  [
+   "M5 maskshim_256-base",
+   "m5_maskshim_256",
+   "m5_base"
+  ],
+  [
+   "P4 mask_256-write_256",
+   "m5_mask_256",
+   "m5_write_256"
+  ],
+  [
+   "P4 maskshim_256-write_256",
+   "m5_maskshim_256",
+   "m5_write_256"
+  ],
+  [
+   "P4 maskshim_256-mask_256",
+   "m5_maskshim_256",
+   "m5_mask_256"
+  ],
+  [
+   "M5c bdpatch_16-bd_16",
+   "m5_bdpatch_16",
+   "m5_bd_16"
+  ],
+  [
+   "M5c bdpatch_64-bd_64",
+   "m5_bdpatch_64",
+   "m5_bd_64"
+  ],
+  [
+   "M5c bdpatch_128-bd_128",
+   "m5_bdpatch_128",
+   "m5_bd_128"
+  ],
+  [
+   "M5 base-nop",
+   "m5_base",
+   "m5_nop"
+  ],
+  [
+   "M5 A/A write_256",
+   "aa_m5_write_256",
+   "m5_write_256"
+  ]
+ ],
+ "slope": [
+  [
+   "M5 write per command",
+   [
+    0,
+    64,
+    128,
+    256
+   ],
+   [
+    "m5_base",
+    "m5_write_64",
+    "m5_write_128",
+    "m5_write_256"
+   ]
+  ],
+  [
+   "M5 mask per command",
+   [
+    0,
+    64,
+    128,
+    256
+   ],
+   [
+    "m5_base",
+    "m5_mask_64",
+    "m5_mask_128",
+    "m5_mask_256"
+   ]
+  ],
+  [
+   "M5 maskshim per command",
+   [
+    0,
+    64,
+    128,
+    256
+   ],
+   [
+    "m5_base",
+    "m5_maskshim_64",
+    "m5_maskshim_128",
+    "m5_maskshim_256"
+   ]
+  ],
+  [
+   "M5 bw (4 words) per command",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "m5_base",
+    "m5_bw4_16",
+    "m5_bw4_64",
+    "m5_bw4_128"
+   ]
+  ],
+  [
+   "M5 bw words at 16 commands, per word",
+   [
+    4,
+    25,
+    50,
+    100
+   ],
+   [
+    "m5_bw4_16",
+    "m5_bw25_16",
+    "m5_bw50_16",
+    "m5_bw100_16"
+   ]
+  ],
+  [
+   "M5c bd (no patch) per BD",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "m5_base",
+    "m5_bd_16",
+    "m5_bd_64",
+    "m5_bd_128"
+   ]
+  ],
+  [
+   "M5c bdpatch per BD",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "m5_base",
+    "m5_bdpatch_16",
+    "m5_bdpatch_64",
+    "m5_bdpatch_128"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "P4 mask - write per command",
+   [
+    0,
+    64,
+    128,
+    256
+   ],
+   [
+    "m5_base",
+    "m5_mask_64",
+    "m5_mask_128",
+    "m5_mask_256"
+   ],
+   [
+    "m5_base",
+    "m5_write_64",
+    "m5_write_128",
+    "m5_write_256"
+   ]
+  ],
+  [
+   "P4 maskshim - write per command",
+   [
+    0,
+    64,
+    128,
+    256
+   ],
+   [
+    "m5_base",
+    "m5_maskshim_64",
+    "m5_maskshim_128",
+    "m5_maskshim_256"
+   ],
+   [
+    "m5_base",
+    "m5_write_64",
+    "m5_write_128",
+    "m5_write_256"
+   ]
+  ],
+  [
+   "M5c patch = bdpatch - bd per BD",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "m5_base",
+    "m5_bdpatch_16",
+    "m5_bdpatch_64",
+    "m5_bdpatch_128"
+   ],
+   [
+    "m5_base",
+    "m5_bd_16",
+    "m5_bd_64",
+    "m5_bd_128"
+   ]
+  ]
+ ]
+}

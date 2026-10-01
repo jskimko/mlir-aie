@@ -1,0 +1,84 @@
+# M5 (P4 folded in) and M5c result (final handoff: CP cost by command kind; the BD address patch). Not scored. Rung 18 CTE-T (write32), DATA=1,
+# CFG_ENTRY=1 (main:config_<i>_cfg timed alone), ROWS=1, COLS = PARTITION = 1, NUM=8, PAD 0; PROBE_CP=<kind>:<N>[:<words>] adds N commands of one kind
+# to every _cfg part (aie-cp-probe-commands, mlir-aie a0a9ac14a + c6aa356c3; built with build/bin at c6aa356c3, whose aiecc emits TXNs byte-identical
+# to install/bin's for an unprobed build). Command counts per arm checked from counts/e1_m5_*.csv (config_2_cfg: base W 55, BW 12, MW 14; each arm
+# adds exactly N of its kind; bdpatch adds N BW and N PATCH).
+# Campaign: lv_campaign.py e1m5_arms_w5.txt 20 2116 e1m5 --tally --validate, 2026-10-01: 480/480 PASS, 0 timeouts, validate pre/post PASSED, clocks
+# 396 / 792 MHz before and after, host held (own builds SIGSTOPped, paper session's job stopped). Smoke beforehand (one rep, 24/24 PASS).
+#
+# REFUTATIONS FIRST
+#  1. Alternative A (one flat per-command cost) is REFUTED: a maskwrite costs more than a plain write to the same register, by +0.050 [+0.041, +0.060] us
+#     per command (P4: mask_256 - write_256 +13.0 [+9.6, +13.5] us). The shim maskwrite (a register the design never writes) costs the same as the
+#     core one (maskshim_256 - mask_256 -1.9 [-2.6, -0.6]).
+#  2. Alternative B (plain writes nearly free, <= ~10 ns) is REFUTED: a plain write32 costs 0.055 [0.051, 0.058] us (write per command slope).
+#  3. The slopes are NOT accepted under the delayed-share rule: the delayed share rises with N (base 0.041; write 0.041 / 0.064 / 0.078, mask 0.073 /
+#     0.074 / 0.105, maskshim 0.064 / 0.072 / 0.114 at N = 64 / 128 / 256; bd 0.034 / 0.066 / 0.082). Keep these constants calibrated, or use them
+#     as bounds.
+#  4. The levels step: like M0, the cost rises in ~6-8 us steps rather than linearly (write +3.6 / +7.8 / +14.4 at N = 64 / 128 / 256 with levels
+#     77.0 / 77.8 / 84.0; bd 70.8 / 77.9 / 78.2 at 16 / 64 / 128; bdpatch 71.1 / 78.1 / 85.7). Every slope below averages over such steps.
+#  5. M5c: the "patch" attribution holds by its registered test (slopes bd 0.063 [0.056, 0.072] vs bdpatch 0.126 [0.118, 0.130] us per BD, CIs
+#     disjoint; patch = +0.055 [+0.048, +0.063] us). But the difference is one step at N = 128 (+7.3 [+7.1, +7.9] us); at N = 16 and 64 the patches
+#     add +0.7 [+0.1, +1.1] and +0.2 [-0.5, +0.7] us, i.e. at most ~11 ns per patch at 64. v2's ~0.19 us per BD patch is not seen at any N.
+#
+# READING (per command, us; slope over N; see 3-4 for the caveats): plain write32 0.055, maskwrite32 0.104 (core register) / 0.096 (shim channel
+# register), blockwrite of 4 words 0.108 per command, blockwrite words 0.132 per word-per-command at 16 commands (0.0083 us per word), shim BD write
+# (8 words, never pushed) 0.063, BD write + address patch 0.126. base - nop +1.8 [+1.0, +2.7]; A/A (write_256) -0.3 [-1.1, +0.3].
+#
+# e1m5: per-level median of per-invocation medians (configs 2..NUM), us
+m5_base                      n= 20 median     69.81 [69.23,73.25] delayed 0.041 of 4200
+m5_nop                       n= 20 median     67.72 [67.28,71.08] delayed 0.038 of 4200
+m5_write_64                  n= 20 median     77.04 [72.49,78.08] delayed 0.041 of 4200
+m5_write_128                 n= 20 median     77.80 [77.27,78.08] delayed 0.064 of 4200
+m5_write_256                 n= 20 median     84.02 [83.31,88.17] delayed 0.078 of 4200
+m5_mask_64                   n= 20 median     77.92 [77.69,78.58] delayed 0.073 of 4200
+m5_mask_128                  n= 20 median     83.90 [82.87,87.18] delayed 0.074 of 4200
+m5_mask_256                  n= 20 median     96.54 [96.48,99.73] delayed 0.105 of 4200
+m5_maskshim_64               n= 20 median     77.79 [77.54,79.50] delayed 0.064 of 4200
+m5_maskshim_128              n= 20 median     82.92 [82.46,87.92] delayed 0.072 of 4200
+m5_maskshim_256              n= 20 median     94.94 [94.55,97.38] delayed 0.114 of 4200
+m5_bw4_16                    n= 20 median     70.33 [69.88,71.79] delayed 0.044 of 4200
+m5_bw4_64                    n= 20 median     78.17 [77.61,81.26] delayed 0.074 of 4200
+m5_bw4_128                   n= 20 median     82.68 [82.47,86.72] delayed 0.064 of 4200
+m5_bw25_16                   n= 20 median     72.32 [71.83,73.38] delayed 0.040 of 4200
+m5_bw50_16                   n= 20 median     77.91 [77.64,78.20] delayed 0.071 of 4200
+m5_bw100_16                  n= 20 median     82.67 [82.50,83.02] delayed 0.070 of 4200
+m5_bd_16                     n= 20 median     70.76 [70.30,73.56] delayed 0.034 of 4200
+m5_bd_64                     n= 20 median     77.93 [77.31,80.67] delayed 0.066 of 4200
+m5_bd_128                    n= 20 median     78.20 [78.02,78.43] delayed 0.082 of 4200
+m5_bdpatch_16                n= 20 median     71.12 [70.91,74.25] delayed 0.042 of 4200
+m5_bdpatch_64                n= 20 median     78.09 [77.72,79.29] delayed 0.065 of 4200
+m5_bdpatch_128               n= 20 median     85.73 [85.37,86.72] delayed 0.062 of 4200
+aa_m5_write_256              n= 20 median     84.12 [83.09,87.45] delayed 0.068 of 4200
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+M5 write_64-base             n= 20     +3.6 [+2.5, +7.2]
+M5 write_128-base            n= 20     +7.8 [+7.0, +8.6]
+M5 write_256-base            n= 20    +14.4 [+13.9, +15.4]
+M5 mask_64-base              n= 20     +8.2 [+6.4, +8.9]
+M5 mask_128-base             n= 20    +13.8 [+13.1, +15.6]
+M5 mask_256-base             n= 20    +27.1 [+25.2, +27.7]
+M5 maskshim_64-base          n= 20     +7.5 [+5.6, +8.4]
+M5 maskshim_128-base         n= 20    +13.6 [+13.0, +14.4]
+M5 maskshim_256-base         n= 20    +25.4 [+24.2, +26.4]
+P4 mask_256-write_256        n= 20    +13.0 [+9.6, +13.5]
+P4 maskshim_256-write_256    n= 20    +11.4 [+10.0, +12.0]
+P4 maskshim_256-mask_256     n= 20     -1.9 [-2.6, -0.6]
+M5c bdpatch_16-bd_16         n= 20     +0.7 [+0.1, +1.1]
+M5c bdpatch_64-bd_64         n= 20     +0.2 [-0.5, +0.7]
+M5c bdpatch_128-bd_128       n= 20     +7.3 [+7.1, +7.9]
+M5 base-nop                  n= 20     +1.8 [+1.0, +2.7]
+M5 A/A write_256             n= 20     -0.3 [-1.1, +0.3]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+M5 write per command         n= 20    +0.055 [+0.051, +0.058]
+M5 mask per command          n= 20    +0.104 [+0.093, +0.110]
+M5 maskshim per command      n= 20    +0.096 [+0.091, +0.106]
+M5 bw (4 words) per command  n= 20    +0.108 [+0.100, +0.116]
+M5 bw words at 16 commands, per word n= 20    +0.132 [+0.123, +0.138]
+M5c bd (no patch) per BD     n= 20    +0.063 [+0.056, +0.072]
+M5c bdpatch per BD           n= 20    +0.126 [+0.118, +0.130]
+# slope differences: per-rep slope(a) - slope(b)
+P4 mask - write per command  n= 20    +0.050 [+0.041, +0.060]
+P4 maskshim - write per command n= 20    +0.042 [+0.035, +0.052]
+M5c patch = bdpatch - bd per BD n= 20    +0.055 [+0.048, +0.063]
+# first x whose paired a - b CI excludes 0
