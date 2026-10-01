@@ -4,6 +4,10 @@
 # 396 / 792 MHz before and after, own builds SIGSTOPped and the paper session's job stopped. Disclosure: the M5 analysis (one core, a few seconds)
 # ran at this campaign's start. Delayed share 2.5-8.5%, highest at small PAD (level lines).
 #
+# GATE DISCLOSURE (2026-10-01, additive): the offline wormhole gate was RED on every CPR-M8 build here (span + drain merge; order-blind, as on SP1's
+# pm8) and the campaign ran without that being checked first. The order-aware deps.py, checked afterwards, reads ACYCLIC on all 19 M4b span builds
+# (counts/span_deps_e1p_e1m4b.txt); every device run passed its correctness check.
+#
 # REFUTATIONS FIRST
 #  1. "One rate for multicast and unicast" is refuted by the registered test (slope CIs disjoint): above PAD 1000 the per-core-word slope is 1.12
 #     [1.07, 1.38] (CPR-M1) and 0.95 [0.88, 1.03] (CPR-M8) us per 1000 words per core at n=8, against CPR-G's 5.33 [5.21, 5.44] (M4, same geometry,
