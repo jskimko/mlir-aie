@@ -1,0 +1,148 @@
+# Power-mode window result (handoff v6 § Impl 3; diagnostic, NOT paper numbers): the same 15 arms in performance, turbo, then default (the author
+# pinned each mode; the driver never sets it). Arms: e1pm_arms_w5.txt = the gap diagnostic (CTE-T, CPR-M1, its run-only floor at gap 0 / 60 / 200),
+# M0 n=8 k in {0,1,2,4} (the step), SP1 CTE C8 + floor (CPR-M1 C8 at gap60 = gap60_pcolg1_C8). Rung 18, ROWS=4 (M0 ROWS=1), NUM=8, partition 8.
+# Campaigns, 2026-10-01, lv_campaign.py e1pm_arms_w5.txt 20 <seed> e1pm_<mode> --tally --validate (ITERS=30 WARMUP=5), host idle (paper session held):
+#   perf    seed 2121  300/300 PASS, validate pre/post PASSED, examine "performance" pre/post, clk_meta 1267 / 1800 MHz pre/post
+#   turbo   seed 2122  300/300 PASS, validate pre/post PASSED, examine "turbo" pre/post,       clk_meta 1267 / 1800 MHz pre/post
+#   default seed 2123  300/300 PASS, validate pre/post PASSED, examine "default" pre/post,     clk_meta  396 /  792 MHz pre/post (device restored)
+# Analysis: e1_analyze.py e1pm_<mode> contrasts_pm.json. Levels are medians of per-invocation medians [bootstrap 95%]; diffs are paired within a mode.
+# Cross-mode comparisons below are between campaigns (unpaired): read them as level shifts, not as paired CIs.
+#
+# REFUTATIONS / NON-RESULTS FIRST
+#  1. Pinning does NOT remove the delayed share. CTE-T at 8 columns: 0.31 / 0.48 / 0.37 (default, gap 0/60/200), 0.21 / 0.31 / 0.28 (perf),
+#     0.38 / 0.26 / 0.25 (turbo); SP1 CTE C8 0.46 / 0.38 / 0.34 (default / perf / turbo). Reduced by up to ~0.2 in the pinned modes, present in all.
+#  2. Pinning does NOT remove the idle-exit step on the CPR side: CPR-M1 gap60-0 +14.4 / +15.0 / +16.4 us, its floor +18.4 / +17.9 / +14.6
+#     (default / perf / turbo); gap 200 the same. (Matches 2026-09-28's turbo test: the penalty is not set by the power mode.)
+#  3. M0's step survives every mode: k2 - k1 = +11.1 [+10.9, +11.8] / +11.2 [+10.2, +12.0] / +11.0 [+10.0, +12.3] us (default / perf / turbo).
+#  4. perf and turbo report the SAME idle clocks (1267 / 1800) yet differ: turbo is ~16 us faster on CPR-M1 (gap60 95.6 vs 112.0) and ~17 us on
+#     M0 k0 (51.4 vs 68.7); perf is within ~1-2 us of default on every CPR / M0 / floor arm. clk_meta reads the idle operating point, so the
+#     under-load clock is not observed; the perf/turbo difference is unattributed.
+#
+# READING
+#  - What pinning removes is the CP path's EXTRA gap-60 cost: CTE-T gap60-0 is +51.4 [+40.2, +62.8] in default (e1gap this morning: +65.3) but
+#    +16.2 [+13.2, +38.3] (perf) and +13.9 [-7.3, +15.1] (turbo), i.e. down to the CPR side's ~15 us idle exit. In default the gap-60 CTE-T
+#    level is wide (CI 342-365, the per-invocation bimodality of SP1) and pinned modes narrow it.
+#  - The ordering holds in every mode and at every gap: CTE-T - CPR-M1 = +203.8 / +244.5 / +208.9 (default, gap 0/60/200), +203.5 / +205.3 /
+#    +205.7 (perf), +213.2 / +210.2 / +209.3 (turbo). Raw ratio CTE-T/CPR-M1 2.85-3.16 (default), 2.84-3.12 (perf), 3.16-3.75 (turbo);
+#    CTE/CPR-M1 at C8 gap60 3.21 / 3.08 / 3.45 raw.
+#  - The default margin at gap 60 (+244.5) is the only one above ~+214: it is the default-only CP gap-60 cost above.
+#  - Turbo raises M0's per-phase slope (n8, k 0..4): 6.54 [6.37, 6.71] / 6.24 [6.05, 6.56] / 8.16 [7.88, 8.50] us per phase (default / perf /
+#    turbo), while lowering k0 by 17 us: the turbo saving is in the fixed part of the dispatch, not the phases.
+#  - Reproduction check (same-session default vs this morning's e1gap, default): gap0 CTE-T 301.55 vs 301.02, CPR-M1 97.94 vs 97.63, floor 57.71
+#    vs 57.03; M0 n8 k-k0 +4.4 / +15.8 / +25.1 vs e1md0's +3.7 / +15.4 / +25.0. gap60 CTE-T 356.6 vs 367.3 (the bimodal arm).
+#  - Wall time per invocation (outside the timed window: process start, context, ELF load): ~0.64 s default, ~0.15 s perf and turbo.
+#
+# e1pm_default
+gap0_w32_C8                  n= 20 median    301.55 [301.30,301.89] delayed 0.310 of 4200
+gap60_w32_C8                 n= 20 median    356.58 [341.95,365.44] delayed 0.483 of 4200
+gap200_w32_C8                n= 20 median    322.60 [319.33,328.82] delayed 0.372 of 4200
+gap0_pcolg1_C8               n= 20 median     97.94 [97.57,98.25] delayed 0.063 of 4200
+gap60_pcolg1_C8              n= 20 median    112.51 [112.13,112.83] delayed 0.078 of 4200
+gap200_pcolg1_C8             n= 20 median    113.29 [113.01,115.18] delayed 0.142 of 4200
+gap0_pcolg1_C8_fl            n= 20 median     57.71 [57.62,59.72] delayed 0.028 of 4200
+gap60_pcolg1_C8_fl           n= 20 median     76.89 [74.73,78.31] delayed 0.060 of 4200
+gap200_pcolg1_C8_fl          n= 20 median     79.19 [78.92,79.67] delayed 0.198 of 4200
+md0_n8_k0                    n= 20 median     68.72 [68.34,68.96] delayed 0.045 of 4200
+md0_n8_k1                    n= 20 median     73.07 [72.68,74.13] delayed 0.051 of 4200
+md0_n8_k2                    n= 20 median     84.15 [83.99,84.35] delayed 0.077 of 4200
+md0_n8_k4                    n= 20 median     93.94 [93.30,96.36] delayed 0.091 of 4200
+sp1_cte_C8                   n= 20 median    361.92 [348.70,386.55] delayed 0.463 of 4200
+sp1_cte_C8_fl                n= 20 median     77.90 [77.33,78.14] delayed 0.151 of 4200
+GAP w32_C8 60-0              n= 20    +51.4 [+40.2, +62.8]
+GAP w32_C8 200-0             n= 20    +19.4 [+17.5, +24.3]
+GAP pcolg1_C8 60-0           n= 20    +14.4 [+14.0, +14.7]
+GAP pcolg1_C8 200-0          n= 20    +15.7 [+15.0, +17.9]
+GAP pcolg1_C8_fl 60-0        n= 20    +18.4 [+16.4, +20.0]
+GAP pcolg1_C8_fl 200-0       n= 20    +21.1 [+19.2, +21.6]
+GAP gap0 w32 - pcolg1        n= 20   +203.8 [+203.1, +204.7]
+GAP gap60 w32 - pcolg1       n= 20   +244.5 [+229.8, +253.3]
+GAP gap200 w32 - pcolg1      n= 20   +208.9 [+202.8, +215.8]
+M0 n8 k1-k0                  n= 20     +4.4 [+4.1, +4.9]
+M0 n8 k2-k0                  n= 20    +15.8 [+15.1, +16.2]
+M0 n8 k4-k0                  n= 20    +25.1 [+24.4, +25.7]
+M0 n8 k2-k1                  n= 20    +11.1 [+10.9, +11.8]
+M0 n8 k4-k2                  n= 20     +9.3 [+9.0, +10.0]
+SP1 cte-pcolg1 C8            n= 20   +249.5 [+236.1, +273.5]
+SP1 cte-w32 C8               n= 20    +12.3 [-2.1, +28.7]
+SP1 floor cte_fl-pcolg1_fl C8 n= 20     +1.5 [+0.4, +2.9]
+SP1 cte/pcolg1 C8            raw n= 20 3.211 [3.117, 3.423]; floors n= 20 8.118 [7.800, 8.232]
+GAP gap0 w32/pcolg1          raw n= 20 3.078 [3.069, 3.104]; floors n= 20 6.139 [6.030, 6.258]
+GAP gap60 w32/pcolg1         raw n= 20 3.159 [3.042, 3.245]; floors n= 20 7.963 [7.337, 8.099]
+GAP gap200 w32/pcolg1        raw n= 20 2.848 [2.752, 2.910]; floors n= 20 7.167 [6.764, 7.348]
+M0 n8 slope over k           n= 20    +6.537 [+6.370, +6.712]
+# e1pm_perf
+gap0_w32_C8                  n= 20 median    299.92 [298.34,302.51] delayed 0.213 of 4200
+gap60_w32_C8                 n= 20 median    316.11 [312.69,335.73] delayed 0.312 of 4200
+gap200_w32_C8                n= 20 median    317.14 [316.36,319.10] delayed 0.278 of 4200
+gap0_pcolg1_C8               n= 20 median     96.62 [95.40,97.98] delayed 0.042 of 4200
+gap60_pcolg1_C8              n= 20 median    111.98 [110.17,112.94] delayed 0.073 of 4200
+gap200_pcolg1_C8             n= 20 median    112.46 [110.24,113.39] delayed 0.123 of 4200
+gap0_pcolg1_C8_fl            n= 20 median     56.35 [54.79,57.95] delayed 0.016 of 4200
+gap60_pcolg1_C8_fl           n= 20 median     74.98 [74.39,76.51] delayed 0.051 of 4200
+gap200_pcolg1_C8_fl          n= 20 median     76.22 [74.86,77.74] delayed 0.152 of 4200
+md0_n8_k0                    n= 20 median     68.65 [66.57,69.18] delayed 0.029 of 4200
+md0_n8_k1                    n= 20 median     72.67 [69.78,73.12] delayed 0.043 of 4200
+md0_n8_k2                    n= 20 median     83.19 [81.43,83.95] delayed 0.048 of 4200
+md0_n8_k4                    n= 20 median     93.21 [90.09,93.79] delayed 0.063 of 4200
+sp1_cte_C8                   n= 20 median    346.57 [341.39,356.50] delayed 0.378 of 4200
+sp1_cte_C8_fl                n= 20 median     77.13 [74.52,77.44] delayed 0.102 of 4200
+GAP w32_C8 60-0              n= 20    +16.2 [+13.2, +38.3]
+GAP w32_C8 200-0             n= 20    +17.4 [+14.8, +18.8]
+GAP pcolg1_C8 60-0           n= 20    +15.0 [+14.0, +16.1]
+GAP pcolg1_C8 200-0          n= 20    +15.6 [+14.9, +15.9]
+GAP pcolg1_C8_fl 60-0        n= 20    +17.9 [+17.4, +19.6]
+GAP pcolg1_C8_fl 200-0       n= 20    +19.8 [+18.8, +21.5]
+GAP gap0 w32 - pcolg1        n= 20   +203.5 [+202.3, +205.4]
+GAP gap60 w32 - pcolg1       n= 20   +205.3 [+202.5, +223.1]
+GAP gap200 w32 - pcolg1      n= 20   +205.7 [+204.3, +206.4]
+M0 n8 k1-k0                  n= 20     +4.2 [+2.8, +4.6]
+M0 n8 k2-k0                  n= 20    +15.3 [+14.7, +15.5]
+M0 n8 k4-k0                  n= 20    +23.7 [+23.4, +25.0]
+M0 n8 k2-k1                  n= 20    +11.2 [+10.2, +12.0]
+M0 n8 k4-k2                  n= 20     +9.0 [+8.3, +9.9]
+SP1 cte-pcolg1 C8            n= 20   +232.8 [+229.6, +244.6]
+SP1 cte-w32 C8               n= 20    +25.6 [+18.7, +37.9]
+SP1 floor cte_fl-pcolg1_fl C8 n= 20     +1.3 [-0.9, +2.7]
+SP1 cte/pcolg1 C8            raw n= 20 3.081 [3.052, 3.211]; floors n= 20 7.714 [7.052, 8.283]
+GAP gap0 w32/pcolg1          raw n= 20 3.120 [3.069, 3.141]; floors n= 20 6.128 [5.998, 6.318]
+GAP gap60 w32/pcolg1         raw n= 20 2.841 [2.819, 2.981]; floors n= 20 6.885 [6.500, 7.228]
+GAP gap200 w32/pcolg1        raw n= 20 2.840 [2.803, 2.877]; floors n= 20 6.784 [6.486, 6.983]
+M0 n8 slope over k           n= 20    +6.242 [+6.052, +6.560]
+# e1pm_turbo
+gap0_w32_C8                  n= 20 median    291.12 [289.58,315.54] delayed 0.378 of 4200
+gap60_w32_C8                 n= 20 median    305.75 [304.20,307.84] delayed 0.258 of 4200
+gap200_w32_C8                n= 20 median    307.46 [305.71,309.03] delayed 0.248 of 4200
+gap0_pcolg1_C8               n= 20 median     79.40 [77.65,81.53] delayed 0.066 of 4200
+gap60_pcolg1_C8              n= 20 median     95.56 [93.95,97.32] delayed 0.069 of 4200
+gap200_pcolg1_C8             n= 20 median     97.05 [96.31,98.92] delayed 0.194 of 4200
+gap0_pcolg1_C8_fl            n= 20 median     53.38 [52.34,53.56] delayed 0.017 of 4200
+gap60_pcolg1_C8_fl           n= 20 median     66.19 [65.69,68.42] delayed 0.049 of 4200
+gap200_pcolg1_C8_fl          n= 20 median     69.00 [67.45,69.61] delayed 0.145 of 4200
+md0_n8_k0                    n= 20 median     51.39 [48.04,51.96] delayed 0.087 of 4200
+md0_n8_k1                    n= 20 median     57.44 [56.67,59.88] delayed 0.070 of 4200
+md0_n8_k2                    n= 20 median     70.03 [68.07,70.70] delayed 0.056 of 4200
+md0_n8_k4                    n= 20 median     83.66 [81.63,84.52] delayed 0.078 of 4200
+sp1_cte_C8                   n= 20 median    326.62 [323.69,328.41] delayed 0.339 of 4200
+sp1_cte_C8_fl                n= 20 median     69.46 [67.47,70.66] delayed 0.158 of 4200
+GAP w32_C8 60-0              n= 20    +13.9 [-7.3, +15.1]
+GAP w32_C8 200-0             n= 20    +14.1 [-8.2, +17.3]
+GAP pcolg1_C8 60-0           n= 20    +16.4 [+14.1, +18.5]
+GAP pcolg1_C8 200-0          n= 20    +18.0 [+14.3, +20.2]
+GAP pcolg1_C8_fl 60-0        n= 20    +14.6 [+13.3, +15.2]
+GAP pcolg1_C8_fl 200-0       n= 20    +15.9 [+15.4, +16.3]
+GAP gap0 w32 - pcolg1        n= 20   +213.2 [+210.8, +233.5]
+GAP gap60 w32 - pcolg1       n= 20   +210.2 [+209.0, +212.1]
+GAP gap200 w32 - pcolg1      n= 20   +209.3 [+208.0, +211.4]
+M0 n8 k1-k0                  n= 20     +8.5 [+6.4, +9.4]
+M0 n8 k2-k0                  n= 20    +19.3 [+18.8, +19.7]
+M0 n8 k4-k0                  n= 20    +33.1 [+31.0, +33.8]
+M0 n8 k2-k1                  n= 20    +11.0 [+10.0, +12.3]
+M0 n8 k4-k2                  n= 20    +13.9 [+13.2, +14.7]
+SP1 cte-pcolg1 C8            n= 20   +231.1 [+228.6, +232.8]
+SP1 cte-w32 C8               n= 20    +20.2 [+17.3, +23.3]
+SP1 floor cte_fl-pcolg1_fl C8 n= 20     +2.0 [+1.7, +3.0]
+SP1 cte/pcolg1 C8            raw n= 20 3.446 [3.404, 3.499]; floors n= 20 9.291 [8.804, 9.656]
+GAP gap0 w32/pcolg1          raw n= 20 3.751 [3.656, 3.906]; floors n= 20 9.389 [8.969, 10.092]
+GAP gap60 w32/pcolg1         raw n= 20 3.209 [3.147, 3.267]; floors n= 20 8.558 [7.932, 8.963]
+GAP gap200 w32/pcolg1        raw n= 20 3.160 [3.108, 3.205]; floors n= 20 8.409 [7.912, 8.958]
+M0 n8 slope over k           n= 20    +8.162 [+7.884, +8.497]

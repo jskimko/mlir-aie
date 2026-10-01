@@ -1,0 +1,154 @@
+{
+ "notes": "Power-mode window (handoff v6 Impl 3): same arms per mode; run per tag e1pm_<mode>.",
+ "levels": [
+  "gap0_w32_C8",
+  "gap60_w32_C8",
+  "gap200_w32_C8",
+  "gap0_pcolg1_C8",
+  "gap60_pcolg1_C8",
+  "gap200_pcolg1_C8",
+  "gap0_pcolg1_C8_fl",
+  "gap60_pcolg1_C8_fl",
+  "gap200_pcolg1_C8_fl",
+  "md0_n8_k0",
+  "md0_n8_k1",
+  "md0_n8_k2",
+  "md0_n8_k4",
+  "sp1_cte_C8",
+  "sp1_cte_C8_fl"
+ ],
+ "diff": [
+  [
+   "GAP w32_C8 60-0",
+   "gap60_w32_C8",
+   "gap0_w32_C8"
+  ],
+  [
+   "GAP w32_C8 200-0",
+   "gap200_w32_C8",
+   "gap0_w32_C8"
+  ],
+  [
+   "GAP pcolg1_C8 60-0",
+   "gap60_pcolg1_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP pcolg1_C8 200-0",
+   "gap200_pcolg1_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP pcolg1_C8_fl 60-0",
+   "gap60_pcolg1_C8_fl",
+   "gap0_pcolg1_C8_fl"
+  ],
+  [
+   "GAP pcolg1_C8_fl 200-0",
+   "gap200_pcolg1_C8_fl",
+   "gap0_pcolg1_C8_fl"
+  ],
+  [
+   "GAP gap0 w32 - pcolg1",
+   "gap0_w32_C8",
+   "gap0_pcolg1_C8"
+  ],
+  [
+   "GAP gap60 w32 - pcolg1",
+   "gap60_w32_C8",
+   "gap60_pcolg1_C8"
+  ],
+  [
+   "GAP gap200 w32 - pcolg1",
+   "gap200_w32_C8",
+   "gap200_pcolg1_C8"
+  ],
+  [
+   "M0 n8 k1-k0",
+   "md0_n8_k1",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k2-k0",
+   "md0_n8_k2",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k4-k0",
+   "md0_n8_k4",
+   "md0_n8_k0"
+  ],
+  [
+   "M0 n8 k2-k1",
+   "md0_n8_k2",
+   "md0_n8_k1"
+  ],
+  [
+   "M0 n8 k4-k2",
+   "md0_n8_k4",
+   "md0_n8_k2"
+  ],
+  [
+   "SP1 cte-pcolg1 C8",
+   "sp1_cte_C8",
+   "gap60_pcolg1_C8"
+  ],
+  [
+   "SP1 cte-w32 C8",
+   "sp1_cte_C8",
+   "gap60_w32_C8"
+  ],
+  [
+   "SP1 floor cte_fl-pcolg1_fl C8",
+   "sp1_cte_C8_fl",
+   "gap60_pcolg1_C8_fl"
+  ]
+ ],
+ "ratio": [
+  [
+   "SP1 cte/pcolg1 C8",
+   "sp1_cte_C8",
+   "gap60_pcolg1_C8",
+   "sp1_cte_C8_fl",
+   "gap60_pcolg1_C8_fl"
+  ],
+  [
+   "GAP gap0 w32/pcolg1",
+   "gap0_w32_C8",
+   "gap0_pcolg1_C8",
+   "gap0_pcolg1_C8_fl",
+   "gap0_pcolg1_C8_fl"
+  ],
+  [
+   "GAP gap60 w32/pcolg1",
+   "gap60_w32_C8",
+   "gap60_pcolg1_C8",
+   "gap60_pcolg1_C8_fl",
+   "gap60_pcolg1_C8_fl"
+  ],
+  [
+   "GAP gap200 w32/pcolg1",
+   "gap200_w32_C8",
+   "gap200_pcolg1_C8",
+   "gap200_pcolg1_C8_fl",
+   "gap200_pcolg1_C8_fl"
+  ]
+ ],
+ "slope": [
+  [
+   "M0 n8 slope over k",
+   [
+    0,
+    1,
+    2,
+    4
+   ],
+   [
+    "md0_n8_k0",
+    "md0_n8_k1",
+    "md0_n8_k2",
+    "md0_n8_k4"
+   ]
+  ]
+ ]
+}
