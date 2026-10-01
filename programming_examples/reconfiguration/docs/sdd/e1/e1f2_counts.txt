@@ -514,3 +514,61 @@ e1_mc_R2_col_P0 total transfers 80 words 6104 awaits 24
  col 7 {'configuration': 5, 'enable': 1, 'teardown': 4} words 763
  distinct per-column sequences: 1
   x 8 [('c', 's0', 21), ('c', 'm1', 288), ('c', 'c2c3B2', 295), ('c', 'c2', 24), ('c', 'c3', 12), ('e', 'c2c3B2', 3), ('t', 's0', 12), ('t', 'm1', 72), ('t', 'c2', 24), ('t', 'c3', 12)]
+
+====================================================================================================
+F2b DEVICE RESULT (rung 18, COLS=2 ROWS=2 NUM=8 PAD=0, PARTITION=2; arm map e1f2_arms_w5.txt; contrasts_f2.json; 20 fresh-process reps interleaved, gap60, WARMUP=5 ITERS=30, seed 2106, default power mode)
+# 280/280 invocations PASS, 0 fail; xrt-smi validate --run gemm: smoke pre PASSED, campaign pre PASSED, post PASSED. Smoke (1 rep, 14 arms, seed 2107) all PASS first: the device accepts the 2-column partition.
+# Reading: us per reconfiguration (median of per-invocation medians over configs 2..8), raw; _fl = DATA=1 floor beside (flagged: floors differ by <= 1.4 us between arms); 'floor-subtracted' = per-rep paired (arm - arm_fl), and its adjacent contrast is the interaction (a-fa)-(b-fb).
+# PREDICTION naive CPR > CTE > CPR-S > CPR-C > CPR-P > CPR-M1, CPR-M1 <= CPR-G. Outcome: HELD for every adjacent pair down to CPR-P; CPR-P / CPR-G / CPR-M1 are one statistical tie in raw (p-pcolg1 +0.8 [-3.0,+3.5]; pcolg1-pg1 +0.2 [-0.7,+4.0]), see report. Real order: fcp > cte > sser > pcs > p ~ pg1 ~ pcolg1.
+# e1f2: per-level median of per-invocation medians (configs 2..NUM), us
+f2_cte                       n= 20 median    157.79 [157.33,161.03]
+f2_fcp                       n= 20 median    245.66 [245.18,250.14]
+f2_sser                      n= 20 median    125.74 [122.84,128.04]
+f2_pcs                       n= 20 median     87.08 [86.64,89.51]
+f2_p                         n= 20 median     80.20 [79.91,83.94]
+f2_pg1                       n= 20 median     79.69 [79.28,79.86]
+f2_pcolg1                    n= 20 median     79.82 [79.57,84.27]
+f2_cte_fl                    n= 20 median     70.09 [69.82,70.31]
+f2_fcp_fl                    n= 20 median     70.48 [69.99,72.91]
+f2_sser_fl                   n= 20 median     69.70 [69.49,70.11]
+f2_pcs_fl                    n= 20 median     69.26 [68.97,69.48]
+f2_p_fl                      n= 20 median     69.06 [68.92,69.27]
+f2_pg1_fl                    n= 20 median     69.15 [69.03,69.45]
+f2_pcolg1_fl                 n= 20 median     69.34 [69.16,69.51]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+floor-subtracted cte         n= 20    +87.8 [+86.7, +91.0]
+floor-subtracted fcp         n= 20   +175.2 [+174.5, +176.4]
+floor-subtracted sser        n= 20    +53.9 [+52.3, +57.5]
+floor-subtracted pcs         n= 20    +17.9 [+17.4, +19.7]
+floor-subtracted p           n= 20    +11.3 [+10.8, +14.8]
+floor-subtracted pg1         n= 20    +10.3 [+9.7, +10.6]
+floor-subtracted pcolg1      n= 20    +10.5 [+10.0, +11.1]
+raw fcp-cte                  n= 20    +88.0 [+86.0, +90.1]
+raw cte-sser                 n= 20    +32.1 [+29.5, +37.4]
+raw sser-pcs                 n= 20    +36.8 [+35.8, +39.1]
+raw pcs-p                    n= 20     +6.5 [+4.1, +9.5]
+raw p-pcolg1                 n= 20     +0.8 [-3.0, +3.5]
+raw pcolg1-pg1               n= 20     +0.2 [-0.7, +4.0]
+raw pg1-p                    n= 20     -0.8 [-3.4, -0.3]
+raw fcp-sser (non-adjacent)  n= 20   +122.5 [+119.6, +123.4]
+raw cte-pcs (non-adjacent)   n= 20    +70.6 [+67.1, +72.8]
+raw sser-p (non-adjacent)    n= 20    +43.8 [+40.7, +47.6]
+raw pcs-pcolg1 (non-adjacent) n= 20     +6.9 [+5.3, +8.1]
+raw cte-pcolg1 (non-adjacent) n= 20    +77.9 [+76.3, +78.7]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+floor-subtracted fcp-cte     n= 20    +87.7 [+82.9, +91.1]
+floor-subtracted cte-sser    n= 20    +31.7 [+28.7, +37.4]
+floor-subtracted sser-pcs    n= 20    +35.4 [+34.3, +37.8]
+floor-subtracted pcs-p       n= 20     +6.3 [+2.6, +9.4]
+floor-subtracted p-pcolg1    n= 20     +0.9 [+0.6, +3.6]
+floor-subtracted pcolg1-pg1  n= 20     +2.0 [-1.0, +4.5]
+floor-subtracted pg1-p       n= 20     -2.1 [-5.4, -0.3]
+floor-subtracted fcp-sser    n= 20   +121.8 [+117.4, +123.9]
+floor-subtracted cte-pcs     n= 20    +69.8 [+65.9, +74.5]
+floor-subtracted sser-p      n= 20    +42.8 [+40.6, +44.4]
+floor-subtracted pcs-pcolg1  n= 20     +7.5 [+4.1, +8.3]
+floor-subtracted cte-pcolg1  n= 20    +77.3 [+75.2, +79.0]
+# slopes: per-rep least-squares slope of level against x, us per x unit
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

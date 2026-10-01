@@ -1,0 +1,202 @@
+{
+ "notes": "F2b (Figure 2 row order), rung 18 COLS=2 ROWS=2 NUM=8 PAD=0, partition held at 2 columns. Prediction (written before the campaign): naive CPR (fcp) > CTE (cte) > CPR-S (sser) > CPR-C (pcs) > CPR-P (p) > CPR-M1 (pcolg1), CPR-M1 <= CPR-G (pg1). Refuted by any swap whose paired CI (adjacent pair) excludes 0 in the opposite direction. 'floor-subtracted' = per-rep paired (arm - arm_fl); the floor-subtracted adjacent contrast is the interaction (y11-y01)-(y10-y00) = (a-fa)-(b-fb) with y11=a y01=fa y10=b y00=fb. Floors are DATA=1 run-only floors beside, flagged.",
+ "levels": [
+  "f2_cte",
+  "f2_fcp",
+  "f2_sser",
+  "f2_pcs",
+  "f2_p",
+  "f2_pg1",
+  "f2_pcolg1",
+  "f2_cte_fl",
+  "f2_fcp_fl",
+  "f2_sser_fl",
+  "f2_pcs_fl",
+  "f2_p_fl",
+  "f2_pg1_fl",
+  "f2_pcolg1_fl"
+ ],
+ "diff": [
+  [
+   "floor-subtracted cte",
+   "f2_cte",
+   "f2_cte_fl"
+  ],
+  [
+   "floor-subtracted fcp",
+   "f2_fcp",
+   "f2_fcp_fl"
+  ],
+  [
+   "floor-subtracted sser",
+   "f2_sser",
+   "f2_sser_fl"
+  ],
+  [
+   "floor-subtracted pcs",
+   "f2_pcs",
+   "f2_pcs_fl"
+  ],
+  [
+   "floor-subtracted p",
+   "f2_p",
+   "f2_p_fl"
+  ],
+  [
+   "floor-subtracted pg1",
+   "f2_pg1",
+   "f2_pg1_fl"
+  ],
+  [
+   "floor-subtracted pcolg1",
+   "f2_pcolg1",
+   "f2_pcolg1_fl"
+  ],
+  [
+   "raw fcp-cte",
+   "f2_fcp",
+   "f2_cte"
+  ],
+  [
+   "raw cte-sser",
+   "f2_cte",
+   "f2_sser"
+  ],
+  [
+   "raw sser-pcs",
+   "f2_sser",
+   "f2_pcs"
+  ],
+  [
+   "raw pcs-p",
+   "f2_pcs",
+   "f2_p"
+  ],
+  [
+   "raw p-pcolg1",
+   "f2_p",
+   "f2_pcolg1"
+  ],
+  [
+   "raw pcolg1-pg1",
+   "f2_pcolg1",
+   "f2_pg1"
+  ],
+  [
+   "raw pg1-p",
+   "f2_pg1",
+   "f2_p"
+  ],
+  [
+   "raw fcp-sser (non-adjacent)",
+   "f2_fcp",
+   "f2_sser"
+  ],
+  [
+   "raw cte-pcs (non-adjacent)",
+   "f2_cte",
+   "f2_pcs"
+  ],
+  [
+   "raw sser-p (non-adjacent)",
+   "f2_sser",
+   "f2_p"
+  ],
+  [
+   "raw pcs-pcolg1 (non-adjacent)",
+   "f2_pcs",
+   "f2_pcolg1"
+  ],
+  [
+   "raw cte-pcolg1 (non-adjacent)",
+   "f2_cte",
+   "f2_pcolg1"
+  ]
+ ],
+ "interaction": [
+  [
+   "floor-subtracted fcp-cte",
+   "f2_cte_fl",
+   "f2_cte",
+   "f2_fcp_fl",
+   "f2_fcp"
+  ],
+  [
+   "floor-subtracted cte-sser",
+   "f2_sser_fl",
+   "f2_sser",
+   "f2_cte_fl",
+   "f2_cte"
+  ],
+  [
+   "floor-subtracted sser-pcs",
+   "f2_pcs_fl",
+   "f2_pcs",
+   "f2_sser_fl",
+   "f2_sser"
+  ],
+  [
+   "floor-subtracted pcs-p",
+   "f2_p_fl",
+   "f2_p",
+   "f2_pcs_fl",
+   "f2_pcs"
+  ],
+  [
+   "floor-subtracted p-pcolg1",
+   "f2_pcolg1_fl",
+   "f2_pcolg1",
+   "f2_p_fl",
+   "f2_p"
+  ],
+  [
+   "floor-subtracted pcolg1-pg1",
+   "f2_pg1_fl",
+   "f2_pg1",
+   "f2_pcolg1_fl",
+   "f2_pcolg1"
+  ],
+  [
+   "floor-subtracted pg1-p",
+   "f2_p_fl",
+   "f2_p",
+   "f2_pg1_fl",
+   "f2_pg1"
+  ],
+  [
+   "floor-subtracted fcp-sser",
+   "f2_sser_fl",
+   "f2_sser",
+   "f2_fcp_fl",
+   "f2_fcp"
+  ],
+  [
+   "floor-subtracted cte-pcs",
+   "f2_pcs_fl",
+   "f2_pcs",
+   "f2_cte_fl",
+   "f2_cte"
+  ],
+  [
+   "floor-subtracted sser-p",
+   "f2_p_fl",
+   "f2_p",
+   "f2_sser_fl",
+   "f2_sser"
+  ],
+  [
+   "floor-subtracted pcs-pcolg1",
+   "f2_pcolg1_fl",
+   "f2_pcolg1",
+   "f2_pcs_fl",
+   "f2_pcs"
+  ],
+  [
+   "floor-subtracted cte-pcolg1",
+   "f2_pcolg1_fl",
+   "f2_pcolg1",
+   "f2_cte_fl",
+   "f2_cte"
+  ]
+ ]
+}
