@@ -1,16 +1,43 @@
 E1 S2 -- CPR-M8 (span multicast, width 8, drain merge default) on Llama 3.2 1B decode, tok/s. 2026-09-30.
-Commit at analysis: mlir-aie 8ae9f078a + the --rte additions (committed after this file), install/bin/aiecc 34806f46f,
+Commit at analysis: mlir-aie ac5b8949e (scripts 8ae9f078a; this file and --rte in ac5b8949e), install/bin/aiecc 34806f46f,
 amd-iron-ctrlpkt 12fcfbd, dummy model, --prompt-len 8, 128 tokens, default per-token main:init, default power mode.
-Builds: $TMPDIR/e1/s2 (timed), $TMPDIR/e1/s2_do (split pass); build identity vs c4_builds.txt, drain-merge remarks, scripts: see
-.superpowers task-s2-report.md and below. Raw: s2_raw/ (s2a, s2b launches = per-token .disp; s2p parts passes .txt/.disp; validate logs; outputs).
+Builds: $TMPDIR/e1/s2 (timed), $TMPDIR/e1/s2_do (split pass); build identity table, drain-merge remarks and scripts below. Raw: s2_raw/ (s2a, s2b launches = per-token .disp; s2p parts passes .txt/.disp; validate logs; outputs).
+
+BUILD IDENTITY (every arm rebuilt at install/bin/aiecc 34806f46f into fresh dirs; compared with c4_builds.txt, built at 24332a89b). fused_op.elf sha256[:16]:
+paper name | method | C4 sha (c4_builds.txt) | S2 sha | whole file | bytes differing / size
+CTE | expand | fd69b0e87d0635f9 | aef54710456b1967 | differs | 1555 / 13113344
+CP reset-free | write32 | e80b2a1eed08dabc | 27552af78eb40925 | differs | 20 / 8838000
+CPR-G | ctrlpkt_parallel | f9180b469342021e | 45c4fe10a3bab73c | differs | 21 / 10247904
+CPR-M1 | ctrlpkt_parallel_column | 46ad37e85c59ec04 | b09c7e4bb6f7433f | differs | 24 / 7141232
+naive CPR | inband3332 | 481569e681e44888 | b1da31746f182a18 | differs | 2096 / 18634856
+CPR-M8 (new) | ctrlpkt_parallel_span | (no C4 build) | 96a907109f6c2103 | n/a | n/a (6754048 bytes)
+RTE (new) | loadpdi_union | (no C4 build) | built 53 s, sha not tabulated | n/a | n/a
+Split pass (s2_do vs C4 c4_do, same comparison): write32 25 bytes, CPR-G 32 bytes differ; CPR-M1 byte-identical; CPR-M8 new.
+Where the bytes differ (per ELF section; script s2_secdiff.py logic, sections parsed from the ELF headers; every byte of the file lies in a section, 0 bytes differ outside):
+  - ONLY two kinds of sections differ, in all five old arms: `.note.xrt.UID` (bytes 16..31 of the section: a 16-byte build UID; 15-16 of the 32 bytes differ) and the
+    embedded `.pdi.N` sections, only at section offsets 152..207, i.e. the PDI header fields at bytes 152-155 and 204-207 (documented in llama_offline.txt as the
+    two-builds-of-one-binary noise; at most 8 bytes per PDI).
+  - CTE (1555 bytes) = 15 UID bytes + 1540 bytes in 220 of its 440 embedded `.pdi.N` sections (a PDI per configuration; the other 220 PDIs are identical). Naive CPR
+    (2096 bytes) = 16 UID bytes + 2080 bytes in 300 of its 440 `.pdi.N` sections. The five old arms' PDI-byte offsets, taken over ALL differing PDI sections, lie only in
+    {152..155, 204..207} (at most 8 bytes per PDI). The large counts are up to 8 bytes times hundreds of PDIs, not a larger difference: the write32, CPR-G and CPR-M1 ELFs
+    embed only 2 PDIs each (4, 5, 8 PDI bytes + 16 UID bytes = 20, 21, 24 bytes). Every byte of the file lies in a section; 0 bytes differ outside `.pdi.N` / `.note.xrt.UID`.
+  - No byte of any `.text`, instruction, TXN/control-packet or PDI payload beyond offset 207 differs; the 103 per-core ELFs are byte-identical between the C4 and S2 builds
+    (103/103 whole-file on expand, write32 and inband3332; cmp).
+  So "build noise" here means the PDI header fields at 152-155/204-207 and the note UID: sections that carry no instructions or configuration payload beyond build identity fields;
+  artifact_diff.elf_diffs (the project's noise model) reports none beyond noise for all five timed and the three old split arms. Nothing changed that can affect timing; the new aiecc
+  (34806f46f) changed no emitted code of these five arms.
+Core-ELF equality (offline cmp of fused_op_fused.mlir.d/elfs_*/*.elf): S2 RTE (loadpdi_union) vs S2 write32 103/103 byte-identical; S2 CTE vs S2 write32 103/103.
+Drain-merge and enable-epoch remarks: the 193 "configuration keeps its enable epoch: a cross-column multicast prefix (span)" remarks (plus 16 "core not proved gated" and
+1 create_scratchpad) and the 0 `drain-merge:` remarks come from a SEPARATE aiecc re-run on a copy of the CPR-M8 build's work dir (same flags, same aiecc 34806f46f, same
+mlir; IRON drops aiecc's stderr when rc=0, so the build itself does not show them); its ELF equals the build's up to the same noise (24 bytes: UID and PDI header fields).
 
 PREDICTION (before measurement; not a registration): little or no gain of CPR-M8 over CPR-G (column multicast measured +27 us/token
 [-89, +121] on Llama in C4).
 OUTCOME: no gain. CPR-M8 is slower than CPR-G by +265.7 us/token [+177.4, +323.4] (19 of 20 launches slower), ratio 1.0026 [1.0017, 1.0032]
 (0.26%); CPR-M8 - CPR-M1 +322.2 us [+266.6, +361.5] (20/20 slower). The CI excludes zero, so the "little or no gain" prediction holds on
-the gain side, but a small measurable loss (0.3%) was not predicted. Cause not established; build fact beside it: the span build forfeits
+the gain side, but a small measurable loss (0.3%) was not predicted. Cause not established; build fact beside it (from a separate aiecc re-run on a copy of the span work dir, same flags and aiecc, to capture stderr): the span build forfeits
 the merged enable (G1) on 193 configuration instances ("configuration keeps its enable epoch: a cross-column multicast prefix (span)",
-remarks in s2_raw/span_aiecc_remarks.log; 16 more "core not proved gated" and 1 create_scratchpad remark that CPR-G/M1 builds also carry),
+remarks in s2_raw/span_aiecc_remarks.log; 16 more "core not proved gated" and 1 create_scratchpad remark; remarks captured on the span build only, the CPR-G/M1 builds were not re-run for them),
 and the drain merge applied on every phase (0 "drain-merge:" remarks, no phase keeps its drain). The parts pass paired difference
 CPR-M8 - CPR-G: d sum_data +0.05 ms [-0.95,+0.78], d sum_rc +0.43 [-2.31,+1.42], d token (pass runlist) +0.28 [+0.06,+0.34]: no part sum
 resolves the 0.27 ms. I did not show that the enable-epoch forfeit causes the difference.

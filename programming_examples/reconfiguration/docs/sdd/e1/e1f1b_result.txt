@@ -5,30 +5,44 @@ f1b_cpreset_token n= 20 median 113.063 [113.025,113.092]
 f1b_cpreset_reconf n= 20 median 21.013 [20.389,21.208]
 f1b_cpreset_compute n= 20 median 98.512 [98.253,98.640]
 f1b_cpreset_rest n= 20 median -6.231 [-6.764,-5.792]
+f1b_cpreset_reconf_plot n= 20 median 14.613 [14.410,14.771]
+f1b_cpreset_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_cprg_token n= 20 median 102.414 [102.339,102.464]
 f1b_cprg_reconf n= 20 median 11.077 [10.516,11.466]
 f1b_cprg_compute n= 20 median 97.999 [97.732,98.140]
 f1b_cprg_rest n= 20 median -6.769 [-7.210,-5.592]
+f1b_cprg_reconf_plot n= 20 median 4.458 [4.236,4.701]
+f1b_cprg_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_cprm1_token n= 20 median 102.366 [102.307,102.399]
 f1b_cprm1_reconf n= 20 median 10.489 [10.219,11.012]
 f1b_cprm1_compute n= 20 median 97.699 [97.516,97.973]
 f1b_cprm1_rest n= 20 median -5.880 [-6.627,-5.315]
+f1b_cprm1_reconf_plot n= 20 median 4.659 [4.399,4.876]
+f1b_cprm1_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_cprm8_token n= 20 median 102.669 [102.639,102.689]
 f1b_cprm8_reconf n= 20 median 11.819 [11.418,12.124]
 f1b_cprm8_compute n= 20 median 98.400 [97.902,98.616]
 f1b_cprm8_rest n= 20 median -7.701 [-8.077,-6.669]
+f1b_cprm8_reconf_plot n= 20 median 4.248 [4.008,4.749]
+f1b_cprm8_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_cte_token n= 20 median 120.088 [119.934,120.176]
 f1b_cte_reconf n= 20 median 27.714 [27.444,28.279]
 f1b_cte_compute n= 20 median 98.512 [98.253,98.640]
 f1b_cte_rest n= 20 median -6.231 [-6.764,-5.792]
+f1b_cte_reconf_plot n= 20 median 21.618 [21.354,21.904]
+f1b_cte_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_naive_token n= 20 median 286.696 [274.961,295.259]
 f1b_naive_reconf n= 20 median 194.600 [183.032,203.734]
 f1b_naive_compute n= 20 median 98.512 [98.253,98.640]
 f1b_naive_rest n= 20 median -6.231 [-6.764,-5.792]
+f1b_naive_reconf_plot n= 20 median 188.106 [176.429,197.576]
+f1b_naive_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 f1b_rte_token n= 20 median 248.287 [246.857,250.228]
 f1b_rte_reconf n= 20 median 156.734 [154.669,158.280]
 f1b_rte_compute n= 20 median 98.512 [98.253,98.640]
 f1b_rte_rest n= 20 median -6.231 [-6.764,-5.792]
+f1b_rte_reconf_plot n= 20 median 149.771 [148.135,151.677]
+f1b_rte_rest_plot n= 20 median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms
 
 raw standalone sums (not floor-corrected), ms: arm | sum_data | sum_cfgclr+init | median nop floor (us)
 cpreset | 116.31 | 56.62 | 55.6
@@ -39,11 +53,20 @@ cprm8 | 115.82 | 47.08 | 55.1
 naive CPR modes (per-launch token median, ms): low (<300) n=17 median 283.3; high n=3 median 312.2
 naive CPR per-launch medians by rep: 1:275 2:298 3:299 4:275 5:312 6:250 7:273 8:267 9:306 10:292 11:280 12:299 13:288 14:292 15:257 16:289 17:285 18:283 19:261 20:314
 
+WHICH FORM THE PAPER SHOULD PLOT: the `_plot` lines. For every arm, `f1b_<arm>_rest_plot` = 0 (unresolved) and `f1b_<arm>_reconf_plot` = token - compute,
+with compute = the `_compute` line (measured for the four parts arms; write32's for CTE, naive CPR and RTE). Reason: the original `_rest` lines are negative
+(-5.9 to -7.7 ms) because the standalone nop floor over-corrects the part sums (the runlist pipelines more than the standalone floor), and the three derived arms
+inherit write32's -6.2 ms, which would inflate their `_reconf` by about 6 ms. Under rest := 0 the whole -6 ms uncertainty sits in reconf (and compute), the same
+for every arm; |rest| <= ~6 ms is unresolved. The original `_reconf`/`_rest` lines are kept for the record, not for the figure. Floor-free cross-check (no
+floor, no parts): reconf(arm) - reconf(CPR-G) = token(arm) - token(CPR-G) (compute unchanged): CTE +17.67 ms, CP reset-free +10.61, RTE +145.9, naive +184.3, CPR-M8 +0.27.
+Reconciling the two numbers for CP reset-free vs CPR-G: original `_reconf` differs by 9.94 ms, the token by 10.65 ms; the other 0.7 ms is the arms' compute (-0.51 ms) and
+rest (-0.54 ms) differences, which the token difference includes; `_plot` differences (14.61 - 4.46 = 10.16) carry the compute difference only.
+
 NOTES (F1b)
 - X.uniq = 19 unique configuration designs per token (llama_offline.txt; N = 322 configuration blocks per token). RTE-ctx not run: 19 > 16 contexts.
 - RTE = loadpdi_union (native load_pdi folded into the union ELF, one context): built (53 s), bit-identical logits to CTE, timed in the same interleave. Its split is
-  derived (no data-only build of loadpdi_union): compute and rest from write32 (same core ELFs assumed, as llama_split.md R1 shows for expand/inband3332; not
-  checked for loadpdi_union), reconf = token - compute - rest.
+  derived (no data-only build of loadpdi_union): compute and rest from write32. Checked offline (cmp of every per-core ELF in fused_op_fused.mlir.d/elfs_*): RTE's 103 core ELFs
+  are byte-identical to write32's (103/103; CTE's 103/103 too), so equal core compute is a fact of the build, not an assumption; rest and reconf remain derived.
 - CAUTION on `rest`: the floor-corrected parts split gives rest = token - compute - reconf of -5.9 to -7.7 ms (about -6% of a token), i.e. the nop-floor
   correction over-corrects (the runlist pipelines more than the standalone nop floor) and rest is NOT resolved: read it as 0 within about 6 ms.
   The derived arms inherit write32's rest, so their `reconf` is token - compute - (-6.2 ms) = a value 6 ms larger than token - write32 compute; the raw standalone sums are
@@ -51,4 +74,5 @@ NOTES (F1b)
   If the paper needs a non-negative `rest`, use rest := 0 and reconf/compute as listed with their (about 6 ms) joint uncertainty, or the difference form
   reconf(arm) - reconf(CPR-G) = token(arm) - token(CPR-G) (compute unchanged) which needs no floor: CTE +17.67 ms, CP reset-free +10.61 ms, RTE +145.9 ms, naive +184.3 ms over CPR-G.
 - Naive CPR in one session: unimodal-ish, per-launch medians 250-314 ms (median 286.7), the C4 244/368 ms modes did not recur.
+- Measured arms' rest mixes the campaign token (128-token launches) with 32-token-pass part sums; pass tokens run about 3 ms above the campaign tokens, which is part of the negative rest.
 - Measured arms use the passes' parts (32-token launches) paired by index k to the campaign launch k; pass tokens are about 3 ms above the campaign tokens (C4 had the same).

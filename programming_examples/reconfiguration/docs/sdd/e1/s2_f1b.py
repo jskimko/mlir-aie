@@ -110,6 +110,9 @@ def main():
         t = {k: tok[arm][k] for k in ks}
         for nm, d in (("token", t), ("reconf", rec[arm]), ("compute", comp[arm]), ("rest", rest[arm])):
             lines.append(fmt(f"f1b_{LABEL[arm]}_{nm}", [d[k] for k in ks]))
+        # plot form: rest is unresolved (|rest| <= ~6 ms), so rest := 0 and reconf := token - compute (compute is write32's for derived arms)
+        lines.append(fmt(f"f1b_{LABEL[arm]}_reconf_plot", [t[k] - comp[arm][k] for k in ks]))
+        lines.append(f"f1b_{LABEL[arm]}_rest_plot n= {len(ks)} median 0.000 [0.000,0.000]  unresolved, |rest| <= ~6 ms")
     lines.append("")
     lines.append("raw standalone sums (not floor-corrected), ms: arm | sum_data | sum_cfgclr+init | median nop floor (us)")
     for arm in MEASURED:
