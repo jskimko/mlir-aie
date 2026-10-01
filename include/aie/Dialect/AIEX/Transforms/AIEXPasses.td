@@ -897,6 +897,37 @@ def AIESplitDataEntries
   ];
 }
 
+def AIECtrlPktProbePhasePrimitive
+    : Pass<"aie-ctrlpkt-probe-phase-primitive", "mlir::ModuleOp"> {
+  let summary = "M0 measurement probe: replace each `_cfg` part's control "
+                "packets by rounds of one minimal packet per column";
+  let description = [{
+    Measurement probe, not a supported option (the model handoff's phase
+    primitive). In every runtime sequence named `<name>_cfg` (the parts of
+    `aiex-split-data-entries`), the control packets are replaced by `phases`
+    rounds; each round holds one one-word write packet per column, in the
+    columns' first-seen order. Round p of a column writes its shim tile (row 0)
+    when p is even and its memory tile (row 1) when p is odd, so packets of
+    consecutive rounds never coalesce into one BD. Each packet is the first
+    write the configuration sends to that tile, cut to its first data word:
+    it rewrites a value the configuration writes, so after one dispatch it
+    changes nothing. With `aie-ctrl-packet-to-dma` `split-await` equal to
+    `phases`, each round is one awaited phase over every column. `phases` = 0
+    leaves the part without control packets; -1 (default) changes nothing. A
+    column without a write to both its shim and its memory tile is an error.
+  }];
+  let constructor = "xilinx::AIEX::createAIECtrlPktProbePhasePrimitivePass()";
+  let options = [
+    Option<"clPhases", "phases", "int", /*default=*/"-1",
+           "Rounds of one minimal packet per column in each _cfg part; -1 "
+           "leaves every part unchanged.">,
+  ];
+  let dependentDialects = [
+    "xilinx::AIE::AIEDialect",
+    "xilinx::AIEX::AIEXDialect",
+  ];
+}
+
 def AIEXInlineTraceConfig : Pass<"aie-inline-trace-config", "AIE::DeviceOp"> {
   let summary = "Inline trace configuration and generate NPU writes";
   let description = [{

@@ -1,0 +1,30 @@
+# Model handoff registration: sim2 (v2) above-floor prediction per arm, us, median over the timed entries; made by md_predict.py on e1md0_arms_w5.txt.
+# A = per-command (ccmd 0.08, cmw 0, R 1.65, wake 0.39); B = maskwrite (ccmd 0, cmw 0.42, R 0.94, wake 0.80); the rest constants_v2.json.
+label | entries | A | B
+md0_n1_k0 | config_2_cfg..config_8_cfg | 0.00 | 0.00
+md0_n1_k1 | config_2_cfg..config_8_cfg | 2.50 | 2.38
+md0_n1_k2 | config_2_cfg..config_8_cfg | 5.00 | 4.76
+md0_n1_k4 | config_2_cfg..config_8_cfg | 10.01 | 9.53
+md0_n1_k8 | config_2_cfg..config_8_cfg | 20.02 | 19.06
+md0_n2_k0 | config_2_cfg..config_8_cfg | 0.00 | 0.00
+md0_n2_k1 | config_2_cfg..config_8_cfg | 2.96 | 2.38
+md0_n2_k2 | config_2_cfg..config_8_cfg | 5.92 | 4.76
+md0_n2_k4 | config_2_cfg..config_8_cfg | 11.85 | 9.53
+md0_n2_k8 | config_2_cfg..config_8_cfg | 23.69 | 19.06
+md0_n2_k1_ms | config_2_cfg..config_8_cfg | 2.50 | 2.38
+md0_n2_k8_ms | config_2_cfg..config_8_cfg | 20.02 | 19.06
+md0_n4_k0 | config_2_cfg..config_8_cfg | 0.00 | 0.00
+md0_n4_k1 | config_2_cfg..config_8_cfg | 3.88 | 3.66
+md0_n4_k2 | config_2_cfg..config_8_cfg | 7.76 | 7.32
+md0_n4_k4 | config_2_cfg..config_8_cfg | 15.52 | 14.64
+md0_n4_k8 | config_2_cfg..config_8_cfg | 31.04 | 29.29
+md0_n4_k1_ms | config_2_cfg..config_8_cfg | 2.50 | 2.56
+md0_n4_k8_ms | config_2_cfg..config_8_cfg | 20.02 | 20.46
+md0_n8_k0 | config_2_cfg..config_8_cfg | 0.00 | 0.00
+md0_n8_k1 | config_2_cfg..config_8_cfg | 5.72 | 6.22
+md0_n8_k2 | config_2_cfg..config_8_cfg | 11.44 | 12.44
+md0_n8_k4 | config_2_cfg..config_8_cfg | 22.87 | 24.88
+md0_n8_k8 | config_2_cfg..config_8_cfg | 45.75 | 49.75
+md0_n8_k1_ms | config_2_cfg..config_8_cfg | 3.68 | 5.12
+md0_n8_k8_ms | config_2_cfg..config_8_cfg | 29.41 | 40.93
+aa_md0_n8_k8 | config_2_cfg..config_8_cfg | 45.75 | 49.75

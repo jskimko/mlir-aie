@@ -39,6 +39,9 @@
 //     when the entry has a teardown); union model, a DATA=1 build
 //     E          1 = time main:nop (no args, no ops: the empty dispatch), no
 //     output check; union model, a DATA=1 build
+//   --cfg-entry 1: time main:config_<i>_cfg alone (no _data, no _clr), no
+//     output check; union model, a DATA=1 build (the model handoff's M0
+//     phase primitive, PROBE_PHASES)
 //   --no-output-check 1: time the dispatch and skip the output check
 //   (RESET_ONLY=1,
 //     a build that writes nothing); the arm is timing-only
@@ -148,13 +151,15 @@ int main(int argc, char **argv) {
   // whole hw_context.
   const bool wholectx = (cfg.model == "wholectx");
 
-  if (wholectx && (cfg.data_entry || cfg.empty_entry)) {
-    fprintf(stderr, "--data-entry / --empty-entry need the union model (a "
-                    "DATA=1 overlay)\n");
+  if (wholectx && (cfg.data_entry || cfg.empty_entry || cfg.cfg_entry)) {
+    fprintf(stderr, "--data-entry / --empty-entry / --cfg-entry need the union "
+                    "model (a DATA=1 overlay)\n");
     return 2;
   }
-  if (cfg.data_entry && cfg.empty_entry) {
-    fprintf(stderr, "--data-entry and --empty-entry are exclusive\n");
+  if ((cfg.data_entry != 0) + (cfg.empty_entry != 0) + (cfg.cfg_entry != 0) >
+      1) {
+    fprintf(stderr,
+            "--data-entry, --empty-entry and --cfg-entry are exclusive\n");
     return 2;
   }
 
@@ -175,6 +180,7 @@ int main(int argc, char **argv) {
     rpt.lat_detail = [Ncfg, &cfg] {
       return std::string(cfg.empty_entry  ? "main:nop"
                          : cfg.data_entry ? "main:config_i_data"
+                         : cfg.cfg_entry  ? "main:config_i_cfg"
                                           : "main:config_i") +
              " run total / " + std::to_string(Ncfg);
     };
@@ -195,6 +201,7 @@ int main(int argc, char **argv) {
     auto timed_name = [&](int i) {
       return cfg.empty_entry  ? std::string("main:nop")
              : cfg.data_entry ? cfg_name(i) + "_data"
+             : cfg.cfg_entry  ? cfg_name(i) + "_cfg"
                               : cfg_name(i);
     };
     // main:nop takes no arguments: its run is never bound.
@@ -317,10 +324,11 @@ int main(int argc, char **argv) {
           if (cfg.data_entry && k_part_clr[i - 1])
             part(r_part_clr, *k_part_clr[i - 1],
                  "main:config_i_clr did not complete");
-          // main:nop computes nothing: no output to check. Likewise the
-          // RESET_ONLY arm (--no-output-check): a completed dispatch is its
-          // only gate (a timeout drops the pass); timing-only.
-          if (cfg.empty_entry || cfg.no_output_check)
+          // main:nop and a lone _cfg part compute nothing: no output to
+          // check. Likewise the RESET_ONLY arm (--no-output-check): a
+          // completed dispatch is its only gate (a timeout drops the pass);
+          // timing-only.
+          if (cfg.empty_entry || cfg.cfg_entry || cfg.no_output_check)
             return;
           // WEDGE_DIAG: per-column partial-state readout (R117 sentinel
           // localize). out sentinel-filled pre-dispatch (above); expected =

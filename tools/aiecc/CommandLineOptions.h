@@ -509,6 +509,18 @@ inline cl::opt<unsigned> ctrlpktProbeSplitAwait(
              "(aie-ctrl-packet-to-dma split-await)"),
     cl::init(0), cl::Hidden);
 
+// Model-handoff M0 probe (not a supported option): hidden, opt-in, gated on
+// --reconfig-method=ctrlpkt and --data-only-entries. Replaces every `_cfg`
+// part's control packets by N rounds of one one-word packet per column -- see
+// aie-ctrlpkt-probe-phase-primitive. -1 (default) leaves every part unchanged.
+inline cl::opt<int> ctrlpktProbePhasePrimitive(
+    "ctrlpkt-probe-phase-primitive",
+    cl::desc("M0 measurement probe, not a supported option: replace each _cfg "
+             "part's control packets by N rounds of one one-word packet per "
+             "column (aie-ctrlpkt-probe-phase-primitive; needs "
+             "--data-only-entries)"),
+    cl::init(-1), cl::Hidden);
+
 // T12 measurement probe (not a supported option): hidden, opt-in,
 // ctrlpkt-gated like the M0/T4 probes. Delivers every phase's column chains
 // one column at a time (column-sequential chained delivery) -- see

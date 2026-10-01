@@ -227,6 +227,8 @@ struct Config {
                        // part (aiecc --data-only-entries) instead of the entry
   int empty_entry = 0; // --empty-entry: time `main:nop` (no args, no ops; aiecc
                        // --data-only-entries): the empty-dispatch floor
+  int cfg_entry = 0;   // --cfg-entry: time the configuration-only `<entry>_cfg`
+                       // part alone (no _data, no _clr; no output to check)
   int no_output_check =
       0; // --no-output-check: time the dispatch, skip the output
          // check (rung 18 RESET_ONLY: the arm writes nothing, so
@@ -295,6 +297,8 @@ inline Config parse_args(int argc, char **argv) {
       c.data_entry = val(); // time `<entry>_data` (see Config)
     else if (arg == "--empty-entry")
       c.empty_entry = val(); // time `main:nop` (see Config)
+    else if (arg == "--cfg-entry")
+      c.cfg_entry = val(); // time `<entry>_cfg` alone (see Config)
     else if (arg == "--no-output-check")
       c.no_output_check = val(); // timing-only arm (see Config)
     else if (arg == "--expect-identity")

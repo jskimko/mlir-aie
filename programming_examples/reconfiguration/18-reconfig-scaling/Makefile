@@ -191,9 +191,14 @@ span_tag   := $(if $(SPAN_GROUPS),_sg$(subst /,_,$(SPAN_GROUPS)))
 # -- run knob (default 0): 1 passes --empty-entry 1, so the host times
 # main:nop. The host refuses both at once, so `DATA=1 EMPTY_ENTRY=1` times
 # only main:nop. Empty counts as 0.
+# CFG_ENTRY -- run knob (default 0): 1 passes --cfg-entry 1, so the host times
+# main:config_<i>_cfg alone (no _data, no _clr, no output check): the model
+# handoff's M0 phase primitive (PROBE_PHASES). Like EMPTY_ENTRY it turns
+# DATA_ENTRY off.
 DATA        ?= 0
 EMPTY_ENTRY ?= 0
-DATA_ENTRY  ?= $(if $(filter 1,$(EMPTY_ENTRY)),0,$(DATA))
+CFG_ENTRY   ?= 0
+DATA_ENTRY  ?= $(if $(filter 1,$(EMPTY_ENTRY) $(CFG_ENTRY)),0,$(DATA))
 data_on    := $(filter-out 0,$(strip $(DATA)))
 ifneq ($(data_on),)
 ifeq ($(filter ctrlpkt write32 fused_bw fused_cp,$(METHOD)),)
@@ -301,7 +306,7 @@ $(BUILDDIR)/full_c%$(elf_tag).elf: $(BUILDDIR)/design_c%_sa.mlir
 # 3*COLS buffers (a, b, o) and checks out_c == a_c + b_c + 11*i.
 run_args := $(NUM) --cols $(COLS) --n $(NELEM) --two-inputs $(TWO_INPUTS) \
 	    --pad $(PAD) --tag "$(elf_tag)" --warmup $(WARMUP) --iters $(ITERS) \
-	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)$(if $(filter 1,$(NO_OUTPUT_CHECK)), --no-output-check 1)
+	    --timeout $(TIMEOUT) --model $(MODEL) --cap $(CAP)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(strip $(DATA_ENTRY))), --data-entry 1)$(if $(filter 1,$(EMPTY_ENTRY)), --empty-entry 1)$(if $(filter 1,$(CFG_ENTRY)), --cfg-entry 1)$(if $(filter-out 0,$(SUBSET)), --subset-from $(SUBSET))$(if $(filter rtt,$(PRIM)), --expect-identity 1)$(if $(filter 1,$(NO_OUTPUT_CHECK)), --no-output-check 1)
 
 CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 

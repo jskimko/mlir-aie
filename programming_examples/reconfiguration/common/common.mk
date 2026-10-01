@@ -135,6 +135,14 @@ endif
 ifneq ($(filter-out 0 1,$(PROBE_SPLIT)),)
 aiecc_flags += --ctrlpkt-probe-split-await=$(PROBE_SPLIT)
 endif
+# Model-handoff M0 probe (not a supported option): PROBE_PHASES=k replaces each
+# _cfg part's control packets by k rounds of one one-word packet per column
+# (aiecc --ctrlpkt-probe-phase-primitive; needs DATA=1 for the _cfg parts).
+# With PROBE_SPLIT=k each round is one awaited phase. Unset adds no flag; 0 is a
+# real setting (no control packets in the part). Fresh BUILDDIR per setting.
+ifneq ($(strip $(PROBE_PHASES)),)
+aiecc_flags += --ctrlpkt-probe-phase-primitive=$(PROBE_PHASES)
+endif
 # T12 probe (not a supported option): PROBE_COLSEQ=1 delivers every phase's
 # column chains one column at a time (column-sequential chained delivery, the
 # paper's C3 split). Fresh BUILDDIR.

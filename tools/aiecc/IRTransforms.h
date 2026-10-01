@@ -1278,12 +1278,19 @@ getApplyReconfigMethodPipeline(mlir::MLIRContext *ctx) {
 // `<name>_data` / `<name>_clr` siblings and add an empty `nop` sequence. The
 // host is the aiex.entry_device-marked device, or every device holding a
 // load_pdi when no device is marked. Runs on the expanded module, before
-// control-packet DMA lowering.
+// control-packet DMA lowering. phasePrimitive >= 0 (the M0 measurement probe,
+// ctrlpkt only) then rewrites each `_cfg` part's control packets.
 inline std::unique_ptr<mlir::PassManager>
-getSplitDataEntriesPipeline(mlir::MLIRContext *ctx) {
+getSplitDataEntriesPipeline(mlir::MLIRContext *ctx, int phasePrimitive = -1) {
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   pm->addPass(X::createAIESplitDataEntriesPass());
+  if (phasePrimitive >= 0) {
+    std::string pipelineStr = "aie-ctrlpkt-probe-phase-primitive{phases=" +
+                              std::to_string(phasePrimitive) + "}";
+    if (mlir::failed(mlir::parsePassPipeline(pipelineStr, *pm)))
+      return nullptr;
+  }
   return pm;
 }
 
