@@ -22,7 +22,7 @@ After each launch: rc 0, >= 128 tokens in the dispatch log and no compile, else 
 the kernel journal bracket the session (c_batch.sh pre/post, tracked beside this file). The per-part split (x8_parts.sh) and the logits check
 against expand (x8_correct.sh) run after it, per plan Task 12 Step 5.
 
-usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
+usage: c4_llama.py [--reps 10] [--first 1] [--p1] [--span] [--run DIR] [--tag e1c4]   (default RUN=$TMPDIR/e1/c4)
 """
 
 import argparse, os, random, statistics as st, subprocess, sys
@@ -40,6 +40,8 @@ IRON = os.environ.get(
 )  # amd-iron-ctrlpkt 12fcfbd
 CORE = {"expand": "", "write32": "", "ctrlpkt_parallel": "--ctrlpkt-merge-enable"}
 P1 = {"inband3332": "", "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable"}
+# S2 (CPR-M8): span multicast over all 8 columns; the drain merge is aiecc's default under --reconfig-method=ctrlpkt
+SPAN = {"ctrlpkt_parallel_span": "--ctrlpkt-merge-enable"}
 TOKENS, DISCARD = 128, 8
 # (name, a, b): paired a - b and a / b
 CONTRASTS = [
@@ -49,6 +51,8 @@ CONTRASTS = [
     ("inband3332 - expand", "inband3332", "expand"),
     ("CPR - inband3332", "ctrlpkt_parallel", "inband3332"),
     ("column - CPR", "ctrlpkt_parallel_column", "ctrlpkt_parallel"),
+    ("span - CPR", "ctrlpkt_parallel_span", "ctrlpkt_parallel"),
+    ("span - column", "ctrlpkt_parallel_span", "ctrlpkt_parallel_column"),
 ]
 
 
@@ -125,10 +129,11 @@ def main(argv=None, runner=subprocess.run, batch=None):
         help="first launch index; sub-campaigns take disjoint ranges",
     )
     ap.add_argument("--p1", action="store_true")
+    ap.add_argument("--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)")
     ap.add_argument("--run", default=f"{T}/e1/c4")
     ap.add_argument("--tag", default="e1c4")
     a = ap.parse_args(argv)
-    arms = dict(CORE, **(P1 if a.p1 else {}))
+    arms = dict(CORE, **(P1 if a.p1 else {}), **(SPAN if a.span else {}))
     batch = batch or (
         lambda ph: runner(
             ["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]

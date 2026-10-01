@@ -6,7 +6,7 @@ fresh-process launch per (arm, k), arms interleaved in a seeded shuffle per k (s
 normal tokens (dispatch log), then one token part by part (IRON_RECONFIG_PARTS=1) and the same position again normally;
 the two tokens' logits must be bit-identical. Raw per-launch output: $TMPDIR/<tag>_<arm>_rep<k>.{txt,disp,log}.
 A launch that fails (rc, compile, logits differ, short dispatch log) stops the session with no re-run.
-usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR]"""
+usage: c4_parts.py [--reps 20] [--first 1] [--tag e1c4p] [--run DIR] [--span]"""
 
 import argparse, os, random, subprocess, sys
 
@@ -21,6 +21,7 @@ ARMS = {
     "ctrlpkt_parallel": "--ctrlpkt-merge-enable --data-only-entries",
     "ctrlpkt_parallel_column": "--ctrlpkt-merge-enable --data-only-entries",
 }
+SPAN = {"ctrlpkt_parallel_span": "--ctrlpkt-merge-enable --data-only-entries"}  # S2: CPR-M8 (--span)
 TOKENS = 32
 
 
@@ -79,7 +80,9 @@ def main(argv=None, runner=subprocess.run, batch=None):
     ap.add_argument("--first", type=int, default=1)
     ap.add_argument("--tag", default="e1c4p")
     ap.add_argument("--run", default=f"{T}/e1/c4_do")
+    ap.add_argument("--span", action="store_true", help="add ctrlpkt_parallel_span (CPR-M8, S2)")
     a = ap.parse_args(argv)
+    arms = dict(ARMS, **(SPAN if a.span else {}))
     batch = batch or (
         lambda ph: runner(
             ["bash", os.path.join(HERE, "c_batch.sh"), ph, a.tag]
@@ -91,10 +94,10 @@ def main(argv=None, runner=subprocess.run, batch=None):
         out.write("STOP validate pre\n")
         return 1
     for k in range(a.first, a.first + a.reps):
-        order = list(ARMS)
+        order = list(arms)
         random.Random(2105 * 1000 + k).shuffle(order)
         for m in order:
-            status = launch(a.run, m, ARMS[m], f"{T}/{a.tag}_{m}_rep{k}", runner)
+            status = launch(a.run, m, arms[m], f"{T}/{a.tag}_{m}_rep{k}", runner)
             out.write(f"rep={k} {m} {status}\n")
             out.flush()
             if status.startswith(("FAIL", "stamp")):

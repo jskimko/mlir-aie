@@ -33,6 +33,7 @@ ARMS = [
     ("ctrlpkt_parallel", "CPR-G"),
     ("ctrlpkt_parallel_column", "CPR-M1"),
     ("inband3332", "naive CPR (#3332)"),
+    ("ctrlpkt_parallel_span", "CPR-M8"),
 ]
 NAME = dict(ARMS)
 DISCARD = 8
@@ -108,6 +109,8 @@ def latency_report(lat, lines):
         ("CPR-G - naive CPR (#3332)", "ctrlpkt_parallel", "inband3332"),
         ("naive CPR (#3332) - CTE", "inband3332", "expand"),
         ("CP reset-free - CPR-M1", "write32", "ctrlpkt_parallel_column"),
+        ("CPR-M8 - CPR-G (span)", "ctrlpkt_parallel_span", "ctrlpkt_parallel"),
+        ("CPR-M8 - CPR-M1", "ctrlpkt_parallel_span", "ctrlpkt_parallel_column"),
     ]:
         if a in per and b in per:
             d, r = L.paired(per[a], per[b]), L.paired_ratio(per[a], per[b])
@@ -179,7 +182,7 @@ def parts_report(P, per, lines):
     lines.append(
         "arm | paper name | passes | sum_data | sum_rc | init | token (passes) | residual | parts logits == normal"
     )
-    for a in ("write32", "ctrlpkt_parallel", "ctrlpkt_parallel_column"):
+    for a in ("write32", "ctrlpkt_parallel", "ctrlpkt_parallel_column", "ctrlpkt_parallel_span"):
         if a not in P:
             continue
         v = P[a].values()
@@ -205,6 +208,8 @@ def parts_report(P, per, lines):
         ("write32", "ctrlpkt_parallel"),
         ("write32", "ctrlpkt_parallel_column"),
         ("ctrlpkt_parallel", "ctrlpkt_parallel_column"),
+        ("ctrlpkt_parallel", "ctrlpkt_parallel_span"),
+        ("ctrlpkt_parallel_column", "ctrlpkt_parallel_span"),
     ):
         if a in P and b in P:
             ks = sorted(set(P[a]) & set(P[b]))
