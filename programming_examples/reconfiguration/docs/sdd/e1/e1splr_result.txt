@@ -1,0 +1,46 @@
+# Split replication (paper session 2026-10-01, author-approved). Arms e1splr_arms_w5.txt (9d55a9cfc): CPR-G at ROWS=4 x COLS=8, partition 8,
+# k = 1 / 8 at PAD 0 and 8192, k = 2 at PAD 0, floor, nop, on the SAME builds as e1pg_split (fresh session, new seed), plus k1 / k8 at PAD 0
+# with WARMUP=20 (C0's warm-up). Campaign: run_campaign.sh e1splr_arms_w5.txt 20 2154 e1splr, 2026-10-01, default power mode: 180/180 PASS,
+# validate post PASSED, clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis: e1_analyze.py e1splr contrasts_splr.json. Both
+# all-dispatch and undelayed medians are listed (the paper plots all-dispatch). Questions: does e1pg_split reproduce across sessions, and
+# does the old C0 (k8 - k1 falling with PAD 67.0 -> 48.6 us; unsplit PAD-0 ~104 us) come back?
+#
+# REFUTATIONS FIRST
+#  1. C0's falling k8 - k1 does NOT come back: (k8 - k1) at PAD 8192 minus at PAD 0 = -2.9 [-10.3, +1.4] us (C0: -18.4); k8 - k1 = +59.2
+#     [+53.2, +63.2] at PAD 0 and +54.7 [+51.1, +57.3] at 8192. Flat in PAD, as e1pg_split.
+#  2. C0's unsplit PAD-0 level (~104 us) does NOT come back: k1 P0 = 117.41 [116.25, 120.05] us (e1pg_split 117.55).
+#  3. Warm-up is not the cause: WARMUP=20 - WARMUP=5 = -0.1 [-0.8, +1.6] (k1 P0) and -0.5 [-4.7, +0.9] (k8 P0).
+#  4. One level moved between sessions: k8 P0 178.83 [172.75, 179.71] vs e1pg_split 170.47 (+8.4; the CI excludes the old value), so
+#     k8 - k1 P0 reads +59.2 here vs +54.0 in e1pg_split (CIs overlap: [53.2, 63.2] vs [51.7, 56.2]). The floor also sits higher (79.74 vs
+#     75.15; floor - nop +10.2 vs +6.9).
+#
+# READING (all-dispatch / e1pg_split, us)
+#  - Reproduced within ~1 us: k1 P0 117.41 / 117.55, k1 P8192 158.56 / 159.35, k8 P8192 213.99 / 213.45; k2 P0 133.31 / 131.94.
+#  - So e1pg_split's shape (concave in k, k8 - k1 flat in PAD) reproduces on the same builds; the C0 numbers do not, and warm-up does not
+#    explain them. What differs is the build (C0's 09-29 builds predate later branch changes; the drain merge is not it on CPR-G). Not tested.
+#  - Delayed shares 0.03-0.10.
+#
+#  # e1splr: per-level median of per-invocation medians (configs 2..NUM), us
+#  splr_k1_P0                   n= 20 median    117.41 [116.25,120.05] delayed 0.039 of 4200 undelayed 117.26 [116.22,119.61]
+#  splr_k2_P0                   n= 20 median    133.31 [131.24,135.18] delayed 0.059 of 4200 undelayed 133.28 [130.96,134.74]
+#  splr_k8_P0                   n= 20 median    178.83 [172.75,179.71] delayed 0.095 of 4200 undelayed 178.66 [170.89,179.60]
+#  splr_k1_P8192                n= 20 median    158.56 [157.42,162.72] delayed 0.034 of 4200 undelayed 158.41 [157.01,162.63]
+#  splr_k8_P8192                n= 20 median    213.99 [212.74,216.27] delayed 0.044 of 4200 undelayed 213.80 [212.61,215.59]
+#  splr_k1_P0_w20               n= 20 median    117.78 [115.74,121.86] delayed 0.039 of 4200 undelayed 117.63 [115.68,121.16]
+#  splr_k8_P0_w20               n= 20 median    173.56 [169.32,179.67] delayed 0.079 of 4200 undelayed 172.51 [168.53,179.34]
+#  splr_fl                      n= 20 median     79.74 [76.87,80.69] delayed 0.035 of 4200 undelayed 79.61 [76.02,80.65]
+#  splr_nop                     n= 20 median     69.06 [68.44,69.86] delayed 0.036 of 4200 undelayed 69.01 [68.17,69.85]
+#  # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#  splr k2 - k1 P0              n= 20    +16.2 [+12.2, +18.1]
+#  splr k8 - k1 P0              n= 20    +59.2 [+53.2, +63.2]
+#  splr k8 - k1 P8192           n= 20    +54.7 [+51.1, +57.3]
+#  splr k1 P0 w20 - w5          n= 20     -0.1 [-0.8, +1.6]
+#  splr k8 P0 w20 - w5          n= 20     -0.5 [-4.7, +0.9]
+#  splr k8 - k1 P0 w20          n= 20    +56.0 [+50.9, +61.6]
+#  splr floor - nop             n= 20    +10.2 [+7.0, +11.7]
+#  # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#  # interactions I = (y11-y01)-(y10-y00)
+#  splr (k8-k1) P8192 - P0      n= 20     -2.9 [-10.3, +1.4]
+#  # slopes: per-rep least-squares slope of level against x, us per x unit
+#  # slope differences: per-rep slope(a) - slope(b)
+#  # first x whose paired a - b CI excludes 0
