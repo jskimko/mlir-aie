@@ -1,0 +1,96 @@
+# C2b payload sweep on the PAD grid (Figure pad a; replaces figure data, scores nothing). Arms e1pg_c2b_arms_w5.txt (pg_arms.py, 6cdb0ab5d):
+# CTE-T (w32), CPR-S (sser), CPR-P (p) at ROWS=4 x COLS=8, partition 8, PAD on {0, 512, 1024, 2048, 4096, 8192, 16048}; run-only floors at
+# PAD 0. Campaign: run_campaign.sh e1pg_c2b_arms_w5.txt 20 2149 e1pg_c2b, 2026-10-01, default power mode: 480/480 PASS, validate post PASSED,
+# clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis: e1_analyze.py e1pg_c2b contrasts_pg_c2b.json.
+#
+# REFUTATIONS FIRST
+#  1. CTE-T and CPR-S have delayed shares 0.14-0.36 at every PAD (CPR-P 0.04-0.07): their all-dispatch levels carry the delayed dispatches, so
+#     the undelayed levels are the ones to plot (they differ by up to 14 us; slopes agree: w32 138.6, sser 44.9 us / 1000 words either way).
+#  2. CPR-S is not linear in PAD below 2048: flat 0 -> 1024 (412.1 / 423.6 / 420.0 us undelayed), then ~44-46 us / 1000 words.
+#
+# READING (undelayed levels, us; floors 77.8-78.6 at PAD 0, all three alike)
+#  - w32: 316.7, 387.5, 458.2, 604.0, 883.9, 1458.3, 2539.5 over the grid; 138.6 [138.4, 138.8] us per 1000 PAD words per core.
+#  - sser: 412.1, 423.6, 420.0, 479.4, 569.3, 755.7, 1112.5; 44.9 [44.3, 45.3].
+#  - p: 123.6, 129.9, 128.1, 134.7, 144.3, 167.7, 211.5 (all-dispatch = undelayed within 0.2); 5.54 [5.40, 5.71].
+#  - CPR-S vs CTE-T crossover between PAD 512 (+25.9 [+13.3, +35.9]) and 1024 (-35.5 [-39.0, -31.3]); CPR-P is below both at every PAD
+#    (p - w32 -195.0 at PAD 0 to -2328.0 at 16048; p - sser -291.0 to -907.1).
+#
+#  # e1pg_c2b: per-level median of per-invocation medians (configs 2..NUM), us
+#  kn_w32_P0                    n= 20 median    318.73 [316.57,319.99] delayed 0.195 of 4200 undelayed 316.65 [315.08,318.31]
+#  kn_w32_P512                  n= 20 median    399.27 [390.36,416.32] delayed 0.355 of 4200 undelayed 387.51 [386.76,391.18]
+#  kn_w32_P1024                 n= 20 median    460.47 [458.33,463.09] delayed 0.182 of 4200 undelayed 458.16 [457.07,460.80]
+#  kn_w32_P2048                 n= 20 median    607.10 [603.45,608.10] delayed 0.174 of 4200 undelayed 603.96 [602.68,606.26]
+#  kn_w32_P4096                 n= 20 median    897.82 [891.42,899.92] delayed 0.326 of 4200 undelayed 883.89 [880.74,888.72]
+#  kn_w32_P8192                 n= 20 median   1465.14 [1460.33,1469.07] delayed 0.318 of 4200 undelayed 1458.32 [1455.38,1459.86]
+#  kn_w32_P16048                n= 20 median   2542.97 [2538.87,2549.31] delayed 0.184 of 4200 undelayed 2539.54 [2536.96,2545.60]
+#  kn_sser_P0                   n= 20 median    415.82 [412.18,416.77] delayed 0.248 of 4200 undelayed 412.09 [408.79,413.99]
+#  kn_sser_P512                 n= 20 median    429.02 [426.31,430.72] delayed 0.293 of 4200 undelayed 423.61 [422.04,425.71]
+#  kn_sser_P1024                n= 20 median    426.43 [424.36,428.84] delayed 0.291 of 4200 undelayed 419.96 [415.27,422.08]
+#  kn_sser_P2048                n= 20 median    480.86 [479.59,483.27] delayed 0.141 of 4200 undelayed 479.44 [477.99,481.23]
+#  kn_sser_P4096                n= 20 median    571.90 [571.27,574.70] delayed 0.204 of 4200 undelayed 569.26 [567.80,571.58]
+#  kn_sser_P8192                n= 20 median    762.83 [757.55,766.82] delayed 0.271 of 4200 undelayed 755.68 [752.95,761.09]
+#  kn_sser_P16048               n= 20 median   1123.28 [1113.77,1128.74] delayed 0.310 of 4200 undelayed 1112.50 [1109.09,1120.83]
+#  kn_p_P0                      n= 20 median    123.62 [122.06,124.92] delayed 0.070 of 4200 undelayed 122.97 [121.45,124.01]
+#  kn_p_P512                    n= 20 median    129.85 [127.28,131.05] delayed 0.056 of 4200 undelayed 129.65 [127.08,130.65]
+#  kn_p_P1024                   n= 20 median    128.08 [127.12,130.96] delayed 0.055 of 4200 undelayed 127.42 [126.63,130.59]
+#  kn_p_P2048                   n= 20 median    134.67 [132.66,135.55] delayed 0.058 of 4200 undelayed 134.50 [132.51,134.95]
+#  kn_p_P4096                   n= 20 median    144.28 [143.04,145.07] delayed 0.037 of 4200 undelayed 144.18 [142.89,144.77]
+#  kn_p_P8192                   n= 20 median    167.68 [166.45,171.63] delayed 0.046 of 4200 undelayed 167.64 [166.12,171.30]
+#  kn_p_P16048                  n= 20 median    211.49 [210.66,215.54] delayed 0.057 of 4200 undelayed 211.28 [210.28,215.41]
+#  w32_fl                       n= 20 median     78.58 [78.01,82.01] delayed 0.055 of 4200 undelayed 78.18 [77.76,81.37]
+#  sser_fl                      n= 20 median     78.35 [77.84,81.81] delayed 0.078 of 4200 undelayed 78.19 [77.53,81.24]
+#  p_fl                         n= 20 median     77.77 [77.19,78.74] delayed 0.047 of 4200 undelayed 77.35 [76.80,78.51]
+#  # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#  C2b w32 - floor P0           n= 20   +239.4 [+236.8, +241.1]
+#  C2b w32 - floor P512         n= 20   +319.0 [+311.9, +333.9]
+#  C2b w32 - floor P1024        n= 20   +381.1 [+378.4, +382.4]
+#  C2b w32 - floor P2048        n= 20   +525.5 [+524.5, +528.4]
+#  C2b w32 - floor P4096        n= 20   +817.7 [+810.4, +820.4]
+#  C2b w32 - floor P8192        n= 20  +1386.6 [+1380.7, +1388.2]
+#  C2b w32 - floor P16048       n= 20  +2462.2 [+2459.0, +2470.7]
+#  C2b sser - floor P0          n= 20   +334.9 [+332.1, +338.1]
+#  C2b sser - floor P512        n= 20   +349.2 [+345.2, +352.2]
+#  C2b sser - floor P1024       n= 20   +347.1 [+344.1, +349.8]
+#  C2b sser - floor P2048       n= 20   +400.4 [+398.6, +404.1]
+#  C2b sser - floor P4096       n= 20   +493.7 [+490.8, +495.7]
+#  C2b sser - floor P8192       n= 20   +683.2 [+676.2, +688.1]
+#  C2b sser - floor P16048      n= 20  +1044.2 [+1033.4, +1046.2]
+#  C2b p - floor P0             n= 20    +45.9 [+43.1, +47.6]
+#  C2b p - floor P512           n= 20    +52.2 [+49.3, +53.0]
+#  C2b p - floor P1024          n= 20    +51.4 [+48.5, +52.8]
+#  C2b p - floor P2048          n= 20    +57.3 [+54.1, +58.9]
+#  C2b p - floor P4096          n= 20    +66.5 [+65.1, +67.4]
+#  C2b p - floor P8192          n= 20    +90.4 [+88.9, +93.0]
+#  C2b p - floor P16048         n= 20   +135.6 [+132.6, +136.7]
+#  C2b sser-w32 P0              n= 20    +96.2 [+93.2, +97.3]
+#  C2b sser-w32 P512            n= 20    +25.9 [+13.3, +35.9]
+#  C2b sser-w32 P1024           n= 20    -35.5 [-39.0, -31.3]
+#  C2b sser-w32 P2048           n= 20   -125.0 [-128.1, -123.2]
+#  C2b sser-w32 P4096           n= 20   -323.9 [-328.4, -318.7]
+#  C2b sser-w32 P8192           n= 20   -701.3 [-708.8, -693.2]
+#  C2b sser-w32 P16048          n= 20  -1422.4 [-1427.3, -1413.8]
+#  C2b p-w32 P0                 n= 20   -195.0 [-196.2, -194.0]
+#  C2b p-w32 P512               n= 20   -270.5 [-284.4, -261.1]
+#  C2b p-w32 P1024              n= 20   -332.2 [-334.2, -329.7]
+#  C2b p-w32 P2048              n= 20   -471.2 [-475.6, -468.9]
+#  C2b p-w32 P4096              n= 20   -753.6 [-756.2, -747.0]
+#  C2b p-w32 P8192              n= 20  -1295.0 [-1301.0, -1291.2]
+#  C2b p-w32 P16048             n= 20  -2328.0 [-2337.5, -2324.9]
+#  C2b p-sser P0                n= 20   -291.0 [-292.3, -288.8]
+#  C2b p-sser P512              n= 20   -299.1 [-301.8, -296.3]
+#  C2b p-sser P1024             n= 20   -297.5 [-301.4, -292.3]
+#  C2b p-sser P2048             n= 20   -347.1 [-349.3, -344.8]
+#  C2b p-sser P4096             n= 20   -428.4 [-431.0, -426.6]
+#  C2b p-sser P8192             n= 20   -591.8 [-600.4, -589.6]
+#  C2b p-sser P16048            n= 20   -907.1 [-916.1, -900.4]
+#  # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#  # interactions I = (y11-y01)-(y10-y00)
+#  # slopes: per-rep least-squares slope of level against x, us per x unit
+#  C2b w32 us per 1000 PAD words n= 20  +138.686 [+138.321, +138.849]
+#  C2b w32 us per 1000 PAD words [undelayed] n= 20  +138.594 [+138.438, +138.804]
+#  C2b sser us per 1000 PAD words n= 20   +45.177 [+44.304, +45.437]
+#  C2b sser us per 1000 PAD words [undelayed] n= 20   +44.864 [+44.343, +45.260]
+#  C2b p us per 1000 PAD words  n= 20    +5.523 [+5.398, +5.719]
+#  C2b p us per 1000 PAD words [undelayed] n= 20    +5.544 [+5.397, +5.710]
+#  # slope differences: per-rep slope(a) - slope(b)
+#  # first x whose paired a - b CI excludes 0
