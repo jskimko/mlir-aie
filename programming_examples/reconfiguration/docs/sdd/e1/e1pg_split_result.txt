@@ -1,0 +1,98 @@
+# Phase split on the PAD grid (Figure awaits b; replaces figure data, scores nothing). Arms e1pg_split_arms_w5.txt (pg_arms.py, 6cdb0ab5d):
+# CPR-G at ROWS=4 x COLS=8 with k = 1, 2, 4, 8 awaited segments per column chain (PROBE_SPLIT=k) at fixed bytes, PAD on {0, 512, 1024, 2048,
+# 4096, 8192, 16048}; floor and nop at PAD 0. Campaign: run_campaign.sh e1pg_split_arms_w5.txt 20 2150 e1pg_split, 2026-10-01, default power
+# mode: 600/600 PASS, validate post PASSED, clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis: e1_analyze.py e1pg_split
+# contrasts_pg_split.json. Both all-dispatch medians and undelayed medians are listed (the paper plots all-dispatch).
+#
+# REFUTATIONS FIRST
+#  1. The split cost is NOT linear in k: k - k1 is +13.2 .. +15.6 (k2, PAD <= 2048), +33.6 .. +35.1 (k4), +52.9 .. +57.5 (k8) us, so each added
+#     segment costs ~13 us (1 -> 2), ~10.5 (2 -> 4), ~5 (4 -> 8): concave. The least-squares "us per segment" (7.3-8.0) averages that curve.
+#  2. k2 - k1 shrinks with PAD (+15.5 [+12.6, +16.7] at PAD 0 to +9.9 .. +11.6 at 4096-16048); k4 - k1 and k8 - k1 are flat in PAD.
+#
+# READING
+#  - The PAD slope is independent of k: 5.35 (k1), 5.12 (k2), 5.34 (k4), 5.24 (k8) us per 1000 PAD words, CIs overlapping (the split adds a
+#    per-dispatch cost, not a per-word one).
+#  - Levels at PAD 0 (all / undelayed): k1 117.6 / 117.4, k2 131.9 / 131.5, k4 151.1 / 150.7, k8 170.5 / 168.8 us; floor 75.2, nop 69.2.
+#  - Delayed share 0.04-0.09, except k8 at PAD 0 / 512 (0.139 / 0.133); all and undelayed agree within 1.7 us.
+#
+#  # e1pg_split: per-level median of per-invocation medians (configs 2..NUM), us
+#  mf2_k1_P0                    n= 20 median    117.55 [116.23,117.79] delayed 0.064 of 4200 undelayed 117.38 [116.01,117.63]
+#  mf2_k1_P512                  n= 20 median    117.96 [116.77,119.01] delayed 0.059 of 4200 undelayed 117.63 [116.40,118.86]
+#  mf2_k1_P1024                 n= 20 median    123.20 [122.41,126.10] delayed 0.048 of 4200 undelayed 123.01 [122.07,125.93]
+#  mf2_k1_P2048                 n= 20 median    124.19 [122.97,129.88] delayed 0.041 of 4200 undelayed 123.94 [122.61,129.63]
+#  mf2_k1_P4096                 n= 20 median    136.80 [136.33,139.33] delayed 0.060 of 4200 undelayed 136.65 [136.06,138.74]
+#  mf2_k1_P8192                 n= 20 median    159.35 [156.71,160.00] delayed 0.043 of 4200 undelayed 159.30 [156.23,159.81]
+#  mf2_k1_P16048                n= 20 median    202.58 [201.21,204.70] delayed 0.062 of 4200 undelayed 202.32 [201.04,204.26]
+#  mf2_k2_P0                    n= 20 median    131.94 [130.15,133.89] delayed 0.076 of 4200 undelayed 131.51 [129.61,133.67]
+#  mf2_k2_P512                  n= 20 median    132.93 [130.30,135.28] delayed 0.088 of 4200 undelayed 132.62 [130.08,134.75]
+#  mf2_k2_P1024                 n= 20 median    137.85 [135.96,139.14] delayed 0.078 of 4200 undelayed 137.01 [135.59,138.83]
+#  mf2_k2_P2048                 n= 20 median    138.85 [137.16,140.62] delayed 0.053 of 4200 undelayed 138.80 [137.06,140.16]
+#  mf2_k2_P4096                 n= 20 median    148.70 [146.97,150.12] delayed 0.041 of 4200 undelayed 148.20 [146.76,149.94]
+#  mf2_k2_P8192                 n= 20 median    169.27 [168.45,170.87] delayed 0.040 of 4200 undelayed 168.88 [168.36,170.80]
+#  mf2_k2_P16048                n= 20 median    213.57 [212.83,214.91] delayed 0.057 of 4200 undelayed 212.81 [211.91,214.73]
+#  mf2_k4_P0                    n= 20 median    151.10 [150.27,153.28] delayed 0.089 of 4200 undelayed 150.66 [149.65,152.65]
+#  mf2_k4_P512                  n= 20 median    153.15 [151.74,155.57] delayed 0.086 of 4200 undelayed 152.03 [150.95,154.99]
+#  mf2_k4_P1024                 n= 20 median    157.25 [155.48,160.16] delayed 0.065 of 4200 undelayed 156.67 [155.19,159.41]
+#  mf2_k4_P2048                 n= 20 median    158.91 [157.48,159.98] delayed 0.047 of 4200 undelayed 158.80 [157.28,159.61]
+#  mf2_k4_P4096                 n= 20 median    170.91 [169.18,171.43] delayed 0.048 of 4200 undelayed 170.61 [168.81,171.17]
+#  mf2_k4_P8192                 n= 20 median    193.51 [191.48,195.27] delayed 0.051 of 4200 undelayed 193.38 [190.86,194.90]
+#  mf2_k4_P16048                n= 20 median    237.10 [235.43,237.94] delayed 0.041 of 4200 undelayed 236.74 [235.15,237.63]
+#  mf2_k8_P0                    n= 20 median    170.47 [168.87,171.79] delayed 0.139 of 4200 undelayed 168.77 [168.01,170.90]
+#  mf2_k8_P512                  n= 20 median    174.88 [173.77,177.58] delayed 0.133 of 4200 undelayed 173.66 [172.61,175.81]
+#  mf2_k8_P1024                 n= 20 median    177.21 [175.58,179.19] delayed 0.082 of 4200 undelayed 176.43 [174.56,178.49]
+#  mf2_k8_P2048                 n= 20 median    179.58 [178.42,180.87] delayed 0.056 of 4200 undelayed 179.26 [178.06,180.62]
+#  mf2_k8_P4096                 n= 20 median    190.10 [188.45,194.23] delayed 0.056 of 4200 undelayed 189.69 [188.05,193.89]
+#  mf2_k8_P8192                 n= 20 median    213.45 [211.71,215.22] delayed 0.063 of 4200 undelayed 212.92 [211.02,214.53]
+#  mf2_k8_P16048                n= 20 median    255.39 [254.15,256.82] delayed 0.039 of 4200 undelayed 255.03 [254.01,256.46]
+#  mf_fl                        n= 20 median     75.15 [74.72,76.37] delayed 0.043 of 4200 undelayed 74.72 [74.56,75.64]
+#  mf_nop                       n= 20 median     69.15 [67.54,72.77] delayed 0.041 of 4200 undelayed 68.90 [67.41,72.55]
+#  # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#  split k2-k1 P0               n= 20    +15.5 [+12.6, +16.7]
+#  split k2-k1 P512             n= 20    +15.6 [+12.8, +17.6]
+#  split k2-k1 P1024            n= 20    +13.2 [+12.5, +15.0]
+#  split k2-k1 P2048            n= 20    +13.7 [+11.0, +15.0]
+#  split k2-k1 P4096            n= 20    +11.1 [+9.3, +12.0]
+#  split k2-k1 P8192            n= 20     +9.9 [+8.7, +13.6]
+#  split k2-k1 P16048           n= 20    +11.6 [+8.9, +13.3]
+#  split k4-k1 P0               n= 20    +34.4 [+32.8, +37.0]
+#  split k4-k1 P512             n= 20    +34.9 [+33.5, +38.1]
+#  split k4-k1 P1024            n= 20    +33.6 [+32.2, +35.3]
+#  split k4-k1 P2048            n= 20    +34.2 [+32.4, +35.5]
+#  split k4-k1 P4096            n= 20    +34.0 [+30.8, +34.4]
+#  split k4-k1 P8192            n= 20    +35.1 [+32.8, +37.4]
+#  split k4-k1 P16048           n= 20    +34.3 [+32.7, +35.9]
+#  split k8-k1 P0               n= 20    +54.0 [+51.7, +56.2]
+#  split k8-k1 P512             n= 20    +57.5 [+56.1, +61.0]
+#  split k8-k1 P1024            n= 20    +53.4 [+50.6, +55.6]
+#  split k8-k1 P2048            n= 20    +54.5 [+53.0, +56.2]
+#  split k8-k1 P4096            n= 20    +52.9 [+50.9, +55.6]
+#  split k8-k1 P8192            n= 20    +53.4 [+52.7, +57.1]
+#  split k8-k1 P16048           n= 20    +53.6 [+51.8, +55.0]
+#  split floor - nop            n= 20     +6.9 [+3.6, +7.3]
+#  # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#  # interactions I = (y11-y01)-(y10-y00)
+#  # slopes: per-rep least-squares slope of level against x, us per x unit
+#  split k1 us per 1000 PAD words n= 20    +5.347 [+5.227, +5.531]
+#  split k1 us per 1000 PAD words [undelayed] n= 20    +5.358 [+5.239, +5.489]
+#  split k2 us per 1000 PAD words n= 20    +5.117 [+5.033, +5.190]
+#  split k2 us per 1000 PAD words [undelayed] n= 20    +5.117 [+5.014, +5.191]
+#  split k4 us per 1000 PAD words n= 20    +5.336 [+5.218, +5.493]
+#  split k4 us per 1000 PAD words [undelayed] n= 20    +5.334 [+5.257, +5.523]
+#  split k8 us per 1000 PAD words n= 20    +5.241 [+5.097, +5.307]
+#  split k8 us per 1000 PAD words [undelayed] n= 20    +5.317 [+5.126, +5.371]
+#  split P0 us per segment      n= 20    +7.330 [+7.051, +7.696]
+#  split P0 us per segment [undelayed] n= 20    +7.167 [+6.975, +7.349]
+#  split P512 us per segment    n= 20    +7.967 [+7.737, +8.330]
+#  split P512 us per segment [undelayed] n= 20    +7.733 [+7.665, +7.995]
+#  split P1024 us per segment   n= 20    +7.308 [+6.978, +7.666]
+#  split P1024 us per segment [undelayed] n= 20    +7.286 [+6.953, +7.609]
+#  split P2048 us per segment   n= 20    +7.553 [+7.230, +7.741]
+#  split P2048 us per segment [undelayed] n= 20    +7.516 [+7.188, +7.740]
+#  split P4096 us per segment   n= 20    +7.387 [+7.108, +7.768]
+#  split P4096 us per segment [undelayed] n= 20    +7.399 [+7.110, +7.763]
+#  split P8192 us per segment   n= 20    +7.682 [+7.439, +7.923]
+#  split P8192 us per segment [undelayed] n= 20    +7.671 [+7.431, +7.855]
+#  split P16048 us per segment  n= 20    +7.451 [+7.204, +7.653]
+#  split P16048 us per segment [undelayed] n= 20    +7.447 [+7.206, +7.642]
+#  # slope differences: per-rep slope(a) - slope(b)
+#  # first x whose paired a - b CI excludes 0
