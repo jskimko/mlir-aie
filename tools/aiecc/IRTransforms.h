@@ -1295,13 +1295,15 @@ getApplyReconfigMethodPipeline(mlir::MLIRContext *ctx) {
 // control-packet DMA lowering. phasePrimitive >= 0 (the M0 measurement probe,
 // ctrlpkt only) then rewrites each `_cfg` part's control packets.
 inline std::unique_ptr<mlir::PassManager>
-getSplitDataEntriesPipeline(mlir::MLIRContext *ctx, int phasePrimitive = -1) {
+getSplitDataEntriesPipeline(mlir::MLIRContext *ctx, int phasePrimitive = -1,
+                            int phaseWords = 1) {
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   pm->addPass(X::createAIESplitDataEntriesPass());
   if (phasePrimitive >= 0) {
     std::string pipelineStr = "aie-ctrlpkt-probe-phase-primitive{phases=" +
-                              std::to_string(phasePrimitive) + "}";
+                              std::to_string(phasePrimitive) +
+                              " words=" + std::to_string(phaseWords) + "}";
     if (mlir::failed(mlir::parsePassPipeline(pipelineStr, *pm)))
       return nullptr;
   }

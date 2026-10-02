@@ -44,12 +44,13 @@ struct AIECtrlPktProbePhasePrimitivePass
       }
   }
 
-  // The first write packet of the sequence to (col, row), or null.
+  // The first write packet of the sequence to (col, row) with at least
+  // minWords data words, or null.
   static NpuControlPacketOp firstWrite(ArrayRef<NpuControlPacketOp> pkts,
-                                       int col, int row) {
+                                       int col, int row, size_t minWords) {
     for (auto p : pkts)
       if ((int)p.getColumnFromAddr() == col && (int)p.getRowFromAddr() == row &&
-          p.getOpcode() == 0 && p.getData() && !p.getData()->empty())
+          p.getOpcode() == 0 && p.getData() && p.getData()->size() >= minWords)
         return p;
     return nullptr;
   }
@@ -71,29 +72,40 @@ struct AIECtrlPktProbePhasePrimitivePass
     for (auto p : pkts)
       if (!llvm::is_contained(cols, (int)p.getColumnFromAddr()))
         cols.push_back((int)p.getColumnFromAddr());
+    // words > 1 (T-R2) needs a four-word write per target to repeat; the shim
+    // gets only one-word writes, so its rounds alternate the memory tile
+    // (row 1) and the column's first core tile (row 2) instead.
+    size_t minWords = clWords > 1 ? 4 : 1;
+    int row0 = clWords > 1 ? 1 : 0;
     SmallVector<std::array<NpuControlPacketOp, 2>> targets;
     for (int c : cols) {
-      std::array<NpuControlPacketOp, 2> t = {firstWrite(pkts, c, 0),
-                                             firstWrite(pkts, c, 1)};
+      std::array<NpuControlPacketOp, 2> t = {
+          firstWrite(pkts, c, row0, minWords),
+          firstWrite(pkts, c, row0 + 1, minWords)};
       if (!t[0] || !t[1])
         return seq.emitError()
-               << "probe-phase-primitive: column " << c
-               << " has no write packet to its "
-               << (t[0] ? "memory tile (row 1)" : "shim tile (row 0)");
+               << "probe-phase-primitive: column " << c << " has no "
+               << minWords << "-word write packet to row "
+               << (t[0] ? row0 + 1 : row0);
       targets.push_back(t);
     }
 
-    // Each new packet rewrites one word with the value the configuration
-    // writes there (its first data word), so after the first dispatch the
-    // write changes nothing. It routes to the tile's own controller id.
+    // Each new packet rewrites the first data words of its source with the
+    // values the configuration writes there, so after the first dispatch the
+    // write changes nothing. It routes to the tile's own controller id. A
+    // round's packets to one tile are contiguous, so they form one BD.
     OpBuilder b(pkts.front());
+    int words = std::max(1, (int)clWords);
     for (int p = 0; p < clPhases; ++p)
       for (auto &t : targets) {
         NpuControlPacketOp src = t[p % 2];
-        auto np = cast<NpuControlPacketOp>(b.clone(*src.getOperation()));
-        np.setDataAttr(b.getDenseI32ArrayAttr({(*src.getData())[0]}));
-        np->removeAttr("length");
-        np->removeAttr("mcast_pkt_id");
+        for (int left = words; left > 0; left -= 4) {
+          auto np = cast<NpuControlPacketOp>(b.clone(*src.getOperation()));
+          np.setDataAttr(b.getDenseI32ArrayAttr(
+              src.getData()->take_front(std::min(left, 4))));
+          np->removeAttr("length");
+          np->removeAttr("mcast_pkt_id");
+        }
       }
     for (auto p : pkts)
       p.erase();

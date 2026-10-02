@@ -510,7 +510,7 @@ inline cl::opt<unsigned> ctrlpktProbeSplitAwait(
     cl::init(0), cl::Hidden);
 
 // Model-handoff M0 probe (not a supported option): hidden, opt-in, gated on
-// --reconfig-method=ctrlpkt and --data-only-entries. Replaces every `_cfg`
+// --reconfig-method=ctrlpkt (or --load-pdi-to-ctrl-pkt) and --data-only-entries. Replaces every `_cfg`
 // part's control packets by N rounds of one one-word packet per column -- see
 // aie-ctrlpkt-probe-phase-primitive. -1 (default) leaves every part unchanged.
 inline cl::opt<int> ctrlpktProbePhasePrimitive(
@@ -520,6 +520,14 @@ inline cl::opt<int> ctrlpktProbePhasePrimitive(
              "column (aie-ctrlpkt-probe-phase-primitive; needs "
              "--data-only-entries)"),
     cl::init(-1), cl::Hidden);
+
+// T-R2 probe (not a supported option): the M0 phase primitive's data words per
+// column per round, in packets of up to four words (default 1).
+inline cl::opt<int> ctrlpktProbePhaseWords(
+    "ctrlpkt-probe-phase-words",
+    cl::desc("T-R2 measurement probe, not a supported option: data words per "
+             "column per round of --ctrlpkt-probe-phase-primitive"),
+    cl::init(1), cl::Hidden);
 
 // Model-handoff M5/M5c probe (not a supported option): hidden, opt-in, gated
 // on --data-only-entries and a non-ctrlpkt method (the CP-path parts). Adds

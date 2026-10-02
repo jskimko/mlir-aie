@@ -148,6 +148,11 @@ endif
 ifneq ($(strip $(PROBE_PHASES)),)
 aiecc_flags += --ctrlpkt-probe-phase-primitive=$(PROBE_PHASES)
 endif
+# T-R2 probe: PROBE_WORDS=W data words per column per PROBE_PHASES round (one
+# BD of ceil(W/4) packets; aiecc --ctrlpkt-probe-phase-words). Unset or 1 adds no flag.
+ifneq ($(filter-out 1,$(strip $(PROBE_WORDS))),)
+aiecc_flags += --ctrlpkt-probe-phase-words=$(PROBE_WORDS)
+endif
 # Model-handoff M5/M5c probe (not a supported option): PROBE_CP=<kind>:<count>[:<words>]
 # adds <count> CP commands of one kind to each _cfg part after DMA lowering
 # (aiecc --cp-probe-commands; kinds write | mask | maskshim | bw | bd | bdpatch,

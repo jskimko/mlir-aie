@@ -12,3 +12,16 @@
 18 tcr_nop_w4@e1_l1_fl_P4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
 18 tcr_rst_w8@e1_tcr_rst_w8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_lp RESET_ONLY=1 WARMUP=5 ITERS=30
 18 tcr_nop_w8@e1_l1_fl_P8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+# T-C2 (paper session 2026-10-01): the control overlay's image load alone = naive CPR's per-configuration reload. Rung 18 METHOD=fused_cp
+# (naive CPR, --load-pdi-to-ctrl-pkt) DATA=1 PROBE_PHASES=0: the phase primitive at 0 rounds erases every _cfg part's control packets, so
+# main:config_<i>_cfg (CFG_ENTRY=1) is ONE overlay load_pdi (ctrl_pkt_overlay / _copy alternating per entry, so the firmware never skips it),
+# with the configurations and so the overlay image unchanged. Same widths; the floor is main:nop on the same build. overlay = ovl - ovlnop;
+# beside rst - nop. Overlay image records per width: see e1tcr_result.txt (CDO 0x108 write64, 0x107 mask-write64, 0x111 nop).
+18 tc2_ovl_w1@e1_tc2_ovl_w1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_cp DATA=1 PROBE_PHASES=0 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovlnop_w1@e1_tc2_ovl_w1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_cp DATA=1 PROBE_PHASES=0 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovl_w2@e1_tc2_ovl_w2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_cp DATA=1 PROBE_PHASES=0 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovlnop_w2@e1_tc2_ovl_w2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_cp DATA=1 PROBE_PHASES=0 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovl_w4@e1_tc2_ovl_w4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_cp DATA=1 PROBE_PHASES=0 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovlnop_w4@e1_tc2_ovl_w4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_cp DATA=1 PROBE_PHASES=0 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovl_w8@e1_tc2_ovl_w8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_cp DATA=1 PROBE_PHASES=0 CFG_ENTRY=1 WARMUP=5 ITERS=30
+18 tc2_ovlnop_w8@e1_tc2_ovl_w8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_cp DATA=1 PROBE_PHASES=0 EMPTY_ENTRY=1 WARMUP=5 ITERS=30

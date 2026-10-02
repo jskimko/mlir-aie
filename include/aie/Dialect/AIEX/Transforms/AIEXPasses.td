@@ -927,12 +927,22 @@ def AIECtrlPktProbePhasePrimitive
     `phases`, each round is one awaited phase over every column. `phases` = 0
     leaves the part without control packets; -1 (default) changes nothing. A
     column without a write to both its shim and its memory tile is an error.
+    With `words` = W > 1 (T-R2), each round's packet per column becomes
+    ceil(W/4) packets of up to four data words, all to the round's tile, so the
+    column's chain in that round is one BD carrying W data words. Each
+    rewrites the first data words of the configuration's first write to that
+    tile at least four words long (an error if there is none). The shim gets
+    only one-word writes, so with W > 1 the rounds alternate the memory tile
+    (row 1, even rounds) and the first core tile (row 2, odd rounds).
   }];
   let constructor = "xilinx::AIEX::createAIECtrlPktProbePhasePrimitivePass()";
   let options = [
     Option<"clPhases", "phases", "int", /*default=*/"-1",
            "Rounds of one minimal packet per column in each _cfg part; -1 "
            "leaves every part unchanged.">,
+    Option<"clWords", "words", "int", /*default=*/"1",
+           "Data words per column per round (T-R2), in packets of up to four "
+           "words to the round's tile.">,
   ];
   let dependentDialects = [
     "xilinx::AIE::AIEDialect",

@@ -1447,9 +1447,12 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeSplitAwait.getValue() : 0;
   unsigned mergeSyncFlag =
       method == ReconfigMethod::Ctrlpkt ? ctrlpktProbeMergeSync.getValue() : 0;
-  int phasePrimitiveFlag = method == ReconfigMethod::Ctrlpkt
-                               ? ctrlpktProbePhasePrimitive.getValue()
-                               : -1;
+  // The phase primitive also runs on bare --load-pdi-to-ctrl-pkt (T-C2:
+  // phases=0 leaves each _cfg part only its control-overlay load_pdi).
+  int phasePrimitiveFlag =
+      method == ReconfigMethod::Ctrlpkt || loadPdiToCtrlPkt.getValue()
+          ? ctrlpktProbePhasePrimitive.getValue()
+          : -1;
   // Drain merge: on under --reconfig-method=ctrlpkt unless
   // --ctrlpkt-no-drain-merge; every other path (bare upstream
   // --load-pdi-to-ctrl-pkt included) keeps it off, as before.
@@ -1500,7 +1503,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(npuExpanded.map<ModRef>(
                 "npu_data_entries.mlir",
                 PassPipeline{
-                    getSplitDataEntriesPipeline(&context, phasePrimitiveFlag)}))
+                    getSplitDataEntriesPipeline(&context, phasePrimitiveFlag,
+                                                ctrlpktProbePhaseWords)}))
           : npuExpanded;
 
   // The default tail unrolls runtime-sequence loops and pools dynamic BDs; the
