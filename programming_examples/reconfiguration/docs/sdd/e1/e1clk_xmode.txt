@@ -41,4 +41,3 @@
   balanced    P15872  CPR-M1 159.2 < CPR-G 257.3 < CTE-T 3412.5
   powersaver  P0      CPR-M1 226.0 < CPR-G 232.2 < CTE-T 758.5
   powersaver  P15872  CPR-M1 261.0 < CPR-G 419.4 < CTE-T 6797.3
-
