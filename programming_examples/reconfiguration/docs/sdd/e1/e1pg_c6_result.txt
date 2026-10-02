@@ -5,8 +5,11 @@
 # Both all-dispatch and undelayed medians are listed (the paper plots all-dispatch).
 #
 # REFUTATIONS FIRST
-#  1. The phase merge (s2) does nothing measurable: w*s2 - w* includes 0 at every width, ROWS and PAD (24 cells, -1.9 [-3.4, +0.1] .. +1.6
-#     [-0.7, +4.0] us).
+#  1. CORRECTED (same day): w*s2 vs w* is NOT a phase-merge test. Since d943f271f (S1) the drain merge is the default under ctrlpkt and
+#     PROBE_S2=1 is a no-op, so both arms carry the merge: the lowered control-packet IR (ctrlpkt_to_dma.mlir, build dir names normalized) is
+#     identical in all 24 pairs, 8 ELF pairs are byte-identical and 16 differ by 20-29 bytes (bootgen's nondeterministic PDI headers). The
+#     24 w*s2 - w* cells (-1.9 [-3.4, +0.1] .. +1.6 [-0.7, +4.0] us, every CI including 0) are therefore an A/A null on one schedule: they
+#     bound the campaign's noise, not the merge. C6's merge effect (up to 13.4 us) is not tested here; that needs NO_DRAIN_MERGE=1 span builds.
 #  2. Width 2 span is no better than CPR-M1 at PAD 16048 (R2 +0.5 [-0.7, +3.0], R4 +0.3 [-2.8, +2.5]); spans beat column by at most ~3-6 us
 #     (w8 - col: R2 -5.7 / -4.1, R4 -5.0 / -2.8 [-4.3, +0.2] at PAD 4096 / 16048).
 #
