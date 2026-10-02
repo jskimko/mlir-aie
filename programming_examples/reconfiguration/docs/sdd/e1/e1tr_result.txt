@@ -1,0 +1,104 @@
+# T-R result (paper session 2026-10-01, analytic model; sets a constant, scores nothing): the per-phase cost of the M0 phase primitive over a long
+# serial sweep. Arms e1tr_arms_w5.txt (registered 8a1ea6667): k = 0..128 awaited phases of one one-word chain per column, n = 1 and 8 (PARTITION =
+# n), CFG_ENTRY=1 (config_<i>_cfg timed alone), gap 60. Campaign: run_campaign.sh e1tr_arms_w5.txt 20 2142 e1tr, 2026-10-01, default power mode:
+# 400/400 PASS, validate post PASSED, clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis: e1_analyze.py e1tr contrasts_tr.json
+# (level lines carry the undelayed median: dispatches <= pooled p5 + 40 us; every slope also over the undelayed levels).
+#
+# REFUTATIONS FIRST
+#  1. At n = 8 the delayed share RISES with k (0.05 at k0, 0.07-0.11 to k16, 0.16 / 0.41 / 0.54 at k32 / 64 / 128), so under the delayed-share rule
+#     the all-dispatch n8 slope (6.94 [6.84, 7.02]) is NOT accepted; the undelayed slope is: 6.76 [6.73, 6.78] us per phase (k 0..128), 6.68
+#     [6.63, 6.74] (k 16..128). At n = 1 the share stays 0.04-0.08 to k32 and 0.16-0.18 at k64 / 128; all and undelayed agree (2.82 / 2.80).
+#  2. The short range is not linear at n = 1: k1 - k0 is +0.2 [-0.4, +2.6] us (the first phase hides), and the k 0..8 slope (2.62) is below the
+#     long-range one (2.80); at n = 8 the short range is above it (7.09 vs 6.76). The constant is the long-range slope.
+#
+# READING
+#  - Per phase (undelayed, k 0..128): n = 1: 2.800 [2.790, 2.812] us for 5 CP commands (one column's chain + its await);
+#    n = 8: 6.760 [6.729, 6.783] us for 40 commands (8 columns). n8 - n1 per phase (k 16..128, all dispatches): +4.07 [+4.00, +4.19] us for 7 more
+#    columns = ~0.58 us per extra column per phase.
+#  - Commands per phase by kind (config_2_cfg TXN, exact for every k; k0 has none): per column per phase 1 BW (the BD write), 1 PATCH (its host
+#    address), 1 MW, 1 W (the push), 1 SYNC (the await); no merged sync. n = 1: 5 per phase; n = 8: 8 of each, 40 per phase.
+#  - k0 - nop: n1 -0.3 [-1.2, +1.1], n8 +1.4 [+0.5, +2.1] us (the bound-argument part with no packet costs ~nothing).
+#
+# T-R: config_2_cfg TXN op counts by kind per build (k phases; per phase = (k - k0) / k)
+# n1 k0   ops     0 {}
+# n1 k1   ops     5 {'BW': 1, 'MW': 1, 'PATCH': 1, 'SYNC': 1, 'W': 1}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k2   ops    10 {'BW': 2, 'MW': 2, 'PATCH': 2, 'SYNC': 2, 'W': 2}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k4   ops    20 {'BW': 4, 'MW': 4, 'PATCH': 4, 'SYNC': 4, 'W': 4}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k8   ops    40 {'BW': 8, 'MW': 8, 'PATCH': 8, 'SYNC': 8, 'W': 8}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k16  ops    80 {'BW': 16, 'MW': 16, 'PATCH': 16, 'SYNC': 16, 'W': 16}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k32  ops   160 {'BW': 32, 'MW': 32, 'PATCH': 32, 'SYNC': 32, 'W': 32}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k64  ops   320 {'BW': 64, 'MW': 64, 'PATCH': 64, 'SYNC': 64, 'W': 64}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n1 k128 ops   640 {'BW': 128, 'MW': 128, 'PATCH': 128, 'SYNC': 128, 'W': 128}  per phase {BW: 1, MW: 1, PATCH: 1, SYNC: 1, W: 1}
+# n8 k0   ops     0 {}
+# n8 k1   ops    40 {'BW': 8, 'MW': 8, 'PATCH': 8, 'SYNC': 8, 'W': 8}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k2   ops    80 {'BW': 16, 'MW': 16, 'PATCH': 16, 'SYNC': 16, 'W': 16}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k4   ops   160 {'BW': 32, 'MW': 32, 'PATCH': 32, 'SYNC': 32, 'W': 32}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k8   ops   320 {'BW': 64, 'MW': 64, 'PATCH': 64, 'SYNC': 64, 'W': 64}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k16  ops   640 {'BW': 128, 'MW': 128, 'PATCH': 128, 'SYNC': 128, 'W': 128}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k32  ops  1280 {'BW': 256, 'MW': 256, 'PATCH': 256, 'SYNC': 256, 'W': 256}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k64  ops  2560 {'BW': 512, 'MW': 512, 'PATCH': 512, 'SYNC': 512, 'W': 512}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+# n8 k128 ops  5120 {'BW': 1024, 'MW': 1024, 'PATCH': 1024, 'SYNC': 1024, 'W': 1024}  per phase {BW: 8, MW: 8, PATCH: 8, SYNC: 8, W: 8}
+#
+# e1_analyze.py e1tr contrasts_tr.json
+# e1tr: per-level median of per-invocation medians (configs 2..NUM), us
+tr_n1_nop                    n= 20 median     68.73 [67.29,71.51] delayed 0.047 of 4200 undelayed 68.45 [67.18,71.20]
+tr_n1_k0                     n= 20 median     68.16 [67.66,70.50] delayed 0.041 of 4200 undelayed 68.05 [67.55,70.43]
+tr_n1_k1                     n= 20 median     68.79 [67.48,72.59] delayed 0.042 of 4200 undelayed 68.65 [67.37,72.40]
+tr_n1_k2                     n= 20 median     72.38 [70.30,73.95] delayed 0.050 of 4200 undelayed 71.86 [70.14,73.82]
+tr_n1_k4                     n= 20 median     78.25 [77.81,80.93] delayed 0.050 of 4200 undelayed 78.16 [77.67,80.70]
+tr_n1_k8                     n= 20 median     87.50 [87.08,89.61] delayed 0.053 of 4200 undelayed 87.34 [87.05,89.10]
+tr_n1_k16                    n= 20 median    113.70 [113.30,115.13] delayed 0.070 of 4200 undelayed 113.63 [113.27,114.82]
+tr_n1_k32                    n= 20 median    159.00 [157.49,160.94] delayed 0.077 of 4200 undelayed 157.92 [157.38,160.87]
+tr_n1_k64                    n= 20 median    246.60 [245.95,249.73] delayed 0.183 of 4200 undelayed 245.55 [245.37,247.47]
+tr_n1_k128                   n= 20 median    427.49 [426.57,428.54] delayed 0.156 of 4200 undelayed 425.65 [423.95,427.00]
+tr_n8_nop                    n= 20 median     68.30 [67.59,71.05] delayed 0.037 of 4200 undelayed 67.95 [67.44,71.01]
+tr_n8_k0                     n= 20 median     69.36 [69.00,72.58] delayed 0.051 of 4200 undelayed 69.14 [68.80,72.52]
+tr_n8_k1                     n= 20 median     76.21 [73.55,79.27] delayed 0.059 of 4200 undelayed 75.79 [73.33,79.04]
+tr_n8_k2                     n= 20 median     87.68 [84.28,89.50] delayed 0.073 of 4200 undelayed 87.15 [84.21,88.62]
+tr_n8_k4                     n= 20 median     95.41 [93.82,98.38] delayed 0.086 of 4200 undelayed 94.93 [93.50,97.82]
+tr_n8_k8                     n= 20 median    128.45 [125.91,130.56] delayed 0.073 of 4200 undelayed 128.17 [125.47,130.20]
+tr_n8_k16                    n= 20 median    185.14 [183.19,187.12] delayed 0.106 of 4200 undelayed 184.38 [182.03,186.57]
+tr_n8_k32                    n= 20 median    295.35 [293.60,297.81] delayed 0.163 of 4200 undelayed 291.97 [290.57,294.75]
+tr_n8_k64                    n= 20 median    522.81 [518.28,527.64] delayed 0.410 of 4200 undelayed 511.70 [508.62,512.90]
+tr_n8_k128                   n= 20 median    954.68 [944.27,966.95] delayed 0.541 of 4200 undelayed 933.52 [931.64,937.10]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+T-R n1 k1 - k0               n= 20     +0.2 [-0.4, +2.6]
+T-R n1 k2 - k0               n= 20     +3.0 [+2.3, +3.8]
+T-R n1 k4 - k0               n= 20    +10.0 [+8.8, +11.2]
+T-R n1 k8 - k0               n= 20    +19.7 [+19.1, +20.8]
+T-R n1 k16 - k0              n= 20    +45.9 [+43.8, +46.8]
+T-R n1 k32 - k0              n= 20    +89.9 [+89.0, +92.1]
+T-R n1 k64 - k0              n= 20   +178.8 [+177.3, +180.0]
+T-R n1 k128 - k0             n= 20   +358.0 [+356.4, +360.4]
+T-R n8 k1 - k0               n= 20     +5.2 [+4.0, +8.9]
+T-R n8 k2 - k0               n= 20    +15.5 [+14.4, +19.9]
+T-R n8 k4 - k0               n= 20    +25.4 [+24.2, +27.8]
+T-R n8 k8 - k0               n= 20    +57.1 [+55.4, +61.0]
+T-R n8 k16 - k0              n= 20   +114.8 [+113.3, +116.5]
+T-R n8 k32 - k0              n= 20   +224.8 [+221.4, +227.2]
+T-R n8 k64 - k0              n= 20   +451.6 [+447.8, +455.9]
+T-R n8 k128 - k0             n= 20   +885.7 [+870.7, +896.8]
+T-R n1 k0 - nop              n= 20     -0.3 [-1.2, +1.1]
+T-R n8 k0 - nop              n= 20     +1.4 [+0.5, +2.1]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+T-R n1 per phase, k 0..128   n= 20    +2.819 [+2.807, +2.823]
+T-R n1 per phase, k 0..128 [undelayed] n= 20    +2.800 [+2.790, +2.812]
+T-R n1 per phase, k 8..128   n= 20    +2.808 [+2.797, +2.815]
+T-R n1 per phase, k 8..128 [undelayed] n= 20    +2.794 [+2.778, +2.803]
+T-R n1 per phase, k 16..128  n= 20    +2.788 [+2.776, +2.810]
+T-R n1 per phase, k 16..128 [undelayed] n= 20    +2.774 [+2.759, +2.789]
+T-R n8 per phase, k 0..128   n= 20    +6.944 [+6.840, +7.020]
+T-R n8 per phase, k 0..128 [undelayed] n= 20    +6.760 [+6.729, +6.783]
+T-R n8 per phase, k 8..128   n= 20    +6.892 [+6.786, +6.999]
+T-R n8 per phase, k 8..128 [undelayed] n= 20    +6.705 [+6.673, +6.751]
+T-R n8 per phase, k 16..128  n= 20    +6.862 [+6.782, +6.992]
+T-R n8 per phase, k 16..128 [undelayed] n= 20    +6.680 [+6.630, +6.738]
+T-R n1 per phase, k 0..8     n= 20    +2.618 [+2.469, +2.788]
+T-R n1 per phase, k 0..8 [undelayed] n= 20    +2.622 [+2.474, +2.788]
+T-R n8 per phase, k 0..8     n= 20    +7.121 [+7.027, +7.366]
+T-R n8 per phase, k 0..8 [undelayed] n= 20    +7.091 [+7.023, +7.343]
+# slope differences: per-rep slope(a) - slope(b)
+T-R per phase n8 - n1, k 16..128 n= 20    +4.067 [+4.001, +4.190]
+# first x whose paired a - b CI excludes 0

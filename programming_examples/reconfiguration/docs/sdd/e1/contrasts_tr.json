@@ -1,0 +1,290 @@
+{
+ "notes": "T-R: serial phase sweep (M0 phase primitive, k awaited phases of one one-word chain per column), n = 1 and 8; slopes us per phase over k ranges.",
+ "levels": [
+  "tr_n1_nop",
+  "tr_n1_k0",
+  "tr_n1_k1",
+  "tr_n1_k2",
+  "tr_n1_k4",
+  "tr_n1_k8",
+  "tr_n1_k16",
+  "tr_n1_k32",
+  "tr_n1_k64",
+  "tr_n1_k128",
+  "tr_n8_nop",
+  "tr_n8_k0",
+  "tr_n8_k1",
+  "tr_n8_k2",
+  "tr_n8_k4",
+  "tr_n8_k8",
+  "tr_n8_k16",
+  "tr_n8_k32",
+  "tr_n8_k64",
+  "tr_n8_k128"
+ ],
+ "diff": [
+  [
+   "T-R n1 k1 - k0",
+   "tr_n1_k1",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k2 - k0",
+   "tr_n1_k2",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k4 - k0",
+   "tr_n1_k4",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k8 - k0",
+   "tr_n1_k8",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k16 - k0",
+   "tr_n1_k16",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k32 - k0",
+   "tr_n1_k32",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k64 - k0",
+   "tr_n1_k64",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n1 k128 - k0",
+   "tr_n1_k128",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n8 k1 - k0",
+   "tr_n8_k1",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k2 - k0",
+   "tr_n8_k2",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k4 - k0",
+   "tr_n8_k4",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k8 - k0",
+   "tr_n8_k8",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k16 - k0",
+   "tr_n8_k16",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k32 - k0",
+   "tr_n8_k32",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k64 - k0",
+   "tr_n8_k64",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n8 k128 - k0",
+   "tr_n8_k128",
+   "tr_n8_k0"
+  ],
+  [
+   "T-R n1 k0 - nop",
+   "tr_n1_k0",
+   "tr_n1_nop"
+  ],
+  [
+   "T-R n8 k0 - nop",
+   "tr_n8_k0",
+   "tr_n8_nop"
+  ]
+ ],
+ "slope": [
+  [
+   "T-R n1 per phase, k 0..128",
+   [
+    0,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n1_k0",
+    "tr_n1_k1",
+    "tr_n1_k2",
+    "tr_n1_k4",
+    "tr_n1_k8",
+    "tr_n1_k16",
+    "tr_n1_k32",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ],
+  [
+   "T-R n1 per phase, k 8..128",
+   [
+    8,
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n1_k8",
+    "tr_n1_k16",
+    "tr_n1_k32",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ],
+  [
+   "T-R n1 per phase, k 16..128",
+   [
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n1_k16",
+    "tr_n1_k32",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ],
+  [
+   "T-R n8 per phase, k 0..128",
+   [
+    0,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k0",
+    "tr_n8_k1",
+    "tr_n8_k2",
+    "tr_n8_k4",
+    "tr_n8_k8",
+    "tr_n8_k16",
+    "tr_n8_k32",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ]
+  ],
+  [
+   "T-R n8 per phase, k 8..128",
+   [
+    8,
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k8",
+    "tr_n8_k16",
+    "tr_n8_k32",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ]
+  ],
+  [
+   "T-R n8 per phase, k 16..128",
+   [
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k16",
+    "tr_n8_k32",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ]
+  ],
+  [
+   "T-R n1 per phase, k 0..8",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "tr_n1_k0",
+    "tr_n1_k1",
+    "tr_n1_k2",
+    "tr_n1_k4",
+    "tr_n1_k8"
+   ]
+  ],
+  [
+   "T-R n8 per phase, k 0..8",
+   [
+    0,
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "tr_n8_k0",
+    "tr_n8_k1",
+    "tr_n8_k2",
+    "tr_n8_k4",
+    "tr_n8_k8"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "T-R per phase n8 - n1, k 16..128",
+   [
+    16,
+    32,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k16",
+    "tr_n8_k32",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ],
+   [
+    "tr_n1_k16",
+    "tr_n1_k32",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,117 @@
+# T-C result (paper session 2026-10-01, analytic model; sets constants, scores nothing): image load vs partition width. Arms e1tc_arms_w5.txt
+# (registered 8a1ea6667): RTE (loadpdi, each configuration dispatch loads its full PDI = one FIRST load per dispatch), ROWS=4, COLS = PARTITION =
+# w in {1, 2, 4, 8}; per width base (the real Micro image, no pad) + pad of W words per core in K buffers (PAD=W PAD_SPLIT=K). Campaign:
+# run_campaign.sh e1tc_arms_w5.txt 20 2143 e1tc, 2026-10-01, default mode: 480/480 PASS (output checked), validate post PASSED, clocks 396 / 792
+# before and after, paper session on HOLD. Analysis: e1_analyze.py e1tc contrasts_tc.json; per-width slopes at full precision (tmp/e1tc_slopes.txt,
+# reproduced below); CDO record counts per build (tmp/e1tc_cdo_counts.txt, below).
+#
+# REFUTATIONS FIRST
+#  1. "Base" is NOT the reset: it is the real image (52*w block-write records, 68*w masked writes, 181*w writes, 856*w payload words), and the
+#     per-record / per-word costs below do not explain its growth with width: base minus its block-write records and words at the measured rates
+#     leaves ~314 / ~522 / ~946 / ~1736 us (w 1 / 2 / 4 / 8, undelayed), growing ~linearly with w. The reset alone is measured separately
+#     (e1tcr, empty-image load, METHOD=fused_lp RESET_ONLY=1); the 0x107 / 0x108 record costs are not separated here (constant within a width).
+#  2. Delayed share is high and rises with width: w1 0.07-0.11, w2 0.19-0.34, w4 0.57-0.67, w8 0.78-0.85. Within a width it is nearly flat over W
+#     and rises mildly with K at w2 / w4 (0.22 -> 0.34, 0.60 -> 0.67): the K slopes at w2 / w4 are read on the undelayed levels.
+#  3. The K sweep also adds 0x111 padding records (K16 doubles them), so "per record" is per block-write record WITH its co-varying padding.
+#
+# READING (undelayed; per word = slope over W / (4w cores), per record = slope over K / (4w cores))
+#  - Per payload word: 1.048 [1.027, 1.078] ns (w1), 1.037 [1.024, 1.067] (w2), 0.958 [0.949, 0.970] (w4), 1.006 [0.996, 1.015] (w8): ~1.0 ns,
+#    flat in width.
+#  - Per block-write record: 1.346 [1.318, 1.369] us (w1), 1.368 [1.340, 1.413] (w2), 1.372 [1.358, 1.390] (w4), 1.378 [1.368, 1.387] (w8):
+#    ~1.37 us, flat in width (L2's w1 1.15-1.48 confirmed).
+#  - The width term lives in the base image, not in the per-item rates: base 385.0 / 666.4 / 1234.6 / 2316.3 us (undelayed).
+#
+# T-C per-width load costs, from per-rep least-squares slopes (median [bootstrap 95%]); all = every dispatch, und = undelayed only
+# per word = slope over W (K=1, W in 0/2048/8192/16048 words per core) / (4w cores), ns per payload word; per record = slope over K
+# (W=2048, K in 1/4/16 buffers per core) / (4w cores), us per block-write record; level at W=0 = base (the real Micro image, no pad)
+# w1 all: per word 1.046 [1.027, 1.079] ns | per record 1.346 [1.314, 1.379] us | base level 385.3 [385.0, 386.8] us
+# w1 und: per word 1.048 [1.027, 1.078] ns | per record 1.346 [1.318, 1.369] us | base level 385.0 [384.7, 386.3] us
+# w2 all: per word 1.043 [1.016, 1.097] ns | per record 1.399 [1.346, 1.435] us | base level 668.3 [667.3, 670.1] us
+# w2 und: per word 1.037 [1.024, 1.067] ns | per record 1.368 [1.340, 1.413] us | base level 666.4 [664.6, 667.9] us
+# w4 all: per word 0.985 [0.936, 1.015] ns | per record 1.399 [1.363, 1.422] us | base level 1256.3 [1249.0, 1261.1] us
+# w4 und: per word 0.958 [0.949, 0.970] ns | per record 1.372 [1.358, 1.390] us | base level 1234.6 [1232.7, 1237.4] us
+# w8 all: per word 0.964 [0.954, 0.995] ns | per record 1.398 [1.387, 1.416] us | base level 2387.4 [2379.0, 2395.3] us
+# w8 und: per word 1.006 [0.996, 1.015] ns | per record 1.378 [1.368, 1.387] us | base level 2316.3 [2313.7, 2319.0] us
+#
+# T-C: config_2's CDO records per build (every CDO file: elfs, init, enable), by id; 0x105 = block write (payload words), 0x107 = masked write, 0x108 = write, 0x111 = padding
+# tc_w1_base       0x105   52 words     856  0x107   68  0x108   181  0x111   52  other 0
+# tc_w1_W2048_K1   0x105   56 words    9056  0x107   68  0x108   181  0x111   53  other 0
+# tc_w1_W8192_K1   0x105   56 words   33632  0x107   68  0x108   181  0x111   53  other 0
+# tc_w1_W16048_K1  0x105   56 words   65056  0x107   68  0x108   181  0x111   53  other 0
+# tc_w1_W2048_K4   0x105   68 words    9080  0x107   68  0x108   181  0x111   53  other 0
+# tc_w1_W2048_K16  0x105  116 words    9176  0x107   68  0x108   181  0x111  116  other 0
+# tc_w2_base       0x105  104 words    1712  0x107  136  0x108   362  0x111  100  other 0
+# tc_w2_W2048_K1   0x105  112 words   18112  0x107  136  0x108   362  0x111  101  other 0
+# tc_w2_W8192_K1   0x105  112 words   67264  0x107  136  0x108   362  0x111  101  other 0
+# tc_w2_W16048_K1  0x105  112 words  130112  0x107  136  0x108   362  0x111  101  other 0
+# tc_w2_W2048_K4   0x105  136 words   18160  0x107  136  0x108   362  0x111  101  other 0
+# tc_w2_W2048_K16  0x105  232 words   18352  0x107  136  0x108   362  0x111  228  other 0
+# tc_w4_base       0x105  208 words    3424  0x107  272  0x108   724  0x111  196  other 0
+# tc_w4_W2048_K1   0x105  224 words   36224  0x107  272  0x108   724  0x111  197  other 0
+# tc_w4_W8192_K1   0x105  224 words  134528  0x107  272  0x108   724  0x111  197  other 0
+# tc_w4_W16048_K1  0x105  224 words  260224  0x107  272  0x108   724  0x111  197  other 0
+# tc_w4_W2048_K4   0x105  272 words   36320  0x107  272  0x108   724  0x111  197  other 0
+# tc_w4_W2048_K16  0x105  464 words   36704  0x107  272  0x108   724  0x111  452  other 0
+# tc_w8_base       0x105  416 words    6848  0x107  544  0x108  1448  0x111  388  other 0
+# tc_w8_W2048_K1   0x105  448 words   72448  0x107  544  0x108  1448  0x111  389  other 0
+# tc_w8_W8192_K1   0x105  448 words  269056  0x107  544  0x108  1448  0x111  389  other 0
+# tc_w8_W16048_K1  0x105  448 words  520448  0x107  544  0x108  1448  0x111  389  other 0
+# tc_w8_W2048_K4   0x105  544 words   72640  0x107  544  0x108  1448  0x111  389  other 0
+# tc_w8_W2048_K16  0x105  928 words   73408  0x107  544  0x108  1448  0x111  900  other 0
+#
+# e1_analyze.py e1tc contrasts_tc.json
+# e1tc: per-level median of per-invocation medians (configs 2..NUM), us
+tc_w1_base                   n= 20 median    385.33 [384.98,386.77] delayed 0.070 of 4200 undelayed 384.97 [384.72,386.27]
+tc_w1_W2048_K1               n= 20 median    399.89 [399.32,401.61] delayed 0.088 of 4200 undelayed 399.52 [398.85,401.12]
+tc_w1_W8192_K1               n= 20 median    424.56 [424.06,427.27] delayed 0.089 of 4200 undelayed 423.86 [423.51,426.53]
+tc_w1_W16048_K1              n= 20 median    454.43 [453.53,457.24] delayed 0.073 of 4200 undelayed 454.18 [453.12,456.74]
+tc_w1_W2048_K4               n= 20 median    413.40 [412.32,416.70] delayed 0.105 of 4200 undelayed 412.94 [411.84,416.13]
+tc_w1_W2048_K16              n= 20 median    480.05 [479.40,480.95] delayed 0.099 of 4200 undelayed 479.35 [478.58,480.24]
+tc_w2_base                   n= 20 median    668.31 [667.26,670.09] delayed 0.194 of 4200 undelayed 666.37 [664.64,667.95]
+tc_w2_W2048_K1               n= 20 median    697.38 [691.51,698.50] delayed 0.224 of 4200 undelayed 693.48 [690.65,695.59]
+tc_w2_W8192_K1               n= 20 median    743.44 [741.88,746.93] delayed 0.218 of 4200 undelayed 741.07 [740.02,744.10]
+tc_w2_W16048_K1              n= 20 median    805.67 [804.28,810.89] delayed 0.231 of 4200 undelayed 803.36 [801.74,804.38]
+tc_w2_W2048_K4               n= 20 median    726.07 [721.44,730.75] delayed 0.320 of 4200 undelayed 720.58 [718.14,723.08]
+tc_w2_W2048_K16              n= 20 median    863.02 [858.57,866.40] delayed 0.344 of 4200 undelayed 855.14 [853.20,859.12]
+tc_w4_base                   n= 20 median   1256.31 [1249.02,1261.08] delayed 0.571 of 4200 undelayed 1234.60 [1232.74,1237.36]
+tc_w4_W2048_K1               n= 20 median   1305.01 [1300.28,1308.97] delayed 0.602 of 4200 undelayed 1283.46 [1277.34,1284.90]
+tc_w4_W8192_K1               n= 20 median   1399.60 [1389.88,1405.36] delayed 0.618 of 4200 undelayed 1373.88 [1371.05,1376.50]
+tc_w4_W16048_K1              n= 20 median   1513.10 [1508.31,1513.92] delayed 0.650 of 4200 undelayed 1487.47 [1484.68,1489.07]
+tc_w4_W2048_K4               n= 20 median   1362.46 [1357.39,1374.81] delayed 0.671 of 4200 undelayed 1338.08 [1331.96,1338.99]
+tc_w4_W2048_K16              n= 20 median   1636.39 [1632.74,1644.10] delayed 0.673 of 4200 undelayed 1607.15 [1605.49,1609.46]
+tc_w8_base                   n= 20 median   2387.35 [2379.04,2395.30] delayed 0.815 of 4200 undelayed 2316.26 [2313.73,2319.01]
+tc_w8_W2048_K1               n= 20 median   2489.58 [2481.88,2494.23] delayed 0.812 of 4200 undelayed 2429.35 [2424.76,2432.29]
+tc_w8_W8192_K1               n= 20 median   2675.35 [2672.25,2680.44] delayed 0.789 of 4200 undelayed 2629.64 [2623.79,2631.54]
+tc_w8_W16048_K1              n= 20 median   2900.95 [2894.23,2911.07] delayed 0.783 of 4200 undelayed 2847.55 [2842.76,2852.83]
+tc_w8_W2048_K4               n= 20 median   2590.28 [2587.70,2598.59] delayed 0.826 of 4200 undelayed 2523.98 [2519.63,2527.15]
+tc_w8_W2048_K16              n= 20 median   3153.41 [3149.98,3155.76] delayed 0.846 of 4200 undelayed 3077.17 [3073.86,3080.30]
+# diffs (a - b), median of per-rep differences [bootstrap 95%]
+T-C w1 K16 - K1 (W2048)      n= 20    +80.1 [+78.8, +81.2]
+T-C w2 K16 - K1 (W2048)      n= 20   +165.3 [+162.7, +172.2]
+T-C w4 K16 - K1 (W2048)      n= 20   +335.6 [+329.8, +343.0]
+T-C w8 K16 - K1 (W2048)      n= 20   +662.1 [+653.8, +666.2]
+T-C w1 W16048 - base         n= 20    +70.2 [+68.0, +71.6]
+T-C w2 W16048 - base         n= 20   +138.5 [+132.3, +144.7]
+T-C w4 W16048 - base         n= 20   +258.0 [+246.5, +264.4]
+T-C w8 W16048 - base         n= 20   +513.3 [+505.1, +523.2]
+# ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+# interactions I = (y11-y01)-(y10-y00)
+# slopes: per-rep least-squares slope of level against x, us per x unit
+T-C w1 words (K=1), per pad word per core n= 20    +0.004 [+0.004, +0.004]
+T-C w1 words (K=1), per pad word per core [undelayed] n= 20    +0.004 [+0.004, +0.004]
+T-C w2 words (K=1), per pad word per core n= 20    +0.008 [+0.008, +0.009]
+T-C w2 words (K=1), per pad word per core [undelayed] n= 20    +0.008 [+0.008, +0.009]
+T-C w4 words (K=1), per pad word per core n= 20    +0.016 [+0.015, +0.016]
+T-C w4 words (K=1), per pad word per core [undelayed] n= 20    +0.015 [+0.015, +0.016]
+T-C w8 words (K=1), per pad word per core n= 20    +0.031 [+0.031, +0.032]
+T-C w8 words (K=1), per pad word per core [undelayed] n= 20    +0.032 [+0.032, +0.032]
+T-C w1 records (W=2048), per buffer per core n= 20    +5.385 [+5.255, +5.515]
+T-C w1 records (W=2048), per buffer per core [undelayed] n= 20    +5.386 [+5.272, +5.477]
+T-C w2 records (W=2048), per buffer per core n= 20   +11.194 [+10.770, +11.483]
+T-C w2 records (W=2048), per buffer per core [undelayed] n= 20   +10.946 [+10.723, +11.304]
+T-C w4 records (W=2048), per buffer per core n= 20   +22.384 [+21.803, +22.748]
+T-C w4 records (W=2048), per buffer per core [undelayed] n= 20   +21.959 [+21.736, +22.246]
+T-C w8 records (W=2048), per buffer per core n= 20   +44.748 [+44.381, +45.302]
+T-C w8 records (W=2048), per buffer per core [undelayed] n= 19   +44.109 [+43.769, +44.372]
+# slope differences: per-rep slope(a) - slope(b)
+# first x whose paired a - b CI excludes 0

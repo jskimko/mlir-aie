@@ -208,6 +208,10 @@ def run(tag, spec, tmp):
     for name, xs, labels in spec.get("slope", []):
         warn(*labels)
         lines.append(ci_line(name, per_rep_slopes(xs, [d.inv(l) for l in labels])))
+        # the same slope over the undelayed levels (dispatches <= pooled p5 + 40 us)
+        u = per_rep_slopes(xs, [d.undelayed(l) for l in labels])
+        if u:
+            lines.append(ci_line(f"{name} [undelayed]", u))
     lines.append("# slope differences: per-rep slope(a) - slope(b)")
     for name, xs, la, lb in spec.get("slope_diff", []):
         warn(*la, *lb)

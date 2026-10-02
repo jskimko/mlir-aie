@@ -1,0 +1,185 @@
+{
+ "notes": "T-C: image load vs partition width (RTE loadpdi, ROWS=4). Per width: words slope at K=1 over W per core in {0, 2048, 8192, 16048} (us per word per core; / 4w cores = per word), records slope at W=2048 over K in {1, 4, 16} (us per buffer per core; / 4w = per record). Intercept = first load at zero pad.",
+ "levels": [
+  "tc_w1_base",
+  "tc_w1_W2048_K1",
+  "tc_w1_W8192_K1",
+  "tc_w1_W16048_K1",
+  "tc_w1_W2048_K4",
+  "tc_w1_W2048_K16",
+  "tc_w2_base",
+  "tc_w2_W2048_K1",
+  "tc_w2_W8192_K1",
+  "tc_w2_W16048_K1",
+  "tc_w2_W2048_K4",
+  "tc_w2_W2048_K16",
+  "tc_w4_base",
+  "tc_w4_W2048_K1",
+  "tc_w4_W8192_K1",
+  "tc_w4_W16048_K1",
+  "tc_w4_W2048_K4",
+  "tc_w4_W2048_K16",
+  "tc_w8_base",
+  "tc_w8_W2048_K1",
+  "tc_w8_W8192_K1",
+  "tc_w8_W16048_K1",
+  "tc_w8_W2048_K4",
+  "tc_w8_W2048_K16"
+ ],
+ "diff": [
+  [
+   "T-C w1 K16 - K1 (W2048)",
+   "tc_w1_W2048_K16",
+   "tc_w1_W2048_K1"
+  ],
+  [
+   "T-C w2 K16 - K1 (W2048)",
+   "tc_w2_W2048_K16",
+   "tc_w2_W2048_K1"
+  ],
+  [
+   "T-C w4 K16 - K1 (W2048)",
+   "tc_w4_W2048_K16",
+   "tc_w4_W2048_K1"
+  ],
+  [
+   "T-C w8 K16 - K1 (W2048)",
+   "tc_w8_W2048_K16",
+   "tc_w8_W2048_K1"
+  ],
+  [
+   "T-C w1 W16048 - base",
+   "tc_w1_W16048_K1",
+   "tc_w1_base"
+  ],
+  [
+   "T-C w2 W16048 - base",
+   "tc_w2_W16048_K1",
+   "tc_w2_base"
+  ],
+  [
+   "T-C w4 W16048 - base",
+   "tc_w4_W16048_K1",
+   "tc_w4_base"
+  ],
+  [
+   "T-C w8 W16048 - base",
+   "tc_w8_W16048_K1",
+   "tc_w8_base"
+  ]
+ ],
+ "slope": [
+  [
+   "T-C w1 words (K=1), per pad word per core",
+   [
+    0,
+    2048,
+    8192,
+    16048
+   ],
+   [
+    "tc_w1_base",
+    "tc_w1_W2048_K1",
+    "tc_w1_W8192_K1",
+    "tc_w1_W16048_K1"
+   ]
+  ],
+  [
+   "T-C w2 words (K=1), per pad word per core",
+   [
+    0,
+    2048,
+    8192,
+    16048
+   ],
+   [
+    "tc_w2_base",
+    "tc_w2_W2048_K1",
+    "tc_w2_W8192_K1",
+    "tc_w2_W16048_K1"
+   ]
+  ],
+  [
+   "T-C w4 words (K=1), per pad word per core",
+   [
+    0,
+    2048,
+    8192,
+    16048
+   ],
+   [
+    "tc_w4_base",
+    "tc_w4_W2048_K1",
+    "tc_w4_W8192_K1",
+    "tc_w4_W16048_K1"
+   ]
+  ],
+  [
+   "T-C w8 words (K=1), per pad word per core",
+   [
+    0,
+    2048,
+    8192,
+    16048
+   ],
+   [
+    "tc_w8_base",
+    "tc_w8_W2048_K1",
+    "tc_w8_W8192_K1",
+    "tc_w8_W16048_K1"
+   ]
+  ],
+  [
+   "T-C w1 records (W=2048), per buffer per core",
+   [
+    1,
+    4,
+    16
+   ],
+   [
+    "tc_w1_W2048_K1",
+    "tc_w1_W2048_K4",
+    "tc_w1_W2048_K16"
+   ]
+  ],
+  [
+   "T-C w2 records (W=2048), per buffer per core",
+   [
+    1,
+    4,
+    16
+   ],
+   [
+    "tc_w2_W2048_K1",
+    "tc_w2_W2048_K4",
+    "tc_w2_W2048_K16"
+   ]
+  ],
+  [
+   "T-C w4 records (W=2048), per buffer per core",
+   [
+    1,
+    4,
+    16
+   ],
+   [
+    "tc_w4_W2048_K1",
+    "tc_w4_W2048_K4",
+    "tc_w4_W2048_K16"
+   ]
+  ],
+  [
+   "T-C w8 records (W=2048), per buffer per core",
+   [
+    1,
+    4,
+    16
+   ],
+   [
+    "tc_w8_W2048_K1",
+    "tc_w8_W2048_K4",
+    "tc_w8_W2048_K16"
+   ]
+  ]
+ ]
+}
