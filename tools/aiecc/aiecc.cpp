@@ -1502,9 +1502,8 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
       dataOnlyEntries.getValue()
           ? static_cast<EdgeWithTypedOutput<ModRef> &>(npuExpanded.map<ModRef>(
                 "npu_data_entries.mlir",
-                PassPipeline{
-                    getSplitDataEntriesPipeline(&context, phasePrimitiveFlag,
-                                                ctrlpktProbePhaseWords)}))
+                PassPipeline{getSplitDataEntriesPipeline(
+                    &context, phasePrimitiveFlag, ctrlpktProbePhaseWords)}))
           : npuExpanded;
 
   // The default tail unrolls runtime-sequence loops and pools dynamic BDs; the
