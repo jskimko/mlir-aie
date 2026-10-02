@@ -1,0 +1,44 @@
+# all dispatches: per-mode median [95% CI] us, then mode/performance ratio [95% CI]
+(1) CTE-T above floor, PAD 0       performance  238.284 [237.290, 239.789] n=20  balanced  324.017 [321.182, 327.597] n=20  powersaver  647.641 [637.269, 657.511] n=20  | balanced/performance 1.360 [1.345, 1.376]  | powersaver/performance 2.718 [2.671, 2.764]
+(2) T-R n1 us/phase k 0..128       performance    2.789 [2.779, 2.797] n=20  balanced    3.657 [3.625, 3.673] n=20  powersaver    8.287 [7.839, 8.432] n=20  | balanced/performance 1.311 [1.299, 1.319]  | powersaver/performance 2.971 [2.808, 3.025]
+(2) T-R n8 us/phase k 0..128       performance    6.900 [6.855, 6.956] n=20  balanced    8.495 [8.458, 8.537] n=20  powersaver   23.118 [22.982, 23.699] n=20  | balanced/performance 1.231 [1.220, 1.242]  | powersaver/performance 3.351 [3.318, 3.441]
+(2) T-R n1 us/phase k 16..128      performance    2.776 [2.769, 2.795] n=20  balanced    3.603 [3.591, 3.631] n=20  powersaver    8.223 [7.806, 8.411] n=20  | balanced/performance 1.298 [1.287, 1.307]  | powersaver/performance 2.962 [2.798, 3.031]
+(2) T-R n8 us/phase k 16..128      performance    6.867 [6.834, 6.940] n=20  balanced    8.414 [8.380, 8.457] n=20  powersaver   23.060 [22.785, 23.432] n=20  | balanced/performance 1.225 [1.211, 1.235]  | powersaver/performance 3.358 [3.299, 3.415]
+(3) CPR-M1 above floor, PAD 0      performance   39.016 [36.961, 40.694] n=20  balanced   48.573 [48.031, 50.401] n=20  powersaver   95.435 [93.406, 96.932] n=20  | balanced/performance 1.245 [1.192, 1.340]  | powersaver/performance 2.446 [2.328, 2.595]
+(4) CPR-G stream excess 15872-0    performance   83.720 [79.897, 84.592] n=20  balanced  120.611 [119.533, 121.283] n=20  powersaver  188.261 [183.006, 189.016] n=20  | balanced/performance 1.441 [1.417, 1.512]  | powersaver/performance 2.249 [2.182, 2.356]
+    CPR-G above floor, PAD 0       performance   41.776 [38.381, 42.849] n=20  balanced   53.321 [51.818, 54.801] n=20  powersaver  101.967 [100.774, 103.517] n=20  | balanced/performance 1.276 [1.224, 1.400]  | powersaver/performance 2.441 [2.368, 2.660]
+    CTE-T stream excess 15872-0    performance 2219.479 [2216.289, 2230.314] n=20  balanced 3009.506 [3004.453, 3014.001] n=20  powersaver 6067.662 [6050.247, 6087.779] n=20  | balanced/performance 1.356 [1.349, 1.359]  | powersaver/performance 2.734 [2.718, 2.744]
+    CPR-M1 stream excess 15872-0   performance   15.650 [14.585, 17.542] n=20  balanced   25.566 [24.894, 26.264] n=20  powersaver   34.727 [33.254, 36.631] n=20  | balanced/performance 1.634 [1.438, 1.762]  | powersaver/performance 2.219 [1.957, 2.443]
+    floor CTE-T                    performance   77.750 [77.335, 78.380] n=20  balanced   86.032 [85.190, 87.132] n=20  powersaver  132.531 [131.923, 135.233] n=20  | balanced/performance 1.107 [1.092, 1.123]  | powersaver/performance 1.705 [1.687, 1.740]
+    floor CPR-G                    performance   76.683 [75.099, 79.322] n=20  balanced   83.865 [82.770, 84.802] n=20  powersaver  131.398 [130.748, 132.853] n=20  | balanced/performance 1.094 [1.054, 1.120]  | powersaver/performance 1.714 [1.656, 1.752]
+    floor CPR-M1                   performance   76.215 [74.983, 78.525] n=20  balanced   84.587 [83.657, 85.490] n=20  powersaver  131.653 [130.801, 132.773] n=20  | balanced/performance 1.110 [1.076, 1.132]  | powersaver/performance 1.727 [1.675, 1.763]
+# all: path ordering per mode (median level, us)
+  performance P0      CPR-M1 116.0 < CPR-G 117.5 < CTE-T 316.9
+  performance P15872  CPR-M1 132.2 < CPR-G 201.0 < CTE-T 2538.6
+  balanced    P0      CPR-M1 133.9 < CPR-G 136.7 < CTE-T 408.4
+  balanced    P15872  CPR-M1 159.4 < CPR-G 257.4 < CTE-T 3420.2
+  powersaver  P0      CPR-M1 227.6 < CPR-G 233.3 < CTE-T 780.8
+  powersaver  P15872  CPR-M1 261.6 < CPR-G 420.9 < CTE-T 6846.9
+
+# undelayed dispatches: per-mode median [95% CI] us, then mode/performance ratio [95% CI]
+(1) CTE-T above floor, PAD 0       performance  237.387 [236.457, 238.162] n=20  balanced  321.209 [319.832, 322.809] n=20  powersaver  626.579 [623.632, 631.164] n=20  | balanced/performance 1.353 [1.345, 1.362]  | powersaver/performance 2.639 [2.621, 2.662]
+(2) T-R n1 us/phase k 0..128       performance    2.783 [2.771, 2.787] n=20  balanced    3.640 [3.609, 3.657] n=20  powersaver    6.674 [6.625, 6.690] n=20  | balanced/performance 1.308 [1.297, 1.316]  | powersaver/performance 2.398 [2.380, 2.410]
+(2) T-R n8 us/phase k 0..128       performance    6.739 [6.706, 6.754] n=20  balanced    8.207 [8.198, 8.227] n=20  powersaver   22.334 [22.321, 22.357] n=19  | balanced/performance 1.218 [1.215, 1.224]  | powersaver/performance 3.314 [3.306, 3.330]
+(2) T-R n1 us/phase k 16..128      performance    2.773 [2.764, 2.786] n=20  balanced    3.581 [3.560, 3.609] n=20  powersaver    6.499 [6.462, 6.549] n=20  | balanced/performance 1.291 [1.281, 1.303]  | powersaver/performance 2.343 [2.324, 2.363]
+(2) T-R n8 us/phase k 16..128      performance    6.710 [6.692, 6.736] n=20  balanced    8.126 [8.103, 8.168] n=20  powersaver   22.312 [22.295, 22.329] n=19  | balanced/performance 1.211 [1.206, 1.219]  | powersaver/performance 3.325 [3.312, 3.336]
+(3) CPR-M1 above floor, PAD 0      performance   38.851 [36.844, 40.968] n=20  balanced   49.253 [47.898, 49.968] n=20  powersaver   95.037 [91.904, 96.731] n=20  | balanced/performance 1.268 [1.189, 1.348]  | powersaver/performance 2.446 [2.293, 2.583]
+(4) CPR-G stream excess 15872-0    performance   83.717 [79.822, 84.639] n=20  balanced  120.734 [119.306, 121.399] n=20  powersaver  187.359 [185.781, 188.634] n=20  | balanced/performance 1.442 [1.417, 1.514]  | powersaver/performance 2.238 [2.205, 2.352]
+    CPR-G above floor, PAD 0       performance   41.583 [38.381, 42.873] n=20  balanced   53.359 [52.073, 54.667] n=20  powersaver  101.526 [99.639, 102.466] n=20  | balanced/performance 1.283 [1.230, 1.402]  | powersaver/performance 2.442 [2.345, 2.646]
+    CTE-T stream excess 15872-0    performance 2215.512 [2213.597, 2216.575] n=20  balanced 3006.464 [3004.397, 3008.372] n=20  powersaver 6036.377 [6033.193, 6043.427] n=20  | balanced/performance 1.357 [1.356, 1.358]  | powersaver/performance 2.725 [2.722, 2.728]
+    CPR-M1 stream excess 15872-0   performance   16.210 [14.747, 17.977] n=20  balanced   25.649 [24.934, 26.390] n=20  powersaver   35.394 [33.486, 37.756] n=20  | balanced/performance 1.582 [1.413, 1.760]  | powersaver/performance 2.183 [1.956, 2.464]
+    floor CTE-T                    performance   77.442 [77.137, 78.130] n=20  balanced   85.017 [84.622, 86.544] n=20  powersaver  131.296 [130.971, 133.358] n=20  | balanced/performance 1.098 [1.086, 1.119]  | powersaver/performance 1.695 [1.680, 1.722]
+    floor CPR-G                    performance   75.993 [74.918, 79.114] n=20  balanced   83.395 [82.172, 84.412] n=20  powersaver  130.586 [130.329, 132.030] n=20  | balanced/performance 1.097 [1.052, 1.118]  | powersaver/performance 1.718 [1.651, 1.753]
+    floor CPR-M1                   performance   75.575 [74.734, 77.797] n=20  balanced   84.065 [83.310, 85.143] n=20  powersaver  130.856 [130.356, 131.673] n=20  | balanced/performance 1.112 [1.078, 1.130]  | powersaver/performance 1.731 [1.680, 1.754]
+# undelayed: path ordering per mode (median level, us)
+  performance P0      CPR-M1 115.8 < CPR-G 117.3 < CTE-T 315.4
+  performance P15872  CPR-M1 132.1 < CPR-G 200.9 < CTE-T 2531.3
+  balanced    P0      CPR-M1 133.5 < CPR-G 136.6 < CTE-T 405.4
+  balanced    P15872  CPR-M1 159.2 < CPR-G 257.3 < CTE-T 3412.5
+  powersaver  P0      CPR-M1 226.0 < CPR-G 232.2 < CTE-T 758.5
+  powersaver  P15872  CPR-M1 261.0 < CPR-G 419.4 < CTE-T 6797.3
+
