@@ -5,10 +5,11 @@
 #
 # REFUTATIONS FIRST
 #  1. CTE-T and CPR-S have delayed shares 0.14-0.36 at every PAD (CPR-P 0.04-0.07): their all-dispatch levels carry the delayed dispatches, so
-#     the undelayed levels are the ones to plot (they differ by up to 14 us; slopes agree: w32 138.6, sser 44.9 us / 1000 words either way).
+#     the undelayed levels differ by up to 14 us (slopes agree: w32 138.6, sser 44.9 us / 1000 words either way). The paper keeps the
+#     all-dispatch medians (author, 2026-10-01: no outlier removal) with the undelayed result as one sensitivity sentence; both are listed below.
 #  2. CPR-S is not linear in PAD below 2048: flat 0 -> 1024 (412.1 / 423.6 / 420.0 us undelayed), then ~44-46 us / 1000 words.
 #
-# READING (undelayed levels, us; floors 77.8-78.6 at PAD 0, all three alike)
+# READING (undelayed levels, us; the all-dispatch medians are in the level lines below; floors 77.8-78.6 at PAD 0, all three alike)
 #  - w32: 316.7, 387.5, 458.2, 604.0, 883.9, 1458.3, 2539.5 over the grid; 138.6 [138.4, 138.8] us per 1000 PAD words per core.
 #  - sser: 412.1, 423.6, 420.0, 479.4, 569.3, 755.7, 1112.5; 44.9 [44.3, 45.3].
 #  - p: 123.6, 129.9, 128.1, 134.7, 144.3, 167.7, 211.5 (all-dispatch = undelayed within 0.2); 5.54 [5.40, 5.71].
