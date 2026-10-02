@@ -1,0 +1,14 @@
+# T-C reset (paper session 2026-10-01): the empty-image load measured alone, per partition width. Rung 18 METHOD=fused_lp RESET_ONLY=1: the
+# loadpdi fold's union module with every configuration emptied (reset_only_union.py), built plainly (no --expand-load-pdis), so each entry is
+# ONE native load_pdi of an empty-image PDI (distinct per entry) and nothing else. ROWS=4, NUM=8, PAD=0, COLS = PARTITION = w in {1, 2, 4, 8};
+# timing-only. The floor (tcr_nop) is main:nop per width, re-run here on L1's builds (fused_bw DATA=1 EMPTY_ENTRY=1; fused_lp has no DATA knob):
+# reset = rst - nop. Cross-checks T-C's per-width intercepts and L1b's rst - nop (65.0 / 68.2 / 72.3 / 79.2 us).
+# Run: run_campaign.sh e1tcr_arms_w5.txt 20 2147 e1tcr  (ITERS=30 WARMUP=5, gap60)
+18 tcr_rst_w1@e1_tcr_rst_w1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_lp RESET_ONLY=1 WARMUP=5 ITERS=30
+18 tcr_nop_w1@e1_l1_fl_P1 COND=gap60 COLS=1 ROWS=4 NUM=8 PAD=0 PARTITION=1 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tcr_rst_w2@e1_tcr_rst_w2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_lp RESET_ONLY=1 WARMUP=5 ITERS=30
+18 tcr_nop_w2@e1_l1_fl_P2 COND=gap60 COLS=2 ROWS=4 NUM=8 PAD=0 PARTITION=2 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tcr_rst_w4@e1_tcr_rst_w4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_lp RESET_ONLY=1 WARMUP=5 ITERS=30
+18 tcr_nop_w4@e1_l1_fl_P4 COND=gap60 COLS=4 ROWS=4 NUM=8 PAD=0 PARTITION=4 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 tcr_rst_w8@e1_tcr_rst_w8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_lp RESET_ONLY=1 WARMUP=5 ITERS=30
+18 tcr_nop_w8@e1_l1_fl_P8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 PARTITION=8 METHOD=fused_bw DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30

@@ -36,7 +36,7 @@ BUILDDIR ?= build
 #            loadpdi/write32/ctrlpkt (union arms).
 #   DATA     0 | 1  -- ctrlpkt / write32 / fused_bw / fused_cp: --data-only-entries (config_<i>_cfg/_data[/_clr]
 #            + main:nop; _data tag); DATA_ENTRY=1 times _data, EMPTY_ENTRY=1 times main:nop.
-#   RESET_ONLY 0 | 1  -- fused_bw only (E1 F1a-r): every config's configuration is
+#   RESET_ONLY 0 | 1  -- fused_bw / fused_lp (E1 F1a-r; fused_lp: T-C's empty-image native load): every config's configuration is
 #            emptied (reset_only_union.py: the config devices carry nothing and the
 #            sequences run nothing), so each entry is only CTE's own empty-image
 #            loads -- the leading load (skipped by the firmware, it repeats the
@@ -226,8 +226,8 @@ ifneq ($(strip $(RESET_ONLY)),0)
 ifneq ($(strip $(RESET_ONLY)),1)
 $(error RESET_ONLY must be 0 or 1 (got '$(RESET_ONLY)'))
 endif
-ifneq ($(METHOD),fused_bw)
-$(error RESET_ONLY=1 needs METHOD=fused_bw)
+ifeq ($(filter fused_bw fused_lp,$(METHOD)),)
+$(error RESET_ONLY=1 needs METHOD=fused_bw or fused_lp)
 endif
 endif
 # RL_REPEAT / RL_KEEP_RUN / RL_FIXED_PARITY -- see the header.
@@ -354,12 +354,13 @@ endif
 # stripped, a PLAIN aiecc builds it into one ELF, one hw_context, per-config
 # entries main:config_i -- no --reconfig-method pass runs. The fold used to
 # write it is loadpdi (the only one that adds nothing to the union module).
-FUSED := $(filter fused_bw fused_cp,$(METHOD))
+FUSED := $(filter fused_bw fused_cp fused_lp,$(METHOD))
 ifneq ($(FUSED),)
 ifneq ($(shell echo $$(( $(NUM) % 2 ))),0)
 $(error METHOD=$(METHOD) needs an even NUM: the reset/overlay PDIs alternate parity per entry, and an odd NUM wraps config_1 onto the PDI config_NUM just loaded, which the firmware skips)
 endif
-fused_flag := $(if $(filter fused_bw,$(METHOD)),--expand-load-pdis,--load-pdi-to-ctrl-pkt --get-ctrlpkt)
+# fused_lp: no flag -- each entry keeps its native load_pdi (RESET_ONLY=1: an empty-image PDI per entry).
+fused_flag := $(if $(filter fused_bw,$(METHOD)),--expand-load-pdis,$(if $(filter fused_lp,$(METHOD)),,--load-pdi-to-ctrl-pkt --get-ctrlpkt))
 $(BUILDDIR)/fused_union.mlir: $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@  (union module for $(METHOD))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf --reconfig-method=loadpdi \

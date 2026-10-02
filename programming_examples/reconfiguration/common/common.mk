@@ -52,12 +52,13 @@ Q := $(if $(filter 1,$(V)),,@)
 #   METHOD=ctrlpkt -> arm 3: in-band, persistent -- baked control-packet overlay (+ switch self-clear).
 #   METHOD=fused_bw -> arm 6: every config in ONE plain full ELF, --expand-load-pdis (llama's shipped packaging).
 #   METHOD=fused_cp -> arm 7: every config in ONE plain full ELF, --load-pdi-to-ctrl-pkt (#3332 as upstream, L0).
+#   METHOD=fused_lp -> arm 8: every config in ONE plain full ELF, native load_pdi per entry (rung 18 RESET_ONLY: the empty-image load).
 # cold/warm -> whole-context baselines (N separate full ELFs; not a --reconfig-method).
 # arm_tag lands in every artifact name so the three methods never collide in build/.
 METHOD ?= ctrlpkt
 
-ifeq ($(filter $(METHOD),loadpdi write32 ctrlpkt cold warm fused_bw fused_cp),)
-$(error METHOD must be loadpdi, write32, ctrlpkt, cold, warm, fused_bw or fused_cp)
+ifeq ($(filter $(METHOD),loadpdi write32 ctrlpkt cold warm fused_bw fused_cp fused_lp),)
+$(error METHOD must be loadpdi, write32, ctrlpkt, cold, warm, fused_bw, fused_cp or fused_lp)
 endif
 
 ifeq ($(METHOD),loadpdi)
@@ -84,6 +85,10 @@ else ifeq ($(METHOD),fused_cp)
 ARM      := 7
 arm_tag  := _fcp
 arm_desc := arm7 fused #3332 (one context, overlay reload + serial ctrl packets per config)
+else ifeq ($(METHOD),fused_lp)
+ARM      := 8
+arm_tag  := _flp
+arm_desc := arm8 fused native load_pdi (one context, one PDI load per config)
 else
 ARM      := 3
 arm_tag  := _ctrlpkt
