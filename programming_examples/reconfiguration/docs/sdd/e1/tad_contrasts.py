@@ -86,13 +86,12 @@ def tr2():
 
 
 def splr():
-    c = {"notes": "Split replication: same builds as e1pg_split (session effect), WARMUP=20 (warm-up), NO_DRAIN_MERGE=1 (build change).",
+    c = {"notes": "Split replication: same builds as e1pg_split (session effect), WARMUP=20 (warm-up).",
          "diff": [["splr k2 - k1 P0", "splr_k2_P0", "splr_k1_P0"], ["splr k8 - k1 P0", "splr_k8_P0", "splr_k1_P0"],
                   ["splr k8 - k1 P8192", "splr_k8_P8192", "splr_k1_P8192"],
                   ["splr k1 P0 w20 - w5", "splr_k1_P0_w20", "splr_k1_P0"], ["splr k8 P0 w20 - w5", "splr_k8_P0_w20", "splr_k8_P0"],
                   ["splr k8 - k1 P0 w20", "splr_k8_P0_w20", "splr_k1_P0_w20"],
-                  ["splr k1 P0 ndm - dm", "splr_k1_P0_ndm", "splr_k1_P0"], ["splr k8 P0 ndm - dm", "splr_k8_P0_ndm", "splr_k8_P0"],
-                  ["splr k8 - k1 P0 ndm", "splr_k8_P0_ndm", "splr_k1_P0_ndm"], ["splr floor - nop", "splr_fl", "splr_nop"]],
+                  ["splr floor - nop", "splr_fl", "splr_nop"]],
          "interaction": [["splr (k8-k1) P8192 - P0", "splr_k1_P0", "splr_k8_P0", "splr_k1_P8192", "splr_k8_P8192"]]}
     return c
 
