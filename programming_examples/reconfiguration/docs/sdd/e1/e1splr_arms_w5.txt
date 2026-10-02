@@ -1,0 +1,18 @@
+# Split replication (paper session 2026-10-01, author-approved): the old C0 MF-2 had k8 - k1 falling with PAD (67.0 -> 48.6 us) and the
+# unsplit PAD-0 level ~104 us; e1pg_split has k8 - k1 flat in PAD and k1 P0 117.6 us. CPR-G at ROWS=4 x COLS=8, partition 8, k = 1 and 8 at
+# PAD 0 and 8192, k = 2 at PAD 0, floor and nop, on the SAME builds as e1pg_split (fresh session, new seed: a session effect shows as a
+# difference from e1pg_split, a build effect does not). The old C0 builds (09-29) cannot run without a rebuild (their deps are stale). C0 ran
+# WARMUP=20; the _w20 arms repeat k1 / k8 at PAD 0 with WARMUP=20 on the same builds (a warm-up effect shows as _w20 - plain).
+# The C0 builds also predate the drain-merge default (S1, 2026-09-30); the _ndm arms rebuild k1 / k8 at PAD 0 with NO_DRAIN_MERGE=1
+# (C0's delivery), so a build effect from that change shows as _ndm - plain. Only what reproduces goes in the paper. Run: run_campaign.sh e1splr_arms_w5.txt 20 <seed> e1splr  (ITERS=30, gap60)
+18 splr_k1_P0@e1_pg_pg1_R4C8_P0 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=5 ITERS=30
+18 splr_k2_P0@e1_pg_pg1_R4C8_P0_k2 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_SPLIT=2 WARMUP=5 ITERS=30
+18 splr_k8_P0@e1_pg_pg1_R4C8_P0_k8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_SPLIT=8 WARMUP=5 ITERS=30
+18 splr_k1_P8192@e1_pg_pg1_R4C8_P8192 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=8192 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=5 ITERS=30
+18 splr_k8_P8192@e1_pg_pg1_R4C8_P8192_k8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=8192 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_SPLIT=8 WARMUP=5 ITERS=30
+18 splr_k1_P0_w20@e1_pg_pg1_R4C8_P0 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 WARMUP=20 ITERS=30
+18 splr_k8_P0_w20@e1_pg_pg1_R4C8_P0_k8 COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 PROBE_SPLIT=8 WARMUP=20 ITERS=30
+18 splr_fl@e1_pg_pg1_R4C8_P0_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 DATA_ENTRY=1 WARMUP=5 ITERS=30
+18 splr_nop@e1_pg_pg1_R4C8_P0_fl COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 DATA=1 EMPTY_ENTRY=1 WARMUP=5 ITERS=30
+18 splr_k1_P0_ndm@e1_splr_k1_P0_ndm COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 NO_DRAIN_MERGE=1 WARMUP=5 ITERS=30
+18 splr_k8_P0_ndm@e1_splr_k8_P0_ndm COND=gap60 COLS=8 ROWS=4 NUM=8 PAD=0 METHOD=ctrlpkt PARALLEL=1 MERGE_ENABLE=1 NO_DRAIN_MERGE=1 PROBE_SPLIT=8 WARMUP=5 ITERS=30

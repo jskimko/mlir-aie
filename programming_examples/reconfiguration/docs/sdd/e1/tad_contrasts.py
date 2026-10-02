@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 """Contrasts for the analytic-model microbenchmarks T-A, T-D, T-C reset + T-C2 (e1tcr) and T-R2: writes
-contrasts_{ta,td,tcr,tr2}.json for e1_analyze.py. Levels are every arm of the arms file; each contrast's labels are
+contrasts_{ta,td,tcr,tr2,splr,pay}.json for e1_analyze.py. Levels are every arm of the arms file; each contrast's labels are
 checked against it.
 
 usage: tad_contrasts.py
@@ -85,12 +85,37 @@ def tr2():
     return c
 
 
+def splr():
+    c = {"notes": "Split replication: same builds as e1pg_split (session effect), WARMUP=20 (warm-up), NO_DRAIN_MERGE=1 (build change).",
+         "diff": [["splr k2 - k1 P0", "splr_k2_P0", "splr_k1_P0"], ["splr k8 - k1 P0", "splr_k8_P0", "splr_k1_P0"],
+                  ["splr k8 - k1 P8192", "splr_k8_P8192", "splr_k1_P8192"],
+                  ["splr k1 P0 w20 - w5", "splr_k1_P0_w20", "splr_k1_P0"], ["splr k8 P0 w20 - w5", "splr_k8_P0_w20", "splr_k8_P0"],
+                  ["splr k8 - k1 P0 w20", "splr_k8_P0_w20", "splr_k1_P0_w20"],
+                  ["splr k1 P0 ndm - dm", "splr_k1_P0_ndm", "splr_k1_P0"], ["splr k8 P0 ndm - dm", "splr_k8_P0_ndm", "splr_k8_P0"],
+                  ["splr k8 - k1 P0 ndm", "splr_k8_P0_ndm", "splr_k1_P0_ndm"], ["splr floor - nop", "splr_fl", "splr_nop"]],
+         "interaction": [["splr (k8-k1) P8192 - P0", "splr_k1_P0", "splr_k8_P0", "splr_k1_P8192", "splr_k8_P8192"]]}
+    return c
+
+
+def pay():
+    pads = [0, 512, 1024, 2048, 4096, 8192, 15872]
+    paths = ("w32", "sser", "pg1", "pcolg1")
+    c = {"notes": "Combined payload: four paths at 4x8 on the PAD grid (max 15872), floors per path.", "slope": [], "diff": []}
+    for a in paths:
+        c["slope"].append([f"pay {a} us per 1000 PAD words", [p / 1000 for p in pads], [f"pay_{a}_P{p}" for p in pads]])
+        c["diff"] += [[f"pay {a} - floor P{p}", f"pay_{a}_P{p}", f"pay_{a}_fl"] for p in pads]
+    for a, b in (("sser", "w32"), ("pg1", "w32"), ("pcolg1", "w32"), ("pg1", "sser"), ("pcolg1", "pg1")):
+        c["diff"] += [[f"pay {a}-{b} P{p}", f"pay_{a}_P{p}", f"pay_{b}_P{p}"] for p in pads]
+    return c
+
+
 if __name__ == "__main__":
     for tag, arms, fn in (("ta", "e1ta_arms_w5.txt", ta), ("td", "e1td_arms_w5.txt", td), ("tcr", "e1tcr_arms_w5.txt", tcr),
-                          ("tr2", "e1tr2_arms_w5.txt", tr2)):
+                          ("tr2", "e1tr2_arms_w5.txt", tr2), ("splr", "e1splr_arms_w5.txt", splr),
+                          ("pay", "e1pay_arms_w5.txt", pay)):
         c = fn()
         lv = labels(arms)
-        used = {x for k in ("diff", "slope", "slope_diff") for e in c.get(k, []) for x in json.dumps(e[1:]).split('"')[1::2]}
+        used = {x for k in ("diff", "slope", "slope_diff", "interaction") for e in c.get(k, []) for x in json.dumps(e[1:]).split('"')[1::2]}
         missing = sorted(used - set(lv))
         if missing:
             raise SystemExit(f"{tag}: contrasts name labels not in {arms}: {missing[:5]}")

@@ -1,0 +1,440 @@
+{
+ "notes": "Combined payload: four paths at 4x8 on the PAD grid (max 15872), floors per path.",
+ "slope": [
+  [
+   "pay w32 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    15.872
+   ],
+   [
+    "pay_w32_P0",
+    "pay_w32_P512",
+    "pay_w32_P1024",
+    "pay_w32_P2048",
+    "pay_w32_P4096",
+    "pay_w32_P8192",
+    "pay_w32_P15872"
+   ]
+  ],
+  [
+   "pay sser us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    15.872
+   ],
+   [
+    "pay_sser_P0",
+    "pay_sser_P512",
+    "pay_sser_P1024",
+    "pay_sser_P2048",
+    "pay_sser_P4096",
+    "pay_sser_P8192",
+    "pay_sser_P15872"
+   ]
+  ],
+  [
+   "pay pg1 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    15.872
+   ],
+   [
+    "pay_pg1_P0",
+    "pay_pg1_P512",
+    "pay_pg1_P1024",
+    "pay_pg1_P2048",
+    "pay_pg1_P4096",
+    "pay_pg1_P8192",
+    "pay_pg1_P15872"
+   ]
+  ],
+  [
+   "pay pcolg1 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    15.872
+   ],
+   [
+    "pay_pcolg1_P0",
+    "pay_pcolg1_P512",
+    "pay_pcolg1_P1024",
+    "pay_pcolg1_P2048",
+    "pay_pcolg1_P4096",
+    "pay_pcolg1_P8192",
+    "pay_pcolg1_P15872"
+   ]
+  ]
+ ],
+ "diff": [
+  [
+   "pay w32 - floor P0",
+   "pay_w32_P0",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P512",
+   "pay_w32_P512",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P1024",
+   "pay_w32_P1024",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P2048",
+   "pay_w32_P2048",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P4096",
+   "pay_w32_P4096",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P8192",
+   "pay_w32_P8192",
+   "pay_w32_fl"
+  ],
+  [
+   "pay w32 - floor P15872",
+   "pay_w32_P15872",
+   "pay_w32_fl"
+  ],
+  [
+   "pay sser - floor P0",
+   "pay_sser_P0",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P512",
+   "pay_sser_P512",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P1024",
+   "pay_sser_P1024",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P2048",
+   "pay_sser_P2048",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P4096",
+   "pay_sser_P4096",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P8192",
+   "pay_sser_P8192",
+   "pay_sser_fl"
+  ],
+  [
+   "pay sser - floor P15872",
+   "pay_sser_P15872",
+   "pay_sser_fl"
+  ],
+  [
+   "pay pg1 - floor P0",
+   "pay_pg1_P0",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P512",
+   "pay_pg1_P512",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P1024",
+   "pay_pg1_P1024",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P2048",
+   "pay_pg1_P2048",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P4096",
+   "pay_pg1_P4096",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P8192",
+   "pay_pg1_P8192",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pg1 - floor P15872",
+   "pay_pg1_P15872",
+   "pay_pg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P0",
+   "pay_pcolg1_P0",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P512",
+   "pay_pcolg1_P512",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P1024",
+   "pay_pcolg1_P1024",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P2048",
+   "pay_pcolg1_P2048",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P4096",
+   "pay_pcolg1_P4096",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P8192",
+   "pay_pcolg1_P8192",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay pcolg1 - floor P15872",
+   "pay_pcolg1_P15872",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pay sser-w32 P0",
+   "pay_sser_P0",
+   "pay_w32_P0"
+  ],
+  [
+   "pay sser-w32 P512",
+   "pay_sser_P512",
+   "pay_w32_P512"
+  ],
+  [
+   "pay sser-w32 P1024",
+   "pay_sser_P1024",
+   "pay_w32_P1024"
+  ],
+  [
+   "pay sser-w32 P2048",
+   "pay_sser_P2048",
+   "pay_w32_P2048"
+  ],
+  [
+   "pay sser-w32 P4096",
+   "pay_sser_P4096",
+   "pay_w32_P4096"
+  ],
+  [
+   "pay sser-w32 P8192",
+   "pay_sser_P8192",
+   "pay_w32_P8192"
+  ],
+  [
+   "pay sser-w32 P15872",
+   "pay_sser_P15872",
+   "pay_w32_P15872"
+  ],
+  [
+   "pay pg1-w32 P0",
+   "pay_pg1_P0",
+   "pay_w32_P0"
+  ],
+  [
+   "pay pg1-w32 P512",
+   "pay_pg1_P512",
+   "pay_w32_P512"
+  ],
+  [
+   "pay pg1-w32 P1024",
+   "pay_pg1_P1024",
+   "pay_w32_P1024"
+  ],
+  [
+   "pay pg1-w32 P2048",
+   "pay_pg1_P2048",
+   "pay_w32_P2048"
+  ],
+  [
+   "pay pg1-w32 P4096",
+   "pay_pg1_P4096",
+   "pay_w32_P4096"
+  ],
+  [
+   "pay pg1-w32 P8192",
+   "pay_pg1_P8192",
+   "pay_w32_P8192"
+  ],
+  [
+   "pay pg1-w32 P15872",
+   "pay_pg1_P15872",
+   "pay_w32_P15872"
+  ],
+  [
+   "pay pcolg1-w32 P0",
+   "pay_pcolg1_P0",
+   "pay_w32_P0"
+  ],
+  [
+   "pay pcolg1-w32 P512",
+   "pay_pcolg1_P512",
+   "pay_w32_P512"
+  ],
+  [
+   "pay pcolg1-w32 P1024",
+   "pay_pcolg1_P1024",
+   "pay_w32_P1024"
+  ],
+  [
+   "pay pcolg1-w32 P2048",
+   "pay_pcolg1_P2048",
+   "pay_w32_P2048"
+  ],
+  [
+   "pay pcolg1-w32 P4096",
+   "pay_pcolg1_P4096",
+   "pay_w32_P4096"
+  ],
+  [
+   "pay pcolg1-w32 P8192",
+   "pay_pcolg1_P8192",
+   "pay_w32_P8192"
+  ],
+  [
+   "pay pcolg1-w32 P15872",
+   "pay_pcolg1_P15872",
+   "pay_w32_P15872"
+  ],
+  [
+   "pay pg1-sser P0",
+   "pay_pg1_P0",
+   "pay_sser_P0"
+  ],
+  [
+   "pay pg1-sser P512",
+   "pay_pg1_P512",
+   "pay_sser_P512"
+  ],
+  [
+   "pay pg1-sser P1024",
+   "pay_pg1_P1024",
+   "pay_sser_P1024"
+  ],
+  [
+   "pay pg1-sser P2048",
+   "pay_pg1_P2048",
+   "pay_sser_P2048"
+  ],
+  [
+   "pay pg1-sser P4096",
+   "pay_pg1_P4096",
+   "pay_sser_P4096"
+  ],
+  [
+   "pay pg1-sser P8192",
+   "pay_pg1_P8192",
+   "pay_sser_P8192"
+  ],
+  [
+   "pay pg1-sser P15872",
+   "pay_pg1_P15872",
+   "pay_sser_P15872"
+  ],
+  [
+   "pay pcolg1-pg1 P0",
+   "pay_pcolg1_P0",
+   "pay_pg1_P0"
+  ],
+  [
+   "pay pcolg1-pg1 P512",
+   "pay_pcolg1_P512",
+   "pay_pg1_P512"
+  ],
+  [
+   "pay pcolg1-pg1 P1024",
+   "pay_pcolg1_P1024",
+   "pay_pg1_P1024"
+  ],
+  [
+   "pay pcolg1-pg1 P2048",
+   "pay_pcolg1_P2048",
+   "pay_pg1_P2048"
+  ],
+  [
+   "pay pcolg1-pg1 P4096",
+   "pay_pcolg1_P4096",
+   "pay_pg1_P4096"
+  ],
+  [
+   "pay pcolg1-pg1 P8192",
+   "pay_pcolg1_P8192",
+   "pay_pg1_P8192"
+  ],
+  [
+   "pay pcolg1-pg1 P15872",
+   "pay_pcolg1_P15872",
+   "pay_pg1_P15872"
+  ]
+ ],
+ "levels": [
+  "pay_w32_P0",
+  "pay_w32_P512",
+  "pay_w32_P1024",
+  "pay_w32_P2048",
+  "pay_w32_P4096",
+  "pay_w32_P8192",
+  "pay_w32_P15872",
+  "pay_w32_fl",
+  "pay_sser_P0",
+  "pay_sser_P512",
+  "pay_sser_P1024",
+  "pay_sser_P2048",
+  "pay_sser_P4096",
+  "pay_sser_P8192",
+  "pay_sser_P15872",
+  "pay_sser_fl",
+  "pay_pg1_P0",
+  "pay_pg1_P512",
+  "pay_pg1_P1024",
+  "pay_pg1_P2048",
+  "pay_pg1_P4096",
+  "pay_pg1_P8192",
+  "pay_pg1_P15872",
+  "pay_pg1_fl",
+  "pay_pcolg1_P0",
+  "pay_pcolg1_P512",
+  "pay_pcolg1_P1024",
+  "pay_pcolg1_P2048",
+  "pay_pcolg1_P4096",
+  "pay_pcolg1_P8192",
+  "pay_pcolg1_P15872",
+  "pay_pcolg1_fl"
+ ]
+}
