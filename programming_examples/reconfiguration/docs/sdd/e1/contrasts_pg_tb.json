@@ -1,0 +1,446 @@
+{
+ "notes": "T-B on the PAD grid: beta_m = slope(mc) - slope(uni) per k.",
+ "slope": [
+  [
+   "T-B uni k2 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_uni_k2_P0",
+    "tb_uni_k2_P512",
+    "tb_uni_k2_P1024",
+    "tb_uni_k2_P2048",
+    "tb_uni_k2_P4096",
+    "tb_uni_k2_P8192",
+    "tb_uni_k2_P16048"
+   ]
+  ],
+  [
+   "T-B mc k2 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k2_P0",
+    "tb_mc_k2_P512",
+    "tb_mc_k2_P1024",
+    "tb_mc_k2_P2048",
+    "tb_mc_k2_P4096",
+    "tb_mc_k2_P8192",
+    "tb_mc_k2_P16048"
+   ]
+  ],
+  [
+   "T-B uni k4 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_uni_k4_P0",
+    "tb_uni_k4_P512",
+    "tb_uni_k4_P1024",
+    "tb_uni_k4_P2048",
+    "tb_uni_k4_P4096",
+    "tb_uni_k4_P8192",
+    "tb_uni_k4_P16048"
+   ]
+  ],
+  [
+   "T-B mc k4 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k4_P0",
+    "tb_mc_k4_P512",
+    "tb_mc_k4_P1024",
+    "tb_mc_k4_P2048",
+    "tb_mc_k4_P4096",
+    "tb_mc_k4_P8192",
+    "tb_mc_k4_P16048"
+   ]
+  ],
+  [
+   "T-B uni k8 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_uni_k8_P0",
+    "tb_uni_k8_P512",
+    "tb_uni_k8_P1024",
+    "tb_uni_k8_P2048",
+    "tb_uni_k8_P4096",
+    "tb_uni_k8_P8192",
+    "tb_uni_k8_P16048"
+   ]
+  ],
+  [
+   "T-B mc k8 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k8_P0",
+    "tb_mc_k8_P512",
+    "tb_mc_k8_P1024",
+    "tb_mc_k8_P2048",
+    "tb_mc_k8_P4096",
+    "tb_mc_k8_P8192",
+    "tb_mc_k8_P16048"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "T-B mc - uni k2 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k2_P0",
+    "tb_mc_k2_P512",
+    "tb_mc_k2_P1024",
+    "tb_mc_k2_P2048",
+    "tb_mc_k2_P4096",
+    "tb_mc_k2_P8192",
+    "tb_mc_k2_P16048"
+   ],
+   [
+    "tb_uni_k2_P0",
+    "tb_uni_k2_P512",
+    "tb_uni_k2_P1024",
+    "tb_uni_k2_P2048",
+    "tb_uni_k2_P4096",
+    "tb_uni_k2_P8192",
+    "tb_uni_k2_P16048"
+   ]
+  ],
+  [
+   "T-B mc - uni k4 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k4_P0",
+    "tb_mc_k4_P512",
+    "tb_mc_k4_P1024",
+    "tb_mc_k4_P2048",
+    "tb_mc_k4_P4096",
+    "tb_mc_k4_P8192",
+    "tb_mc_k4_P16048"
+   ],
+   [
+    "tb_uni_k4_P0",
+    "tb_uni_k4_P512",
+    "tb_uni_k4_P1024",
+    "tb_uni_k4_P2048",
+    "tb_uni_k4_P4096",
+    "tb_uni_k4_P8192",
+    "tb_uni_k4_P16048"
+   ]
+  ],
+  [
+   "T-B mc - uni k8 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "tb_mc_k8_P0",
+    "tb_mc_k8_P512",
+    "tb_mc_k8_P1024",
+    "tb_mc_k8_P2048",
+    "tb_mc_k8_P4096",
+    "tb_mc_k8_P8192",
+    "tb_mc_k8_P16048"
+   ],
+   [
+    "tb_uni_k8_P0",
+    "tb_uni_k8_P512",
+    "tb_uni_k8_P1024",
+    "tb_uni_k8_P2048",
+    "tb_uni_k8_P4096",
+    "tb_uni_k8_P8192",
+    "tb_uni_k8_P16048"
+   ]
+  ]
+ ],
+ "diff": [
+  [
+   "T-B mc-uni k2 P0",
+   "tb_mc_k2_P0",
+   "tb_uni_k2_P0"
+  ],
+  [
+   "T-B mc-uni k2 P512",
+   "tb_mc_k2_P512",
+   "tb_uni_k2_P512"
+  ],
+  [
+   "T-B mc-uni k2 P1024",
+   "tb_mc_k2_P1024",
+   "tb_uni_k2_P1024"
+  ],
+  [
+   "T-B mc-uni k2 P2048",
+   "tb_mc_k2_P2048",
+   "tb_uni_k2_P2048"
+  ],
+  [
+   "T-B mc-uni k2 P4096",
+   "tb_mc_k2_P4096",
+   "tb_uni_k2_P4096"
+  ],
+  [
+   "T-B mc-uni k2 P8192",
+   "tb_mc_k2_P8192",
+   "tb_uni_k2_P8192"
+  ],
+  [
+   "T-B mc-uni k2 P16048",
+   "tb_mc_k2_P16048",
+   "tb_uni_k2_P16048"
+  ],
+  [
+   "T-B uni k2 P0 - floor",
+   "tb_uni_k2_P0",
+   "tb_uni_k2_P0_fl"
+  ],
+  [
+   "T-B mc k2 P0 - floor",
+   "tb_mc_k2_P0",
+   "tb_mc_k2_P0_fl"
+  ],
+  [
+   "T-B uni k2 P16048 - floor",
+   "tb_uni_k2_P16048",
+   "tb_uni_k2_P16048_fl"
+  ],
+  [
+   "T-B mc k2 P16048 - floor",
+   "tb_mc_k2_P16048",
+   "tb_mc_k2_P16048_fl"
+  ],
+  [
+   "T-B mc-uni k4 P0",
+   "tb_mc_k4_P0",
+   "tb_uni_k4_P0"
+  ],
+  [
+   "T-B mc-uni k4 P512",
+   "tb_mc_k4_P512",
+   "tb_uni_k4_P512"
+  ],
+  [
+   "T-B mc-uni k4 P1024",
+   "tb_mc_k4_P1024",
+   "tb_uni_k4_P1024"
+  ],
+  [
+   "T-B mc-uni k4 P2048",
+   "tb_mc_k4_P2048",
+   "tb_uni_k4_P2048"
+  ],
+  [
+   "T-B mc-uni k4 P4096",
+   "tb_mc_k4_P4096",
+   "tb_uni_k4_P4096"
+  ],
+  [
+   "T-B mc-uni k4 P8192",
+   "tb_mc_k4_P8192",
+   "tb_uni_k4_P8192"
+  ],
+  [
+   "T-B mc-uni k4 P16048",
+   "tb_mc_k4_P16048",
+   "tb_uni_k4_P16048"
+  ],
+  [
+   "T-B uni k4 P0 - floor",
+   "tb_uni_k4_P0",
+   "tb_uni_k4_P0_fl"
+  ],
+  [
+   "T-B mc k4 P0 - floor",
+   "tb_mc_k4_P0",
+   "tb_mc_k4_P0_fl"
+  ],
+  [
+   "T-B uni k4 P16048 - floor",
+   "tb_uni_k4_P16048",
+   "tb_uni_k4_P16048_fl"
+  ],
+  [
+   "T-B mc k4 P16048 - floor",
+   "tb_mc_k4_P16048",
+   "tb_mc_k4_P16048_fl"
+  ],
+  [
+   "T-B mc-uni k8 P0",
+   "tb_mc_k8_P0",
+   "tb_uni_k8_P0"
+  ],
+  [
+   "T-B mc-uni k8 P512",
+   "tb_mc_k8_P512",
+   "tb_uni_k8_P512"
+  ],
+  [
+   "T-B mc-uni k8 P1024",
+   "tb_mc_k8_P1024",
+   "tb_uni_k8_P1024"
+  ],
+  [
+   "T-B mc-uni k8 P2048",
+   "tb_mc_k8_P2048",
+   "tb_uni_k8_P2048"
+  ],
+  [
+   "T-B mc-uni k8 P4096",
+   "tb_mc_k8_P4096",
+   "tb_uni_k8_P4096"
+  ],
+  [
+   "T-B mc-uni k8 P8192",
+   "tb_mc_k8_P8192",
+   "tb_uni_k8_P8192"
+  ],
+  [
+   "T-B mc-uni k8 P16048",
+   "tb_mc_k8_P16048",
+   "tb_uni_k8_P16048"
+  ],
+  [
+   "T-B uni k8 P0 - floor",
+   "tb_uni_k8_P0",
+   "tb_uni_k8_P0_fl"
+  ],
+  [
+   "T-B mc k8 P0 - floor",
+   "tb_mc_k8_P0",
+   "tb_mc_k8_P0_fl"
+  ],
+  [
+   "T-B uni k8 P16048 - floor",
+   "tb_uni_k8_P16048",
+   "tb_uni_k8_P16048_fl"
+  ],
+  [
+   "T-B mc k8 P16048 - floor",
+   "tb_mc_k8_P16048",
+   "tb_mc_k8_P16048_fl"
+  ]
+ ],
+ "levels": [
+  "tb_uni_k2_P0",
+  "tb_uni_k2_P512",
+  "tb_uni_k2_P1024",
+  "tb_uni_k2_P2048",
+  "tb_uni_k2_P4096",
+  "tb_uni_k2_P8192",
+  "tb_uni_k2_P16048",
+  "tb_uni_k2_P0_fl",
+  "tb_uni_k2_P16048_fl",
+  "tb_mc_k2_P0",
+  "tb_mc_k2_P512",
+  "tb_mc_k2_P1024",
+  "tb_mc_k2_P2048",
+  "tb_mc_k2_P4096",
+  "tb_mc_k2_P8192",
+  "tb_mc_k2_P16048",
+  "tb_mc_k2_P0_fl",
+  "tb_mc_k2_P16048_fl",
+  "tb_uni_k4_P0",
+  "tb_uni_k4_P512",
+  "tb_uni_k4_P1024",
+  "tb_uni_k4_P2048",
+  "tb_uni_k4_P4096",
+  "tb_uni_k4_P8192",
+  "tb_uni_k4_P16048",
+  "tb_uni_k4_P0_fl",
+  "tb_uni_k4_P16048_fl",
+  "tb_mc_k4_P0",
+  "tb_mc_k4_P512",
+  "tb_mc_k4_P1024",
+  "tb_mc_k4_P2048",
+  "tb_mc_k4_P4096",
+  "tb_mc_k4_P8192",
+  "tb_mc_k4_P16048",
+  "tb_mc_k4_P0_fl",
+  "tb_mc_k4_P16048_fl",
+  "tb_uni_k8_P0",
+  "tb_uni_k8_P512",
+  "tb_uni_k8_P1024",
+  "tb_uni_k8_P2048",
+  "tb_uni_k8_P4096",
+  "tb_uni_k8_P8192",
+  "tb_uni_k8_P16048",
+  "tb_uni_k8_P0_fl",
+  "tb_uni_k8_P16048_fl",
+  "tb_mc_k8_P0",
+  "tb_mc_k8_P512",
+  "tb_mc_k8_P1024",
+  "tb_mc_k8_P2048",
+  "tb_mc_k8_P4096",
+  "tb_mc_k8_P8192",
+  "tb_mc_k8_P16048",
+  "tb_mc_k8_P0_fl",
+  "tb_mc_k8_P16048_fl"
+ ]
+}

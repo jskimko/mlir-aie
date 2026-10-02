@@ -1,0 +1,150 @@
+{
+ "notes": "T-R2: per-phase cost at chain length W = slope over k in {0, 16, 64}; W > 1 rounds target memtile/core.",
+ "slope": [
+  [
+   "T-R2 W1 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W1_k16",
+    "tr2_W1_k64"
+   ]
+  ],
+  [
+   "T-R2 W4 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W4_k16",
+    "tr2_W4_k64"
+   ]
+  ],
+  [
+   "T-R2 W64 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W64_k16",
+    "tr2_W64_k64"
+   ]
+  ],
+  [
+   "T-R2 W256 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W256_k16",
+    "tr2_W256_k64"
+   ]
+  ],
+  [
+   "T-R2 W1024 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W1024_k16",
+    "tr2_W1024_k64"
+   ]
+  ],
+  [
+   "T-R2 W4096 us per phase",
+   [
+    0,
+    16,
+    64
+   ],
+   [
+    "tr2_k0",
+    "tr2_W4096_k16",
+    "tr2_W4096_k64"
+   ]
+  ],
+  [
+   "T-R2 k16 us per data word (W 4..4096)",
+   [
+    4,
+    64,
+    256,
+    1024,
+    4096
+   ],
+   [
+    "tr2_W4_k16",
+    "tr2_W64_k16",
+    "tr2_W256_k16",
+    "tr2_W1024_k16",
+    "tr2_W4096_k16"
+   ]
+  ],
+  [
+   "T-R2 k64 us per data word (W 4..4096)",
+   [
+    4,
+    64,
+    256,
+    1024,
+    4096
+   ],
+   [
+    "tr2_W4_k64",
+    "tr2_W64_k64",
+    "tr2_W256_k64",
+    "tr2_W1024_k64",
+    "tr2_W4096_k64"
+   ]
+  ]
+ ],
+ "diff": [
+  [
+   "T-R2 k0 - nop",
+   "tr2_k0",
+   "tr2_nop"
+  ],
+  [
+   "T-R2 k16 W4 - W1 (target pair + 3 words)",
+   "tr2_W4_k16",
+   "tr2_W1_k16"
+  ],
+  [
+   "T-R2 k64 W4 - W1 (target pair + 3 words)",
+   "tr2_W4_k64",
+   "tr2_W1_k64"
+  ]
+ ],
+ "levels": [
+  "tr2_nop",
+  "tr2_k0",
+  "tr2_W1_k16",
+  "tr2_W1_k64",
+  "tr2_W4_k16",
+  "tr2_W4_k64",
+  "tr2_W64_k16",
+  "tr2_W64_k64",
+  "tr2_W256_k16",
+  "tr2_W256_k64",
+  "tr2_W1024_k16",
+  "tr2_W1024_k64",
+  "tr2_W4096_k16",
+  "tr2_W4096_k64"
+ ]
+}

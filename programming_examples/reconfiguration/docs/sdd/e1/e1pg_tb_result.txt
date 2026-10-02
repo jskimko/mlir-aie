@@ -1,0 +1,129 @@
+# T-B on the PAD grid (paper session 2026-10-01, analytic model; sets beta_m, scores nothing). Arms e1pg_tb_arms_w5.txt (pg_arms.py, 6cdb0ab5d):
+# rung 18 CPR-G unicast (uni) vs CTRL_MCAST=span over the k columns (mc), ROWS=4, COLS = PARTITION = k in {2, 4, 8}, PAD on the power-of-2 grid
+# {0, 512, 1024, 2048, 4096, 8192, 16048}; floors at PAD 0 and 16048. Campaign: run_campaign.sh e1pg_tb_arms_w5.txt 20 2148 e1pg_tb, 2026-10-01,
+# default power mode: 1080/1080 PASS, validate post PASSED, clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis:
+# e1_analyze.py e1pg_tb contrasts_pg_tb.json (pg_contrasts.py; slopes in us per 1000 PAD words per core).
+#
+# REFUTATIONS FIRST
+#  1. mc is NOT linear in PAD: it is flat to PAD 2048 (k2 83.2 -> 83.6, k4 88.3 -> 90.2) or 8192 (k8 115.4 -> 117.2 us) and rises only past that
+#     (k8 8192 -> 16048: +12.5 us = ~1.6 us / 1000 words). The full-grid mc slopes (1.34 / 1.52 / 0.79) average a knee; read beta_m from the
+#     upper grid or as the floor-subtracted ratio below, not the least-squares slope. uni is close to linear from PAD 1024 up.
+#  2. mc - uni does not exclude 0 below PAD 1024 at k2 / k4 (+0.2 [-2.2, +1.6] .. +1.3 [-1.7, +2.1]); at k8 mc is already 3.1 [1.7, 4.4] us
+#     faster at PAD 0.
+#
+# READING
+#  - uni per 1000 PAD words: 5.64 [5.58, 5.70] (k2), 5.85 [5.77, 5.94] (k4), 5.31 [5.20, 5.46] (k8): flat in k (lanes are per column).
+#  - mc - uni slope: -4.29 [-4.43, -4.13] (k2), -4.28 [-4.45, -4.19] (k4), -4.42 [-4.58, -4.35] (k8) us / 1000 words.
+#  - At PAD 16048, floor-subtracted mc / uni: 35.8 / 102.2 = 0.35 (k2), 41.0 / 108.0 = 0.38 (k4), 52.5 / 125.1 = 0.42 (k8).
+#  - The k8 level step holds on both deliveries at PAD 0: uni 87.7 (k4) -> 118.0 (k8), mc 89.0 -> 115.4 us; floors 70-71 -> 75-78.
+#  - Delayed shares 0.03-0.08 everywhere; all and undelayed levels agree within 1.3 us.
+#
+#  # e1pg_tb: per-level median of per-invocation medians (configs 2..NUM), us
+#  tb_uni_k2_P0                 n= 20 median     82.76 [82.35,84.57] delayed 0.069 of 4200 undelayed 82.41 [82.14,84.37]
+#  tb_uni_k2_P512               n= 20 median     83.29 [82.17,84.70] delayed 0.060 of 4200 undelayed 83.07 [82.01,84.46]
+#  tb_uni_k2_P1024              n= 20 median     85.43 [85.20,89.35] delayed 0.051 of 4200 undelayed 85.27 [84.97,88.84]
+#  tb_uni_k2_P2048              n= 20 median     91.07 [90.77,93.60] delayed 0.066 of 4200 undelayed 90.90 [90.70,93.01]
+#  tb_uni_k2_P4096              n= 20 median    102.90 [102.37,106.30] delayed 0.045 of 4200 undelayed 102.80 [102.22,105.91]
+#  tb_uni_k2_P8192              n= 20 median    127.21 [126.99,127.67] delayed 0.039 of 4200 undelayed 127.15 [126.91,127.51]
+#  tb_uni_k2_P16048             n= 20 median    171.43 [170.84,172.28] delayed 0.034 of 4200 undelayed 171.38 [170.72,171.97]
+#  tb_uni_k2_P0_fl              n= 20 median     69.78 [68.03,71.39] delayed 0.040 of 4200 undelayed 69.59 [67.99,71.04]
+#  tb_uni_k2_P16048_fl          n= 20 median     68.75 [68.41,72.89] delayed 0.025 of 4200 undelayed 68.69 [68.36,72.85]
+#  tb_mc_k2_P0                  n= 20 median     83.19 [82.14,84.55] delayed 0.055 of 4200 undelayed 82.96 [82.06,84.34]
+#  tb_mc_k2_P512                n= 20 median     83.21 [82.52,86.21] delayed 0.070 of 4200 undelayed 83.13 [82.32,85.69]
+#  tb_mc_k2_P1024               n= 20 median     83.20 [82.98,86.72] delayed 0.059 of 4200 undelayed 83.11 [82.83,86.57]
+#  tb_mc_k2_P2048               n= 20 median     83.60 [83.36,88.26] delayed 0.065 of 4200 undelayed 83.48 [83.25,88.02]
+#  tb_mc_k2_P4096               n= 20 median     86.36 [86.15,87.74] delayed 0.058 of 4200 undelayed 86.27 [86.02,87.70]
+#  tb_mc_k2_P8192               n= 20 median     92.68 [92.09,93.88] delayed 0.064 of 4200 undelayed 92.44 [92.04,93.79]
+#  tb_mc_k2_P16048              n= 20 median    105.18 [104.10,107.51] delayed 0.052 of 4200 undelayed 104.65 [103.66,106.05]
+#  tb_mc_k2_P0_fl               n= 20 median     68.37 [68.09,68.91] delayed 0.037 of 4200 undelayed 68.28 [68.04,68.80]
+#  tb_mc_k2_P16048_fl           n= 20 median     68.89 [68.60,69.13] delayed 0.038 of 4200 undelayed 68.79 [68.56,69.03]
+#  tb_uni_k4_P0                 n= 20 median     87.66 [86.47,90.75] delayed 0.069 of 4200 undelayed 87.39 [86.10,90.34]
+#  tb_uni_k4_P512               n= 20 median     87.33 [86.72,91.08] delayed 0.057 of 4200 undelayed 87.05 [86.66,90.61]
+#  tb_uni_k4_P1024              n= 20 median     90.15 [89.85,91.73] delayed 0.057 of 4200 undelayed 90.00 [89.72,90.98]
+#  tb_uni_k4_P2048              n= 20 median     97.33 [96.94,100.96] delayed 0.032 of 4200 undelayed 97.21 [96.90,100.89]
+#  tb_uni_k4_P4096              n= 20 median    114.97 [112.82,117.54] delayed 0.040 of 4200 undelayed 114.79 [112.73,117.40]
+#  tb_uni_k4_P8192              n= 20 median    136.96 [135.63,140.15] delayed 0.051 of 4200 undelayed 136.85 [135.49,140.05]
+#  tb_uni_k4_P16048             n= 20 median    179.49 [179.14,179.88] delayed 0.031 of 4200 undelayed 179.35 [179.08,179.85]
+#  tb_uni_k4_P0_fl              n= 20 median     70.12 [69.88,71.48] delayed 0.038 of 4200 undelayed 70.02 [69.72,71.45]
+#  tb_uni_k4_P16048_fl          n= 20 median     71.23 [70.89,74.25] delayed 0.029 of 4200 undelayed 71.21 [70.80,74.00]
+#  tb_mc_k4_P0                  n= 20 median     89.01 [87.72,90.95] delayed 0.061 of 4200 undelayed 88.52 [87.62,90.73]
+#  tb_mc_k4_P512                n= 20 median     88.26 [87.96,89.45] delayed 0.054 of 4200 undelayed 88.10 [87.87,89.15]
+#  tb_mc_k4_P1024               n= 20 median     89.10 [88.71,89.51] delayed 0.047 of 4200 undelayed 88.92 [88.54,89.30]
+#  tb_mc_k4_P2048               n= 20 median     90.22 [89.72,90.89] delayed 0.068 of 4200 undelayed 90.05 [89.59,90.74]
+#  tb_mc_k4_P4096               n= 20 median     91.32 [90.92,92.45] delayed 0.079 of 4200 undelayed 91.06 [90.67,92.34]
+#  tb_mc_k4_P8192               n= 20 median     97.20 [97.07,99.46] delayed 0.045 of 4200 undelayed 97.11 [96.97,99.09]
+#  tb_mc_k4_P16048              n= 20 median    113.14 [112.48,115.93] delayed 0.069 of 4200 undelayed 113.01 [112.41,115.23]
+#  tb_mc_k4_P0_fl               n= 20 median     71.21 [71.05,74.24] delayed 0.044 of 4200 undelayed 71.13 [70.95,74.08]
+#  tb_mc_k4_P16048_fl           n= 20 median     71.71 [71.44,72.74] delayed 0.041 of 4200 undelayed 71.60 [71.19,72.55]
+#  tb_uni_k8_P0                 n= 20 median    117.96 [116.71,120.42] delayed 0.063 of 4200 undelayed 117.80 [116.33,119.90]
+#  tb_uni_k8_P512               n= 20 median    118.73 [117.47,120.90] delayed 0.065 of 4200 undelayed 118.61 [117.09,120.54]
+#  tb_uni_k8_P1024              n= 20 median    124.15 [122.07,125.20] delayed 0.039 of 4200 undelayed 123.74 [121.90,125.07]
+#  tb_uni_k8_P2048              n= 20 median    125.16 [124.03,126.04] delayed 0.039 of 4200 undelayed 124.61 [123.61,125.98]
+#  tb_uni_k8_P4096              n= 20 median    136.41 [134.96,137.50] delayed 0.075 of 4200 undelayed 136.03 [134.20,137.39]
+#  tb_uni_k8_P8192              n= 20 median    159.28 [157.34,163.20] delayed 0.038 of 4200 undelayed 159.11 [157.12,163.11]
+#  tb_uni_k8_P16048             n= 20 median    201.81 [200.59,206.77] delayed 0.053 of 4200 undelayed 201.57 [199.88,206.37]
+#  tb_uni_k8_P0_fl              n= 20 median     75.28 [74.81,76.29] delayed 0.057 of 4200 undelayed 74.89 [74.65,75.54]
+#  tb_uni_k8_P16048_fl          n= 20 median     76.69 [76.19,76.98] delayed 0.032 of 4200 undelayed 76.57 [76.03,76.86]
+#  tb_mc_k8_P0                  n= 20 median    115.38 [113.58,117.27] delayed 0.083 of 4200 undelayed 114.59 [113.32,116.68]
+#  tb_mc_k8_P512                n= 20 median    116.06 [113.23,117.49] delayed 0.080 of 4200 undelayed 114.83 [112.84,116.54]
+#  tb_mc_k8_P1024               n= 20 median    115.91 [113.59,117.25] delayed 0.076 of 4200 undelayed 114.99 [113.40,116.66]
+#  tb_mc_k8_P2048               n= 20 median    116.94 [113.13,119.21] delayed 0.073 of 4200 undelayed 116.69 [113.01,118.59]
+#  tb_mc_k8_P4096               n= 20 median    116.81 [114.02,118.38] delayed 0.070 of 4200 undelayed 116.70 [113.52,117.86]
+#  tb_mc_k8_P8192               n= 20 median    117.24 [116.41,120.23] delayed 0.068 of 4200 undelayed 117.05 [115.91,119.67]
+#  tb_mc_k8_P16048              n= 20 median    129.78 [128.20,130.76] delayed 0.052 of 4200 undelayed 129.60 [128.04,130.55]
+#  tb_mc_k8_P0_fl               n= 20 median     78.20 [77.60,79.20] delayed 0.057 of 4200 undelayed 77.66 [77.09,79.06]
+#  tb_mc_k8_P16048_fl           n= 20 median     77.29 [76.82,79.90] delayed 0.040 of 4200 undelayed 77.10 [76.57,79.76]
+#  # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#  T-B mc-uni k2 P0             n= 20     +0.2 [-2.2, +1.6]
+#  T-B mc-uni k2 P512           n= 20     -0.3 [-1.4, +2.2]
+#  T-B mc-uni k2 P1024          n= 20     -2.6 [-4.5, -1.2]
+#  T-B mc-uni k2 P2048          n= 20     -7.3 [-7.9, -4.6]
+#  T-B mc-uni k2 P4096          n= 20    -16.4 [-19.3, -15.7]
+#  T-B mc-uni k2 P8192          n= 20    -34.1 [-35.1, -32.6]
+#  T-B mc-uni k2 P16048         n= 20    -67.0 [-68.6, -64.7]
+#  T-B uni k2 P0 - floor        n= 20    +13.8 [+11.7, +14.9]
+#  T-B mc k2 P0 - floor         n= 20    +14.1 [+13.3, +16.1]
+#  T-B uni k2 P16048 - floor    n= 20   +102.2 [+101.5, +103.4]
+#  T-B mc k2 P16048 - floor     n= 20    +35.8 [+34.9, +37.2]
+#  T-B mc-uni k4 P0             n= 20     +1.8 [-0.6, +3.1]
+#  T-B mc-uni k4 P512           n= 20     +1.3 [-1.7, +2.1]
+#  T-B mc-uni k4 P1024          n= 20     -1.1 [-1.8, -0.5]
+#  T-B mc-uni k4 P2048          n= 20     -7.0 [-11.0, -6.5]
+#  T-B mc-uni k4 P4096          n= 20    -22.2 [-26.0, -21.5]
+#  T-B mc-uni k4 P8192          n= 20    -39.0 [-41.6, -37.8]
+#  T-B mc-uni k4 P16048         n= 20    -66.4 [-67.5, -63.6]
+#  T-B uni k4 P0 - floor        n= 20    +17.9 [+14.6, +20.6]
+#  T-B mc k4 P0 - floor         n= 20    +17.1 [+16.4, +18.7]
+#  T-B uni k4 P16048 - floor    n= 20   +108.0 [+106.3, +109.0]
+#  T-B mc k4 P16048 - floor     n= 20    +41.0 [+40.8, +42.3]
+#  T-B mc-uni k8 P0             n= 20     -3.1 [-4.4, -1.7]
+#  T-B mc-uni k8 P512           n= 20     -3.3 [-6.4, -0.9]
+#  T-B mc-uni k8 P1024          n= 20     -8.2 [-10.5, -6.2]
+#  T-B mc-uni k8 P2048          n= 20     -8.8 [-10.9, -7.1]
+#  T-B mc-uni k8 P4096          n= 20    -19.3 [-23.7, -17.0]
+#  T-B mc-uni k8 P8192          n= 20    -42.0 [-43.9, -39.5]
+#  T-B mc-uni k8 P16048         n= 20    -72.0 [-74.5, -70.5]
+#  T-B uni k8 P0 - floor        n= 20    +42.1 [+39.9, +43.5]
+#  T-B mc k8 P0 - floor         n= 20    +37.4 [+35.3, +39.0]
+#  T-B uni k8 P16048 - floor    n= 20   +125.1 [+124.1, +128.6]
+#  T-B mc k8 P16048 - floor     n= 20    +52.5 [+50.3, +53.5]
+#  # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#  # interactions I = (y11-y01)-(y10-y00)
+#  # slopes: per-rep least-squares slope of level against x, us per x unit
+#  T-B uni k2 us per 1000 PAD words n= 20    +5.638 [+5.583, +5.701]
+#  T-B uni k2 us per 1000 PAD words [undelayed] n= 20    +5.648 [+5.588, +5.714]
+#  T-B mc k2 us per 1000 PAD words n= 20    +1.337 [+1.276, +1.476]
+#  T-B mc k2 us per 1000 PAD words [undelayed] n= 20    +1.333 [+1.255, +1.442]
+#  T-B uni k4 us per 1000 PAD words n= 20    +5.848 [+5.769, +5.939]
+#  T-B uni k4 us per 1000 PAD words [undelayed] n= 20    +5.855 [+5.785, +5.947]
+#  T-B mc k4 us per 1000 PAD words n= 20    +1.521 [+1.468, +1.578]
+#  T-B mc k4 us per 1000 PAD words [undelayed] n= 20    +1.518 [+1.479, +1.573]
+#  T-B uni k8 us per 1000 PAD words n= 20    +5.306 [+5.200, +5.457]
+#  T-B uni k8 us per 1000 PAD words [undelayed] n= 20    +5.333 [+5.185, +5.454]
+#  T-B mc k8 us per 1000 PAD words n= 20    +0.793 [+0.733, +0.947]
+#  T-B mc k8 us per 1000 PAD words [undelayed] n= 20    +0.801 [+0.774, +0.944]
+#  # slope differences: per-rep slope(a) - slope(b)
+#  T-B mc - uni k2 us per 1000 PAD words n= 20    -4.292 [-4.431, -4.131]
+#  T-B mc - uni k4 us per 1000 PAD words n= 20    -4.278 [-4.445, -4.191]
+#  T-B mc - uni k8 us per 1000 PAD words n= 20    -4.419 [-4.582, -4.346]
+#  # first x whose paired a - b CI excludes 0

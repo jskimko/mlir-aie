@@ -1,0 +1,528 @@
+{
+ "notes": "T-D: column-step localization; CPR-M1 level - floor per COLS (partition 8 and partition = COLS), phase primitive k1 - k0 per COLS.",
+ "diff": [
+  [
+   "T-D m1 R2 C1 - floor",
+   "td_m1_R2C1",
+   "td_m1_R2C1_fl"
+  ],
+  [
+   "T-D m1 R2 C2 - floor",
+   "td_m1_R2C2",
+   "td_m1_R2C2_fl"
+  ],
+  [
+   "T-D m1 R2 C3 - floor",
+   "td_m1_R2C3",
+   "td_m1_R2C3_fl"
+  ],
+  [
+   "T-D m1 R2 C4 - floor",
+   "td_m1_R2C4",
+   "td_m1_R2C4_fl"
+  ],
+  [
+   "T-D m1 R2 C5 - floor",
+   "td_m1_R2C5",
+   "td_m1_R2C5_fl"
+  ],
+  [
+   "T-D m1 R2 C6 - floor",
+   "td_m1_R2C6",
+   "td_m1_R2C6_fl"
+  ],
+  [
+   "T-D m1 R2 C7 - floor",
+   "td_m1_R2C7",
+   "td_m1_R2C7_fl"
+  ],
+  [
+   "T-D m1 R2 C8 - floor",
+   "td_m1_R2C8",
+   "td_m1_R2C8_fl"
+  ],
+  [
+   "T-D m1 R2 C2 - C1",
+   "td_m1_R2C2",
+   "td_m1_R2C1"
+  ],
+  [
+   "T-D m1 R2 C3 - C2",
+   "td_m1_R2C3",
+   "td_m1_R2C2"
+  ],
+  [
+   "T-D m1 R2 C4 - C3",
+   "td_m1_R2C4",
+   "td_m1_R2C3"
+  ],
+  [
+   "T-D m1 R2 C5 - C4",
+   "td_m1_R2C5",
+   "td_m1_R2C4"
+  ],
+  [
+   "T-D m1 R2 C6 - C5",
+   "td_m1_R2C6",
+   "td_m1_R2C5"
+  ],
+  [
+   "T-D m1 R2 C7 - C6",
+   "td_m1_R2C7",
+   "td_m1_R2C6"
+  ],
+  [
+   "T-D m1 R2 C8 - C7",
+   "td_m1_R2C8",
+   "td_m1_R2C7"
+  ],
+  [
+   "T-D m1 R4 C1 - floor",
+   "td_m1_R4C1",
+   "td_m1_R4C1_fl"
+  ],
+  [
+   "T-D m1 R4 C2 - floor",
+   "td_m1_R4C2",
+   "td_m1_R4C2_fl"
+  ],
+  [
+   "T-D m1 R4 C3 - floor",
+   "td_m1_R4C3",
+   "td_m1_R4C3_fl"
+  ],
+  [
+   "T-D m1 R4 C4 - floor",
+   "td_m1_R4C4",
+   "td_m1_R4C4_fl"
+  ],
+  [
+   "T-D m1 R4 C5 - floor",
+   "td_m1_R4C5",
+   "td_m1_R4C5_fl"
+  ],
+  [
+   "T-D m1 R4 C6 - floor",
+   "td_m1_R4C6",
+   "td_m1_R4C6_fl"
+  ],
+  [
+   "T-D m1 R4 C7 - floor",
+   "td_m1_R4C7",
+   "td_m1_R4C7_fl"
+  ],
+  [
+   "T-D m1 R4 C8 - floor",
+   "td_m1_R4C8",
+   "td_m1_R4C8_fl"
+  ],
+  [
+   "T-D m1 R4 C2 - C1",
+   "td_m1_R4C2",
+   "td_m1_R4C1"
+  ],
+  [
+   "T-D m1 R4 C3 - C2",
+   "td_m1_R4C3",
+   "td_m1_R4C2"
+  ],
+  [
+   "T-D m1 R4 C4 - C3",
+   "td_m1_R4C4",
+   "td_m1_R4C3"
+  ],
+  [
+   "T-D m1 R4 C5 - C4",
+   "td_m1_R4C5",
+   "td_m1_R4C4"
+  ],
+  [
+   "T-D m1 R4 C6 - C5",
+   "td_m1_R4C6",
+   "td_m1_R4C5"
+  ],
+  [
+   "T-D m1 R4 C7 - C6",
+   "td_m1_R4C7",
+   "td_m1_R4C6"
+  ],
+  [
+   "T-D m1 R4 C8 - C7",
+   "td_m1_R4C8",
+   "td_m1_R4C7"
+  ],
+  [
+   "T-D m1p R2 C1 - floor",
+   "td_m1p_R2C1",
+   "td_m1p_R2C1_fl"
+  ],
+  [
+   "T-D m1p R2 C2 - floor",
+   "td_m1p_R2C2",
+   "td_m1p_R2C2_fl"
+  ],
+  [
+   "T-D m1p R2 C3 - floor",
+   "td_m1p_R2C3",
+   "td_m1p_R2C3_fl"
+  ],
+  [
+   "T-D m1p R2 C4 - floor",
+   "td_m1p_R2C4",
+   "td_m1p_R2C4_fl"
+  ],
+  [
+   "T-D m1p R2 C5 - floor",
+   "td_m1p_R2C5",
+   "td_m1p_R2C5_fl"
+  ],
+  [
+   "T-D m1p R2 C6 - floor",
+   "td_m1p_R2C6",
+   "td_m1p_R2C6_fl"
+  ],
+  [
+   "T-D m1p R2 C7 - floor",
+   "td_m1p_R2C7",
+   "td_m1p_R2C7_fl"
+  ],
+  [
+   "T-D m1p R2 C8 - floor",
+   "td_m1p_R2C8",
+   "td_m1p_R2C8_fl"
+  ],
+  [
+   "T-D m1p R2 C2 - C1",
+   "td_m1p_R2C2",
+   "td_m1p_R2C1"
+  ],
+  [
+   "T-D m1p R2 C3 - C2",
+   "td_m1p_R2C3",
+   "td_m1p_R2C2"
+  ],
+  [
+   "T-D m1p R2 C4 - C3",
+   "td_m1p_R2C4",
+   "td_m1p_R2C3"
+  ],
+  [
+   "T-D m1p R2 C5 - C4",
+   "td_m1p_R2C5",
+   "td_m1p_R2C4"
+  ],
+  [
+   "T-D m1p R2 C6 - C5",
+   "td_m1p_R2C6",
+   "td_m1p_R2C5"
+  ],
+  [
+   "T-D m1p R2 C7 - C6",
+   "td_m1p_R2C7",
+   "td_m1p_R2C6"
+  ],
+  [
+   "T-D m1p R2 C8 - C7",
+   "td_m1p_R2C8",
+   "td_m1p_R2C7"
+  ],
+  [
+   "T-D R2 C1 m1p - m1 (partition effect)",
+   "td_m1p_R2C1",
+   "td_m1_R2C1"
+  ],
+  [
+   "T-D pp C1 k1 - k0",
+   "td_pp_C1_k1",
+   "td_pp_C1_k0"
+  ],
+  [
+   "T-D R2 C2 m1p - m1 (partition effect)",
+   "td_m1p_R2C2",
+   "td_m1_R2C2"
+  ],
+  [
+   "T-D pp C2 k1 - k0",
+   "td_pp_C2_k1",
+   "td_pp_C2_k0"
+  ],
+  [
+   "T-D R2 C3 m1p - m1 (partition effect)",
+   "td_m1p_R2C3",
+   "td_m1_R2C3"
+  ],
+  [
+   "T-D pp C3 k1 - k0",
+   "td_pp_C3_k1",
+   "td_pp_C3_k0"
+  ],
+  [
+   "T-D R2 C4 m1p - m1 (partition effect)",
+   "td_m1p_R2C4",
+   "td_m1_R2C4"
+  ],
+  [
+   "T-D pp C4 k1 - k0",
+   "td_pp_C4_k1",
+   "td_pp_C4_k0"
+  ],
+  [
+   "T-D R2 C5 m1p - m1 (partition effect)",
+   "td_m1p_R2C5",
+   "td_m1_R2C5"
+  ],
+  [
+   "T-D pp C5 k1 - k0",
+   "td_pp_C5_k1",
+   "td_pp_C5_k0"
+  ],
+  [
+   "T-D R2 C6 m1p - m1 (partition effect)",
+   "td_m1p_R2C6",
+   "td_m1_R2C6"
+  ],
+  [
+   "T-D pp C6 k1 - k0",
+   "td_pp_C6_k1",
+   "td_pp_C6_k0"
+  ],
+  [
+   "T-D R2 C7 m1p - m1 (partition effect)",
+   "td_m1p_R2C7",
+   "td_m1_R2C7"
+  ],
+  [
+   "T-D pp C7 k1 - k0",
+   "td_pp_C7_k1",
+   "td_pp_C7_k0"
+  ],
+  [
+   "T-D R2 C8 m1p - m1 (partition effect)",
+   "td_m1p_R2C8",
+   "td_m1_R2C8"
+  ],
+  [
+   "T-D pp C8 k1 - k0",
+   "td_pp_C8_k1",
+   "td_pp_C8_k0"
+  ],
+  [
+   "T-D pp k1 C2 - C1",
+   "td_pp_C2_k1",
+   "td_pp_C1_k1"
+  ],
+  [
+   "T-D pp k1 C3 - C2",
+   "td_pp_C3_k1",
+   "td_pp_C2_k1"
+  ],
+  [
+   "T-D pp k1 C4 - C3",
+   "td_pp_C4_k1",
+   "td_pp_C3_k1"
+  ],
+  [
+   "T-D pp k1 C5 - C4",
+   "td_pp_C5_k1",
+   "td_pp_C4_k1"
+  ],
+  [
+   "T-D pp k1 C6 - C5",
+   "td_pp_C6_k1",
+   "td_pp_C5_k1"
+  ],
+  [
+   "T-D pp k1 C7 - C6",
+   "td_pp_C7_k1",
+   "td_pp_C6_k1"
+  ],
+  [
+   "T-D pp k1 C8 - C7",
+   "td_pp_C8_k1",
+   "td_pp_C7_k1"
+  ]
+ ],
+ "slope": [
+  [
+   "T-D m1 R2 us per column",
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   [
+    "td_m1_R2C1",
+    "td_m1_R2C2",
+    "td_m1_R2C3",
+    "td_m1_R2C4",
+    "td_m1_R2C5",
+    "td_m1_R2C6",
+    "td_m1_R2C7",
+    "td_m1_R2C8"
+   ]
+  ],
+  [
+   "T-D m1 R4 us per column",
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   [
+    "td_m1_R4C1",
+    "td_m1_R4C2",
+    "td_m1_R4C3",
+    "td_m1_R4C4",
+    "td_m1_R4C5",
+    "td_m1_R4C6",
+    "td_m1_R4C7",
+    "td_m1_R4C8"
+   ]
+  ],
+  [
+   "T-D m1p R2 us per column",
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   [
+    "td_m1p_R2C1",
+    "td_m1p_R2C2",
+    "td_m1p_R2C3",
+    "td_m1p_R2C4",
+    "td_m1p_R2C5",
+    "td_m1p_R2C6",
+    "td_m1p_R2C7",
+    "td_m1p_R2C8"
+   ]
+  ],
+  [
+   "T-D pp k1 us per column",
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   [
+    "td_pp_C1_k1",
+    "td_pp_C2_k1",
+    "td_pp_C3_k1",
+    "td_pp_C4_k1",
+    "td_pp_C5_k1",
+    "td_pp_C6_k1",
+    "td_pp_C7_k1",
+    "td_pp_C8_k1"
+   ]
+  ],
+  [
+   "T-D pp k0 us per column",
+   [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   [
+    "td_pp_C1_k0",
+    "td_pp_C2_k0",
+    "td_pp_C3_k0",
+    "td_pp_C4_k0",
+    "td_pp_C5_k0",
+    "td_pp_C6_k0",
+    "td_pp_C7_k0",
+    "td_pp_C8_k0"
+   ]
+  ]
+ ],
+ "levels": [
+  "td_m1_R2C1",
+  "td_m1_R2C1_fl",
+  "td_m1_R2C2",
+  "td_m1_R2C2_fl",
+  "td_m1_R2C3",
+  "td_m1_R2C3_fl",
+  "td_m1_R2C4",
+  "td_m1_R2C4_fl",
+  "td_m1_R2C5",
+  "td_m1_R2C5_fl",
+  "td_m1_R2C6",
+  "td_m1_R2C6_fl",
+  "td_m1_R2C7",
+  "td_m1_R2C7_fl",
+  "td_m1_R2C8",
+  "td_m1_R2C8_fl",
+  "td_m1_R4C1",
+  "td_m1_R4C1_fl",
+  "td_m1_R4C2",
+  "td_m1_R4C2_fl",
+  "td_m1_R4C3",
+  "td_m1_R4C3_fl",
+  "td_m1_R4C4",
+  "td_m1_R4C4_fl",
+  "td_m1_R4C5",
+  "td_m1_R4C5_fl",
+  "td_m1_R4C6",
+  "td_m1_R4C6_fl",
+  "td_m1_R4C7",
+  "td_m1_R4C7_fl",
+  "td_m1_R4C8",
+  "td_m1_R4C8_fl",
+  "td_pp_C1_k0",
+  "td_pp_C1_k1",
+  "td_pp_C2_k0",
+  "td_pp_C2_k1",
+  "td_pp_C3_k0",
+  "td_pp_C3_k1",
+  "td_pp_C4_k0",
+  "td_pp_C4_k1",
+  "td_pp_C5_k0",
+  "td_pp_C5_k1",
+  "td_pp_C6_k0",
+  "td_pp_C6_k1",
+  "td_pp_C7_k0",
+  "td_pp_C7_k1",
+  "td_pp_C8_k0",
+  "td_pp_C8_k1",
+  "td_m1p_R2C1",
+  "td_m1p_R2C1_fl",
+  "td_m1p_R2C2",
+  "td_m1p_R2C2_fl",
+  "td_m1p_R2C3",
+  "td_m1p_R2C3_fl",
+  "td_m1p_R2C4",
+  "td_m1p_R2C4_fl",
+  "td_m1p_R2C5",
+  "td_m1p_R2C5_fl",
+  "td_m1p_R2C6",
+  "td_m1p_R2C6_fl",
+  "td_m1p_R2C7",
+  "td_m1p_R2C7_fl",
+  "td_m1p_R2C8",
+  "td_m1p_R2C8_fl"
+ ]
+}

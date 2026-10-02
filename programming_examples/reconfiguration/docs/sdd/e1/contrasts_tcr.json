@@ -1,0 +1,115 @@
+{
+ "notes": "T-C reset: empty-image load = rst - nop per width; T-C2: control-overlay load = ovl - ovlnop per width.",
+ "diff": [
+  [
+   "T-C reset w1 rst - nop",
+   "tcr_rst_w1",
+   "tcr_nop_w1"
+  ],
+  [
+   "T-C2 overlay w1 ovl - ovlnop",
+   "tc2_ovl_w1",
+   "tc2_ovlnop_w1"
+  ],
+  [
+   "T-C2 w1 ovl - rst (overlay records beyond the empty-image reset)",
+   "tc2_ovl_w1",
+   "tcr_rst_w1"
+  ],
+  [
+   "T-C reset w2 rst - nop",
+   "tcr_rst_w2",
+   "tcr_nop_w2"
+  ],
+  [
+   "T-C2 overlay w2 ovl - ovlnop",
+   "tc2_ovl_w2",
+   "tc2_ovlnop_w2"
+  ],
+  [
+   "T-C2 w2 ovl - rst (overlay records beyond the empty-image reset)",
+   "tc2_ovl_w2",
+   "tcr_rst_w2"
+  ],
+  [
+   "T-C reset w4 rst - nop",
+   "tcr_rst_w4",
+   "tcr_nop_w4"
+  ],
+  [
+   "T-C2 overlay w4 ovl - ovlnop",
+   "tc2_ovl_w4",
+   "tc2_ovlnop_w4"
+  ],
+  [
+   "T-C2 w4 ovl - rst (overlay records beyond the empty-image reset)",
+   "tc2_ovl_w4",
+   "tcr_rst_w4"
+  ],
+  [
+   "T-C reset w8 rst - nop",
+   "tcr_rst_w8",
+   "tcr_nop_w8"
+  ],
+  [
+   "T-C2 overlay w8 ovl - ovlnop",
+   "tc2_ovl_w8",
+   "tc2_ovlnop_w8"
+  ],
+  [
+   "T-C2 w8 ovl - rst (overlay records beyond the empty-image reset)",
+   "tc2_ovl_w8",
+   "tcr_rst_w8"
+  ]
+ ],
+ "slope": [
+  [
+   "T-C reset us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "tcr_rst_w1",
+    "tcr_rst_w2",
+    "tcr_rst_w4",
+    "tcr_rst_w8"
+   ]
+  ],
+  [
+   "T-C2 overlay us per column",
+   [
+    1,
+    2,
+    4,
+    8
+   ],
+   [
+    "tc2_ovl_w1",
+    "tc2_ovl_w2",
+    "tc2_ovl_w4",
+    "tc2_ovl_w8"
+   ]
+  ]
+ ],
+ "levels": [
+  "tcr_rst_w1",
+  "tcr_nop_w1",
+  "tcr_rst_w2",
+  "tcr_nop_w2",
+  "tcr_rst_w4",
+  "tcr_nop_w4",
+  "tcr_rst_w8",
+  "tcr_nop_w8",
+  "tc2_ovl_w1",
+  "tc2_ovlnop_w1",
+  "tc2_ovl_w2",
+  "tc2_ovlnop_w2",
+  "tc2_ovl_w4",
+  "tc2_ovlnop_w4",
+  "tc2_ovl_w8",
+  "tc2_ovlnop_w8"
+ ]
+}

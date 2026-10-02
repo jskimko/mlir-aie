@@ -1,0 +1,306 @@
+{
+ "notes": "C2b payload sweep on the PAD grid (Figure pad a).",
+ "slope": [
+  [
+   "C2b w32 us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "kn_w32_P0",
+    "kn_w32_P512",
+    "kn_w32_P1024",
+    "kn_w32_P2048",
+    "kn_w32_P4096",
+    "kn_w32_P8192",
+    "kn_w32_P16048"
+   ]
+  ],
+  [
+   "C2b sser us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "kn_sser_P0",
+    "kn_sser_P512",
+    "kn_sser_P1024",
+    "kn_sser_P2048",
+    "kn_sser_P4096",
+    "kn_sser_P8192",
+    "kn_sser_P16048"
+   ]
+  ],
+  [
+   "C2b p us per 1000 PAD words",
+   [
+    0.0,
+    0.512,
+    1.024,
+    2.048,
+    4.096,
+    8.192,
+    16.048
+   ],
+   [
+    "kn_p_P0",
+    "kn_p_P512",
+    "kn_p_P1024",
+    "kn_p_P2048",
+    "kn_p_P4096",
+    "kn_p_P8192",
+    "kn_p_P16048"
+   ]
+  ]
+ ],
+ "diff": [
+  [
+   "C2b w32 - floor P0",
+   "kn_w32_P0",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P512",
+   "kn_w32_P512",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P1024",
+   "kn_w32_P1024",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P2048",
+   "kn_w32_P2048",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P4096",
+   "kn_w32_P4096",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P8192",
+   "kn_w32_P8192",
+   "w32_fl"
+  ],
+  [
+   "C2b w32 - floor P16048",
+   "kn_w32_P16048",
+   "w32_fl"
+  ],
+  [
+   "C2b sser - floor P0",
+   "kn_sser_P0",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P512",
+   "kn_sser_P512",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P1024",
+   "kn_sser_P1024",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P2048",
+   "kn_sser_P2048",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P4096",
+   "kn_sser_P4096",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P8192",
+   "kn_sser_P8192",
+   "sser_fl"
+  ],
+  [
+   "C2b sser - floor P16048",
+   "kn_sser_P16048",
+   "sser_fl"
+  ],
+  [
+   "C2b p - floor P0",
+   "kn_p_P0",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P512",
+   "kn_p_P512",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P1024",
+   "kn_p_P1024",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P2048",
+   "kn_p_P2048",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P4096",
+   "kn_p_P4096",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P8192",
+   "kn_p_P8192",
+   "p_fl"
+  ],
+  [
+   "C2b p - floor P16048",
+   "kn_p_P16048",
+   "p_fl"
+  ],
+  [
+   "C2b sser-w32 P0",
+   "kn_sser_P0",
+   "kn_w32_P0"
+  ],
+  [
+   "C2b sser-w32 P512",
+   "kn_sser_P512",
+   "kn_w32_P512"
+  ],
+  [
+   "C2b sser-w32 P1024",
+   "kn_sser_P1024",
+   "kn_w32_P1024"
+  ],
+  [
+   "C2b sser-w32 P2048",
+   "kn_sser_P2048",
+   "kn_w32_P2048"
+  ],
+  [
+   "C2b sser-w32 P4096",
+   "kn_sser_P4096",
+   "kn_w32_P4096"
+  ],
+  [
+   "C2b sser-w32 P8192",
+   "kn_sser_P8192",
+   "kn_w32_P8192"
+  ],
+  [
+   "C2b sser-w32 P16048",
+   "kn_sser_P16048",
+   "kn_w32_P16048"
+  ],
+  [
+   "C2b p-w32 P0",
+   "kn_p_P0",
+   "kn_w32_P0"
+  ],
+  [
+   "C2b p-w32 P512",
+   "kn_p_P512",
+   "kn_w32_P512"
+  ],
+  [
+   "C2b p-w32 P1024",
+   "kn_p_P1024",
+   "kn_w32_P1024"
+  ],
+  [
+   "C2b p-w32 P2048",
+   "kn_p_P2048",
+   "kn_w32_P2048"
+  ],
+  [
+   "C2b p-w32 P4096",
+   "kn_p_P4096",
+   "kn_w32_P4096"
+  ],
+  [
+   "C2b p-w32 P8192",
+   "kn_p_P8192",
+   "kn_w32_P8192"
+  ],
+  [
+   "C2b p-w32 P16048",
+   "kn_p_P16048",
+   "kn_w32_P16048"
+  ],
+  [
+   "C2b p-sser P0",
+   "kn_p_P0",
+   "kn_sser_P0"
+  ],
+  [
+   "C2b p-sser P512",
+   "kn_p_P512",
+   "kn_sser_P512"
+  ],
+  [
+   "C2b p-sser P1024",
+   "kn_p_P1024",
+   "kn_sser_P1024"
+  ],
+  [
+   "C2b p-sser P2048",
+   "kn_p_P2048",
+   "kn_sser_P2048"
+  ],
+  [
+   "C2b p-sser P4096",
+   "kn_p_P4096",
+   "kn_sser_P4096"
+  ],
+  [
+   "C2b p-sser P8192",
+   "kn_p_P8192",
+   "kn_sser_P8192"
+  ],
+  [
+   "C2b p-sser P16048",
+   "kn_p_P16048",
+   "kn_sser_P16048"
+  ]
+ ],
+ "levels": [
+  "kn_w32_P0",
+  "kn_w32_P512",
+  "kn_w32_P1024",
+  "kn_w32_P2048",
+  "kn_w32_P4096",
+  "kn_w32_P8192",
+  "kn_w32_P16048",
+  "kn_sser_P0",
+  "kn_sser_P512",
+  "kn_sser_P1024",
+  "kn_sser_P2048",
+  "kn_sser_P4096",
+  "kn_sser_P8192",
+  "kn_sser_P16048",
+  "kn_p_P0",
+  "kn_p_P512",
+  "kn_p_P1024",
+  "kn_p_P2048",
+  "kn_p_P4096",
+  "kn_p_P8192",
+  "kn_p_P16048",
+  "w32_fl",
+  "sser_fl",
+  "p_fl"
+ ]
+}
