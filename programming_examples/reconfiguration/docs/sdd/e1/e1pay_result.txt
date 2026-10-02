@@ -1,0 +1,135 @@
+# Combined payload (paper session 2026-10-01, author-approved): the paper's single payload figure, every line from one campaign. Arms
+# e1pay_arms_w5.txt: rung 18 ROWS=4 x COLS=8, partition 8; CTE-T (w32), CPR-S (sser), CPR-G (pg1), CPR-M1 (pcolg1), PAD (words per core) on
+# {0, 512, 1024, 2048, 4096, 8192, 15872}; run-only floor per path at PAD 0. Campaign: run_campaign.sh e1pay_arms_w5.txt 20 2155 e1pay,
+# 2026-10-01, default power mode: 640/640 PASS, validate post PASSED, clocks 396 / 792 MHz before and after, paper session on HOLD. Analysis:
+# e1_analyze.py e1pay contrasts_pay.json. Both all-dispatch and undelayed medians are listed (the paper plots all-dispatch).
+#
+# REFUTATIONS FIRST
+#  1. CPR-S is not linear below PAD 2048: 408.4, 428.2, 424.7 us at PAD 0 / 512 / 1024, then ~45 us / 1000 words. It is slower than CTE-T at
+#     PAD 0 (+89.8 [+86.2, +92.5]) and 512 (+33.3 [+25.3, +36.3]) and faster from 1024 (-36.5 [-39.8, -30.4]).
+#  2. CPR-M1 is flat to PAD 2048 (116.1, 117.1, 115.9, 115.5 us), so its full-grid slope (1.06) averages a knee; CPR-G is near-linear.
+#  3. CTE-T and CPR-S carry delayed shares 0.17-0.32 at every PAD (CPR-G / CPR-M1 0.03-0.08); all-dispatch vs undelayed differs by up to
+#     7.4 us there, slopes agree.
+#
+# READING (all-dispatch levels, us; undelayed in the level lines below)
+#  - w32:    318.5, 394.6, 458.4, 604.1, 885.5, 1458.7, 2535.8; 139.57 [139.38, 139.73] us per 1000 PAD words per core.
+#  - sser:   408.4, 428.2, 424.7, 481.4, 572.3, 758.0, 1109.3; 44.82 [44.56, 44.88].
+#  - pg1:    117.9, 119.7, 123.9, 124.9, 136.3, 159.1, 201.5; 5.34 [5.20, 5.48].
+#  - pcolg1: 116.1, 117.1, 115.9, 115.5, 119.7, 122.2, 132.3; 1.06 [0.98, 1.12].
+#  - Floors 76.2-78.7 us (all four alike).
+#  - CPR-M1 - CPR-G: -3.0 [-4.3, -0.8] at PAD 0, -9.4 at 1024, -17.1 at 4096, -37.2 at 8192, -69.8 [-71.4, -68.2] at 15872.
+#  - vs CTE-T: CPR-G -200.6 (PAD 0) / -2334.0 (15872); CPR-M1 -202.8 / -2404.3 us.
+#  - Cross-check against the separate campaigns on the same builds (PAD <= 8192, all-dispatch, e1pay - other): pg1 vs e1pg_split k1
+#    -0.6 .. +1.7 us; pcolg1 vs e1pg_c2a R4 col -1.5 .. +0.9; w32 vs e1pg_c2b -0.2 .. -12.4 (largest at PAD 4096, where both carry delayed
+#    shares 0.27-0.33); sser vs e1pg_c2b -7.4 .. +0.6 (largest at PAD 0). The high-delayed-share paths move most between campaigns.
+#
+#  # e1pay: per-level median of per-invocation medians (configs 2..NUM), us
+#  pay_w32_P0                   n= 20 median    318.52 [317.33,321.45] delayed 0.214 of 4200 undelayed 315.69 [315.41,317.71]
+#  pay_w32_P512                 n= 20 median    394.64 [392.20,399.17] delayed 0.321 of 4200 undelayed 389.17 [386.67,390.45]
+#  pay_w32_P1024                n= 20 median    458.40 [456.95,460.25] delayed 0.185 of 4200 undelayed 456.79 [456.00,457.64]
+#  pay_w32_P2048                n= 20 median    604.06 [603.49,604.83] delayed 0.167 of 4200 undelayed 602.65 [602.41,603.07]
+#  pay_w32_P4096                n= 20 median    885.45 [879.25,890.41] delayed 0.268 of 4200 undelayed 878.94 [876.86,882.55]
+#  pay_w32_P8192                n= 20 median   1458.69 [1455.67,1467.14] delayed 0.290 of 4200 undelayed 1455.36 [1452.27,1459.33]
+#  pay_w32_P15872               n= 20 median   2535.84 [2531.97,2540.57] delayed 0.210 of 4200 undelayed 2531.45 [2530.49,2536.18]
+#  pay_w32_fl                   n= 20 median     77.94 [77.75,78.29] delayed 0.068 of 4200 undelayed 77.63 [77.32,77.99]
+#  pay_sser_P0                  n= 20 median    408.37 [406.37,411.49] delayed 0.199 of 4200 undelayed 406.12 [404.37,407.45]
+#  pay_sser_P512                n= 20 median    428.17 [425.19,430.23] delayed 0.318 of 4200 undelayed 420.79 [417.41,423.76]
+#  pay_sser_P1024               n= 20 median    424.66 [421.36,426.62] delayed 0.246 of 4200 undelayed 418.78 [415.32,420.08]
+#  pay_sser_P2048               n= 20 median    481.43 [480.01,484.73] delayed 0.173 of 4200 undelayed 480.47 [478.36,482.40]
+#  pay_sser_P4096               n= 20 median    572.31 [571.15,576.36] delayed 0.194 of 4200 undelayed 570.71 [569.11,571.61]
+#  pay_sser_P8192               n= 20 median    758.03 [753.75,761.10] delayed 0.242 of 4200 undelayed 752.11 [751.77,753.71]
+#  pay_sser_P15872              n= 20 median   1109.25 [1102.30,1111.44] delayed 0.215 of 4200 undelayed 1101.86 [1097.89,1107.01]
+#  pay_sser_fl                  n= 20 median     78.71 [78.22,79.83] delayed 0.081 of 4200 undelayed 78.28 [77.96,79.61]
+#  pay_pg1_P0                   n= 20 median    117.94 [117.28,119.79] delayed 0.080 of 4200 undelayed 117.78 [116.89,118.94]
+#  pay_pg1_P512                 n= 20 median    119.69 [118.26,123.02] delayed 0.062 of 4200 undelayed 119.38 [118.07,122.81]
+#  pay_pg1_P1024                n= 20 median    123.88 [122.72,126.52] delayed 0.047 of 4200 undelayed 123.72 [122.35,126.11]
+#  pay_pg1_P2048                n= 20 median    124.86 [122.28,125.70] delayed 0.039 of 4200 undelayed 124.73 [121.93,125.56]
+#  pay_pg1_P4096                n= 20 median    136.25 [135.24,137.29] delayed 0.061 of 4200 undelayed 136.09 [134.62,137.21]
+#  pay_pg1_P8192                n= 20 median    159.09 [157.61,159.69] delayed 0.034 of 4200 undelayed 158.94 [157.37,159.62]
+#  pay_pg1_P15872               n= 20 median    201.48 [200.24,204.42] delayed 0.053 of 4200 undelayed 201.27 [199.84,204.16]
+#  pay_pg1_fl                   n= 20 median     76.20 [75.23,77.37] delayed 0.047 of 4200 undelayed 75.68 [74.86,76.59]
+#  pay_pcolg1_P0                n= 20 median    116.05 [114.99,116.84] delayed 0.081 of 4200 undelayed 114.97 [113.27,116.17]
+#  pay_pcolg1_P512              n= 20 median    117.06 [116.02,117.53] delayed 0.075 of 4200 undelayed 116.82 [114.70,117.20]
+#  pay_pcolg1_P1024             n= 20 median    115.93 [114.36,117.15] delayed 0.068 of 4200 undelayed 115.73 [113.44,116.61]
+#  pay_pcolg1_P2048             n= 20 median    115.46 [113.22,116.24] delayed 0.073 of 4200 undelayed 114.40 [112.94,115.64]
+#  pay_pcolg1_P4096             n= 20 median    119.71 [118.33,120.54] delayed 0.046 of 4200 undelayed 119.60 [117.87,120.37]
+#  pay_pcolg1_P8192             n= 20 median    122.20 [121.29,122.56] delayed 0.042 of 4200 undelayed 121.86 [120.90,122.41]
+#  pay_pcolg1_P15872            n= 20 median    132.31 [130.97,132.79] delayed 0.048 of 4200 undelayed 132.01 [130.48,132.69]
+#  pay_pcolg1_fl                n= 20 median     77.51 [75.63,79.11] delayed 0.052 of 4200 undelayed 76.81 [75.27,78.77]
+#  # diffs (a - b), median of per-rep differences [bootstrap 95%]
+#  pay w32 - floor P0           n= 20   +240.3 [+238.5, +242.7]
+#  pay w32 - floor P512         n= 20   +316.6 [+314.2, +321.1]
+#  pay w32 - floor P1024        n= 20   +380.7 [+378.6, +382.1]
+#  pay w32 - floor P2048        n= 20   +526.0 [+525.3, +526.5]
+#  pay w32 - floor P4096        n= 20   +807.3 [+801.1, +812.2]
+#  pay w32 - floor P8192        n= 20  +1379.9 [+1376.2, +1388.8]
+#  pay w32 - floor P15872       n= 20  +2455.4 [+2453.6, +2460.9]
+#  pay sser - floor P0          n= 20   +330.5 [+326.1, +331.9]
+#  pay sser - floor P512        n= 20   +348.6 [+346.8, +350.2]
+#  pay sser - floor P1024       n= 20   +345.5 [+341.0, +347.8]
+#  pay sser - floor P2048       n= 20   +402.8 [+401.0, +404.9]
+#  pay sser - floor P4096       n= 20   +493.7 [+491.3, +498.2]
+#  pay sser - floor P8192       n= 20   +679.7 [+675.8, +681.7]
+#  pay sser - floor P15872      n= 20  +1029.2 [+1024.3, +1032.4]
+#  pay pg1 - floor P0           n= 20    +41.3 [+40.2, +43.6]
+#  pay pg1 - floor P512         n= 20    +43.2 [+41.7, +45.5]
+#  pay pg1 - floor P1024        n= 20    +47.5 [+46.7, +50.1]
+#  pay pg1 - floor P2048        n= 20    +48.4 [+45.4, +50.2]
+#  pay pg1 - floor P4096        n= 20    +60.6 [+59.5, +61.5]
+#  pay pg1 - floor P8192        n= 20    +82.8 [+82.1, +84.2]
+#  pay pg1 - floor P15872       n= 20   +125.9 [+124.3, +128.4]
+#  pay pcolg1 - floor P0        n= 20    +38.0 [+36.9, +39.4]
+#  pay pcolg1 - floor P512      n= 20    +39.5 [+37.3, +41.0]
+#  pay pcolg1 - floor P1024     n= 20    +38.7 [+36.6, +40.4]
+#  pay pcolg1 - floor P2048     n= 20    +37.7 [+36.1, +39.2]
+#  pay pcolg1 - floor P4096     n= 20    +41.1 [+39.7, +43.8]
+#  pay pcolg1 - floor P8192     n= 20    +44.9 [+43.1, +46.4]
+#  pay pcolg1 - floor P15872    n= 20    +54.8 [+52.6, +55.6]
+#  pay sser-w32 P0              n= 20    +89.8 [+86.2, +92.5]
+#  pay sser-w32 P512            n= 20    +33.3 [+25.3, +36.3]
+#  pay sser-w32 P1024           n= 20    -36.5 [-39.8, -30.4]
+#  pay sser-w32 P2048           n= 20   -122.0 [-124.8, -119.4]
+#  pay sser-w32 P4096           n= 20   -312.5 [-314.5, -307.3]
+#  pay sser-w32 P8192           n= 20   -700.8 [-710.0, -694.0]
+#  pay sser-w32 P15872          n= 20  -1430.9 [-1435.7, -1421.0]
+#  pay pg1-w32 P0               n= 20   -200.6 [-203.3, -197.9]
+#  pay pg1-w32 P512             n= 20   -274.7 [-279.4, -271.1]
+#  pay pg1-w32 P1024            n= 20   -334.8 [-337.7, -333.5]
+#  pay pg1-w32 P2048            n= 20   -480.6 [-481.5, -478.4]
+#  pay pg1-w32 P4096            n= 20   -745.4 [-756.9, -741.8]
+#  pay pg1-w32 P8192            n= 20  -1298.9 [-1306.3, -1294.0]
+#  pay pg1-w32 P15872           n= 20  -2334.0 [-2336.3, -2329.5]
+#  pay pcolg1-w32 P0            n= 20   -202.8 [-206.2, -201.2]
+#  pay pcolg1-w32 P512          n= 20   -278.5 [-281.4, -275.3]
+#  pay pcolg1-w32 P1024         n= 20   -342.7 [-344.2, -341.5]
+#  pay pcolg1-w32 P2048         n= 20   -488.6 [-491.9, -488.1]
+#  pay pcolg1-w32 P4096         n= 20   -765.7 [-771.3, -760.3]
+#  pay pcolg1-w32 P8192         n= 20  -1336.3 [-1343.1, -1334.7]
+#  pay pcolg1-w32 P15872        n= 20  -2404.3 [-2408.5, -2399.9]
+#  pay pg1-sser P0              n= 20   -290.5 [-293.6, -285.4]
+#  pay pg1-sser P512            n= 20   -307.6 [-310.3, -303.3]
+#  pay pg1-sser P1024           n= 20   -299.4 [-302.0, -297.0]
+#  pay pg1-sser P2048           n= 20   -357.8 [-359.7, -355.8]
+#  pay pg1-sser P4096           n= 20   -436.8 [-440.6, -434.6]
+#  pay pg1-sser P8192           n= 20   -597.7 [-602.2, -594.9]
+#  pay pg1-sser P15872          n= 20   -905.2 [-910.1, -900.7]
+#  pay pcolg1-pg1 P0            n= 20     -3.0 [-4.3, -0.8]
+#  pay pcolg1-pg1 P512          n= 20     -2.9 [-5.8, -0.6]
+#  pay pcolg1-pg1 P1024         n= 20     -9.4 [-10.8, -8.0]
+#  pay pcolg1-pg1 P2048         n= 20     -9.0 [-11.3, -7.9]
+#  pay pcolg1-pg1 P4096         n= 20    -17.1 [-18.3, -15.4]
+#  pay pcolg1-pg1 P8192         n= 20    -37.2 [-38.8, -35.5]
+#  pay pcolg1-pg1 P15872        n= 20    -69.8 [-71.4, -68.2]
+#  # ratios a/b, then floor-subtracted (a-fa)/(b-fb)
+#  # interactions I = (y11-y01)-(y10-y00)
+#  # slopes: per-rep least-squares slope of level against x, us per x unit
+#  pay w32 us per 1000 PAD words n= 20  +139.572 [+139.384, +139.730]
+#  pay w32 us per 1000 PAD words [undelayed] n= 20  +139.560 [+139.421, +139.639]
+#  pay sser us per 1000 PAD words n= 20   +44.818 [+44.559, +44.876]
+#  pay sser us per 1000 PAD words [undelayed] n= 20   +44.655 [+44.503, +44.839]
+#  pay pg1 us per 1000 PAD words n= 20    +5.344 [+5.202, +5.477]
+#  pay pg1 us per 1000 PAD words [undelayed] n= 20    +5.337 [+5.212, +5.466]
+#  pay pcolg1 us per 1000 PAD words n= 20    +1.058 [+0.984, +1.123]
+#  pay pcolg1 us per 1000 PAD words [undelayed] n= 20    +1.089 [+0.997, +1.139]
+#  # slope differences: per-rep slope(a) - slope(b)
+#  # first x whose paired a - b CI excludes 0
