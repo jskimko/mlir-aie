@@ -1,0 +1,187 @@
+{
+ "notes": "Clock sweep: CTE-T / CPR-G / CPR-M1 at 4x8 PAD 0 and 15872 + floors; T-R phase primitive n1/n8 k 0,16,64,128. One campaign per pinned power mode; cross-mode ratios by clk_xmode.py.",
+ "levels": [
+  "pay_w32_P0",
+  "pay_w32_P15872",
+  "pay_w32_fl",
+  "pay_pg1_P0",
+  "pay_pg1_P15872",
+  "pay_pg1_fl",
+  "pay_pcolg1_P0",
+  "pay_pcolg1_P15872",
+  "pay_pcolg1_fl",
+  "tr_n1_k0",
+  "tr_n1_k16",
+  "tr_n1_k64",
+  "tr_n1_k128",
+  "tr_n8_k0",
+  "tr_n8_k16",
+  "tr_n8_k64",
+  "tr_n8_k128"
+ ],
+ "diff": [
+  [
+   "w32 P0 - floor",
+   "pay_w32_P0",
+   "pay_w32_fl"
+  ],
+  [
+   "w32 P15872 - floor",
+   "pay_w32_P15872",
+   "pay_w32_fl"
+  ],
+  [
+   "w32 stream excess P15872 - P0",
+   "pay_w32_P15872",
+   "pay_w32_P0"
+  ],
+  [
+   "pg1 P0 - floor",
+   "pay_pg1_P0",
+   "pay_pg1_fl"
+  ],
+  [
+   "pg1 P15872 - floor",
+   "pay_pg1_P15872",
+   "pay_pg1_fl"
+  ],
+  [
+   "pg1 stream excess P15872 - P0",
+   "pay_pg1_P15872",
+   "pay_pg1_P0"
+  ],
+  [
+   "pcolg1 P0 - floor",
+   "pay_pcolg1_P0",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pcolg1 P15872 - floor",
+   "pay_pcolg1_P15872",
+   "pay_pcolg1_fl"
+  ],
+  [
+   "pcolg1 stream excess P15872 - P0",
+   "pay_pcolg1_P15872",
+   "pay_pcolg1_P0"
+  ],
+  [
+   "order P0 w32 - pg1",
+   "pay_w32_P0",
+   "pay_pg1_P0"
+  ],
+  [
+   "order P0 pg1 - pcolg1",
+   "pay_pg1_P0",
+   "pay_pcolg1_P0"
+  ],
+  [
+   "order P0 w32 - pcolg1",
+   "pay_w32_P0",
+   "pay_pcolg1_P0"
+  ],
+  [
+   "order P15872 w32 - pg1",
+   "pay_w32_P15872",
+   "pay_pg1_P15872"
+  ],
+  [
+   "order P15872 pg1 - pcolg1",
+   "pay_pg1_P15872",
+   "pay_pcolg1_P15872"
+  ],
+  [
+   "order P15872 w32 - pcolg1",
+   "pay_w32_P15872",
+   "pay_pcolg1_P15872"
+  ],
+  [
+   "T-R n1 k128 - k0",
+   "tr_n1_k128",
+   "tr_n1_k0"
+  ],
+  [
+   "T-R n8 k128 - k0",
+   "tr_n8_k128",
+   "tr_n8_k0"
+  ]
+ ],
+ "slope": [
+  [
+   "T-R n1 us per phase k 0..128",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "tr_n1_k0",
+    "tr_n1_k16",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ],
+  [
+   "T-R n8 us per phase k 0..128",
+   [
+    0,
+    16,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k0",
+    "tr_n8_k16",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ]
+  ],
+  [
+   "T-R n1 us per phase k 16..128",
+   [
+    16,
+    64,
+    128
+   ],
+   [
+    "tr_n1_k16",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ],
+  [
+   "T-R n8 us per phase k 16..128",
+   [
+    16,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k16",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ]
+  ]
+ ],
+ "slope_diff": [
+  [
+   "T-R n8 - n1 us per phase k 16..128",
+   [
+    16,
+    64,
+    128
+   ],
+   [
+    "tr_n8_k16",
+    "tr_n8_k64",
+    "tr_n8_k128"
+   ],
+   [
+    "tr_n1_k16",
+    "tr_n1_k64",
+    "tr_n1_k128"
+   ]
+  ]
+ ]
+}
