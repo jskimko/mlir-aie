@@ -17,7 +17,9 @@ interactions, driven by a contrasts JSON:
                                                     usable as a level or in diff/ratio/slope like any label
 Other keys (notes, registered claims) are ignored.
 Every level line also carries the arm's delayed share (final handoff 2026-10-01): of the arm's pooled per-dispatch
-samples (the same configs as the statistic, every PASS rep), the share more than 40 us above their 5th percentile.
+samples (the same configs as the statistic, every PASS rep), the share more than 40 us above their 5th percentile,
+and the undelayed level (handoff 2026-10-01, analytic model): the median of per-invocation medians over only the
+dispatches at or below that threshold, with its bootstrap CI.
 usage: e1_analyze.py <tag> <contrasts.json> [--out F]
 Reads $TMPDIR/cp_<tag>.txt and the samples of every (rep, label) whose line is result=PASS (a FAIL under tally
 is discarded); files are cp_<tag>_<label>_rep<k>_r<try>.samples. Statistic: median of per-invocation medians over
@@ -116,6 +118,20 @@ class Data:
         p5 = xs[int(0.05 * (len(xs) - 1))]
         return sum(t > p5 + over for t in xs) / len(xs), len(xs)
 
+    def undelayed(self, label, over=40.0):
+        """{rep: median of that invocation's dispatches at or below the pooled 5th percentile + `over` us}."""
+        per = {
+            k: read_cfg(f, label in self.num1)
+            for k, f in self.files.get(label, {}).items()
+        }
+        xs = sorted(t for v in per.values() for t in v)
+        if not xs:
+            return {}
+        cut = xs[int(0.05 * (len(xs) - 1))] + over
+        return {
+            k: st.median(u) for k, v in per.items() if (u := [t for t in v if t <= cut])
+        }
+
     def inv(self, label):
         if label not in self.cache and label in self.init_dispatch:
             out = {}
@@ -148,9 +164,14 @@ def run(tag, spec, tmp):
         share, nd = (
             d.delayed_share(l) if l not in d.init_dispatch else (float("nan"), 0)
         )
+        u = d.undelayed(l) if l not in d.init_dispatch else {}
+        ulo, uhi = ls.boot_ci(list(u.values())) if len(u) > 1 else (float("nan"),) * 2
+        und = (
+            f" undelayed {st.median(u.values()):.2f} [{ulo:.2f},{uhi:.2f}]" if u else ""
+        )
         lines.append(
             f"{l:28s} n={len(v):3d} median {st.median(v.values()):9.2f} [{lo:.2f},{hi:.2f}]"
-            f" delayed {share:.3f} of {nd}"
+            f" delayed {share:.3f} of {nd}{und}"
         )
 
     def warn(*labels):
