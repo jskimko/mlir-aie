@@ -77,34 +77,46 @@ struct AIECtrlPktProbePhasePrimitivePass
     // (row 1) and the column's first core tile (row 2) instead.
     size_t minWords = clWords > 1 ? 4 : 1;
     int row0 = clWords > 1 ? 1 : 0;
+    // Under span multicast the dedup keeps a group's common writes only in its
+    // source column (tagged mcast_pkt_id), so another member column has no
+    // write of its own to that row: its round rides the source's multicast
+    // chain, and the column gets no packet of its own (a null target). A
+    // missing write is an error unless some column's write to that row is
+    // multicast.
     SmallVector<std::array<NpuControlPacketOp, 2>> targets;
-    for (int c : cols) {
-      std::array<NpuControlPacketOp, 2> t = {
-          firstWrite(pkts, c, row0, minWords),
-          firstWrite(pkts, c, row0 + 1, minWords)};
-      if (!t[0] || !t[1])
-        return seq.emitError()
-               << "probe-phase-primitive: column " << c << " has no "
-               << minWords << "-word write packet to row "
-               << (t[0] ? row0 + 1 : row0);
-      targets.push_back(t);
+    for (int c : cols)
+      targets.push_back({firstWrite(pkts, c, row0, minWords),
+                         firstWrite(pkts, c, row0 + 1, minWords)});
+    for (int r = 0; r < 2; ++r) {
+      bool multicast = llvm::any_of(targets, [&](auto &t) {
+        return t[r] && t[r]->hasAttr("mcast_pkt_id");
+      });
+      for (auto [c, t] : llvm::zip(cols, targets))
+        if (!t[r] && !multicast)
+          return seq.emitError()
+                 << "probe-phase-primitive: column " << c << " has no "
+                 << minWords << "-word write packet to row " << row0 + r;
     }
 
     // Each new packet rewrites the first data words of its source with the
     // values the configuration writes there, so after the first dispatch the
-    // write changes nothing. It routes to the tile's own controller id. A
-    // round's packets to one tile are contiguous, so they form one BD.
+    // write changes nothing. It keeps its source's route: the tile's own
+    // controller id, or, for a source the multicast dedup tagged (a common
+    // write of a multicast group), its mcast_pkt_id, so the packet rides the
+    // group's multicast flow to every member. A round's packets to one tile
+    // are contiguous, so they form one BD.
     OpBuilder b(pkts.front());
     int words = std::max(1, (int)clWords);
     for (int p = 0; p < clPhases; ++p)
       for (auto &t : targets) {
         NpuControlPacketOp src = t[p % 2];
+        if (!src) // a span member: the source's multicast chain reaches it
+          continue;
         for (int left = words; left > 0; left -= 4) {
           auto np = cast<NpuControlPacketOp>(b.clone(*src.getOperation()));
           np.setDataAttr(b.getDenseI32ArrayAttr(
               src.getData()->take_front(std::min(left, 4))));
           np->removeAttr("length");
-          np->removeAttr("mcast_pkt_id");
         }
       }
     for (auto p : pkts)

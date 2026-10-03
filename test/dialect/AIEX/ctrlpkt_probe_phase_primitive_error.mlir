@@ -12,7 +12,7 @@
 
 module {
   aie.device(npu2) {
-    // expected-error@+1 {{probe-phase-primitive: column 1 has no write packet to its memory tile (row 1)}}
+    // expected-error@+1 {{probe-phase-primitive: column 1 has no 1-word write packet to row 1}}
     aie.runtime_sequence @config_1_cfg(%arg0: memref<8xi32>) {
       aiex.control_packet {address = 118784 : ui32, data = array<i32: 1>, opcode = 0 : i32, stream_id = 0 : i32}
       aiex.control_packet {address = 1048580 : ui32, data = array<i32: 4>, opcode = 0 : i32, stream_id = 0 : i32}

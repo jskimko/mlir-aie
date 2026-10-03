@@ -933,7 +933,14 @@ def AIECtrlPktProbePhasePrimitive
     rewrites the first data words of the configuration's first write to that
     tile at least four words long (an error if there is none). The shim gets
     only one-word writes, so with W > 1 the rounds alternate the memory tile
-    (row 1, even rounds) and the first core tile (row 2, odd rounds).
+    (row 1, even rounds) and the first core tile (row 2, odd rounds). A packet
+    keeps its source's `mcast_pkt_id` (set by `aie-ctrlpkt-dedup-multicast` on
+    a multicast group's common writes), so under control multicast a round to
+    the core tile is one multicast chain to every member of the group. Under
+    span multicast a member column whose writes to that tile the dedup moved
+    into the group's source column gets no packet of its own (the source's
+    multicast chain reaches it); a missing write is an error only when no
+    column's write to that row is multicast.
   }];
   let constructor = "xilinx::AIEX::createAIECtrlPktProbePhasePrimitivePass()";
   let options = [
