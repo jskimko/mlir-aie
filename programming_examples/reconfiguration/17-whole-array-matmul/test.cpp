@@ -22,7 +22,7 @@
 // columns, 128 at 8), per-core micro-tile m=8, k=4, n=16, dtype_in=i16,
 // dtype_out=i32. The design's own runtime_sequence binds A, B, C in that
 // order; the host binds the three XRT buffers the same way. --cols is required
-// (2, 4 or 8) and must match the build dir's COLS, read from ./.genflags, so
+// (1, 2, 4 or 8) and must match the build dir's COLS, read from ./.genflags, so
 // test.exe runs from its build dir.
 //
 // Oracle: C[i*N + j] == sum_k A[i*K + k] * B[k*N + j].
@@ -31,7 +31,7 @@
 //          [--data-entry D]
 //     N       distinct baked configs cycled (always 1 here; the Makefile
 //             passes NUM=1)
-//     C       whole_array n_aie_cols: 2, 4 or 8, the build's COLS
+//     C       whole_array n_aie_cols: 1, 2, 4 or 8, the build's COLS
 //     T       artifact-name tag (finds overlay_<N><T>.elf)
 //     W       untimed warmup passes                     (default 1)
 //     R       timed passes (median + CI + min)           (default 6)
@@ -92,8 +92,8 @@ int build_cols() {
 
 int main(int argc, char **argv) {
   Config cfg = parse_args(argc, argv);
-  if (cfg.cols != 2 && cfg.cols != 4 && cfg.cols != 8) {
-    fprintf(stderr, "error: --cols must be 2, 4 or 8 (got %d)\n", cfg.cols);
+  if (cfg.cols != 1 && cfg.cols != 2 && cfg.cols != 4 && cfg.cols != 8) {
+    fprintf(stderr, "error: --cols must be 1, 2, 4 or 8 (got %d)\n", cfg.cols);
     return 2;
   }
   // A host N smaller than the build's would let the design DMA past B and C.
