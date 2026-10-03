@@ -1296,14 +1296,15 @@ getApplyReconfigMethodPipeline(mlir::MLIRContext *ctx) {
 // ctrlpkt only) then rewrites each `_cfg` part's control packets.
 inline std::unique_ptr<mlir::PassManager>
 getSplitDataEntriesPipeline(mlir::MLIRContext *ctx, int phasePrimitive = -1,
-                            int phaseWords = 1) {
+                            int phaseWords = 1, int phaseColumns = 0) {
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
   pm->addPass(X::createAIESplitDataEntriesPass());
   if (phasePrimitive >= 0) {
     std::string pipelineStr = "aie-ctrlpkt-probe-phase-primitive{phases=" +
                               std::to_string(phasePrimitive) +
-                              " words=" + std::to_string(phaseWords) + "}";
+                              " words=" + std::to_string(phaseWords) +
+                              " columns=" + std::to_string(phaseColumns) + "}";
     if (mlir::failed(mlir::parsePassPipeline(pipelineStr, *pm)))
       return nullptr;
   }

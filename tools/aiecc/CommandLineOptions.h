@@ -530,6 +530,15 @@ inline cl::opt<int> ctrlpktProbePhaseWords(
              "column per round of --ctrlpkt-probe-phase-primitive"),
     cl::init(1), cl::Hidden);
 
+// Probe (not a supported option): the M0 phase primitive's rounds go to the
+// columns below N only; the other columns' packets are dropped (0: every
+// column).
+inline cl::opt<int> ctrlpktProbePhaseColumns(
+    "ctrlpkt-probe-phase-columns",
+    cl::desc("Measurement probe, not a supported option: rounds of "
+             "--ctrlpkt-probe-phase-primitive go to columns below N only"),
+    cl::init(0), cl::Hidden);
+
 // Model-handoff M5/M5c probe (not a supported option): hidden, opt-in, gated
 // on --data-only-entries and a non-ctrlpkt method (the CP-path parts). Adds
 // <count> CP commands of one kind to every `_cfg` part after DMA lowering --

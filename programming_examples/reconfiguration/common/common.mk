@@ -148,6 +148,12 @@ endif
 ifneq ($(strip $(PROBE_PHASES)),)
 aiecc_flags += --ctrlpkt-probe-phase-primitive=$(PROBE_PHASES)
 endif
+# Probe: PROBE_PHASE_COLS=N gives PROBE_PHASES rounds to columns below N only
+# (aiecc --ctrlpkt-probe-phase-columns); the other columns get no packets and no
+# awaits. Unset or 0 adds no flag. Fresh BUILDDIR per setting.
+ifneq ($(filter-out 0,$(strip $(PROBE_PHASE_COLS))),)
+aiecc_flags += --ctrlpkt-probe-phase-columns=$(PROBE_PHASE_COLS)
+endif
 # T-R2 probe: PROBE_WORDS=W data words per column per PROBE_PHASES round (one
 # BD of ceil(W/4) packets; aiecc --ctrlpkt-probe-phase-words). Unset or 1 adds no flag.
 ifneq ($(filter-out 1,$(strip $(PROBE_WORDS))),)

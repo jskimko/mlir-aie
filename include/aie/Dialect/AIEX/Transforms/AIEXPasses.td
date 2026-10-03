@@ -940,7 +940,9 @@ def AIECtrlPktProbePhasePrimitive
     span multicast a member column whose writes to that tile the dedup moved
     into the group's source column gets no packet of its own (the source's
     multicast chain reaches it); a missing write is an error only when no
-    column's write to that row is multicast.
+    column's write to that row is multicast. With `columns` = N > 0, only
+    columns below N get rounds; the other columns' packets are dropped, so
+    each round awaits those N columns alone (0, the default: every column).
   }];
   let constructor = "xilinx::AIEX::createAIECtrlPktProbePhasePrimitivePass()";
   let options = [
@@ -950,6 +952,9 @@ def AIECtrlPktProbePhasePrimitive
     Option<"clWords", "words", "int", /*default=*/"1",
            "Data words per column per round (T-R2), in packets of up to four "
            "words to the round's tile.">,
+    Option<"clColumns", "columns", "int", /*default=*/"0",
+           "Only columns below N get rounds; the others' packets are "
+           "dropped (0: every column).">,
   ];
   let dependentDialects = [
     "xilinx::AIE::AIEDialect",

@@ -69,9 +69,11 @@ struct AIECtrlPktProbePhasePrimitivePass
     // packets of consecutive phases go to different tiles and never coalesce
     // into one BD, at one column as at eight.
     SmallVector<int> cols;
-    for (auto p : pkts)
-      if (!llvm::is_contained(cols, (int)p.getColumnFromAddr()))
-        cols.push_back((int)p.getColumnFromAddr());
+    for (auto p : pkts) {
+      int c = p.getColumnFromAddr();
+      if ((clColumns <= 0 || c < clColumns) && !llvm::is_contained(cols, c))
+        cols.push_back(c);
+    }
     // words > 1 (T-R2) needs a four-word write per target to repeat; the shim
     // gets only one-word writes, so its rounds alternate the memory tile
     // (row 1) and the column's first core tile (row 2) instead.
