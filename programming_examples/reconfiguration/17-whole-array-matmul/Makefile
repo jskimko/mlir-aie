@@ -31,7 +31,11 @@ KSTAMP := .kernel.stamp
 # derives N from it.
 BUILDDIR ?= build
 COLS ?= 2
-GEN_FLAGS = $(if $(filter-out 2,$(COLS)), --cols $(COLS))
+# MM_M / MM_K: the problem's M and K (gen.py --M / --K; 64 = gen.py's default).
+MM_M ?= 64
+MM_K ?= 64
+GEN_FLAGS = $(if $(filter-out 2,$(COLS)), --cols $(COLS))$(if \
+  $(filter-out 64,$(MM_M)), --M $(MM_M))$(if $(filter-out 64,$(MM_K)), --K $(MM_K))
 DESIGN_STAMP := $(BUILDDIR)/.genflags
 
 include ../common/common.mk

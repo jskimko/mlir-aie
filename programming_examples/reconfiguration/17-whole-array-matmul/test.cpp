@@ -18,8 +18,9 @@
 // AUTOPKT=1`) packetizes one input leg so control time-shares it instead of
 // double-booking a channel, and the design routes.
 //
-// Dims (see gen.py): M = K = 64, N = max(64, 16 * cols) (64 up to 4
-// columns, 16 * cols above), per-core micro-tile m=8, k=4, n=16, dtype_in=i16,
+// Dims (see gen.py): M = K = 64 (or the build's MM_M / MM_K), N = max(64,
+// 16 * cols) (64 up to 4 columns, 16 * cols above), per-core micro-tile m=8,
+// k=4, n=16, dtype_in=i16,
 // dtype_out=i32. The design's own runtime_sequence binds A, B, C in that
 // order; the host binds the three XRT buffers the same way. --cols is required
 // (1, 2, 4, 5, 6, 7 or 8) and must match the build dir's COLS, read from
@@ -68,26 +69,27 @@
 #include "../common/harness.h"
 
 namespace {
-// gen.py's pinned shape: M = K = 64 and micro-tile n = 16 at every width;
-// N = max(64, n * cols) so that N % (n * cols) == 0.
-constexpr int M = 64, K = 64, kMicroN = 16;
+// gen.py's micro-tile n = 16 at every width; N = max(64, n * cols) so that
+// N % (n * cols) == 0. M and K are the build's (genflag(), 64 by default).
+constexpr int kMicroN = 16;
 using A_T = int16_t;
 using C_T = int32_t;
 
-// The column count this build dir was generated for: the Makefile's
-// .genflags holds gen.py's extra flags, empty at COLS=2 and " --cols C"
-// otherwise. -1 if the file is missing or unreadable.
-int build_cols() {
+// A gen.py flag this build dir was generated with: the Makefile's .genflags
+// holds gen.py's extra flags (" --cols C --M M --K K", each left out at its
+// default). dflt when absent; -1 if the file is missing or unreadable.
+int genflag(const char *name, int dflt) {
   std::ifstream f(".genflags");
   if (!f)
     return -1;
   std::string tok;
-  int cols = 2;
+  int v = dflt;
   while (f >> tok)
-    if (tok == "--cols" && f >> tok)
-      cols = std::atoi(tok.c_str());
-  return cols;
+    if (tok == name && f >> tok)
+      v = std::atoi(tok.c_str());
+  return v;
 }
+int build_cols() { return genflag("--cols", 2); }
 } // namespace
 
 int main(int argc, char **argv) {
@@ -120,6 +122,7 @@ int main(int argc, char **argv) {
             elf.c_str());
     return 2;
   }
+  const int M = genflag("--M", 64), K = genflag("--K", 64);
   const int N = std::max(64, kMicroN * cfg.cols);
   const int Ncfg = cfg.num, timeout_ms = cfg.timeout_ms;
   const size_t a_bytes = (size_t)M * K * sizeof(A_T);

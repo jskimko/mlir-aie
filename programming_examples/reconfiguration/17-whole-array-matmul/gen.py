@@ -20,10 +20,11 @@
 #
 # Geometry is pinned small for a device test: n_aie_rows=4 fixed, micro-tile
 # (m, k, n) = (8, 4, 16) (the aie2p i16->i32 kernel shape rung 13
-# device-verified), M=K=64. n_aie_cols is a flag (--cols, default 2; 1, 2 or 4,
-# which divide the 4 rows, or 5 to 8, where A takes one shim per row); N grows with
-# it (64 up to 4 columns, 16 * cols above) to
-# hold N % (n*cols)==0. Constraints: M % (m*4)==0, K % k==0.
+# device-verified), M=K=64 unless --M / --K (M a multiple of 32, K of 4).
+# n_aie_cols is a flag (--cols, default 2; 1, 2 or 4, which divide the 4 rows,
+# or 5 to 8, where A takes one shim per row); N grows with it (64 up to 4
+# columns, 16 * cols above) to hold N % (n*cols)==0. Constraints:
+# M % (m*4)==0, K % k==0.
 
 import argparse
 import importlib.util
@@ -40,7 +41,7 @@ DESIGN = os.path.join(
     "whole_array.py",
 )
 
-# Pinned shape (see header). N grows with the column count so that
+# Default shape (see header). N grows with the column count so that
 # N % (nn * cols) == 0 holds: 64 up to 4 columns, 128 at 8.
 M, K = 64, 64
 mm, kk, nn = 8, 4, 16
@@ -76,7 +77,17 @@ def main():
         help="whole_array n_aie_cols (1, 2, 4, 5, 6, 7 or 8; the host takes the same "
         "value as --cols)",
     )
+    p.add_argument(
+        "--M", type=int, default=M, help="rows of A and C (a multiple of 4 * m = 32)"
+    )
+    p.add_argument(
+        "--K", type=int, default=K, help="columns of A, rows of B (a multiple of k = 4)"
+    )
     a = p.parse_args()
+    if a.M % (mm * 4) or a.K % kk:
+        p.error(
+            f"--M must be a multiple of {mm * 4} and --K of {kk} (got {a.M}, {a.K})"
+        )
 
     cols = a.cols
     N = max(64, nn * cols)
@@ -92,8 +103,8 @@ def main():
     iron.set_current_device(dev)
     module = wa._build_design(
         dev,
-        M,
-        K,
+        a.M,
+        a.K,
         N,
         mm,
         kk,
