@@ -20,9 +20,9 @@
 #
 # Geometry is pinned small for a device test: n_aie_rows=4 fixed, micro-tile
 # (m, k, n) = (8, 4, 16) (the aie2p i16->i32 kernel shape rung 13
-# device-verified), M=K=64. n_aie_cols is a flag (--cols, default 2; 1, 2, 4
-# and 8, the upstream design's choices); N grows with it (64 up to 4 columns,
-# 128 at 8) to
+# device-verified), M=K=64. n_aie_cols is a flag (--cols, default 2; 1, 2 or 4,
+# which divide the 4 rows, or 5 to 8, where A takes one shim per row); N grows with
+# it (64 up to 4 columns, 16 * cols above) to
 # hold N % (n*cols)==0. Constraints: M % (m*4)==0, K % k==0.
 
 import argparse
@@ -72,9 +72,9 @@ def main():
         "--cols",
         type=int,
         default=2,
-        choices=(1, 2, 4, 8),
-        help="whole_array n_aie_cols (1, 2, 4 or 8; the host takes the same value "
-        "as --cols)",
+        choices=(1, 2, 4, 5, 6, 7, 8),
+        help="whole_array n_aie_cols (1, 2, 4, 5, 6, 7 or 8; the host takes the same "
+        "value as --cols)",
     )
     a = p.parse_args()
 

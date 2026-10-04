@@ -19,9 +19,10 @@ verifies that dense tiled-BD delivery over a shared shim channel is correct on s
 `gen.py` extracts whole_array's MLIR via its `_build_design()` at `n_aie_rows=4`,
 `M=K=64`, micro-tile `(m,k,n)=(8,4,16)` (the aie2p `i16->i32` kernel shape rung 13
 device-verified), and compiles its matmul kernel (`--kernel-dir`). `n_aie_cols` is a
-`--cols` flag (`COLS` in the Makefile): 2, 4 and 8 all run on device, 4 and 8 being the
-congested vehicles (`N` grows with `COLS` to hold `N % (n*cols) == 0` -- 64 up to 4
-columns, 128 at 8). One `aiecc --get-full-elf --reconfig-method=ctrlpkt` call
+`--cols` flag (`COLS` in the Makefile): 1, 2, 4, 5, 6, 7 or 8 (below 4 the column count
+must divide the 4 rows; from 5 up, A takes one shim per row). 1, 2, 4 and 8 run on device,
+4 and 8 being the congested vehicles (`N` grows with `COLS` to hold `N % (n*cols) == 0` --
+64 up to 4 columns, `16 * COLS` above). One `aiecc --get-full-elf --reconfig-method=ctrlpkt` call
 folds the design into a self-contained overlay ELF (`main:init` + the design's
 `main:sequence` config entry).
 
@@ -123,8 +124,8 @@ four and eight columns" below.
 
 ## The host takes `--cols` (2026-09-23)
 
-`test.cpp` takes `--cols C` (2, 4 or 8), derives `N = max(64, 16 * C)`, and refuses (exit 2,
-before any XRT call) a value outside {2, 4, 8}, a value that disagrees with its build dir's
+`test.cpp` takes `--cols C` (1, 2, 4, 5, 6, 7 or 8), derives `N = max(64, 16 * C)`, and refuses
+(exit 2, before any XRT call) a value outside {1, 2, 4, 5, 6, 7, 8}, a value that disagrees with its build dir's
 `.genflags` (empty at `COLS=2`, ` --cols C` otherwise), and an ELF missing or older than
 `.genflags`. A host `N` smaller than the build's would let the design DMA past B and C, so
 `test.exe` runs from its build dir; `make run` passes `--cols $(COLS)`. The seven refusal
@@ -221,7 +222,7 @@ The micro-tile and `M/K` are pinned in `gen.py` for a bounded device test; the m
 
 | knob | values | default | effect |
 |---|---|---|---|
-| `COLS` | 2, 4, 8 | 2 | `n_aie_cols` (`gen.py --cols`, host `--cols`). All three run on device; `wall`/`wall-auto` refuse 4 and 8. |
+| `COLS` | 1, 2, 4, 5, 6, 7, 8 | 2 | `n_aie_cols` (`gen.py --cols`, host `--cols`). 1, 2, 4 and 8 run on device; `wall`/`wall-auto` refuse all but 2. |
 | `CTRL_MCAST` | off, column, span, array | off | `--ctrlpkt-multicast=<mode>` -- control-packet multicast grouping (aiecc `--help`). |
 | `PIN` | adapt, blind, off | adapt | `--ctrlpkt-pinned-overlay=<mode>` -- control-overlay pinning mode. |
 | `SPAN_SRC_COL` | -1, a column | -1 | `--ctrlpkt-span-src-col=<col>` -- with `CTRL_MCAST=span`, the column whose shim sources the prefix (-1: the lowest core column). |
