@@ -21,6 +21,7 @@
 #include "aie/Dialect/AIEX/Transforms/AIEXPasses.h"
 
 #include "mlir/Dialect/Arith/IR/Arith.h"
+#include "mlir/Dialect/Func/IR/FuncOps.h"
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/Dialect/Utils/StaticValueUtils.h"
 #include "mlir/Interfaces/SideEffectInterfaces.h"
@@ -81,8 +82,14 @@ struct Checker {
   // other value (arith.select, an iter_arg, a function argument) would be
   // unseen: such a device's cores are all refused.
   std::string lockUnresolved;
+  // Tiles whose core port or cascade is the source of a flow.
+  DenseSet<Operation *> coreSends;
+  // Tiles (col, row) whose buffers or locks a core of another device in the
+  // module, on another tile, names.
+  std::set<std::pair<int, int>> foreignReach;
 
   DenseMap<Operation *, Verdict> coreMemo;
+  DenseMap<std::pair<Operation *, Operation *>, Verdict> bufferMemo;
   DenseMap<Value, Verdict> lockMemo;
   DenseSet<Operation *> coreBusy;
   DenseSet<Value> lockBusy;
@@ -266,6 +273,34 @@ struct Checker {
         hostMM2S.insert(
             {a.getTile().getDefiningOp(), (int)a.getChannelIndex()});
     });
+    device.walk([&](FlowOp f) {
+      if (f.getSourceBundle() == WireBundle::Core)
+        coreSends.insert(f.getSource().getDefiningOp());
+    });
+    device.walk([&](PacketSourceOp s) {
+      if (s.getBundle() == WireBundle::Core)
+        coreSends.insert(s.getTile().getDefiningOp());
+    });
+    device.walk([&](CascadeFlowOp c) {
+      coreSends.insert(c.getSourceTile().getDefiningOp());
+    });
+    if (auto module = device->getParentOfType<ModuleOp>())
+      module.walk([&](CoreOp c) {
+        if (c->getParentOfType<DeviceOp>() == device)
+          return;
+        TileOp ct = c.getTileOp();
+        c.walk([&](Operation *op) {
+          for (Value v : op->getOperands()) {
+            TileOp t;
+            if (auto b = v.getDefiningOp<BufferOp>())
+              t = b.getTileOp();
+            else if (auto l = v.getDefiningOp<LockOp>())
+              t = l.getTileOp();
+            if (t && (t.getCol() != ct.getCol() || t.getRow() != ct.getRow()))
+              foreignReach.insert({t.getCol(), t.getRow()});
+          }
+        });
+      });
   }
 
   static std::optional<int> constant(UseLockOp u) {
@@ -299,8 +334,161 @@ struct Checker {
     return u.getBlocking() && *u.getBlocking() == LockBlocking::NonBlocking;
   }
 
+  // Whether an access to buffer `b` before `core`'s gating acquire gives the
+  // result it gives after a late enable: `b` is on the core's tile, which has
+  // landed before the enable, and nothing else touches it until the core
+  // passes its gate. Every DMA BD on `b` acquires an own-tile lock that cannot
+  // succeed on its initial value and that only `core` releases (after its
+  // gate, since no release may precede it), no other op names `b`, and no core
+  // of another configuration in the module, which nothing orders against this
+  // core's start, reaches the tile's memory.
+  Verdict guardedBuffer(BufferOp b, CoreOp core) {
+    std::pair<Operation *, Operation *> key{b.getOperation(),
+                                            core.getOperation()};
+    if (auto it = bufferMemo.find(key); it != bufferMemo.end())
+      return it->second;
+    return bufferMemo[key] = guardedBufferImpl(b, core);
+  }
+
+  Verdict guardedBufferImpl(BufferOp b, CoreOp core) {
+    TileOp t = core.getTileOp();
+    if (b.getTileOp() != t)
+      return std::string("an access to another tile's buffer before the "
+                         "gating acquire");
+    if (foreignReach.count({t.getCol(), t.getRow()}))
+      return std::string("a core of another configuration reaches the tile's "
+                         "memory");
+    for (Operation *user : b->getUsers()) {
+      if (core->isAncestor(user))
+        continue;
+      if (!isa<DMABDOp>(user))
+        return llvm::formatv("a pre-gate buffer also used by {0}",
+                             user->getName().getStringRef())
+            .str();
+      UseLockOp acq;
+      for (UseLockOp u : user->getBlock()->getOps<UseLockOp>())
+        if (u.acquire() || u.acquireGE()) {
+          acq = u;
+          break;
+        }
+      if (!acq || !acq.getAcqEn() || nonBlocking(acq))
+        return std::string("a BD on a pre-gate buffer that does not wait");
+      LockOp l = lockOf(acq.getLock());
+      if (!l || l.getTileOp() != t)
+        return std::string("a BD on a pre-gate buffer that does not wait on "
+                           "an own-tile lock");
+      std::optional<bool> g = gates(acq);
+      if (!g || !*g || hostSet.contains(acq.getLock()))
+        return std::string("a BD on a pre-gate buffer that does not wait");
+      for (UseLockOp r : releases.lookup(acq.getLock()))
+        if (!core->isAncestor(r))
+          return std::string("a BD on a pre-gate buffer whose lock another "
+                             "agent releases");
+    }
+    return std::nullopt;
+  }
+
+  // Whether a memref value is a view or a select of guarded buffers.
+  Verdict guardedMemref(Value v, CoreOp core) {
+    if (auto b = v.getDefiningOp<BufferOp>())
+      return guardedBuffer(b, core);
+    Operation *def = v.getDefiningOp();
+    if (auto view = dyn_cast_or_null<ViewLikeOpInterface>(def))
+      return guardedMemref(view.getViewSource(), core);
+    if (auto sel = dyn_cast_or_null<arith::SelectOp>(def)) {
+      if (Verdict r = guardedMemref(sel.getTrueValue(), core))
+        return r;
+      return guardedMemref(sel.getFalseValue(), core);
+    }
+    if (def && isa<scf::IndexSwitchOp, scf::IfOp>(def)) {
+      unsigned i = cast<OpResult>(v).getResultNumber();
+      for (Region &r : def->getRegions())
+        for (Block &blk : r)
+          if (Verdict rv =
+                  guardedMemref(blk.getTerminator()->getOperand(i), core))
+            return rv;
+      return std::nullopt;
+    }
+    return std::string("a memref not resolved to an aie.buffer before the "
+                       "gating acquire");
+  }
+
+  // One op before the gating acquire. Effect-free ops pass; an op that
+  // touches memory passes when every memref it touches is guarded; a call to
+  // an external function passes when every memref it is given is guarded and
+  // the core sends on no stream or cascade, since a kernel reaches the array
+  // only through its arguments, the core's routed ports and lock intrinsics,
+  // and lock intrinsics are outside the check for every core.
+  Verdict preGate(Operation &op, CoreOp core) {
+    if (isa<UseLockOp>(op))
+      return std::string("a lock op inside a region before the gating acquire");
+    if (auto call = dyn_cast<func::CallOp>(op)) {
+      auto callee = SymbolTable::lookupNearestSymbolFrom<func::FuncOp>(
+          call, call.getCalleeAttr());
+      if (!callee || !callee.isExternal())
+        return std::string(
+            "a call to a function with a body before the gating acquire");
+      if (coreSends.contains(core.getTileOp().getOperation()))
+        return std::string("a call before the gating acquire on a core that "
+                           "sends on a stream or cascade");
+      for (Value v : call.getOperands())
+        if (isa<BaseMemRefType>(v.getType()))
+          if (Verdict r = guardedMemref(v, core))
+            return r;
+      return std::nullopt;
+    }
+    if (op.getNumRegions()) {
+      if (!op.hasTrait<OpTrait::HasRecursiveMemoryEffects>())
+        return llvm::formatv("a region op before the gating acquire: {0}",
+                             op.getName().getStringRef())
+            .str();
+      for (Region &r : op.getRegions())
+        for (Block &blk : r)
+          for (Operation &in : blk)
+            if (!in.hasTrait<OpTrait::IsTerminator>() || in.getNumRegions())
+              if (Verdict v = preGate(in, core))
+                return v;
+      return std::nullopt;
+    }
+    if (isMemoryEffectFree(&op)) {
+      // An op declared Pure can still read memory through a memref operand
+      // (aievec.upd); a view (collapse_shape, subview, reinterpret_cast,
+      // cast) only computes an address, and any access through it is checked
+      // on its own.
+      if (isa<ViewLikeOpInterface>(op))
+        return std::nullopt;
+      for (Value v : op.getOperands())
+        if (isa<BaseMemRefType>(v.getType()))
+          if (Verdict r = guardedMemref(v, core))
+            return llvm::formatv("a memref operand before the gating acquire: "
+                                 "{0}: {1}",
+                                 op.getName().getStringRef(), *r)
+                .str();
+      return std::nullopt;
+    }
+    auto effecting = dyn_cast<MemoryEffectOpInterface>(op);
+    SmallVector<MemoryEffects::EffectInstance> effects;
+    if (effecting)
+      effecting.getEffects(effects);
+    if (!effecting || effects.empty())
+      return llvm::formatv("a side effect before the gating acquire: {0}",
+                           op.getName().getStringRef())
+          .str();
+    for (const MemoryEffects::EffectInstance &e : effects) {
+      Value v = e.getValue();
+      if (!v || !isa<BaseMemRefType>(v.getType()))
+        return llvm::formatv("a side effect before the gating acquire: {0}",
+                             op.getName().getStringRef())
+            .str();
+      if (Verdict r = guardedMemref(v, core))
+        return r;
+    }
+    return std::nullopt;
+  }
+
   // Walk one block in program order until the gating acquire (sets `gate`).
-  Verdict walk(Block &b, Operation *tile, UseLockOp &gate) {
+  Verdict walk(Block &b, CoreOp core, UseLockOp &gate) {
+    Operation *tile = core.getTileOp().getOperation();
     for (Operation &op : b) {
       if (auto u = dyn_cast<UseLockOp>(op)) {
         if (u.release())
@@ -331,26 +519,12 @@ struct Checker {
         if (!runs)
           return std::string(
               "a loop that may not run before the gating acquire");
-        return walk(*f.getBody(), tile, gate);
+        return walk(*f.getBody(), core, gate);
       }
       if (op.hasTrait<OpTrait::IsTerminator>())
         break;
-      if (op.getNumRegions() == 0 && isMemoryEffectFree(&op)) {
-        // An op declared Pure can still read memory through a memref operand
-        // (aievec.upd): refuse it before the gate, unless it is a view
-        // (collapse_shape, subview, reinterpret_cast, cast), which only
-        // computes an address; any access through it is refused on its own.
-        if (!isa<ViewLikeOpInterface>(op) &&
-            llvm::any_of(op.getOperandTypes(), llvm::IsaPred<BaseMemRefType>))
-          return llvm::formatv(
-                     "a memref operand before the gating acquire: {0}",
-                     op.getName().getStringRef())
-              .str();
-        continue;
-      }
-      return llvm::formatv("a side effect before the gating acquire: {0}",
-                           op.getName().getStringRef())
-          .str();
+      if (Verdict v = preGate(op, core))
+        return v;
     }
     return std::string("no gating acquire");
   }
@@ -372,7 +546,7 @@ struct Checker {
       v = hostUnresolved;
     else if (hostTiles.count({t.getCol(), t.getRow()}))
       v = std::string("a host MMIO write to the core's tile");
-    else if ((v = walk(core.getBody().front(), t.getOperation(), gate)))
+    else if ((v = walk(core.getBody().front(), core, gate)))
       ;
     else
       v = lockFed(gate.getLock());

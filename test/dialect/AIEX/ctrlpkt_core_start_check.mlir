@@ -356,7 +356,8 @@ aie.device(npu2) @proved_producer_core {
 
 // -----
 
-// FG1-a unproved_store_first: the store comes before the first acquire.
+// FG1-a unproved_store_first: a store to the input buffer %ib before the first acquire; %ib's S2MM BD waits on
+// %iprod (init 1), which does not gate.
 // CHECK-LABEL: @unproved_store_first
 // CHECK-NOT: ctrl_pkt_core_gated
 aie.device(npu2) @unproved_store_first {
@@ -377,7 +378,7 @@ aie.device(npu2) @unproved_store_first {
   aie.flow(%t, DMA : 0, %shim, DMA : 0)
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
-  // expected-remark @below {{core (0, 2) not proved gated: a side effect before the gating acquire: memref.store}}
+  // expected-remark @below {{core (0, 2) not proved gated: a BD on a pre-gate buffer that does not wait}}
   %core = aie.core(%t) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
@@ -385,7 +386,7 @@ aie.device(npu2) @unproved_store_first {
     %c1_i32 = arith.constant 1 : i32
     %v = arith.constant 11 : i32
     scf.for %i = %c0 to %cmax step %c1 {
-      memref.store %v, %ob[%c0] : memref<4xi32>
+      memref.store %v, %ib[%c0] : memref<4xi32>
       aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
       aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
       aie.use_lock(%iprod, Release, %c1_i32)
@@ -433,11 +434,13 @@ aie.device(npu2) @unproved_store_first {
 
 // -----
 
-// FG1-b unproved_produce_first_store: the first acquire is the producer lock (init 1, acquire >= 1: does not gate),
-// then the store, then the consumer acquire.
-// CHECK-LABEL: @unproved_produce_first_store
-// CHECK-NOT: ctrl_pkt_core_gated
-aie.device(npu2) @unproved_produce_first_store {
+// FG1-b proved_produce_first_store: the first acquire is the producer lock (init 1, acquire >= 1: does not gate),
+// then the store to %ob, then the consumer acquire. %ob is guarded: its only BD (MM2S) waits on %ocons (init 0),
+// which only this core releases.
+// CHECK-LABEL: @proved_produce_first_store
+// CHECK: aie.core(%[[T:.*]]) {
+// CHECK: } {ctrl_pkt_core_gated}
+aie.device(npu2) @proved_produce_first_store {
   %shim = aie.tile(0, 0)
   %mt = aie.tile(0, 1)
   %t = aie.tile(0, 2)
@@ -455,7 +458,6 @@ aie.device(npu2) @unproved_produce_first_store {
   aie.flow(%t, DMA : 0, %shim, DMA : 0)
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
-  // expected-remark @below {{a side effect before the gating acquire: memref.store}}
   %core = aie.core(%t) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
@@ -669,11 +671,13 @@ aie.device(npu2) @unproved_same_column_other_tile_lock {
 
 // -----
 
-// unproved_acquire_equal_init_above: the first acquire is acquire-equal 1 on %iprod (init 1, so init < v fails: not a
-// gate), then the store.
-// CHECK-LABEL: @unproved_acquire_equal_init_above
-// CHECK-NOT: ctrl_pkt_core_gated
-aie.device(npu2) @unproved_acquire_equal_init_above {
+// proved_acquire_equal_init_above: the first acquire is acquire-equal 1 on %iprod (init 1, so init < v fails: not a
+// gate), then the store to the guarded %ob, then the gate on %icons. Taking %iprod as the gate would refuse the core
+// (%iprod has no releaser).
+// CHECK-LABEL: @proved_acquire_equal_init_above
+// CHECK: aie.core(%[[T:.*]]) {
+// CHECK: } {ctrl_pkt_core_gated}
+aie.device(npu2) @proved_acquire_equal_init_above {
   %shim = aie.tile(0, 0)
   %mt = aie.tile(0, 1)
   %t = aie.tile(0, 2)
@@ -691,7 +695,6 @@ aie.device(npu2) @unproved_acquire_equal_init_above {
   aie.flow(%t, DMA : 0, %shim, DMA : 0)
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
-  // expected-remark @below {{a side effect before the gating acquire: memref.store}}
   %core = aie.core(%t) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
@@ -1011,7 +1014,7 @@ aie.device(npu2) @unproved_ungated_producer_core {
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
   aie.shim_dma_allocation @in3(%shim, MM2S, 0)
-  // expected-remark @below {{core (0, 3) not proved gated: a side effect}}
+  // expected-remark @below {{core (0, 3) not proved gated: a BD on a pre-gate buffer that does not wait}}
   %core3 = aie.core(%t3) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
@@ -1173,7 +1176,7 @@ aie.device(npu2) @unproved_host_set_lock {
 
 // -----
 
-// unproved_call_first: an external kernel call before the first acquire (rung 17's zero_i32 shape).
+// unproved_call_first: an external kernel call on the input buffer %ib before the first acquire.
 // CHECK-LABEL: @unproved_call_first
 // CHECK-NOT: ctrl_pkt_core_gated
 aie.device(npu2) @unproved_call_first {
@@ -1195,7 +1198,7 @@ aie.device(npu2) @unproved_call_first {
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
   func.func private @k(memref<4xi32>)
-  // expected-remark @below {{a side effect before the gating acquire: func.call}}
+  // expected-remark @below {{a BD on a pre-gate buffer that does not wait}}
   %core = aie.core(%t) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
@@ -1203,7 +1206,7 @@ aie.device(npu2) @unproved_call_first {
     %c1_i32 = arith.constant 1 : i32
     %v = arith.constant 11 : i32
     scf.for %i = %c0 to %cmax step %c1 {
-      func.call @k(%ob) : (memref<4xi32>) -> ()
+      func.call @k(%ib) : (memref<4xi32>) -> ()
       aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
       aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
       memref.store %v, %ob[%c0] : memref<4xi32>
@@ -2797,7 +2800,7 @@ aie.device(npu2) @proved_view_before_gate {
 // -----
 
 // unproved_unranked_memref_operand: a view to an unranked memref is allowed, but memref.rank, effect-free and not a
-// view, takes a memref operand before the gating acquire.
+// view, takes a memref operand before the gating acquire, here a view of the input buffer %ib.
 // CHECK-LABEL: @unproved_unranked_memref_operand
 // CHECK-NOT: ctrl_pkt_core_gated
 aie.device(npu2) @unproved_unranked_memref_operand {
@@ -2818,14 +2821,14 @@ aie.device(npu2) @unproved_unranked_memref_operand {
   aie.flow(%t, DMA : 0, %shim, DMA : 0)
   aie.shim_dma_allocation @in(%shim, MM2S, 1)
   aie.shim_dma_allocation @out(%shim, S2MM, 0)
-  // expected-remark @below {{core (0, 2) not proved gated: a memref operand before the gating acquire: memref.rank}}
+  // expected-remark @below {{core (0, 2) not proved gated: a memref operand before the gating acquire: memref.rank: a BD on a pre-gate buffer that does not wait}}
   %core = aie.core(%t) {
     %c0 = arith.constant 0 : index
     %c1 = arith.constant 1 : index
     %cmax = arith.constant 9223372036854775807 : index
     %c1_i32 = arith.constant 1 : i32
     %v = arith.constant 11 : i32
-    %u = memref.cast %ob : memref<4xi32> to memref<*xi32>
+    %u = memref.cast %ib : memref<4xi32> to memref<*xi32>
     %r = memref.rank %u : memref<*xi32>
     scf.for %i = %c0 to %cmax step %c1 {
       aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
@@ -2873,3 +2876,784 @@ aie.device(npu2) @unproved_unranked_memref_operand {
     aie.end
   }
 }
+
+// -----
+
+// proved_objfifo_select_call (MatMul's shape after dynamic objectFifo lowering): a non-gating producer acquire, an
+// scf.index_switch selecting between %ob and %ob2, a collapse_shape of the selection, and an external call on it,
+// then the gate. Both buffers are guarded (each read only by an MM2S BD that waits on %ocons).
+// CHECK-LABEL: @proved_objfifo_select_call
+// CHECK: aie.core(%[[T:.*]]) {
+// CHECK: } {ctrl_pkt_core_gated}
+aie.device(npu2) @proved_objfifo_select_call {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  func.func private @k(memref<?xi32>)
+  %ob2 = aie.buffer(%t) : memref<4xi32>
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      %c0_i32 = arith.constant 0 : i32
+      %s = arith.index_cast %c0_i32 : i32 to index
+      %b = scf.index_switch %s -> memref<4xi32>
+      case 0 {
+        scf.yield %ob : memref<4xi32>
+      }
+      case 1 {
+        scf.yield %ob2 : memref<4xi32>
+      }
+      default {
+        scf.yield %ob : memref<4xi32>
+      }
+      %f = memref.cast %b : memref<4xi32> to memref<?xi32>
+      func.call @k(%f) : (memref<?xi32>) -> ()
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 2 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb5
+  ^bb5:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob2 : memref<4xi32> offset = 0 len = 4) {bd_id = 2 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_select_unguarded_branch: as proved_objfifo_select_call, but one case yields the input buffer %ib.
+// CHECK-LABEL: @unproved_select_unguarded_branch
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_select_unguarded_branch {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  func.func private @k(memref<?xi32>)
+  // expected-remark @below {{core (0, 2) not proved gated: a BD on a pre-gate buffer that does not wait}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      %c0_i32 = arith.constant 0 : i32
+      %s = arith.index_cast %c0_i32 : i32 to index
+      %b = scf.index_switch %s -> memref<4xi32>
+      case 0 {
+        scf.yield %ob : memref<4xi32>
+      }
+      case 1 {
+        scf.yield %ib : memref<4xi32>
+      }
+      default {
+        scf.yield %ob : memref<4xi32>
+      }
+      %f = memref.cast %b : memref<4xi32> to memref<?xi32>
+      func.call @k(%f) : (memref<?xi32>) -> ()
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_guard_lock_released_elsewhere: a store to %ob before the gate, but a second core on (0, 3) also releases
+// %ocons, so %ob's MM2S BD can run before this core passes its gate.
+// CHECK-LABEL: @unproved_guard_lock_released_elsewhere
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_guard_lock_released_elsewhere {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  %t3 = aie.tile(0, 3)
+  // expected-remark @below {{core (0, 3) not proved gated: a release before the gating acquire}}
+  %core3 = aie.core(%t3) {
+    %c1_i32 = arith.constant 1 : i32
+    aie.use_lock(%ocons, Release, %c1_i32)
+    aie.end
+  }
+  // expected-remark @below {{core (0, 2) not proved gated: a BD on a pre-gate buffer whose lock another agent releases}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_guard_lock_host_set: a store to %ob before the gate, and the runtime sequence sets %ocons.
+// CHECK-LABEL: @unproved_guard_lock_host_set
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_guard_lock_host_set {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  aie.runtime_sequence() {
+    aiex.set_lock(%ocons, 1)
+  }
+  // expected-remark @below {{core (0, 2) not proved gated: a BD on a pre-gate buffer that does not wait}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_call_core_sends: an external call on the guarded %ob, but the core's port 0 is a flow source: a kernel
+// could send through it.
+// CHECK-LABEL: @unproved_call_core_sends
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_call_core_sends {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  func.func private @k(memref<4xi32>)
+  aie.flow(%t, Core : 0, %mt, DMA : 1)
+  // expected-remark @below {{core (0, 2) not proved gated: a call before the gating acquire on a core that sends on a stream or cascade}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      func.call @k(%ob) : (memref<4xi32>) -> ()
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_call_with_body: the called function has a body in the module.
+// CHECK-LABEL: @unproved_call_with_body
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_call_with_body {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  func.func private @k(%m: memref<4xi32>) {
+    return
+  }
+  // expected-remark @below {{core (0, 2) not proved gated: a call to a function with a body before the gating acquire}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      func.call @k(%ob) : (memref<4xi32>) -> ()
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_lock_in_region: an scf.if before the gate holds a release.
+// CHECK-LABEL: @unproved_lock_in_region
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_lock_in_region {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a lock op inside a region before the gating acquire}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      %true = arith.constant true
+      scf.if %true {
+        aie.use_lock(%ocons, Release, %c1_i32)
+      }
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_foreign_core_reach: a store to the guarded %ob before the gate, but another configuration in the module
+// has a core on (0, 3) that names a buffer on (0, 2): nothing orders it against this core's start.
+// CHECK-LABEL: @unproved_foreign_core_reach
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @foreign_reach_other {
+  %t = aie.tile(0, 2)
+  %t3 = aie.tile(0, 3)
+  %fb = aie.buffer(%t) : memref<4xi32>
+  // expected-remark @below {{core (0, 3) not proved gated: an access to another tile's buffer before the gating acquire}}
+  %core3 = aie.core(%t3) {
+    %c0 = arith.constant 0 : index
+    %v = arith.constant 5 : i32
+    memref.store %v, %fb[%c0] : memref<4xi32>
+    aie.end
+  }
+}
+aie.device(npu2) @unproved_foreign_core_reach {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  // expected-remark @below {{core (0, 2) not proved gated: a core of another configuration reaches the tile's memory}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+
+// -----
+
+// unproved_guard_buffer_other_core: a store to %ob before the gate, and a second core on (0, 3) of the same device
+// also stores to %ob.
+// CHECK-LABEL: @unproved_guard_buffer_other_core
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_guard_buffer_other_core {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  %t3 = aie.tile(0, 3)
+  // expected-remark @below {{core (0, 3) not proved gated: an access to another tile's buffer before the gating acquire}}
+  %core3 = aie.core(%t3) {
+    %c0 = arith.constant 0 : index
+    %v = arith.constant 5 : i32
+    memref.store %v, %ob[%c0] : memref<4xi32>
+    aie.end
+  }
+  // expected-remark @below {{core (0, 2) not proved gated: a pre-gate buffer also used by memref.store}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}
+

@@ -514,8 +514,15 @@ def AIECtrlPktCoreStartCheck
     of any runtime sequence in the module that configures it or loads its PDI.
     For each aie.core of each aie.device: the gating acquire is the first
     blocking acquire in program order whose value exceeds the lock's initial
-    value; nothing with a memory effect, no release, call or region op other
-    than an scf.for with constant bounds lb < ub may precede it; every lock
+    value; no release precedes it, nor a memory effect except on a guarded
+    buffer, nor a call except to an external function whose memref arguments
+    are guarded buffers on a core with no stream or cascade source (a region
+    op before it is checked op by op; an scf.for descended into must have
+    constant bounds lb < ub). A guarded buffer is on the core's tile, named by
+    no other op but DMA BDs that each wait on an own-tile lock that cannot
+    succeed on its initial value and that only this core releases, and no core
+    of another device in the module, on another tile, names a buffer or lock
+    of the core's tile. Every lock
     acquired up to it is on the core's own tile; no runtime-sequence host write
     targets the core's tile; and every releaser of the gating lock is host-fed:
     a proved core, an S2MM BD whose channel's every flow source is a
