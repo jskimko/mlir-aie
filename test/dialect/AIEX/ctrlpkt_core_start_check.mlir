@@ -3657,3 +3657,85 @@ aie.device(npu2) @unproved_guard_buffer_other_core {
   }
 }
 
+// -----
+
+// unproved_scratchpad_param_sync: the runtime sequence syncs a scratchpad parameter into a buffer on the core's tile
+// (Llama's Softmax shape); the host writes are not ordered after the configuration.
+// CHECK-LABEL: @unproved_scratchpad_param_sync
+// CHECK-NOT: ctrl_pkt_core_gated
+aie.device(npu2) @unproved_scratchpad_param_sync {
+  %shim = aie.tile(0, 0)
+  %mt = aie.tile(0, 1)
+  %t = aie.tile(0, 2)
+  %mb = aie.buffer(%mt) : memref<16xi32>
+  %mprod = aie.lock(%mt, 0) {init = 1 : i32}
+  %mcons = aie.lock(%mt, 1) {init = 0 : i32}
+  %ib = aie.buffer(%t) : memref<4xi32>
+  %ob = aie.buffer(%t) : memref<4xi32>
+  %iprod = aie.lock(%t, 0) {init = 1 : i32}
+  %icons = aie.lock(%t, 1) {init = 0 : i32}
+  %oprod = aie.lock(%t, 2) {init = 1 : i32}
+  %ocons = aie.lock(%t, 3) {init = 0 : i32}
+  aie.flow(%shim, DMA : 1, %mt, DMA : 0)
+  aie.flow(%mt, DMA : 0, %t, DMA : 0)
+  aie.flow(%t, DMA : 0, %shim, DMA : 0)
+  aie.shim_dma_allocation @in(%shim, MM2S, 1)
+  aie.shim_dma_allocation @out(%shim, S2MM, 0)
+  %p = aie.buffer(%t) {sym_name = "p"} : memref<2xi32>
+  aie.runtime_sequence() {
+    aiex.npu.create_scratchpad {size = 8 : ui32}
+    aiex.npu.update_from_scratchpad {address = 0 : ui32, buffer = @p, state_table_idx = 1 : ui8}
+  }
+  // expected-remark @below {{core (0, 2) not proved gated: a host parameter sync (scratchpad), not ordered after the configuration}}
+  %core = aie.core(%t) {
+    %c0 = arith.constant 0 : index
+    %c1 = arith.constant 1 : index
+    %cmax = arith.constant 9223372036854775807 : index
+    %c1_i32 = arith.constant 1 : i32
+    %v = arith.constant 11 : i32
+    scf.for %i = %c0 to %cmax step %c1 {
+      aie.use_lock(%icons, AcquireGreaterEqual, %c1_i32)
+      aie.use_lock(%oprod, AcquireGreaterEqual, %c1_i32)
+      memref.store %v, %ob[%c0] : memref<4xi32>
+      aie.use_lock(%iprod, Release, %c1_i32)
+      aie.use_lock(%ocons, Release, %c1_i32)
+    }
+    aie.end
+  }
+  %mem = aie.mem(%t) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%iprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ib : memref<4xi32> offset = 0 len = 4) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%icons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%ocons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%ob : memref<4xi32> offset = 0 len = 4) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%oprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+  %mtdma = aie.memtile_dma(%mt) {
+    %c1_i32 = arith.constant 1 : i32
+    %0 = aie.dma_start(S2MM, 0, ^bb1, ^bb2)
+  ^bb1:
+    aie.use_lock(%mprod, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 0 : i32, next_bd_id = 0 : i32}
+    aie.use_lock(%mcons, Release, %c1_i32)
+    aie.next_bd ^bb1
+  ^bb2:
+    %1 = aie.dma_start(MM2S, 0, ^bb3, ^bb4)
+  ^bb3:
+    aie.use_lock(%mcons, AcquireGreaterEqual, %c1_i32)
+    aie.dma_bd(%mb : memref<16xi32> offset = 0 len = 16) {bd_id = 1 : i32, next_bd_id = 1 : i32}
+    aie.use_lock(%mprod, Release, %c1_i32)
+    aie.next_bd ^bb3
+  ^bb4:
+    aie.end
+  }
+}

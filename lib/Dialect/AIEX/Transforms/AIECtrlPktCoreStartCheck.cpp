@@ -184,6 +184,16 @@ struct Checker {
           });
           continue;
         }
+        // A scratchpad parameter sync hands the core its parameters from the
+        // host on each dispatch and then releases the core's lock. Those host
+        // writes are not ordered after the configuration's control packets,
+        // so the device's cores keep their enable phase.
+        if (isa<AIEX::NpuCreateScratchpadOp, AIEX::NpuUpdateFromScratchpadOp>(
+                op)) {
+          unresolved("a host parameter sync (scratchpad), not ordered after "
+                     "the configuration");
+          continue;
+        }
         if (!isa<AIEX::NpuWrite32Op, AIEX::NpuMaskWrite32Op,
                  AIEX::NpuBlockWriteOp, AIEX::SetLockOp,
                  AIEX::DMAConfigureTaskForOp, AIEX::DMAStartTaskOp,
