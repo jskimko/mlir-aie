@@ -1,3 +1,10 @@
+//===- ctrlpkt_overlay_spill.mlir -------------------------------*- MLIR -*-===//
+//
+// Copyright (C) 2026 Advanced Micro Devices, Inc.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+
 // Spill fixture: a design that occupies column 0 only, with six circuit flows crossing from rows 2-3 to rows 4-5
 // of column 0 (DMA and Core ports), more than column 0's north channels between rows 3 and 4 carry, so the router
 // detours some through column 1. Column 1 is then configured (relay switchboxes) without any placed resource.
