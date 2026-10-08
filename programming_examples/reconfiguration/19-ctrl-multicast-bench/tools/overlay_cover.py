@@ -12,6 +12,10 @@
 # (core, DMA, lock, buffer, shim allocation) against the columns the packets
 # write, so a router spill into an unplaced column is visible.
 #   python3 overlay_cover.py <prj> [--overlay <prj>]   rc 0 = every written tile is reached
+#   python3 overlay_cover.py --txn <prj>                the same for a build with no expanded control-packet IR
+#     (IRON's Llama builds keep only each entry's TXN and payload): sync_model walks every control packet of every
+#     entry from the shim its chain is pushed on through the routed overlay (it stops on a packet that reaches no
+#     tile); each tile it writes must be a TileControl destination the overlay reaches, with no walk problem.
 # --overlay reads the routed overlay from another build of the same tiles (the overlay depends only on the
 # tiles the designs place): used to check a design's packets against the overlay a build without a spill
 # column's coverage would have.
@@ -61,8 +65,38 @@ def placed_columns(text):
     return cols
 
 
+def main_txn(prj):
+    import sync_model
+    try:
+        m = sync_model.load(prj)
+    except SystemExit as e:  # a control packet that reaches no tile stops the walk
+        print(f"{e}")
+        print(f"{prj}: FAIL (walk stopped)")
+        sys.exit(1)
+    w, problems = set(), []
+    for e in [m.init] + list({id(x): x for x in m.runlist}.values()):
+        problems += e.problems
+        for x in e.events:
+            for pw in getattr(x, "writes", []):
+                w.add((pw.col, pw.row))
+    r, rp = reached(open(f"{prj}/input_physical.mlir").read())
+    miss = sorted(w - r)
+    print(f"written {len(w)} tiles in columns {sorted({c for c, _ in w})}, overlay reaches {len(r)} tiles in "
+          f"columns {sorted({c for c, _ in r})}")
+    for p in sorted(set(problems + rp)):
+        print(f"walk problem: {p}")
+    for t in miss:
+        print(f"UNREACHED tile {t}")
+    bad = miss or problems
+    print(f"{prj}: {'PASS' if not bad else 'FAIL'} ({len(w)} written tiles, {len(miss)} unreached, "
+          f"{len(problems)} walk problems)")
+    sys.exit(1 if bad else 0)
+
+
 def main():
     args = sys.argv[1:]
+    if args[:1] == ["--txn"]:
+        return main_txn(args[1])
     overlay = None
     if "--overlay" in args:
         i = args.index("--overlay")

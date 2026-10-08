@@ -678,6 +678,11 @@ struct AIEGenerateColumnControlOverlayPass
           if (col >= 0 && col < targetModel.columns() &&
               !llvm::is_contained(colsToCover, col))
             colsToCover.push_back(col);
+      // Columns in ascending order, as whole-array coverage walks them: a
+      // column-multicast spare id is the best id still free when its column is
+      // processed, so the order fixes which column gets which spare, and every
+      // device of the module must agree with the resident overlay on it.
+      llvm::sort(colsToCover);
     }
 
     auto tileIDMap = getTileToControllerIdMap(true, targetModel);
