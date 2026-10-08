@@ -643,6 +643,27 @@ inline cl::opt<unsigned> ctrlpktProbeMergeSync(
 // still in flight cannot misroute a residual: the control overlay is pinned
 // (fixed demand in the router) and no configuration changes an overlay field.
 // This flag keeps every drain (aie-ctrl-packet-to-dma `drain-merge=false`).
+// Control-overlay coverage for the overlay flows (--reconfig-method=ctrlpkt,
+// --load-pdi-to-ctrl-pkt). `whole` (default): every column of the device.
+// `tight`: the columns the designs occupy, plus every column the routed designs
+// configure outside them (aiecc covers such a column and runs the address stage
+// again; RuleAwareAutoPacketize.h).
+inline cl::opt<std::string> ctrlpktOverlayCoverage(
+    "ctrlpkt-overlay-coverage",
+    cl::desc("Control-overlay coverage in the overlay flows: whole (default, "
+             "every column) or tight (the occupied columns plus every column "
+             "the routed designs configure)"),
+    cl::init("whole"));
+
+// Falsifier probe (not a supported option): tight coverage without its retry,
+// so a column the router configures outside the occupied ones stays uncovered.
+inline cl::opt<bool> ctrlpktProbeTightNoRetry(
+    "ctrlpkt-probe-tight-no-retry",
+    cl::desc("Falsifier probe, not a supported option: with "
+             "--ctrlpkt-overlay-coverage=tight, do not cover the columns the "
+             "routed designs configure outside the occupied ones"),
+    cl::init(false), cl::Hidden);
+
 inline cl::opt<bool> ctrlpktNoDrainMerge(
     "ctrlpkt-no-drain-merge",
     cl::desc("Keep the drain between span's base batches and the residual "

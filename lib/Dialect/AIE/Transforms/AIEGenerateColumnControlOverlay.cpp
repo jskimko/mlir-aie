@@ -671,6 +671,13 @@ struct AIEGenerateColumnControlOverlayPass
       for (auto &g : spanGroups)
         if (!llvm::is_contained(colsToCover, g.src))
           colsToCover.push_back(g.src);
+      // Columns the router configures outside the occupied ones (aiecc's tight
+      // coverage finds them in the routed result and passes them back).
+      if (clRouteShimDmaToTileCTRL)
+        for (int col : clCoverColumns)
+          if (col >= 0 && col < targetModel.columns() &&
+              !llvm::is_contained(colsToCover, col))
+            colsToCover.push_back(col);
     }
 
     auto tileIDMap = getTileToControllerIdMap(true, targetModel);

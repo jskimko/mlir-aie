@@ -231,6 +231,15 @@ ifeq ($(NO_DRAIN_MERGE),1)
 aiecc_flags += --ctrlpkt-no-drain-merge
 endif
 
+# Control-overlay coverage of the overlay flows (ctrlpkt and the fused_cp / fused_lp
+# load-pdi-to-ctrl-pkt arms): unset = whole array (aiecc's default, no flag);
+# OVERLAY_COV=tight covers the columns the designs occupy plus every column the
+# routed designs configure (aiecc --ctrlpkt-overlay-coverage=tight). Fresh BUILDDIR
+# per setting.
+ifneq ($(OVERLAY_COV),)
+aiecc_flags += --ctrlpkt-overlay-coverage=$(OVERLAY_COV)
+endif
+
 # Echo suffixes; a rung overrides these before the include if its knobs differ.
 run_desc      ?= $(NUM) configs  ($(arm_desc))
 sweep_desc    ?= NUM $(SWEEP)  ($(arm_desc))

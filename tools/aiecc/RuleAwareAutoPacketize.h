@@ -43,6 +43,20 @@
 // next edge, so a build that routes the first time routes once, as it did
 // before: no extra route. Only a rejected candidate costs a route.
 //
+// Tight control coverage (--ctrlpkt-overlay-coverage=tight) closes a second
+// loop at the same edge. The control overlay then covers only the columns the
+// designs occupy, but it is routed before the designs, and the router may
+// configure a switchbox in another column as a detour; a configuration that
+// writes there would need control ingress the overlay does not give. After a
+// route that succeeds, every column in which any device configures a tile
+// (cores, DMAs, locks, buffers, shim muxes, and switchboxes with a connection
+// that is not the overlay's own, so relay-only tiles count) must be a column
+// the device's control routes reach (a TileControl destination). Each column
+// that is not is added to the overlay pass's cover-columns and the edge runs
+// again from the unmodified input. Each retry adds a column, so the loop ends
+// within the device's column count; a result whose configured columns are all
+// covered is the output, with a remark per added column.
+//
 //===----------------------------------------------------------------------===//
 
 #ifndef AIECC_RULE_AWARE_AUTO_PACKETIZE_H
@@ -63,8 +77,10 @@
 
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -146,7 +162,7 @@ struct RuleAwareAutoPacketize {
   // the candidate table out-parameter (nullptr: fail).
   using Build = std::function<std::unique_ptr<mlir::PassManager>(
       mlir::MLIRContext *, mlir::ModuleOp, const llvm::DenseMap<int, int> &,
-      xilinx::AIE::AutoPacketizeCandidateTable *)>;
+      xilinx::AIE::AutoPacketizeCandidateTable *, llvm::ArrayRef<int>)>;
   mlir::MLIRContext *ctx;
   Build build;
   xilinx::AIE::ControlOverlayPinMode pinMode;
@@ -157,6 +173,70 @@ struct RuleAwareAutoPacketize {
   std::shared_ptr<RoutedCache> cache;
   // --verbose: report how many candidate routes were rejected.
   bool verbose = false;
+  // --ctrlpkt-overlay-coverage=tight: grow the overlay's covered columns until
+  // every column a device configures is covered (see above).
+  bool tightCoverage = false;
+
+  // Per device with control routes: the columns it configures that its
+  // TileControl destinations do not reach, with the device and the op that
+  // configures the column (for the remark).
+  struct Uncovered {
+    int col;
+    std::string device, op;
+  };
+  static std::vector<Uncovered> uncoveredColumns(mlir::ModuleOp mod) {
+    std::vector<Uncovered> out;
+    mod.walk([&](xilinx::AIE::DeviceOp dev) {
+      std::set<int> covered;
+      dev.walk([&](xilinx::AIE::PacketDestOp d) {
+        if (d.getBundle() == xilinx::AIE::WireBundle::TileControl)
+          if (auto t = d.getTile().getDefiningOp<xilinx::AIE::TileOp>())
+            covered.insert(t.colIndex());
+      });
+      if (covered.empty())
+        return;
+      std::map<int, std::string> configured;
+      auto note = [&](mlir::Operation *op, mlir::Value tile) {
+        auto t = tile.getDefiningOp<xilinx::AIE::TileOp>();
+        if (t)
+          configured.try_emplace(t.colIndex(), op->getName().getStringRef().str());
+      };
+      auto isOverlay = [](mlir::Operation *op) {
+        return op->hasAttr("is_ctrl_pkt_overlay");
+      };
+      dev.walk([&](mlir::Operation *op) {
+        if (auto sb = llvm::dyn_cast<xilinx::AIE::SwitchboxOp>(op)) {
+          bool data = false;
+          sb.walk([&](mlir::Operation *in) {
+            if (llvm::isa<xilinx::AIE::ConnectOp, xilinx::AIE::MasterSetOp,
+                          xilinx::AIE::PacketRuleOp>(in) &&
+                !isOverlay(in))
+              data = true;
+          });
+          if (data)
+            note(op, sb.getTile());
+        } else if (auto m = llvm::dyn_cast<xilinx::AIE::ShimMuxOp>(op)) {
+          note(op, m.getTile());
+        } else if (auto c = llvm::dyn_cast<xilinx::AIE::CoreOp>(op)) {
+          note(op, c.getTile());
+        } else if (auto m = llvm::dyn_cast<xilinx::AIE::MemOp>(op)) {
+          note(op, m.getTile());
+        } else if (auto m = llvm::dyn_cast<xilinx::AIE::MemTileDMAOp>(op)) {
+          note(op, m.getTile());
+        } else if (auto m = llvm::dyn_cast<xilinx::AIE::ShimDMAOp>(op)) {
+          note(op, m.getTile());
+        } else if (auto b = llvm::dyn_cast<xilinx::AIE::BufferOp>(op)) {
+          note(op, b.getTile());
+        } else if (auto l = llvm::dyn_cast<xilinx::AIE::LockOp>(op)) {
+          note(op, l.getTile());
+        }
+      });
+      for (auto &[col, what] : configured)
+        if (!covered.count(col))
+          out.push_back({col, dev.getSymName().str(), what});
+    });
+    return out;
+  }
 
   // One router-reported overflow: the slave port and its rule counts.
   struct Overflow {
@@ -207,8 +287,11 @@ struct RuleAwareAutoPacketize {
     }
     llvm::DenseMap<int, int> ranks;
     Table table;
-    if (!enabled) {
-      auto pm = build(ctx, *base, ranks, &table);
+    std::vector<int> cover;
+    // Per added column, why (device and op), for the remark.
+    std::vector<Uncovered> added;
+    if (!enabled && !tightCoverage) {
+      auto pm = build(ctx, *base, ranks, &table, cover);
       if (!pm) {
         llvm::errs() << "aiecc: PassPipeline builder returned null\n";
         return mlir::failure();
@@ -228,7 +311,7 @@ struct RuleAwareAutoPacketize {
       mlir::OwningOpRef<mlir::ModuleOp> trial(base.get().clone());
       Captured front(ctx);
       {
-        auto pm = build(ctx, *trial, ranks, &table);
+        auto pm = build(ctx, *trial, ranks, &table, cover);
         if (!pm) {
           llvm::errs() << "aiecc: PassPipeline builder returned null\n";
           return mlir::failure();
@@ -274,6 +357,41 @@ struct RuleAwareAutoPacketize {
             exhausted.push_back(o.col);
         }
 
+      // Tight coverage: a route that succeeds must leave no configured column
+      // uncovered; otherwise cover the missing columns and run the edge again.
+      if (routes && tightCoverage) {
+        std::vector<Uncovered> miss = uncoveredColumns(*routed);
+        bool grew = false;
+        for (const Uncovered &u : miss)
+          if (!llvm::is_contained(cover, u.col)) {
+            cover.push_back(u.col);
+            added.push_back(u);
+            grew = true;
+          }
+        if (grew) {
+          llvm::sort(cover);
+          rejectedRoutes++;
+          if (verbose)
+            llvm::errs() << "aiecc: tight control coverage: covering "
+                            "configured column(s) the overlay missed; "
+                            "rejected routes so far "
+                         << rejectedRoutes << "\n";
+          continue;
+        }
+        if (!miss.empty()) {
+          // A column already in cover-columns is still uncovered: the pass
+          // could not cover it. Fail rather than emit unreachable packets.
+          front.release();
+          for (const Uncovered &u : miss)
+            ctx->getDiagEngine().emit(columnLocation(*trial, u.col),
+                                      mlir::DiagnosticSeverity::Error)
+                << "tight control coverage: column " << u.col
+                << " is configured (" << u.op << " in @" << u.device
+                << ") but the control overlay does not reach it";
+          return mlir::failure();
+        }
+      }
+
       if (!routes)
         rejectedRoutes++;
       if (verbose)
@@ -304,6 +422,13 @@ struct RuleAwareAutoPacketize {
           for (auto &kv : rejected)
             remark(*trial, kv.first, table[kv.first][ranks.lookup(kv.first)],
                    kv.second);
+        if (routes)
+          for (const Uncovered &u : added)
+            ctx->getDiagEngine().emit(columnLocation(*trial, u.col),
+                                      mlir::DiagnosticSeverity::Remark)
+                << "tight control coverage: column " << u.col
+                << " covered: the router configures it (" << u.op << " in @"
+                << u.device << ") outside the columns the designs occupy";
         if (routes && cache) {
           RoutedCache::Entry entry{std::move(routed), std::move(routingDiags)};
           uint64_t key = RoutedCache::fingerprint(*trial);

@@ -771,6 +771,21 @@ getTracePipeline(mlir::MLIRContext *ctx) {
 }
 
 // Vector → AIEVec → buffer/lock/DMA setup → control-overlay → SCF lowering.
+// The overlay pass's coverage options: none for whole-array coverage (the
+// pass default); for tight coverage, the occupied columns plus `coverColumns`.
+inline std::string controlCoverageOptions(bool tight,
+                                          llvm::ArrayRef<int> coverColumns) {
+  if (!tight)
+    return "";
+  std::string s = " whole-array-control-coverage=false";
+  if (!coverColumns.empty()) {
+    s += " cover-columns=";
+    for (auto [i, c] : llvm::enumerate(coverColumns))
+      s += (i ? "," : "") + std::to_string(c);
+  }
+  return s;
+}
+
 // Operates on the whole module; the inner pipeline nests under DeviceOp.
 // Inspects `mod` for target arch (drives `convert-vector-to-aievec` opts).
 inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
@@ -784,7 +799,9 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     bool probeAutoPacketizeMost = false, bool probeNoRelay = false,
     const llvm::DenseMap<int, int> &autoPacketizeRanks =
         llvm::DenseMap<int, int>(),
-    xilinx::AIE::AutoPacketizeCandidateTable *autoPacketizeTable = nullptr) {
+    xilinx::AIE::AutoPacketizeCandidateTable *autoPacketizeTable = nullptr,
+    bool tightControlCoverage = false,
+    llvm::ArrayRef<int> coverColumns = {}) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);
@@ -869,12 +886,13 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
             llvm::formatv(
                 "aie-generate-column-control-overlay{{route-shim-to-tile-ctrl="
                 "true emit-standalone-overlay={0} multicast={1} "
-                "span-src-col={2}{3}{4}}",
+                "span-src-col={2}{3}{4}{5}}",
                 loadPdiToCtrlPkt, ctrlpktMulticast, ctrlpktSpanSrcCol,
                 ctrlpktSpanGroups.empty()
                     ? std::string()
                     : (" span-groups=" + ctrlpktSpanGroups).str(),
-                probeNoAutoPacketize ? " probe-no-autopacketize=true" : "")
+                probeNoAutoPacketize ? " probe-no-autopacketize=true" : "",
+                controlCoverageOptions(tightControlCoverage, coverColumns))
                 .str(),
             *pm)))
       return nullptr;

@@ -1083,15 +1083,17 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                    mergeEnable = ctrlpktMergeEnableFlag,
                    noAutoPkt = ctrlpktProbeNoAutoPacketize.getValue(),
                    autoPktMost = ctrlpktProbeAutoPacketizeMost.getValue(),
-                   noRelay = ctrlpktProbeNoRelay.getValue()](
+                   noRelay = ctrlpktProbeNoRelay.getValue(),
+                   tight = ctrlpktOverlayCoverage == "tight"](
                       mlir::MLIRContext *ctx, mlir::ModuleOp mod,
                       const llvm::DenseMap<int, int> &ranks,
-                      xilinx::AIE::AutoPacketizeCandidateTable *table) {
+                      xilinx::AIE::AutoPacketizeCandidateTable *table,
+                      llvm::ArrayRef<int> cover) {
                     return getInputWithAddressesPipeline(
                         ctx, mod, scheme, dyn, pkt, ctrl, bf16, ldpdi,
                         skipVerify, autoPkt, xtileDma, ctrlMcast, spanSrc,
                         spanGroups, mergeEnable, noAutoPkt, autoPktMost,
-                        noRelay, ranks, table);
+                        noRelay, ranks, table, tight, cover);
                   },
                   reconfigPinMode,
                   // The router-driven retry of the auto-packetize choices runs
@@ -1099,7 +1101,9 @@ buildMainGraph(mlir::MLIRContext &context, Graph &g,
                   // auto-packetization on.
                   (ctrlPktOverlay.getValue() || loadPdiToCtrlPkt.getValue()) &&
                       doAutoPacketizeControlIngress,
-                  routedCache, verbose.getValue()});
+                  routedCache, verbose.getValue(),
+                  ctrlpktOverlayCoverage == "tight" &&
+                      !ctrlpktProbeTightNoRetry});
 
   // Scratchpad run-time parameters sidecar file
   auto &paramsFile = withAddresses.map<std::string>(
@@ -2461,6 +2465,19 @@ int main(int argc, char **argv) {
     llvm::errs() << "aiecc: --ctrlpkt-multicast="
                  << ctrlpktMulticastName(ctrlpktMulticast)
                  << " requires --reconfig-method=ctrlpkt\n";
+    return 1;
+  }
+  if (ctrlpktOverlayCoverage != "whole" && ctrlpktOverlayCoverage != "tight") {
+    llvm::errs() << "aiecc: --ctrlpkt-overlay-coverage must be whole or tight, "
+                    "not '"
+                 << ctrlpktOverlayCoverage << "'\n";
+    return 1;
+  }
+  if (ctrlpktOverlayCoverage == "tight" && !ctrlPktOverlay &&
+      !loadPdiToCtrlPkt) {
+    llvm::errs() << "aiecc: --ctrlpkt-overlay-coverage=tight requires a "
+                    "control-overlay flow (--reconfig-method=ctrlpkt or "
+                    "--load-pdi-to-ctrl-pkt)\n";
     return 1;
   }
   if (ctrlpktSpanSrcCol >= 0 && ctrlpktMulticast != CtrlpktMulticast::Span) {
