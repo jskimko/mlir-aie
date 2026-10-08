@@ -40,8 +40,13 @@ DESIGN_STAMP := $(BUILDDIR)/.genflags
 
 include ../common/common.mk
 
+# One design: NUM is 1, except for the fused methods, which configure the design twice (NUM=2, see the fused rule).
+ifeq ($(filter fused_bw fused_cp fused_lp,$(METHOD)),)
 ifneq ($(NUM),1)
 $(error 17-whole-array-matmul is a single-configuration fixture: NUM must be 1 (got $(NUM)).)
+endif
+else ifneq ($(NUM),2)
+$(error 17-whole-array-matmul: METHOD=$(METHOD) configures the design twice: NUM must be 2 (got $(NUM)).)
 endif
 
 # wall / wall-auto are the two-column shim-MM2S gates; they are defined at COLS=2.
@@ -125,7 +130,7 @@ overlay_elf := overlay_$(NUM)$(tag)$(ser_tag).elf
 overlay_prj := overlay_$(NUM)$(tag)$(ser_tag).prj
 run_args    := $(NUM) --tag "$(tag)$(ser_tag)" --cols $(COLS) --warmup $(WARMUP) --iters $(ITERS) --timeout $(TIMEOUT)$(if $(SAMPLES), --samples $(SAMPLES))$(if $(filter-out 0,$(DATA_ENTRY)), --data-entry $(DATA_ENTRY))
 
-CONFIG_DESIGNS := $(BUILDDIR)/design_c1.mlir
+CONFIG_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_c$(A).mlir)
 
 all: $(BUILDDIR)/$(overlay_elf) $(BUILDDIR)/test.exe
 
@@ -149,11 +154,43 @@ $(FLAGSTAMP): force-aiecc-flags
 	@printf '%s\n' '$(elf_flags)' | cmp -s - $@ 2>/dev/null || \
 	  printf '%s\n' '$(elf_flags)' > $@
 
+# fused_bw / fused_cp / fused_lp, as on rung 18: the fold writes its union module (a tile-less host @main with
+# one @config_i sequence = aiex.configure of @config_i_config) to <tmpdir>/config_union.mlir; with the method
+# marker stripped, a PLAIN aiecc builds it into one ELF with entries main:config_i (fused_bw: --expand-load-pdis,
+# CTE; fused_cp: --load-pdi-to-ctrl-pkt; fused_lp: native load_pdi). NUM must be even (the reset images alternate
+# parity per entry; an odd NUM repeats the image just loaded, which the firmware skips); gen.py emits the same
+# design for every i, so NUM=2 is this design configured twice. Each copy's runtime sequence is named config_<i>
+# (design_f<i>.mlir), as rung 18's gen.py names its own: the fold rejects two sequences of one name.
+FUSED := $(filter fused_bw fused_cp fused_lp,$(METHOD))
+ifneq ($(FUSED),)
+ifneq ($(shell echo $$(( $(NUM) % 2 ))),0)
+$(error METHOD=$(METHOD) needs an even NUM (NUM=2: the design twice), see the fused rule)
+endif
+fused_flag := $(if $(filter fused_bw,$(METHOD)),--expand-load-pdis,$(if $(filter fused_lp,$(METHOD)),,--load-pdi-to-ctrl-pkt --get-ctrlpkt))
+fused_data := $(if $(filter-out 0,$(strip $(DATA))),--data-only-entries)
+FUSED_DESIGNS := $(foreach A,$(shell seq 1 $(NUM)),$(BUILDDIR)/design_f$(A).mlir)
+$(BUILDDIR)/design_f%.mlir: $(BUILDDIR)/design_c%.mlir
+	$(Q)sed 's/aie\.runtime_sequence(/aie.runtime_sequence @config_$*(/' $< > $@
+	$(Q)test $$(grep -c 'aie.runtime_sequence @config_$*(' $@) = 1
+$(BUILDDIR)/fused_union.mlir: $(FUSED_DESIGNS) $(BUILDDIR)/$(KSTAMP) $(FLAGSTAMP)
+	@echo "==>  aiecc    $@  (union module for $(METHOD))"
+	$(Q)cd $(BUILDDIR) && aiecc $(filter-out --data-only-entries,$(aiecc_flags)) --get-full-elf --reconfig-method=loadpdi \
+	  --full-elf-name=fused_scratch.elf --tmpdir=fused_union.prj --output-dir=fused_scratch \
+	  $(notdir $(FUSED_DESIGNS))
+	$(Q)sed 's/ {aiex.entry_device = {[^}]*}}//' $(BUILDDIR)/fused_union.prj/config_union.mlir > $@
+	$(Q)! grep -q entry_device $@
+$(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/fused_union.mlir
+	@echo "==>  aiecc    $@  ($(METHOD) COLS=$(COLS), plain $(fused_flag))"
+	$(Q)cd $(BUILDDIR) && aiecc $(filter-out --data-only-entries,$(aiecc_flags)) --get-full-elf $(fused_flag) $(fused_data) \
+	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
+	  --output-dir=. fused_union.mlir
+else
 $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS) $(BUILDDIR)/$(KSTAMP) $(FLAGSTAMP)
 	@echo "==>  aiecc    $@"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
 	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
+endif
 
 # Executable red test: the both-circuit (A, B) design MUST fail to route the IB
 # control overlay per column (3 shim MM2S demanded, 2 available). Auto-packetize is
