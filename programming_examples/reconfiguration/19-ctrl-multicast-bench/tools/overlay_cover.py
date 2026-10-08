@@ -37,7 +37,9 @@ def written(prj):
     """{(col, row)} of every control packet of every entry stream."""
     out = set()
     for f in glob.glob(f"{prj}/ctrlpkt_expanded_seq_*.mlir"):
-        for m in re.finditer(r"aiex\.control_packet \{address = (\d+) : ui32", open(f).read()):
+        for m in re.finditer(
+            r"aiex\.control_packet \{address = (\d+) : ui32", open(f).read()
+        ):
             a = int(m.group(1))
             out.add((a >> 25, (a >> 20) & 0x1F))
     return out
@@ -67,6 +69,7 @@ def placed_columns(text):
 
 def main_txn(prj):
     import sync_model
+
     try:
         m = sync_model.load(prj)
     except SystemExit as e:  # a control packet that reaches no tile stops the walk
@@ -81,15 +84,19 @@ def main_txn(prj):
                 w.add((pw.col, pw.row))
     r, rp = reached(open(f"{prj}/input_physical.mlir").read())
     miss = sorted(w - r)
-    print(f"written {len(w)} tiles in columns {sorted({c for c, _ in w})}, overlay reaches {len(r)} tiles in "
-          f"columns {sorted({c for c, _ in r})}")
+    print(
+        f"written {len(w)} tiles in columns {sorted({c for c, _ in w})}, overlay reaches {len(r)} tiles in "
+        f"columns {sorted({c for c, _ in r})}"
+    )
     for p in sorted(set(problems + rp)):
         print(f"walk problem: {p}")
     for t in miss:
         print(f"UNREACHED tile {t}")
     bad = miss or problems
-    print(f"{prj}: {'PASS' if not bad else 'FAIL'} ({len(w)} written tiles, {len(miss)} unreached, "
-          f"{len(problems)} walk problems)")
+    print(
+        f"{prj}: {'PASS' if not bad else 'FAIL'} ({len(w)} written tiles, {len(miss)} unreached, "
+        f"{len(problems)} walk problems)"
+    )
     sys.exit(1 if bad else 0)
 
 
@@ -101,7 +108,7 @@ def main():
     if "--overlay" in args:
         i = args.index("--overlay")
         overlay = args[i + 1]
-        del args[i:i + 2]
+        del args[i : i + 2]
     (prj,) = args
     text = open(f"{prj}/input_physical.mlir").read()
     w = written(prj)
@@ -111,13 +118,17 @@ def main():
     r, problems = reached(open(f"{overlay or prj}/input_physical.mlir").read())
     miss = sorted(w - r)
     wcols, pcols = sorted({c for c, _ in w}), sorted(placed_columns(text))
-    print(f"columns placed {pcols}, written {wcols}, overlay reaches {len(r)} tiles in columns "
-          f"{sorted({c for c, _ in r})}")
+    print(
+        f"columns placed {pcols}, written {wcols}, overlay reaches {len(r)} tiles in columns "
+        f"{sorted({c for c, _ in r})}"
+    )
     for p in sorted(set(problems)):
         print(f"overlay route problem: {p}")
     for t in miss:
         print(f"UNREACHED tile {t}")
-    print(f"{prj}: {'PASS' if not miss else 'FAIL'} ({len(w)} written tiles, {len(miss)} unreached)")
+    print(
+        f"{prj}: {'PASS' if not miss else 'FAIL'} ({len(w)} written tiles, {len(miss)} unreached)"
+    )
     sys.exit(1 if miss else 0)
 
 

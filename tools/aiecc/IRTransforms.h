@@ -800,8 +800,7 @@ inline std::unique_ptr<mlir::PassManager> getInputWithAddressesPipeline(
     const llvm::DenseMap<int, int> &autoPacketizeRanks =
         llvm::DenseMap<int, int>(),
     xilinx::AIE::AutoPacketizeCandidateTable *autoPacketizeTable = nullptr,
-    bool tightControlCoverage = false,
-    llvm::ArrayRef<int> coverColumns = {}) {
+    bool tightControlCoverage = false, llvm::ArrayRef<int> coverColumns = {}) {
   using namespace xilinx::AIE;
   namespace X = xilinx::AIEX;
   auto pm = std::make_unique<mlir::PassManager>(ctx);

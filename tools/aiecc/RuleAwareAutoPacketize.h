@@ -43,19 +43,20 @@
 // next edge, so a build that routes the first time routes once, as it did
 // before: no extra route. Only a rejected candidate costs a route.
 //
-// Tight control coverage (--ctrlpkt-overlay-coverage=tight, the default) closes a second
-// loop at the same edge. The control overlay then covers only the columns the
-// designs occupy, but it is routed before the designs, and the router may
-// configure a switchbox in another column as a detour; a configuration that
-// writes there would need control ingress the overlay does not give. After a
-// route that succeeds, every column in which any device configures a tile
-// (cores, DMAs, locks, buffers, shim muxes, and switchboxes with a connection
-// that is not the overlay's own, so relay-only tiles count) must be a column
-// the device's control routes reach (a TileControl destination). Each column
-// that is not is added to the overlay pass's cover-columns and the edge runs
-// again from the unmodified input. Each retry adds a column, so the loop ends
-// within the device's column count; a result whose configured columns are all
-// covered is the output, with a remark per added column.
+// Tight control coverage (--ctrlpkt-overlay-coverage=tight, the default) closes
+// a second loop at the same edge. The control overlay then covers only the
+// columns the designs occupy, but it is routed before the designs, and the
+// router may configure a switchbox in another column as a detour; a
+// configuration that writes there would need control ingress the overlay does
+// not give. After a route that succeeds, every column in which any device
+// configures a tile (cores, DMAs, locks, buffers, shim muxes, and switchboxes
+// with a connection that is not the overlay's own, so relay-only tiles count)
+// must be a column the device's control routes reach (a TileControl
+// destination). Each column that is not is added to the overlay pass's
+// cover-columns and the edge runs again from the unmodified input. Each retry
+// adds a column, so the loop ends within the device's column count; a result
+// whose configured columns are all covered is the output, with a remark per
+// added column.
 //
 //===----------------------------------------------------------------------===//
 
@@ -173,8 +174,8 @@ struct RuleAwareAutoPacketize {
   std::shared_ptr<RoutedCache> cache;
   // --verbose: report how many candidate routes were rejected.
   bool verbose = false;
-  // --ctrlpkt-overlay-coverage=tight (default): grow the overlay's covered columns until
-  // every column a device configures is covered (see above).
+  // --ctrlpkt-overlay-coverage=tight (default): grow the overlay's covered
+  // columns until every column a device configures is covered (see above).
   bool tightCoverage = false;
 
   // Per device with control routes: the columns it configures that its
@@ -199,7 +200,8 @@ struct RuleAwareAutoPacketize {
       auto note = [&](mlir::Operation *op, mlir::Value tile) {
         auto t = tile.getDefiningOp<xilinx::AIE::TileOp>();
         if (t)
-          configured.try_emplace(t.colIndex(), op->getName().getStringRef().str());
+          configured.try_emplace(t.colIndex(),
+                                 op->getName().getStringRef().str());
       };
       auto isOverlay = [](mlir::Operation *op) {
         return op->hasAttr("is_ctrl_pkt_overlay");
