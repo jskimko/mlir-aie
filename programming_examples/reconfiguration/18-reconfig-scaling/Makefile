@@ -312,6 +312,14 @@ prim_tag := $(if $(filter rtt,$(PRIM)),_rtt)
 elf_tag  := $(tag)$(ser_tag)$(bw_tag)$(mcast_tag)$(span_tag)$(sort_tag)$(data_tag)$(sub_tag)$(prim_tag)$(reset_tag)
 overlay_elf := overlay_$(NUM)$(elf_tag).elf
 overlay_prj := overlay_$(NUM)$(elf_tag).prj
+# What the overlay build keeps of aiecc's work directory: by default the two intermediates the reconfiguration
+# harness's event decoder reads beyond aiecc's own outputs (--get writes them to the output dir; the recipe moves them
+# into the project, beside the rest); KEEP=all persists every intermediate (--dump-intermediates, about 1.5 GB a
+# build) for debugging. The ELF is the same either way.
+KEEP ?= decoder
+comma := ,
+keep_flag := $(if $(filter all,$(KEEP)),--dump-intermediates,--get=npu_materialized.mlir$(comma)input_physical.mlir)
+keep_mv = $(if $(filter all,$(KEEP)),,$(Q)cd $(BUILDDIR) && mv npu_materialized.mlir input_physical.mlir $(1)/)
 
 # Standalone (non-union) design variant for the whole-context arms: gen.py
 # --standalone => specialize(full_elf=True), so the design carries its OWN
@@ -379,12 +387,14 @@ $(BUILDDIR)/fused_union$(if $(reset_on),_rst)_rl%.mlir: $(BUILDDIR)/fused_union.
 $(BUILDDIR)/$(overlay_elf): $(BUILDDIR)/$(union_mlir)
 	@echo "==>  aiecc    $@  ($(METHOD) ROWS=$(ROWS) COLS=$(COLS), plain $(fused_flag))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) --get-full-elf $(fused_flag) $(strip $(data_flag) $(nel_flag) $(rl_flag)) \
-	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
+	  --full-elf-name=$(overlay_elf) $(keep_flag) --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(union_mlir)
+	$(call keep_mv,$(overlay_prj))
 else
 $(BUILDDIR)/$(overlay_elf): $(CONFIG_DESIGNS)
 	@echo "==>  aiecc    $@  (ROWS=$(ROWS) COLS=$(COLS) METHOD=$(METHOD) PARALLEL=$(PARALLEL))"
 	$(Q)cd $(BUILDDIR) && aiecc $(aiecc_flags) $(overlay_sel) \
-	  --full-elf-name=$(overlay_elf) --dump-intermediates --tmpdir=$(overlay_prj) \
+	  --full-elf-name=$(overlay_elf) $(keep_flag) --tmpdir=$(overlay_prj) \
 	  --output-dir=. $(notdir $(CONFIG_DESIGNS))
+	$(call keep_mv,$(overlay_prj))
 endif
