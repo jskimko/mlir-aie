@@ -155,10 +155,19 @@ struct AIEMaterializeBDChainsPass
     // but leaves the `aie.bd_chain` symbol DEF behind. Once every use is
     // inlined the def is dead; erase it so it does not leak into every
     // downstream stage (CDO-gen etc.). A chain still referenced by an unlowered
-    // symbol use is kept (symbolKnownUseEmpty is false).
+    // symbol use is kept. The device's symbol uses are collected in one walk
+    // (a per-chain use query walks the whole device each time: quadratic in
+    // the chains); if some use is unknown, every chain is kept.
+    std::optional<SymbolTable::UseRange> uses =
+        SymbolTable::getSymbolUses(device);
+    if (!uses)
+      return;
+    llvm::DenseSet<StringAttr> used;
+    for (const SymbolTable::SymbolUse &use : *uses)
+      used.insert(use.getSymbolRef().getRootReference());
     SmallVector<AIE::BDChainOp> deadChains;
     for (auto chain : device.getOps<AIE::BDChainOp>()) {
-      if (SymbolTable::symbolKnownUseEmpty(chain, device)) {
+      if (!used.contains(chain.getSymNameAttr())) {
         deadChains.push_back(chain);
       }
     }
