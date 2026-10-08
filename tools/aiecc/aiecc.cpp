@@ -2473,9 +2473,9 @@ int main(int argc, char **argv) {
                  << ctrlpktOverlayCoverage << "'\n";
     return 1;
   }
-  if (ctrlpktOverlayCoverage == "tight" && !ctrlPktOverlay &&
+  if (ctrlpktOverlayCoverage.getNumOccurrences() && !ctrlPktOverlay &&
       !loadPdiToCtrlPkt) {
-    llvm::errs() << "aiecc: --ctrlpkt-overlay-coverage=tight requires a "
+    llvm::errs() << "aiecc: --ctrlpkt-overlay-coverage requires a "
                     "control-overlay flow (--reconfig-method=ctrlpkt or "
                     "--load-pdi-to-ctrl-pkt)\n";
     return 1;

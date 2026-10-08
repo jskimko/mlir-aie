@@ -644,16 +644,17 @@ inline cl::opt<unsigned> ctrlpktProbeMergeSync(
 // (fixed demand in the router) and no configuration changes an overlay field.
 // This flag keeps every drain (aie-ctrl-packet-to-dma `drain-merge=false`).
 // Control-overlay coverage for the overlay flows (--reconfig-method=ctrlpkt,
-// --load-pdi-to-ctrl-pkt). `whole` (default): every column of the device.
-// `tight`: the columns the designs occupy, plus every column the routed designs
-// configure outside them (aiecc covers such a column and runs the address stage
-// again; RuleAwareAutoPacketize.h).
+// --load-pdi-to-ctrl-pkt). `tight` (default): the columns the designs occupy,
+// plus every column the routed designs configure outside them (aiecc covers
+// such a column and runs the address stage again; RuleAwareAutoPacketize.h).
+// `whole`: every column of the device, the coverage of builds before tight
+// coverage existed.
 inline cl::opt<std::string> ctrlpktOverlayCoverage(
     "ctrlpkt-overlay-coverage",
-    cl::desc("Control-overlay coverage in the overlay flows: whole (default, "
-             "every column) or tight (the occupied columns plus every column "
-             "the routed designs configure)"),
-    cl::init("whole"));
+    cl::desc("Control-overlay coverage in the overlay flows: tight (default: "
+             "the occupied columns plus every column the routed designs "
+             "configure) or whole (every column)"),
+    cl::init("tight"));
 
 // Falsifier probe (not a supported option): tight coverage without its retry,
 // so a column the router configures outside the occupied ones stays uncovered.

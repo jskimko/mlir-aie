@@ -640,7 +640,7 @@ def AIEGenerateColumnControlOverlay
        ListOption<"clCoverColumns", "cover-columns", "int",
                   "With whole-array-control-coverage=false and "
                   "route-shim-to-tile-ctrl, also cover these columns. aiecc's "
-                  "tight coverage (--ctrlpkt-overlay-coverage=tight) adds each "
+                  "tight coverage (its default in the overlay flows) adds each "
                   "column the routed design configures but the overlay did not "
                   "cover, and runs the pass again.">,
        Option<

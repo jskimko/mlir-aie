@@ -232,10 +232,10 @@ aiecc_flags += --ctrlpkt-no-drain-merge
 endif
 
 # Control-overlay coverage of the overlay flows (ctrlpkt and the fused_cp / fused_lp
-# load-pdi-to-ctrl-pkt arms): unset = whole array (aiecc's default, no flag);
-# OVERLAY_COV=tight covers the columns the designs occupy plus every column the
-# routed designs configure (aiecc --ctrlpkt-overlay-coverage=tight). Fresh BUILDDIR
-# per setting.
+# load-pdi-to-ctrl-pkt arms): unset = tight, aiecc's default (the columns the designs
+# occupy plus every column the routed designs configure); OVERLAY_COV=whole covers
+# every column, as builds before tight coverage did (aiecc
+# --ctrlpkt-overlay-coverage=whole). Fresh BUILDDIR per setting.
 ifneq ($(OVERLAY_COV),)
 aiecc_flags += --ctrlpkt-overlay-coverage=$(OVERLAY_COV)
 endif

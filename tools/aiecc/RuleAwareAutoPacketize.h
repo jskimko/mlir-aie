@@ -43,7 +43,7 @@
 // next edge, so a build that routes the first time routes once, as it did
 // before: no extra route. Only a rejected candidate costs a route.
 //
-// Tight control coverage (--ctrlpkt-overlay-coverage=tight) closes a second
+// Tight control coverage (--ctrlpkt-overlay-coverage=tight, the default) closes a second
 // loop at the same edge. The control overlay then covers only the columns the
 // designs occupy, but it is routed before the designs, and the router may
 // configure a switchbox in another column as a detour; a configuration that
@@ -173,7 +173,7 @@ struct RuleAwareAutoPacketize {
   std::shared_ptr<RoutedCache> cache;
   // --verbose: report how many candidate routes were rejected.
   bool verbose = false;
-  // --ctrlpkt-overlay-coverage=tight: grow the overlay's covered columns until
+  // --ctrlpkt-overlay-coverage=tight (default): grow the overlay's covered columns until
   // every column a device configures is covered (see above).
   bool tightCoverage = false;
 
